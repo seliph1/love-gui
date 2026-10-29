@@ -80,12 +80,18 @@ function Context:layout()
     self.root:layout()
 end
 
-function Context:draw()
+-- Renderer do contexto (criado sob demanda; também serve à medição de texto dos widgets).
+function Context:getRenderer()
     local r = self.renderer
     if not r then
         r = Renderer.new()
         self.renderer = r
     end
+    return r
+end
+
+function Context:draw()
+    local r = self:getRenderer()
     r:begin()
     self.root:draw(r, 0, 0)
     r:finish()

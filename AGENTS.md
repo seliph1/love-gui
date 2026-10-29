@@ -640,8 +640,8 @@ O MVP deve ser concluído antes de tentar implementar todos os widgets avançado
 - [ ] Tema escuro inicial.
 - [x] Layout absoluto.
 - [ ] Flex básico.
-- [ ] Container e Label.
-- [ ] Button e Checkbox.
+- [x] Container e Label.
+- [x] Button e Checkbox.
 - [ ] Campo de texto básico.
 - [ ] Gerenciador de janelas.
 - [ ] Arraste e redimensionamento.
@@ -788,11 +788,11 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 - [x] Invalidação de layout.
 
 ### Widgets e janelas
-- [ ] Container.
-- [ ] Label.
-- [ ] Button.
-- [ ] Checkbox/Radio/Toggle.
-- [ ] Slider/ProgressBar.
+- [x] Container.
+- [x] Label.
+- [x] Button.
+- [x] Checkbox/Radio/Toggle.
+- [x] Slider/ProgressBar.
 - [ ] Janela e gerenciador.
 - [ ] Arraste e redimensionamento.
 - [ ] TextInput.
@@ -800,12 +800,12 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 - [ ] Dropdown e menus.
 - [ ] Listas e Scrollbar.
 - [ ] Tree, Table e Tabs.
-- [ ] Tooltip, Separator e Image.
+- [x] Tooltip, Separator e Image.
 
 ### Qualidade e entrega
 - [ ] Navegação por teclado.
 - [ ] Animações básicas.
-- [ ] Testes unitários (parcial: árvore, contexto, entrada, renderização, temas, layouts).
+- [ ] Testes unitários (parcial: árvore, contexto, entrada, renderização, temas, layouts, widgets).
 - [ ] Testes de integração.
 - [ ] Modo de depuração.
 - [ ] Benchmark.
@@ -856,3 +856,5 @@ Ao terminar, informe:
 **Fase 4 (temas e estilos):** concluída — `render/theme.lua`, `render/style.lua`, `themes/{classic,dark,light}.lua`, `ctx:setTheme`, `el:getStyle`; precedência e formato em `docs/themes.md`. Inclui `render/ninepatch.lua` (+ `r:ninePatch`) como base para sprites. Pacotes de tema com sprites (`themes/win98/theme.lua`, `themes/flat/theme.lua`): manifesto com `skins` por estado, `Style.drawBackground`, `Theme:getSkin`. 61 testes passando. Pendente: ladrilhamento no 9-patch, margens de conteúdo, herança de estilo pela árvore, mapeamento dos sprites `Button01a_*` do flat aos estados (suposição). Próxima tarefa: Fase 5 (layouts).
 
 **Fase 5 (layouts):** concluída — `layout/{base,constraints,absolute,anchors,flex,grid}.lua`, `el:setLayout/setLayoutProps/getPreferredSize`, `GUI.layout.*`; documentação em `docs/layouts.md`. 81 testes passando (`love . --test`): header/conteúdo/footer em Flex que se reorganiza ao redimensionar, Grid (fixo/auto/fr, spans), âncoras, auto-size, min/max, containers vazios, aninhamento com clipping e ausência de relayout perpétuo. Limitações: Flex sem wrap; spans não afetam trilhas `auto`; anchors só em px. Próxima tarefa: Fase 6 (Container, Label, Button, etc.).
+
+**Fase 6 (widgets básicos):** concluída — `widgets/{widget,container,label,separator,button,checkable,checkbox,radio,toggle,image,progress_bar,slider,tooltip}.lua`, exportados em `GUI.*`; estilos novos em `themes/classic.lua`; `ctx:getRenderer()`; documentação em `docs/widgets.md`; formulário de configurações no `main.lua`. 104 testes passando (`love . --test`): clique/teclado/captura, desativado sem ação, grupos de rádio, arraste do slider, tooltip com atraso, layout e desenho do formulário em classic/dark/light. Limitações: slider só horizontal; skins de sprites só para `button`; tooltip é filho da raiz; Tab é da Fase 11. Próxima tarefa: Fase 7 (janelas).

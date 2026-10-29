@@ -81,6 +81,25 @@ function love.load(args)
     local off = box("desativado", 400, 220, 120, 40)
     off.enabled = false
     gui:add(off)
+
+    -- Formulário de configurações com os widgets da Fase 6 (layout Flex em coluna).
+    local form = GUI.Container.new({ x = 60, y = 290, w = 300, h = 290 })
+    form:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
+    local auto = { height = "auto" }
+    form:add(GUI.Label.new({ text = "Configurações", layoutProps = auto }))
+    form:add(GUI.Separator.new())
+    local sound = form:add(GUI.Checkbox.new({ text = "Som ligado", checked = true, layoutProps = auto }))
+    form:add(GUI.Radio.new({ text = "Qualidade baixa", group = "q", layoutProps = auto }))
+    form:add(GUI.Radio.new({ text = "Qualidade alta", group = "q", checked = true, layoutProps = auto }))
+    form:add(GUI.Toggle.new({ text = "Tela cheia", layoutProps = auto }))
+    local volume = form:add(GUI.Slider.new({ min = 0, max = 100, step = 1, value = 40, layoutProps = auto }))
+    local bar = form:add(GUI.ProgressBar.new({ max = 100, value = 40, layoutProps = auto }))
+    local apply = form:add(GUI.Button.new({ text = "Aplicar", layoutProps = auto }))
+    volume:on("change", function(ev) bar:setValue(ev.value) end)
+    apply:on("action", function() apply:setText("Aplicado!") end)
+    sound:on("change", function(ev) volume:setEnabled(ev.value) end)
+    GUI.Tooltip.attach(apply, "Salva as configurações")
+    gui:add(form)
 end
 
 function love.update(dt) if gui then gui:update(dt) end end
