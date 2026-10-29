@@ -1,0 +1,189 @@
+-- Tema: cores, métricas e estilos por componente, com herança entre temas.
+--
+-- Formato da definição (tabela Lua, ver themes/classic.lua):
+--   {
+--     name    = "dark",
+--     extends = "classic",          -- opcional: nome registrado ou Theme; funde por cima
+--     colors  = { surface = {r,g,b[,a]}, ... },
+--     metrics = { padding = 6, radius = 3, fontSize = 14, ... },
+--     styles  = {
+--       default = { bg = "@surface", fg = "@text" },          -- base de todos os estilos
+--       button  = { bg = "@button", hover = { bg = "@buttonHover" } },
+--     },
+--   }
+--
+-- Tokens: um valor string "@nome" é substituído por colors[nome] ou, se não houver,
+-- por metrics[nome]. Assim um tema derivado só troca `colors` e os estilos herdados
+-- se adaptam.
+--
+-- Estilos: cada entrada de `styles` é um conjunto de propriedades (bg, fg, borderColor,
+-- borderWidth, radius, padding, fontSize, fontPath, ...; o vocabulário é livre) mais
+-- sub-tabelas de estado (`hover`, `pressed`, `checked`, `focused`, `disabled`).
+-- `extends = "outro"` num estilo herda de outro estilo; sem ele, herda de `default`.
+-- A resolução para um elemento (instância > tema, estados) está em render/style.lua.
+local Theme = {}
+Theme.__index = Theme
+
+-- Nomes de estado reservados, do mais prioritário ao menos prioritário.
+Theme.STATES = { "disabled", "pressed", "checked", "focused", "hover" }
+local isState = {}
+for _, s in ipairs(Theme.STATES) do isState[s] = true end
+
+local prefix = (...):match("^(.*)%.[^.]+$")
+local base = prefix:gsub("%.render$", "")
+
+local registry = {}  -- nome -> definição (tabela) ou Theme já construído
+local builtin = { classic = true, dark = true, light = true }
+
+---------------------------------------------------------------------------
+-- Registro
+---------------------------------------------------------------------------
+
+-- Registra um tema por nome (definição ou Theme). Substitui um registro anterior.
+function Theme.register(name, def)
+    assert(type(name) == "string", "register: nome deve ser string")
+    assert(type(def) == "table", "register: definição deve ser tabela")
+    registry[name] = def
+end
+
+-- Retorna o Theme registrado (ou nil) (os embutidos classic/dark/light são carregados sob demanda).
+function Theme.find(name)
+    local entry = registry[name]
+    if entry == nil and builtin[name] then
+        entry = require(base .. ".themes." .. name)
+        registry[name] = entry
+    end
+    if entry == nil then return nil end
+    if getmetatable(entry) ~= Theme then
+        entry = Theme.new(entry)
+        registry[name] = entry
+    end
+    return entry
+end
+
+-- Aceita nome, definição ou Theme. Erro de uso (nome desconhecido) lança erro.
+function Theme.resolve(t)
+    if getmetatable(t) == Theme then return t end
+    if type(t) == "string" then
+        return assert(Theme.find(t), "tema desconhecido: " .. t)
+    end
+    assert(type(t) == "table", "tema deve ser nome, definição ou Theme")
+    return Theme.new(t)
+end
+
+---------------------------------------------------------------------------
+-- Construção
+---------------------------------------------------------------------------
+
+local function isColor(v)
+    return type(v) == "table" and type(v[1]) == "number"
+end
+
+-- Fusão profunda de `over` sobre `under` (tabelas novas; cores são valores, não se fundem).
+local function merge(under, over)
+    local out = {}
+    for k, v in pairs(under) do out[k] = v end
+    for k, v in pairs(over) do
+        local u = out[k]
+        if type(v) == "table" and type(u) == "table" and not isColor(v) then
+            out[k] = merge(u, v)
+        else
+            out[k] = v
+        end
+    end
+    return out
+end
+
+local MAX_DEPTH = 16
+
+local function flatten(def, depth)
+    assert(depth < MAX_DEPTH, "extends: cadeia muito profunda ou cíclica")
+    local parentDef = def.extends
+    if parentDef == nil then return def end
+    if type(parentDef) == "string" then
+        parentDef = assert(registry[parentDef] or (builtin[parentDef] and require(base .. ".themes." .. parentDef)),
+            "extends: tema desconhecido: " .. parentDef)
+    end
+    if getmetatable(parentDef) == Theme then parentDef = parentDef.def end
+    local merged = merge(flatten(parentDef, depth + 1), def)
+    merged.extends = nil
+    return merged
+end
+
+function Theme.new(def)
+    assert(type(def) == "table", "Theme.new: definição deve ser tabela")
+    local flat = flatten(def, 0)
+    return setmetatable({
+        name = def.name or "custom",
+        def = flat,
+        colors = flat.colors or {},
+        metrics = flat.metrics or {},
+        styles = flat.styles or {},
+        _chains = {}, -- cache: nome do estilo -> lista de estilos (específico -> geral)
+    }, Theme)
+end
+
+---------------------------------------------------------------------------
+-- Consulta
+---------------------------------------------------------------------------
+
+-- Valor de um token (sem o "@"): cor ou métrica. nil se não existe.
+function Theme:token(name)
+    local v = self.colors[name]
+    if v == nil then v = self.metrics[name] end
+    return v
+end
+
+function Theme:color(name) return self.colors[name] end
+function Theme:metric(name) return self.metrics[name] end
+
+-- Resolve "@token" para o valor do tema; outros valores passam como estão.
+function Theme:resolveValue(v)
+    if type(v) == "string" and v:byte(1) == 64 then -- "@"
+        local t = self:token(v:sub(2))
+        if t == nil then error("token de tema inexistente: " .. v, 3) end
+        return t
+    end
+    return v
+end
+
+-- Lista de estilos a consultar para `name`: o próprio, seus `extends`, e por fim `default`.
+function Theme:chain(name)
+    name = name or "default"
+    local chain = self._chains[name]
+    if chain then return chain end
+    chain = {}
+    local seen = {}
+    local cur = name
+    while cur and not seen[cur] do
+        seen[cur] = true
+        local style = self.styles[cur]
+        if style then chain[#chain + 1] = style end
+        cur = style and style.extends or (cur ~= "default" and "default" or nil)
+    end
+    self._chains[name] = chain
+    return chain
+end
+
+-- Propriedade `prop` do estilo `name` para o conjunto de estados ativos `states`
+-- (lista ordenada por prioridade, ver Style.states). Em cada estilo da cadeia, as
+-- variantes de estado vencem o valor base; o estilo mais específico vence o geral.
+-- Retorna o valor já com tokens resolvidos, ou nil.
+function Theme:get(name, prop, states)
+    for _, style in ipairs(self:chain(name)) do
+        if states then
+            for i = 1, #states do
+                local variant = style[states[i]]
+                local v = variant and variant[prop]
+                if v ~= nil then return self:resolveValue(v) end
+            end
+        end
+        local v = style[prop]
+        if v ~= nil then return self:resolveValue(v) end
+    end
+    return nil
+end
+
+Theme.isState = isState
+
+return Theme

@@ -5,6 +5,7 @@ local Focus = require(prefix .. ".focus")
 local Input = require(prefix .. ".input")
 local base = prefix:gsub("%.core$", "")
 local Renderer = require(base .. ".render.renderer")
+local Theme = require(base .. ".render.theme")
 
 local Context = {}
 Context.__index = Context
@@ -19,7 +20,7 @@ function Context.new(opts)
 
     local self = setmetatable({
         needsLayout = true,
-        theme = opts.theme,
+        theme = Theme.resolve(opts.theme or "dark"), -- nome, definição ou Theme
         renderer = opts.renderer, -- criado sob demanda no primeiro draw
     }, Context)
     self.root = Element.new({ name = "root", w = w or 0, h = h or 0, hittable = false })
@@ -44,6 +45,22 @@ end
 
 function Context:resize(w, h)
     self.root:setSize(w, h)
+end
+
+-- Troca o tema (nome registrado, definição ou Theme). Os elementos são relayoutados e
+-- recebem `onThemeChanged(theme)` (se definido), para descartar caches dependentes do tema.
+function Context:setTheme(theme)
+    theme = Theme.resolve(theme)
+    if theme == self.theme then return theme end
+    self.theme = theme
+    local function visit(el)
+        el._layoutDirty = true -- métricas podem mudar tamanhos; preserva o invariante filho⇒pai
+        if el.onThemeChanged then el:onThemeChanged(theme) end
+        for _, child in ipairs(el.children) do visit(child) end
+    end
+    visit(self.root)
+    self.needsLayout = true
+    return theme
 end
 
 function Context:add(child, index)

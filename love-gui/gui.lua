@@ -3,11 +3,20 @@ local base = (...):gsub("%.gui$", "")
 
 local Context = require(base .. ".core.context")
 local Element = require(base .. ".core.element")
+local Theme = require(base .. ".render.theme")
+local Style = require(base .. ".render.style")
+local NinePatch = require(base .. ".render.ninepatch")
 
 local GUI = {
     _VERSION = "0.0.1",
     Element = Element,
+    Theme = Theme,
+    Style = Style,
+    NinePatch = NinePatch,
 }
+
+-- Registra um tema por nome para uso em GUI.new({ theme = nome }) / gui:setTheme(nome).
+GUI.registerTheme = Theme.register
 
 -- Cria uma instância (contexto) da GUI.
 function GUI.new(opts)

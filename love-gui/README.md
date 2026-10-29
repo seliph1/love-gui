@@ -39,10 +39,11 @@ Em Windows, use `lovec.exe` para ver a saída dos testes no terminal.
 
 - `gui.lua` — ponto de entrada (`GUI.new`).
 - `core/` — `element.lua` (árvore), `context.lua` (raiz e ciclo de vida), `events.lua`, `input.lua`, `focus.lua`.
-- `render/` — `renderer.lua` (primitivas, clipping, estado gráfico), `text.lua` (fontes e medição).
+- `render/` — `renderer.lua` (primitivas, clipping, estado gráfico), `text.lua` (fontes e medição), `theme.lua`/`style.lua` (temas e resolução de estilo), `ninepatch.lua`.
+- `themes/` — `classic`, `dark`, `light` (e assets de sprites ainda não usados: `win98/`, `flat/`).
 - `third-party/` — `input.lua` (InputField) e `bump.lua`.
 - `testing/` — executor e asserções; `tests/` — suítes (lista em `tests/init.lua`).
-- `docs/architecture.md` — decisões arquiteturais.
+- `docs/architecture.md` — decisões arquiteturais; `docs/themes.md` — temas, estilos e 9-patch.
 
 ## Entrada e eventos
 
@@ -71,3 +72,13 @@ end
 ```
 
 `clipChildren = true` recorta os filhos aos limites do elemento (aninhado). A GUI desenha em coordenadas globais e não usa `love.graphics.translate/scale/rotate`. Veja `docs/architecture.md` (decisões 16–21) e `third-party/` (InputField e bump).
+
+## Temas
+
+```lua
+local gui = GUI.new({ theme = "dark" })  -- classic | dark | light | definição própria
+gui:setTheme("light")
+local bg = el:getStyle("bg")              -- instância (el.style) > tema (el.styleName) > fallback
+```
+
+Veja `docs/themes.md`. No demo (`love .`), F1/F2/F3 alternam classic/dark/light.

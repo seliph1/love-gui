@@ -5,6 +5,9 @@
 --   * Coordenadas (x, y) são locais ao pai. Filhos[1] é o fundo, o último é o topo.
 --   * Hooks para subclasses: updateSelf(dt), drawSelf(), layoutSelf(), onDestroy().
 --   * remove() apenas desanexa; destroy() desanexa e destrói todos os descendentes.
+local styleModule = (...):gsub("core%.element$", "render.style")
+local Style = require(styleModule)
+
 local Element = {}
 Element.__index = Element
 
@@ -270,6 +273,15 @@ end
 function Element:containsGlobalPoint(gx, gy)
     local x, y, w, h = self:getGlobalBounds()
     return gx >= x and gy >= y and gx < x + w and gy < y + h
+end
+
+---------------------------------------------------------------------------
+-- Estilo (ver render/style.lua para a precedência)
+---------------------------------------------------------------------------
+
+-- Valor resolvido da propriedade de estilo `prop` (instância > tema > `fallback`).
+function Element:getStyle(prop, fallback)
+    return Style.resolve(self, prop, fallback)
 end
 
 ---------------------------------------------------------------------------

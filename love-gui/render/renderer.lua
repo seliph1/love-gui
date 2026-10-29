@@ -176,4 +176,11 @@ function Renderer:image(img, x, y, w, h, color)
     end
 end
 
+-- 9-patch (render/ninepatch.lua) esticado para (x, y, w, h).
+function Renderer:ninePatch(np, x, y, w, h, color)
+    local gfx = self.gfx
+    setColor(gfx, color)
+    np:draw(x, y, w, h, gfx)
+end
+
 return Renderer

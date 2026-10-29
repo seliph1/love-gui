@@ -27,10 +27,13 @@ Registro das decisões do plano (seção 4). Atualize ao decidir novos itens.
 | 19 | Culling básico | Um elemento cujo retângulo não toca o recorte atual não chama `drawSelf` (os filhos ainda são visitados, pois podem vazar do pai). Elementos sem área nunca são descartados. |
 | 20 | Texto e fontes | `render/text.lua`: cache de fontes por `(arquivo, tamanho)` em `renderer:getFont(size[, path])`, liberado em `Context:destroy`. Medição: `Text.measure`, `Text.measureWrapped`. Texto na tela: `r:print`, `r:printBox` (alinhado, com quebra) e `r:printIn` (centralizado na vertical numa caixa). Fontes são compartilhadas — nunca crie uma fonte por frame. |
 | 21 | third-party | `third-party/input.lua` (InputField 3.3.1, MIT, ReFreezed) será o motor de edição do `TextInput/TextArea` (Fase 8): o widget dona do campo repassa mouse/teclado com coordenadas locais, desenha com `eachSelection/eachVisibleLine/getCursorLayout` e usa a fonte do cache (`field:setFont`). `third-party/bump.lua` (3.1.7, MIT, kikito) **não é usado pelo núcleo**; candidato a culling/consulta espacial na Fase 12 (medir antes) e a virtualização de listas na Fase 9. Ambos são cobertos por um teste de carga em `tests/test_render.lua`. |
+| 22 | Temas e estilos | `render/theme.lua` (formato, registro, `extends` com fusão profunda, tokens `"@nome"` → `colors`/`metrics`) e `render/style.lua` (resolução por elemento). Temas embutidos em `themes/`: `classic` (estrutura completa) e `dark`/`light` (`extends = "classic"`, trocam só cores/métricas). `GUI.new({theme=...})` aceita nome, definição ou Theme (padrão `dark`); `ctx:setTheme` relayouta a árvore e chama `onThemeChanged`. |
+| 23 | Precedência de estilo | Instância (`el.style`: estado, depois base) > tema (`el.styleName` → seus `extends` → `default`; em cada nível, estado antes do base) > `fallback` de `el:getStyle(prop, fallback)`. Estados: `disabled, pressed, checked, focused, hover`. Sem herança pela árvore de elementos. Detalhes em `docs/themes.md`. |
+| 24 | 9-patch | `render/ninepatch.lua`: 9 quads, margens em px da imagem (opcional `region` de atlas), margens encolhem se o destino é pequeno, `r:ninePatch(...)`. Só estica (sem ladrilhar). Base para os temas com sprites. |
 
 ## Pendentes
 
-- Precedência de estilos e formato de tema (Fase 4).
+- Temas com sprites (pacotes com manifesto e skins; proposta em `docs/themes.md`), ladrilhamento no 9-patch e herança de estilo pela árvore de elementos.
 - Foco de janela (Fase 7), navegação Tab (Fase 11), double-click além do repasse de `presses` do LÖVE.
 - Rolagem como ação padrão de `wheel` (Fase 9) e `getGlobalPosition` com offset de scroll.
 - Touch/gamepad: `istouch` é repassado, sem tratamento próprio.

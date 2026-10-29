@@ -1,0 +1,159 @@
+local GUI = require("love-gui.gui")
+local Theme = require("love-gui.render.theme")
+local Style = require("love-gui.render.style")
+local A = require("love-gui.testing.assertions")
+
+local T = {}
+local Element = GUI.Element
+
+local function newGui(theme)
+    return GUI.new({ width = 200, height = 200, theme = theme })
+end
+
+T["temas embutidos carregam e dark/light herdam os estilos do classic"] = function()
+    local classic, dark, light = Theme.find("classic"), Theme.find("dark"), Theme.find("light")
+    A.truthy(classic and dark and light)
+    A.eq(Theme.find("dark"), dark, "instância é reaproveitada")
+    A.eq(dark.styles.button.bg, "@button", "estilo herdado do classic")
+    A.eq(dark:get("button", "bg"), dark.colors.button, "token resolvido com as cores do dark")
+    A.truthy(dark:get("button", "bg") ~= classic:get("button", "bg"))
+    A.eq(classic:metric("radius"), 0)
+    A.eq(dark:metric("radius"), 3)
+    A.eq(dark:metric("padding"), 6, "métrica não sobrescrita vem do classic")
+    A.falsy(Theme.find("inexistente"))
+end
+
+T["extends: funde em profundidade sem alterar o pai"] = function()
+    local parent = { name = "p", colors = { a = { 1, 0, 0 }, b = { 0, 1, 0 } },
+        styles = { button = { bg = "@a", hover = { bg = "@b" }, borderWidth = 2 } } }
+    local child = Theme.new({ extends = parent, colors = { a = { 0, 0, 1 } },
+        styles = { button = { hover = { fg = "@a" } } } })
+    A.eq(child:get("button", "bg")[3], 1, "cor sobrescrita")
+    A.eq(child:get("button", "borderWidth"), 2, "valor do pai mantido")
+    A.eq(child:get("button", "bg", { "hover" })[2], 1, "variante do pai mantida")
+    A.eq(child:get("button", "fg", { "hover" })[3], 1, "variante nova do filho")
+    A.eq(parent.colors.a[1], 1, "definição do pai intacta")
+    A.eq(child.name, "custom")
+end
+
+T["extends cíclico ou desconhecido lança erro"] = function()
+    A.errors(function() Theme.new({ extends = "nao-existe" }) end, "desconhecido")
+    local a = { name = "a" }
+    a.extends = a
+    A.errors(function() Theme.new(a) end, "cíclica")
+end
+
+T["estilo: cadeia extends -> default e variantes de estado"] = function()
+    local th = Theme.new({
+        colors = { c = { 1, 1, 1 } },
+        styles = {
+            default = { fg = "@c", pad = 1, hover = { pad = 9 } },
+            base = { pad = 2 },
+            button = { extends = "base", bg = 5, hover = { bg = 6 } },
+        },
+    })
+    A.eq(th:get("button", "bg"), 5)
+    A.eq(th:get("button", "bg", { "hover" }), 6, "variante vence o base")
+    A.eq(th:get("button", "pad"), 2, "herdado de base")
+    A.eq(th:get("button", "pad", { "hover" }), 2, "o estilo mais específico vence a variante do geral")
+    A.eq(th:get("button", "fg")[1], 1, "default ao fim da cadeia")
+    A.eq(th:get("desconhecido", "pad", { "hover" }), 9, "nome sem estilo cai em default")
+    A.eq(th:get(nil, "pad"), 1)
+    A.eq(th:get("button", "nada"), nil)
+end
+
+T["token inexistente lança erro e false é valor válido"] = function()
+    local th = Theme.new({ styles = { default = { bg = "@falta" }, label = { bg = false } } })
+    A.errors(function() th:get("x", "bg") end, "token")
+    A.eq(th:get("label", "bg"), false)
+end
+
+T["precedência: instância > tema, com estados"] = function()
+    local gui = newGui(Theme.new({
+        colors = { red = "R", blue = "B" },
+        styles = {
+            default = { fg = "@red" },
+            button = { bg = "@red", hover = { bg = "@blue" }, disabled = { bg = "@blue" } },
+        },
+    }))
+    local el = Element:create({ w = 50, h = 20, styleName = "button" })
+    gui:add(el)
+    A.eq(el:getStyle("bg"), "R", "valor do tema")
+    A.eq(el:getStyle("fg"), "R", "default do tema")
+    A.eq(el:getStyle("nada", "fb"), "fb", "fallback")
+
+    gui.input.hovered = el
+    A.eq(el:getStyle("bg"), "B", "variante de estado do tema")
+    el.style = { bg = "mine" }
+    A.eq(el:getStyle("bg"), "mine", "valor explícito vence a variante de estado do tema")
+    el.style = { hover = { bg = "@red" } }
+    A.eq(el:getStyle("bg"), "R", "variante de estado da instância (com token) vence tudo")
+    gui.input.hovered = nil
+    A.eq(el:getStyle("bg"), "R", "sem hover, volta ao tema")
+end
+
+T["estados ativos e prioridade"] = function()
+    local gui = newGui("classic")
+    local el = Element:create({ w = 10, h = 10, focusable = true })
+    gui:add(el)
+    A.eq(table.concat(Style.states(el), ","), "")
+    el.pressed, el.checked = true, true
+    el:focus()
+    gui.input.hovered = el
+    A.eq(table.concat(Style.states(el), ","), "pressed,checked,focused,hover")
+    el.enabled = false
+    A.eq(table.concat(Style.states(el), ","), "disabled,pressed,checked,focused,hover", "desativado vem primeiro")
+end
+
+T["elemento fora de uma árvore usa só o estilo da instância"] = function()
+    local el = Element:create({ style = { bg = "x" } })
+    A.eq(el:getStyle("bg"), "x")
+    A.eq(el:getStyle("fg", "fb"), "fb")
+end
+
+T["troca de tema: mesma interface, novos valores, hooks e relayout"] = function()
+    local gui = newGui("dark")
+    A.eq(gui.theme.name, "dark")
+    local el = Element:create({ w = 10, h = 10, styleName = "button" })
+    local child = Element:create({ w = 5, h = 5 })
+    el:add(child)
+    gui:add(el)
+    gui:layout()
+    A.falsy(gui.needsLayout)
+
+    local seen = {}
+    function child:onThemeChanged(theme) seen[#seen + 1] = theme.name end
+
+    local before = el:getStyle("bg")
+    A.eq(gui:setTheme("light").name, "light")
+    local after = el:getStyle("bg")
+    A.truthy(before ~= after, "cor do botão mudou")
+    A.eq(after, Theme.find("light").colors.button)
+    A.eq(seen[1], "light", "hook de elemento chamado")
+    A.truthy(gui.needsLayout and el._layoutDirty and child._layoutDirty, "relayout de toda a árvore")
+
+    gui:setTheme({ name = "inline", styles = { button = { bg = "inline" } } })
+    A.eq(el:getStyle("bg"), "inline")
+    A.errors(function() gui:setTheme("nao-existe") end, "desconhecido")
+end
+
+T["registerTheme e tema padrão"] = function()
+    GUI.registerTheme("meu", { extends = "dark", colors = { text = { 1, 0, 0 } } })
+    local gui = newGui("meu")
+    A.eq(gui.theme:get("label", "fg")[2], 0)
+    A.eq(gui.theme:get("button", "bg"), Theme.find("dark").colors.button, "herda do dark")
+    A.eq(GUI.new({ width = 1, height = 1 }).theme.name, "dark", "padrão é o tema escuro")
+end
+
+T["Style.font usa fontSize/fontPath do estilo e o cache do renderer"] = function()
+    local gui = newGui(Theme.new({ styles = { default = { fontSize = 20 } } }))
+    local el = Element:create({})
+    gui:add(el)
+    local asked
+    local r = { getFont = function(_, size, path) asked = { size, path }; return "font" end }
+    A.eq(Style.font(el, r), "font")
+    A.eq(asked[1], 20)
+    A.eq(asked[2], nil)
+end
+
+return T

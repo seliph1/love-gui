@@ -1,0 +1,68 @@
+-- Resolução de estilo de um elemento.
+--
+-- Precedência (da maior para a menor), para a propriedade `prop` de um elemento:
+--   1. `el.style[estado][prop]`  — variante de estado explícita da instância
+--   2. `el.style[prop]`          — valor explícito da instância
+--   3. tema, estilo `el.styleName` e seus `extends`, depois `default`; em cada um,
+--      variante de estado antes do valor base
+--   4. `fallback` passado por quem chama
+-- Estados ativos, do mais ao menos prioritário: disabled, pressed, checked, focused, hover.
+-- Um valor explícito de instância vence também as variantes de estado do tema
+-- (para mudar só um estado, use `el.style.hover = { ... }`).
+--
+-- `el.styleName` costuma ser definido pela classe do widget ("button"); a instância pode
+-- sobrescrevê-lo. Sem nome, vale `default`. O tema vem de `ctx.theme`.
+local themeModule = (...):gsub("%.style$", ".theme")
+local Theme = require(themeModule)
+
+local Style = {}
+
+local STATES = Theme.STATES
+
+-- Lista dos estados ativos de `el`, por prioridade. Fontes: desativado (herdado),
+-- `el.pressed`, `el.checked` (flags definidas pelo widget), foco e hover do contexto.
+function Style.states(el, ctx)
+    local list, n = {}, 0
+    ctx = ctx or el:getContext()
+    if not el:isEnabled() then n = n + 1; list[n] = "disabled" end
+    if el.pressed then n = n + 1; list[n] = "pressed" end
+    if el.checked then n = n + 1; list[n] = "checked" end
+    if ctx then
+        if ctx.focus.focused == el then n = n + 1; list[n] = "focused" end
+        if ctx.input.hovered == el then n = n + 1; list[n] = "hover" end
+    end
+    return list
+end
+
+-- Valor resolvido de `prop` para `el`. `fallback` é usado se ninguém define a propriedade.
+function Style.resolve(el, prop, fallback)
+    local ctx = el:getContext()
+    local theme = ctx and ctx.theme
+    local states = Style.states(el, ctx)
+    local own = el.style
+
+    if own then
+        for i = 1, #states do
+            local variant = own[states[i]]
+            local v = variant and variant[prop]
+            if v ~= nil then return theme and theme:resolveValue(v) or v end
+        end
+        local v = own[prop]
+        if v ~= nil then return theme and theme:resolveValue(v) or v end
+    end
+
+    if theme then
+        local v = theme:get(el.styleName, prop, states)
+        if v ~= nil then return v end
+    end
+    return fallback
+end
+
+-- Fonte do elemento (`fontSize`/`fontPath` do estilo) a partir do cache do renderer.
+function Style.font(el, r)
+    return r:getFont(Style.resolve(el, "fontSize", 14), Style.resolve(el, "fontPath"))
+end
+
+Style.STATES = STATES
+
+return Style

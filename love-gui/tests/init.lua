@@ -4,4 +4,6 @@ return {
     "love-gui.tests.test_context",
     "love-gui.tests.test_input",
     "love-gui.tests.test_render",
+    "love-gui.tests.test_theme",
+    "love-gui.tests.test_ninepatch",
 }

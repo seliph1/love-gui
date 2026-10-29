@@ -780,7 +780,7 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 - [x] Renderer.
 - [x] Clipping aninhado.
 - [x] Texto e fontes (cache e medição; edição na Fase 8).
-- [ ] Temas e estilos.
+- [x] Temas e estilos.
 - [ ] Layout absoluto.
 - [ ] Flex.
 - [ ] Grid.
@@ -852,3 +852,5 @@ Ao terminar, informe:
 **Fase 2 (entrada, eventos, foco):** concluída — `core/events.lua`, `core/input.lua`, `core/focus.lua`; 27 testes passando (`love . --test`); demo em `main.lua` (hover, clique com bubbling, arraste com captura, foco + texto, elemento desativado). Cobre os critérios de aceitação da fase. Fora do escopo: Tab, double-click, rolagem como ação padrão. Próxima tarefa: Fase 3 (renderer, clipping aninhado, texto) — `clipChildren` já afeta o hit-testing, falta o desenho respeitá-lo.
 
 **Fase 3 (renderização e clipping):** concluída — `render/renderer.lua` (primitivas, pilha de clipping por scissor, estado gráfico) e `render/text.lua` (cache de fontes, medição); `Element:draw(r, ox, oy)` / `drawSelf(r, gx, gy)`. 42 testes passando (suíte completa), incluindo uma integração que desenha num Canvas real e confere os pixels recortados. `third-party/input.lua` (InputField) fica reservado para a Fase 8; `third-party/bump.lua` não é usado no núcleo (candidato a Fase 9/12). Limitação: scissor é retangular e não usa transformações do LÖVE. Próxima tarefa: Fase 4 (temas e estilos).
+
+**Fase 4 (temas e estilos):** concluída — `render/theme.lua`, `render/style.lua`, `themes/{classic,dark,light}.lua`, `ctx:setTheme`, `el:getStyle`; precedência e formato em `docs/themes.md`. Inclui `render/ninepatch.lua` (+ `r:ninePatch`) como base para sprites. 58 testes passando. Fora do escopo/pendente: pacotes de tema com sprites (`themes/win98`, `themes/flat` ainda sem uso; proposta de manifesto/skins em `docs/themes.md`), ladrilhamento no 9-patch, herança de estilo pela árvore. Próxima tarefa: decidir o formato dos pacotes com sprites e/ou Fase 5 (layouts).
