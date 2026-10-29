@@ -635,7 +635,7 @@ O MVP deve ser concluído antes de tentar implementar todos os widgets avançado
 - [ ] Adição, remoção e destruição segura de elementos.
 - [ ] Entrada e eventos básicos.
 - [ ] Hit-testing e foco de teclado.
-- [ ] Captura do mouse.
+- [x] Captura do mouse.
 - [ ] Renderização e clipping.
 - [ ] Tema escuro inicial.
 - [ ] Layout absoluto.
@@ -769,12 +769,12 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 ### Núcleo e interação
 - [x] Contexto e API pública (mínima: `GUI.new`, `Element`).
 - [x] Árvore de elementos.
-- [x] Ciclo de vida (update → layout → draw; entrada pendente).
-- [ ] Entrada.
-- [ ] Eventos.
-- [ ] Hit-testing.
-- [ ] Foco.
-- [ ] Captura do mouse.
+- [x] Ciclo de vida (entrada → update → layout → draw).
+- [x] Entrada.
+- [x] Eventos.
+- [x] Hit-testing.
+- [x] Foco (teclado).
+- [x] Captura do mouse.
 
 ### Renderização e layout
 - [ ] Renderer.
@@ -805,7 +805,7 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 ### Qualidade e entrega
 - [ ] Navegação por teclado.
 - [ ] Animações básicas.
-- [ ] Testes unitários.
+- [ ] Testes unitários (parcial: árvore, contexto, entrada).
 - [ ] Testes de integração.
 - [ ] Modo de depuração.
 - [ ] Benchmark.
@@ -848,3 +848,5 @@ Ao terminar, informe:
 **Layout adotado:** a raiz do workspace contém `main.lua` e `conf.lua` (demo/inicialização); a biblioteca fica em `love-gui/` (uso: `require("love-gui.gui")`). README e docs da biblioteca ficam dentro de `love-gui/`. Alvo: LÖVE 12.0 + LuaJIT.
 
 **Fase 1 (núcleo):** concluída em sua forma mínima — `gui.lua`, `core/context.lua`, `core/element.lua`, 10 testes passando via `love . --test`. `core/state.lua` e `core/utils.lua` não foram criados (sem necessidade ainda). Limitação: layout é só invalidação + hook `layoutSelf`; sem engines de layout. Próxima tarefa: Fase 2 (entrada, eventos, hit-testing, foco, captura).
+
+**Fase 2 (entrada, eventos, foco):** concluída — `core/events.lua`, `core/input.lua`, `core/focus.lua`; 27 testes passando (`love . --test`); demo em `main.lua` (hover, clique com bubbling, arraste com captura, foco + texto, elemento desativado). Cobre os critérios de aceitação da fase. Fora do escopo: Tab, double-click, rolagem como ação padrão. Próxima tarefa: Fase 3 (renderer, clipping aninhado, texto) — `clipChildren` já afeta o hit-testing, falta o desenho respeitá-lo.

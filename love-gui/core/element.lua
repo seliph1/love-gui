@@ -29,6 +29,10 @@ function Element:create(props)
         children = {},
         x = 0, y = 0, w = 0, h = 0,
         visible = true,
+        enabled = true,       -- desativado: não recebe eventos, mas ainda bloqueia cliques
+        focusable = false,    -- pode receber foco de teclado
+        hittable = true,      -- participa do hit-testing
+        clipChildren = false, -- filhos fora dos limites deste elemento não recebem mouse
         name = nil,
         _destroyed = false,
         _layoutDirty = true,
@@ -120,6 +124,8 @@ end
 -- Destrói o elemento e todos os descendentes. Idempotente.
 function Element:destroy()
     if self._destroyed then return end
+    local ctx = self:getContext()
+    if ctx then ctx.input:forget(self) end -- hover/captura/foco, ainda com o elemento vivo
     local children = self.children
     while #children > 0 do
         children[#children]:destroy() -- cada filho se desanexa do pai
@@ -127,8 +133,93 @@ function Element:destroy()
     if self.onDestroy then self:onDestroy() end
     self:removeFromParent()
     self._destroyed = true
+    self._listeners = nil
     self.parent = nil
     self.ctx = nil
+end
+
+---------------------------------------------------------------------------
+-- Estado de interação, eventos, foco e captura
+---------------------------------------------------------------------------
+
+-- Visível (ele e todos os ancestrais) e ligado a uma árvore com contexto.
+function Element:isShown()
+    if self._destroyed then return false end
+    local el = self
+    while true do
+        if not el.visible then return false end
+        if not el.parent then return el.ctx ~= nil end
+        el = el.parent
+    end
+end
+
+-- Ativado de fato: ele e todos os ancestrais.
+function Element:isEnabled()
+    local el = self
+    while el do
+        if not el.enabled then return false end
+        el = el.parent
+    end
+    return true
+end
+
+function Element:setEnabled(enabled)
+    self.enabled = not not enabled
+end
+
+-- Registra um listener. Retorna `fn` (útil para `off`).
+function Element:on(type, fn)
+    assert(not self._destroyed, "on: elemento destruído")
+    local ls = self._listeners
+    if not ls then ls = {}; self._listeners = ls end
+    local list = ls[type]
+    if not list then list = {}; ls[type] = list end
+    list[#list + 1] = fn
+    return fn
+end
+
+function Element:off(type, fn)
+    local ls = self._listeners
+    local list = ls and ls[type]
+    if not list then return false end
+    for i, f in ipairs(list) do
+        if f == fn then
+            -- copy-on-write: um despacho em andamento continua iterando a lista antiga
+            local new = {}
+            for j, g in ipairs(list) do
+                if j ~= i then new[#new + 1] = g end
+            end
+            ls[type] = new
+            return true
+        end
+    end
+    return false
+end
+
+function Element:focus()
+    local ctx = self:getContext()
+    return ctx ~= nil and ctx.focus:set(self)
+end
+
+function Element:blur()
+    local ctx = self:getContext()
+    if ctx and ctx.focus.focused == self then ctx.focus:clear() end
+end
+
+function Element:isFocused()
+    local ctx = self:getContext()
+    return ctx ~= nil and ctx.focus.focused == self
+end
+
+-- Faz todo o mouse ir para este elemento até releaseMouse() (arraste, redimensionamento).
+function Element:captureMouse()
+    local ctx = self:getContext()
+    return ctx ~= nil and ctx.input:capture(self)
+end
+
+function Element:releaseMouse()
+    local ctx = self:getContext()
+    if ctx then ctx.input:release(self) end
 end
 
 ---------------------------------------------------------------------------

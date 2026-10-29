@@ -38,6 +38,19 @@ Em Windows, use `lovec.exe` para ver a saída dos testes no terminal.
 ## Estrutura
 
 - `gui.lua` — ponto de entrada (`GUI.new`).
-- `core/` — `element.lua` (árvore), `context.lua` (raiz e ciclo de vida).
+- `core/` — `element.lua` (árvore), `context.lua` (raiz e ciclo de vida), `events.lua`, `input.lua`, `focus.lua`.
 - `testing/` — executor e asserções; `tests/` — suítes (lista em `tests/init.lua`).
 - `docs/architecture.md` — decisões arquiteturais.
+
+## Entrada e eventos
+
+Encaminhe os callbacks do LÖVE para `gui` (`mousemoved`, `mousepressed`, `mousereleased`, `wheelmoved`, `keypressed`, `keyreleased`, `textinput`; veja `main.lua`). Os de mouse retornam `true` se havia um elemento da GUI sob o cursor.
+
+```lua
+local b = GUI.Element.new({ x = 10, y = 10, w = 100, h = 40, focusable = true })
+b:on("click", function(ev) print("clicou em", ev.lx, ev.ly) end)
+b:on("keydown", function(ev) if ev.key == "return" then ev:stopPropagation() end end)
+gui:add(b)
+```
+
+Eventos: `mousedown mouseup mousemove click wheel mouseenter mouseleave keydown keyup textinput focus blur`. Propriedades de elemento: `enabled`, `focusable`, `hittable`, `clipChildren`. Captura do mouse: `el:captureMouse()` / `el:releaseMouse()`. Detalhes em `docs/architecture.md`.

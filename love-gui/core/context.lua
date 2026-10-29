@@ -1,6 +1,8 @@
 -- Contexto da GUI: dono da raiz da árvore e do ciclo update -> layout -> draw.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Element = require(prefix .. ".element")
+local Focus = require(prefix .. ".focus")
+local Input = require(prefix .. ".input")
 
 local Context = {}
 Context.__index = Context
@@ -17,9 +19,24 @@ function Context.new(opts)
         needsLayout = true,
         theme = opts.theme,
     }, Context)
-    self.root = Element.new({ name = "root", w = w or 0, h = h or 0 })
+    self.root = Element.new({ name = "root", w = w or 0, h = h or 0, hittable = false })
     self.root.ctx = self
+    self.focus = Focus.new(self)
+    self.input = Input.new(self)
     return self
+end
+
+-- Encaminhamento dos callbacks do LÖVE (ver core/input.lua).
+function Context:mousemoved(...) return self.input:mousemoved(...) end
+function Context:mousepressed(...) return self.input:mousepressed(...) end
+function Context:mousereleased(...) return self.input:mousereleased(...) end
+function Context:wheelmoved(...) return self.input:wheelmoved(...) end
+function Context:keypressed(...) return self.input:keypressed(...) end
+function Context:keyreleased(...) return self.input:keyreleased(...) end
+function Context:textinput(...) return self.input:textinput(...) end
+
+function Context:hitTest(x, y)
+    return self.input:hitTest(x, y)
 end
 
 function Context:resize(w, h)
@@ -31,6 +48,7 @@ function Context:add(child, index)
 end
 
 function Context:update(dt)
+    self.input:update()
     self.root:update(dt)
     self:layout()
 end
