@@ -1,0 +1,5 @@
+-- Lista de suítes executadas por `love . --test`.
+return {
+    "love-gui.tests.test_element",
+    "love-gui.tests.test_context",
+}

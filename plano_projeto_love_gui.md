@@ -760,16 +760,16 @@ Esses recursos poderão ser avaliados depois que o núcleo e a API estiverem est
 Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa como concluída somente após verificar a implementação e executar os testes relevantes.
 
 ### Preparação
-- [ ] Inspecionar repositório e ambiente.
-- [ ] Definir versões suportadas de LÖVE/Lua.
-- [ ] Registrar decisões arquiteturais.
-- [ ] Criar exemplo mínimo executável.
-- [ ] Documentar comandos de teste.
+- [x] Inspecionar repositório e ambiente.
+- [x] Definir versões suportadas de LÖVE/Lua (LÖVE 12.0, LuaJIT).
+- [x] Registrar decisões arquiteturais (parcial — ver `love-gui/docs/architecture.md`).
+- [x] Criar exemplo mínimo executável (`love .`).
+- [x] Documentar comandos de teste (`love . --test`).
 
 ### Núcleo e interação
-- [ ] Contexto e API pública.
-- [ ] Árvore de elementos.
-- [ ] Ciclo de vida.
+- [x] Contexto e API pública (mínima: `GUI.new`, `Element`).
+- [x] Árvore de elementos.
+- [x] Ciclo de vida (update → layout → draw; entrada pendente).
 - [ ] Entrada.
 - [ ] Eventos.
 - [ ] Hit-testing.
@@ -840,3 +840,11 @@ Ao terminar, informe:
 - Próxima tarefa recomendada.
 
 **Resultado esperado da primeira tarefa:** um núcleo mínimo executável e documentado, pronto para receber o sistema de entrada e eventos na fase seguinte.
+
+---
+
+## 15. Estrutura do repositório e progresso
+
+**Layout adotado:** a raiz do workspace contém `main.lua` e `conf.lua` (demo/inicialização); a biblioteca fica em `love-gui/` (uso: `require("love-gui.gui")`). README e docs da biblioteca ficam dentro de `love-gui/`. Alvo: LÖVE 12.0 + LuaJIT.
+
+**Fase 1 (núcleo):** concluída em sua forma mínima — `gui.lua`, `core/context.lua`, `core/element.lua`, 10 testes passando via `love . --test`. `core/state.lua` e `core/utils.lua` não foram criados (sem necessidade ainda). Limitação: layout é só invalidação + hook `layoutSelf`; sem engines de layout. Próxima tarefa: Fase 2 (entrada, eventos, hit-testing, foco, captura).
