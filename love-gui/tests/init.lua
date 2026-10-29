@@ -3,4 +3,5 @@ return {
     "love-gui.tests.test_element",
     "love-gui.tests.test_context",
     "love-gui.tests.test_input",
+    "love-gui.tests.test_render",
 }

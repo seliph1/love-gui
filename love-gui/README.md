@@ -39,6 +39,8 @@ Em Windows, use `lovec.exe` para ver a saída dos testes no terminal.
 
 - `gui.lua` — ponto de entrada (`GUI.new`).
 - `core/` — `element.lua` (árvore), `context.lua` (raiz e ciclo de vida), `events.lua`, `input.lua`, `focus.lua`.
+- `render/` — `renderer.lua` (primitivas, clipping, estado gráfico), `text.lua` (fontes e medição).
+- `third-party/` — `input.lua` (InputField) e `bump.lua`.
 - `testing/` — executor e asserções; `tests/` — suítes (lista em `tests/init.lua`).
 - `docs/architecture.md` — decisões arquiteturais.
 
@@ -54,3 +56,18 @@ gui:add(b)
 ```
 
 Eventos: `mousedown mouseup mousemove click wheel mouseenter mouseleave keydown keyup textinput focus blur`. Propriedades de elemento: `enabled`, `focusable`, `hittable`, `clipChildren`. Captura do mouse: `el:captureMouse()` / `el:releaseMouse()`. Detalhes em `docs/architecture.md`.
+
+## Desenho
+
+`drawSelf(r, gx, gy)` recebe o `Renderer` e a posição global:
+
+```lua
+local Panel = GUI.Element:extend()
+function Panel:drawSelf(r, x, y)
+    r:rect(x, y, self.w, self.h, { 0.15, 0.15, 0.18 }, 4)
+    r:border(x, y, self.w, self.h, { 0.4, 0.4, 0.5 })
+    r:printIn("Título", x + 8, y, self.w - 16, 28, "left", { 1, 1, 1 }, r:getFont(14))
+end
+```
+
+`clipChildren = true` recorta os filhos aos limites do elemento (aninhado). A GUI desenha em coordenadas globais e não usa `love.graphics.translate/scale/rotate`. Veja `docs/architecture.md` (decisões 16–21) e `third-party/` (InputField e bump).

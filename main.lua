@@ -5,18 +5,13 @@ local gui
 -- Caixa de demonstração: muda de cor com hover/pressionado/foco e conta cliques.
 local Box = GUI.Element:extend()
 
-function Box:drawSelf()
-    local x, y = self:getGlobalPosition()
+function Box:drawSelf(r, x, y)
     local c = self.color
     local k = self.pressed and 0.6 or (self.hover and 1.25 or 1)
-    love.graphics.setColor(c[1] * k, c[2] * k, c[3] * k)
-    love.graphics.rectangle("fill", x, y, self.w, self.h)
-    if self:isFocused() then
-        love.graphics.setColor(1, 1, 0)
-        love.graphics.rectangle("line", x + 0.5, y + 0.5, self.w - 1, self.h - 1)
-    end
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.print(self.label or self.name or "", x + 6, y + 6)
+    r:rect(x, y, self.w, self.h, { c[1] * k, c[2] * k, c[3] * k }, 4)
+    if self:isFocused() then r:border(x, y, self.w, self.h, { 1, 1, 0 }, 2, 4) end
+    -- texto numa linha, centralizado na vertical; o scissor do pai o corta se vazar
+    r:printIn(self.label or self.name or "", x + 6, y, self.w - 12, self.h, "left", { 1, 1, 1 })
 end
 
 local function box(name, x, y, w, h, color)
@@ -75,6 +70,13 @@ function love.load(args)
         end
     end)
     gui:add(field)
+
+    -- Clipping aninhado: o filho grande vaza do painel, mas é recortado por ele.
+    local panel = box("painel (clipChildren)", 560, 60, 180, 140, { 0.25, 0.25, 0.3 })
+    panel.clipChildren = true
+    local big = box("filho maior que o painel", 100, 50, 200, 120, { 0.6, 0.2, 0.3 })
+    panel:add(big)
+    gui:add(panel)
 
     -- Elemento desativado: bloqueia cliques mas não reage.
     local off = box("desativado", 400, 220, 120, 40, { 0.4, 0.4, 0.4 })

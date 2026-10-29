@@ -3,6 +3,8 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local Element = require(prefix .. ".element")
 local Focus = require(prefix .. ".focus")
 local Input = require(prefix .. ".input")
+local base = prefix:gsub("%.core$", "")
+local Renderer = require(base .. ".render.renderer")
 
 local Context = {}
 Context.__index = Context
@@ -18,6 +20,7 @@ function Context.new(opts)
     local self = setmetatable({
         needsLayout = true,
         theme = opts.theme,
+        renderer = opts.renderer, -- criado sob demanda no primeiro draw
     }, Context)
     self.root = Element.new({ name = "root", w = w or 0, h = h or 0, hittable = false })
     self.root.ctx = self
@@ -61,11 +64,19 @@ function Context:layout()
 end
 
 function Context:draw()
-    self.root:draw()
+    local r = self.renderer
+    if not r then
+        r = Renderer.new()
+        self.renderer = r
+    end
+    r:begin()
+    self.root:draw(r, 0, 0)
+    r:finish()
 end
 
 function Context:destroy()
     self.root:destroy()
+    if self.renderer then self.renderer.text:clear() end
 end
 
 return Context

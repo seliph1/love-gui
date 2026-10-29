@@ -311,12 +311,28 @@ function Element:update(dt)
     end
 end
 
-function Element:draw()
+-- r: Renderer (opcional — sem ele não há clipping nem controle de estado gráfico);
+-- ox, oy: origem global do pai. Guarda a posição global em self.gx/self.gy.
+-- drawSelf(r, gx, gy) desenha dentro de (gx, gy, self.w, self.h).
+function Element:draw(r, ox, oy)
     if not self.visible then return end
-    if self.drawSelf then self:drawSelf() end
-    for _, child in ipairs(self.children) do
-        child:draw()
+    local gx, gy = (ox or 0) + self.x, (oy or 0) + self.y
+    self.gx, self.gy = gx, gy
+
+    if self.drawSelf and (not r or r:isVisible(gx, gy, self.w, self.h)) then
+        if r then r:resetState() end
+        self:drawSelf(r, gx, gy)
     end
+
+    local clipped = r and self.clipChildren
+    if clipped and not r:pushClip(gx, gy, self.w, self.h) then
+        r:popClip() -- recorte vazio: nada dos filhos seria visível
+        return
+    end
+    for _, child in ipairs(self.children) do
+        child:draw(r, gx, gy)
+    end
+    if clipped then r:popClip() end
 end
 
 return Element

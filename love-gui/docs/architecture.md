@@ -21,11 +21,19 @@ Registro das decisões do plano (seção 4). Atualize ao decidir novos itens.
 | 13 | Desativado | `enabled=false` (herdado dos ancestrais): não recebe eventos nem foco, mas continua bloqueando o hit-test. `mouseleave`/`blur` são sempre entregues, para resetar o visual. |
 | 14 | Três conceitos separados | Hover (`input.hovered`, por posição), captura (`el:captureMouse()`/`releaseMouse()`, explícita — não há captura implícita no press) e foco de teclado (`ctx.focus`). Teclado vai ao elemento focado, ou à raiz se não há foco. Clique foca o ancestral `focusable` mais próximo, senão limpa o foco. |
 | 15 | Limpeza | `destroy` limpa hover/captura/foco (com `blur`/`mouseleave`) e descarta listeners. Remoção/ocultação/desativação são tratadas por `Input:validate()` na próxima entrada ou `update`. |
+| 16 | Renderer | `render/renderer.lua` (inclui o clipping; não há `clipping.lua` separado). `Context:draw` faz `begin()` → `root:draw(r, 0, 0)` → `finish()`. `Element:draw(r, ox, oy)` calcula a posição global, guarda em `self.gx/gy` e chama `drawSelf(r, gx, gy)`. Sem renderer (`draw()` nu) tudo funciona, só sem clipping. |
+| 17 | Clipping | Pilha de retângulos interseccionados via `love.graphics.setScissor` (alinhado aos eixos, coordenadas de tela). Consequência: **a GUI não usa `translate/scale/rotate`**; tudo é desenhado em coordenadas globais. `clipChildren=true` recorta os filhos aos limites do elemento (o próprio elemento não é recortado). Interseção vazia pula a subárvore; `pushClip` sempre exige `popClip`. Um scissor ativo no aplicativo vira o recorte externo. |
+| 18 | Estado gráfico | `begin/finish` salvam e restauram cor, espessura de linha, fonte e scissor. Antes de cada `drawSelf`, `resetState()` põe cor branca, linha 1 e a fonte original. Primitivas aceitam `color = {r,g,b[,a]}`; `nil` mantém a cor atual. |
+| 19 | Culling básico | Um elemento cujo retângulo não toca o recorte atual não chama `drawSelf` (os filhos ainda são visitados, pois podem vazar do pai). Elementos sem área nunca são descartados. |
+| 20 | Texto e fontes | `render/text.lua`: cache de fontes por `(arquivo, tamanho)` em `renderer:getFont(size[, path])`, liberado em `Context:destroy`. Medição: `Text.measure`, `Text.measureWrapped`. Texto na tela: `r:print`, `r:printBox` (alinhado, com quebra) e `r:printIn` (centralizado na vertical numa caixa). Fontes são compartilhadas — nunca crie uma fonte por frame. |
+| 21 | third-party | `third-party/input.lua` (InputField 3.3.1, MIT, ReFreezed) será o motor de edição do `TextInput/TextArea` (Fase 8): o widget dona do campo repassa mouse/teclado com coordenadas locais, desenha com `eachSelection/eachVisibleLine/getCursorLayout` e usa a fonte do cache (`field:setFont`). `third-party/bump.lua` (3.1.7, MIT, kikito) **não é usado pelo núcleo**; candidato a culling/consulta espacial na Fase 12 (medir antes) e a virtualização de listas na Fase 9. Ambos são cobertos por um teste de carga em `tests/test_render.lua`. |
 
 ## Pendentes
 
 - Precedência de estilos e formato de tema (Fase 4).
-- Gerenciamento de fontes/imagens (Fase 3).
 - Foco de janela (Fase 7), navegação Tab (Fase 11), double-click além do repasse de `presses` do LÖVE.
 - Rolagem como ação padrão de `wheel` (Fase 9) e `getGlobalPosition` com offset de scroll.
 - Touch/gamepad: `istouch` é repassado, sem tratamento próprio.
+- Cache de medição de texto por conteúdo (Fase 12, após medir) e gerenciamento de imagens (hoje `r:image` só desenha o que o chamador carregou).
+- Cantos arredondados + clipping: o scissor é retangular; filhos não são recortados pelo raio do pai.
+- Alto DPI: `setScissor` usa as mesmas unidades do desenho do LÖVE (não testado em telas com escala).
