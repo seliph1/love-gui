@@ -638,7 +638,7 @@ O MVP deve ser concluído antes de tentar implementar todos os widgets avançado
 - [x] Captura do mouse.
 - [ ] Renderização e clipping.
 - [ ] Tema escuro inicial.
-- [ ] Layout absoluto.
+- [x] Layout absoluto.
 - [ ] Flex básico.
 - [ ] Container e Label.
 - [ ] Button e Checkbox.
@@ -782,10 +782,10 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 - [x] Texto e fontes (cache e medição; edição na Fase 8).
 - [x] Temas e estilos.
 - [ ] Layout absoluto.
-- [ ] Flex.
-- [ ] Grid.
-- [ ] Âncoras.
-- [ ] Invalidação de layout.
+- [x] Flex.
+- [x] Grid.
+- [x] Âncoras.
+- [x] Invalidação de layout.
 
 ### Widgets e janelas
 - [ ] Container.
@@ -805,7 +805,7 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 ### Qualidade e entrega
 - [ ] Navegação por teclado.
 - [ ] Animações básicas.
-- [ ] Testes unitários (parcial: árvore, contexto, entrada).
+- [ ] Testes unitários (parcial: árvore, contexto, entrada, renderização, temas, layouts).
 - [ ] Testes de integração.
 - [ ] Modo de depuração.
 - [ ] Benchmark.
@@ -854,3 +854,5 @@ Ao terminar, informe:
 **Fase 3 (renderização e clipping):** concluída — `render/renderer.lua` (primitivas, pilha de clipping por scissor, estado gráfico) e `render/text.lua` (cache de fontes, medição); `Element:draw(r, ox, oy)` / `drawSelf(r, gx, gy)`. 42 testes passando (suíte completa), incluindo uma integração que desenha num Canvas real e confere os pixels recortados. `third-party/input.lua` (InputField) fica reservado para a Fase 8; `third-party/bump.lua` não é usado no núcleo (candidato a Fase 9/12). Limitação: scissor é retangular e não usa transformações do LÖVE. Próxima tarefa: Fase 4 (temas e estilos).
 
 **Fase 4 (temas e estilos):** concluída — `render/theme.lua`, `render/style.lua`, `themes/{classic,dark,light}.lua`, `ctx:setTheme`, `el:getStyle`; precedência e formato em `docs/themes.md`. Inclui `render/ninepatch.lua` (+ `r:ninePatch`) como base para sprites. Pacotes de tema com sprites (`themes/win98/theme.lua`, `themes/flat/theme.lua`): manifesto com `skins` por estado, `Style.drawBackground`, `Theme:getSkin`. 61 testes passando. Pendente: ladrilhamento no 9-patch, margens de conteúdo, herança de estilo pela árvore, mapeamento dos sprites `Button01a_*` do flat aos estados (suposição). Próxima tarefa: Fase 5 (layouts).
+
+**Fase 5 (layouts):** concluída — `layout/{base,constraints,absolute,anchors,flex,grid}.lua`, `el:setLayout/setLayoutProps/getPreferredSize`, `GUI.layout.*`; documentação em `docs/layouts.md`. 81 testes passando (`love . --test`): header/conteúdo/footer em Flex que se reorganiza ao redimensionar, Grid (fixo/auto/fr, spans), âncoras, auto-size, min/max, containers vazios, aninhamento com clipping e ausência de relayout perpétuo. Limitações: Flex sem wrap; spans não afetam trilhas `auto`; anchors só em px. Próxima tarefa: Fase 6 (Container, Label, Button, etc.).

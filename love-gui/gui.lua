@@ -7,7 +7,17 @@ local Theme = require(base .. ".render.theme")
 local Style = require(base .. ".render.style")
 local NinePatch = require(base .. ".render.ninepatch")
 
+-- Engines de layout: container:setLayout(GUI.layout.Flex.new({ ... })).
+local layout = {
+    Layout = require(base .. ".layout.base"),
+    Absolute = require(base .. ".layout.absolute"),
+    Anchors = require(base .. ".layout.anchors"),
+    Flex = require(base .. ".layout.flex"),
+    Grid = require(base .. ".layout.grid"),
+}
+
 local GUI = {
+    layout = layout,
     _VERSION = "0.0.1",
     Element = Element,
     Theme = Theme,

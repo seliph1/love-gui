@@ -1,0 +1,67 @@
+# Layouts
+
+Sem engine, os filhos mantêm `x, y, w, h` como definidos (posicionamento manual). Um container
+pode receber um engine que calcula a caixa dos filhos visíveis:
+
+```lua
+local GUI = require("love-gui.gui")
+local Flex = GUI.layout.Flex
+
+panel:setLayout(Flex.new({ direction = "column", gap = 6, padding = 8 }))
+panel:add(header)                                   -- altura própria (h = 30)
+panel:add(content); content:setLayoutProps({ grow = 1 })
+panel:add(footer)
+```
+
+Configuração do **container** fica no engine; configuração de cada **filho** fica em
+`child.layoutProps` (ou `child:setLayoutProps{...}`, que invalida o layout). Depois de mudar
+campos do engine, chame `container:invalidateLayout()`.
+
+## Tamanho
+
+- `el:setSize(w, h)` define o tamanho **pedido**. O layout pode sobrescrever `el.w/h`, mas o
+  pedido é preservado (`_prefW/_prefH`), então redimensionar o pai de volta reproduz o mesmo
+  resultado. **Use `setSize`, não atribua `el.w` diretamente.**
+- `layoutProps.width/height`: número (fixo) ou `"auto"` (mede o conteúdo: `measureSelf()` do
+  elemento ou `engine:measure`, incluindo padding).
+- `minW/maxW/minH/maxH`: limites; se conflitarem, o mínimo vence.
+- `el:getPreferredSize()` devolve o tamanho desejado já limitado.
+- Filhos invisíveis não participam. Posições e bordas são arredondadas para pixels inteiros
+  (pelas bordas, sem frestas entre vizinhos).
+
+## Engines
+
+| Engine | Uso |
+|---|---|
+| `Absolute` | Mantém `x, y`; só ajusta tamanho de quem tem `layoutProps`. Mede o envelope dos filhos. |
+| `Anchors` | `layoutProps.anchors = {left, top, right, bottom}` (px até a borda). Duas âncoras opostas esticam; uma mantém o tamanho; nenhuma mantém a posição. Opção `padding`. |
+| `Flex` | Linha única (sem wrap). Opções: `direction` (`"row"`/`"column"`), `gap`, `padding`, `justify` (`start/center/end/between/around`), `align` (`start/center/end/stretch`, padrão `stretch`). Filho: `grow`, `shrink` (padrão 1), `alignSelf`, `margin`. |
+| `Grid` | Opções: `columns`, `rows`, `gap`/`colGap`/`rowGap`, `padding`. Trilhas: número, `"auto"`, `"Nfr"`. Filho: `col`, `row`, `colSpan`, `rowSpan`, `halign`/`valign`, `margin`. |
+
+`padding` e `margin` aceitam número ou `{left, top, right, bottom}`.
+
+### Flex
+
+O tamanho base no eixo principal é o preferido. Sobra de espaço é dividida por `grow`; falta
+de espaço encolhe por `shrink × base`; min/max travam o item e a diferença é redistribuída.
+No eixo cruzado, `stretch` só vale se o filho **não** declara tamanho nesse eixo em
+`layoutProps` (um `w`/`h` do construtor não impede o esticamento — declare
+`layoutProps.height = n`, ou use `align = "start"`).
+
+### Grid
+
+Filhos sem `col/row` ocupam a primeira célula livre (ordem de leitura, preenchendo buracos).
+Linhas além de `rows` são `"auto"`. Limitações: spans > 1 não contribuem para trilhas
+`"auto"`; no modo de medição (`"auto"` no container), trilhas `fr` valem o maior preferido
+dos filhos.
+
+## Ciclo e invalidação
+
+`Element:layout()` aplica o engine e depois `layoutSelf()`, de cima para baixo, só em
+elementos sujos. Os engines usam `Element:_setBounds`, que **não** invalida os ancestrais
+(o pai está no meio do próprio layout) e só suja o filho se o tamanho mudou — evita relayout
+perpétuo. `setSize`, `add/remove`, `setVisible`, `setLayout` e `setLayoutProps` invalidam.
+
+## Pendências
+
+Flex com `wrap`, spans em trilhas `auto`, âncoras relativas (frações), margens negativas.

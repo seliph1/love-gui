@@ -6,4 +6,5 @@ return {
     "love-gui.tests.test_render",
     "love-gui.tests.test_theme",
     "love-gui.tests.test_ninepatch",
+    "love-gui.tests.test_layout",
 }

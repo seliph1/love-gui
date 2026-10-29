@@ -31,6 +31,7 @@ Registro das decisões do plano (seção 4). Atualize ao decidir novos itens.
 | 23 | Precedência de estilo | Instância (`el.style`: estado, depois base) > tema (`el.styleName` → seus `extends` → `default`; em cada nível, estado antes do base) > `fallback` de `el:getStyle(prop, fallback)`. Estados: `disabled, pressed, checked, focused, hover`. Sem herança pela árvore de elementos. Detalhes em `docs/themes.md`. |
 | 24 | 9-patch | `render/ninepatch.lua`: 9 quads, margens em px da imagem (opcional `region` de atlas), margens encolhem se o destino é pequeno, `r:ninePatch(...)`. Só estica (sem ladrilhar). Base para os temas com sprites. |
 | 25 | Temas com sprites | Pacote = pasta com `theme.lua` (tema comum + `skins[nome][estado] = {image, margins, region}`); estilos apontam via propriedade `skin`; `Style.drawBackground` desenha a skin ou cai em `bg`/borda. Carregamento lazy com cache no tema. Pacotes embutidos: `win98`, `flat`. Ver `docs/themes.md`. |
+| 26 | Layout | Engines em `layout/` (`absolute`, `anchors`, `flex`, `grid`, base comum e `constraints`), atribuídos com `el:setLayout(engine)`; opções do filho em `el.layoutProps`. Tamanho pedido (`setSize`) é separado do calculado (`w/h`) para evitar deriva; engines escrevem via `_setBounds` (sem invalidar ancestrais). `"auto"` mede conteúdo; min/max, o mínimo vence. Ver `docs/layouts.md`. |
 
 ## Pendentes
 

@@ -7,6 +7,7 @@
 --   * remove() apenas desanexa; destroy() desanexa e destrói todos os descendentes.
 local styleModule = (...):gsub("core%.element$", "render.style")
 local Style = require(styleModule)
+local Constraints = require((((...):gsub("core%.element$", "layout.constraints"))))
 
 local Element = {}
 Element.__index = Element
@@ -43,6 +44,8 @@ function Element:create(props)
     if props then
         for k, v in pairs(props) do el[k] = v end
     end
+    -- Tamanho pedido (não afetado pelo layout); base do tamanho preferido.
+    el._prefW, el._prefH = el.w, el.h
     return el
 end
 
@@ -236,10 +239,24 @@ function Element:setPosition(x, y)
     if self.parent then self.parent:invalidateLayout() end
 end
 
+-- Define o tamanho pedido. Layouts podem sobrescrever w/h, mas o pedido é preservado
+-- em _prefW/_prefH (use sempre setSize, não atribua `el.w` diretamente).
 function Element:setSize(w, h)
+    self._prefW, self._prefH = w, h
     if self.w == w and self.h == h then return end
     self.w, self.h = w, h
     self:invalidateLayout() -- também sobe até os ancestrais
+end
+
+-- Uso interno dos layouts: aplica a caixa calculada sem alterar o tamanho pedido e sem
+-- invalidar os ancestrais (o pai está no meio do próprio layout). Se o tamanho mudou, o
+-- elemento fica sujo para refazer o layout dos filhos na mesma passada.
+function Element:_setBounds(x, y, w, h)
+    self.x, self.y = x, y
+    if self.w ~= w or self.h ~= h then
+        self.w, self.h = w, h
+        self._layoutDirty = true
+    end
 end
 
 function Element:setVisible(visible)
@@ -301,9 +318,47 @@ function Element:invalidateLayout()
     if ctx then ctx.needsLayout = true end
 end
 
+-- Define o engine de layout dos filhos (layout/*.lua); nil volta ao posicionamento manual.
+function Element:setLayout(engine)
+    self.layoutEngine = engine
+    self:invalidateLayout()
+end
+
+-- Mescla `props` em layoutProps (opções do filho para o engine do pai; nil remove a chave).
+function Element:setLayoutProps(props)
+    local lp = self.layoutProps
+    if not lp then lp = {}; self.layoutProps = lp end
+    for k, v in pairs(props) do lp[k] = v end
+    self:invalidateLayout()
+    if self.parent then self.parent:invalidateLayout() end
+end
+
+-- Tamanho desejado pelo layout: layoutProps.width/height (number ou "auto" = medida do
+-- conteúdo via measureSelf()/engine), senão o tamanho pedido; limitado por min/max.
+function Element:getPreferredSize()
+    local lp = self.layoutProps
+    local w, h = self._prefW, self._prefH
+    if lp then
+        local aw, ah = lp.width, lp.height
+        if type(aw) == "number" then w = aw end
+        if type(ah) == "number" then h = ah end
+        if aw == "auto" or ah == "auto" then
+            local cw, ch = 0, 0
+            if self.measureSelf then cw, ch = self:measureSelf()
+            elseif self.layoutEngine then cw, ch = self.layoutEngine:measure(self) end
+            if aw == "auto" then w = cw end
+            if ah == "auto" then h = ch end
+        end
+        local C = Constraints
+        w, h = C.width(self, w), C.height(self, h)
+    end
+    return w, h
+end
+
 function Element:layout()
     if not self._layoutDirty then return end
     self._layoutDirty = false
+    if self.layoutEngine then self.layoutEngine:apply(self) end
     if self.layoutSelf then self:layoutSelf() end
     -- layoutSelf pode ter redimensionado/alterado filhos; percorre o estado atual.
     for _, child in ipairs(self.children) do

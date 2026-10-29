@@ -1,0 +1,280 @@
+local Element = require("love-gui.core.element")
+local GUI = require("love-gui.gui")
+local A = require("love-gui.testing.assertions")
+
+local Flex, Grid, Anchors, Absolute = GUI.layout.Flex, GUI.layout.Grid, GUI.layout.Anchors, GUI.layout.Absolute
+
+local T = {}
+
+local function box(w, h, lp)
+    return Element.new({ w = w or 0, h = h or 0, layoutProps = lp })
+end
+
+local function bounds(el) return { el.x, el.y, el.w, el.h } end
+
+local function eqb(el, x, y, w, h)
+    local b = bounds(el)
+    A.eq(b[1], x, "x"); A.eq(b[2], y, "y"); A.eq(b[3], w, "w"); A.eq(b[4], h, "h")
+end
+
+T["flex: cabeçalho, conteúdo e rodapé se reorganizam ao redimensionar"] = function()
+    local ctx = GUI.new({ width = 400, height = 300 })
+    local root = ctx.root
+    root:setLayout(Flex.new({ direction = "column" }))
+    local header, content, footer = box(0, 30), box(0, 0, { grow = 1 }), box(0, 20)
+    root:add(header); root:add(content); root:add(footer)
+    ctx:layout()
+    eqb(header, 0, 0, 400, 30)
+    eqb(content, 0, 30, 400, 250)
+    eqb(footer, 0, 280, 400, 20)
+
+    ctx:resize(200, 500)
+    ctx:layout()
+    eqb(header, 0, 0, 200, 30)
+    eqb(content, 0, 30, 200, 450)
+    eqb(footer, 0, 480, 200, 20)
+
+    -- Voltar ao tamanho original reproduz o resultado (sem deriva do tamanho base).
+    ctx:resize(400, 300)
+    ctx:layout()
+    eqb(content, 0, 30, 400, 250)
+end
+
+T["flex: layout não deixa o contexto sujo (sem relayout perpétuo)"] = function()
+    local ctx = GUI.new({ width = 100, height = 100 })
+    ctx.root:setLayout(Flex.new({}))
+    ctx.root:add(box(10, 10, { grow = 1 }))
+    ctx:layout()
+    A.falsy(ctx.needsLayout)
+    A.falsy(ctx.root._layoutDirty)
+    ctx:layout()
+    A.falsy(ctx.root.children[1]._layoutDirty)
+end
+
+T["flex: grow proporcional, gap, padding e margin"] = function()
+    local c = box(210, 50)
+    c:setLayout(Flex.new({ gap = 10, padding = 5 }))
+    local a = box(0, 0, { grow = 1 })
+    local b = box(0, 0, { grow = 2, margin = { left = 0, right = 0 } })
+    c:add(a); c:add(b)
+    c:layout()
+    -- disponível: 210 - 10 (padding) - 10 (gap) = 190 → 63.33 / 126.67
+    eqb(a, 5, 5, 63, 40)
+    eqb(b, 78, 5, 127, 40)
+end
+
+T["flex: shrink respeita o mínimo"] = function()
+    local c = box(100, 20)
+    c:setLayout(Flex.new({}))
+    local a, b = box(80, 10), box(80, 10, { minW = 70 })
+    c:add(a); c:add(b)
+    c:layout()
+    -- falta 60: b trava em 70 (perde 10), a absorve o resto (50)
+    eqb(b, 30, 0, 70, 20)
+    eqb(a, 0, 0, 30, 20)
+end
+
+T["flex: grow respeita o máximo e redistribui"] = function()
+    local c = box(300, 20)
+    c:setLayout(Flex.new({}))
+    local a, b = box(0, 0, { grow = 1, maxW = 50 }), box(0, 0, { grow = 1 })
+    c:add(a); c:add(b)
+    c:layout()
+    eqb(a, 0, 0, 50, 20)
+    eqb(b, 50, 0, 250, 20)
+end
+
+T["flex: justify e align"] = function()
+    local c = box(100, 100)
+    c:setLayout(Flex.new({ justify = "center", align = "center" }))
+    local a = box(20, 20)
+    c:add(a)
+    c:layout()
+    eqb(a, 40, 40, 20, 20)
+
+    c:setLayout(Flex.new({ justify = "between", align = "end" }))
+    local b = box(10, 10)
+    c:add(b)
+    c:layout()
+    eqb(a, 0, 80, 20, 20)
+    eqb(b, 90, 90, 10, 10)
+end
+
+T["flex: align stretch não altera quem declara tamanho cruzado"] = function()
+    local c = box(100, 100)
+    c:setLayout(Flex.new({}))
+    local a, b = box(10, 10, { height = 30 }), box(10, 10)
+    c:add(a); c:add(b)
+    c:layout()
+    A.eq(a.h, 30)
+    A.eq(b.h, 100)
+end
+
+T["flex: filhos invisíveis são ignorados"] = function()
+    local c = box(100, 20)
+    c:setLayout(Flex.new({}))
+    local a, b = box(30, 10), box(30, 10)
+    c:add(a); c:add(b)
+    a:setVisible(false)
+    c:layout()
+    A.eq(b.x, 0)
+end
+
+T["flex: container vazio e dimensões-limite"] = function()
+    local c = box(0, 0)
+    c:setLayout(Flex.new({ gap = 5, padding = 3 }))
+    c:layout() -- sem filhos: não deve falhar
+    A.eq(#c.children, 0)
+
+    local a = box(50, 50)
+    c:add(a) -- container de 0x0: nada de tamanho negativo
+    c:layout()
+    A.truthy(a.w >= 0 and a.h >= 0)
+    A.eq(a.h, 0)
+end
+
+T["auto: container mede o conteúdo e o pai respeita"] = function()
+    local root = box(500, 500)
+    root:setLayout(Flex.new({ gap = 10 }))
+    local inner = box(0, 0, { width = "auto", height = "auto" })
+    inner:setLayout(Flex.new({ direction = "column", gap = 2, padding = 4 }))
+    inner:add(box(40, 10)); inner:add(box(60, 20))
+    local after = box(30, 30)
+    root:add(inner); root:add(after)
+    root:layout()
+    -- inner: largura 60+8, altura 10+2+20+8 (height "auto" declarado: não estica)
+    eqb(inner, 0, 0, 68, 40)
+    eqb(after, 78, 0, 30, 500)
+end
+
+T["auto: container sem filhos mede só o padding"] = function()
+    local c = box(0, 0, { width = "auto", height = "auto" })
+    c:setLayout(Flex.new({ padding = 6 }))
+    local w, h = c:getPreferredSize()
+    A.eq(w, 12); A.eq(h, 12)
+end
+
+T["min/max limitam o tamanho preferido"] = function()
+    local a = box(10, 10, { minW = 20, maxH = 5 })
+    local w, h = a:getPreferredSize()
+    A.eq(w, 20); A.eq(h, 5)
+    local b = box(0, 0, { width = 100, maxW = 60, minW = 80 })
+    A.eq((b:getPreferredSize()), 80) -- mínimo vence o máximo
+end
+
+T["grid: colunas fixas, auto e fr, com gap e padding"] = function()
+    local c = box(200, 100)
+    c:setLayout(Grid.new({ columns = { 50, "auto", "1fr" }, rows = { 20, "1fr" }, gap = 10, padding = 5 }))
+    local cells = {}
+    for i = 1, 6 do cells[i] = box(i == 2 and 30 or 0, 0) end
+    for _, e in ipairs(cells) do c:add(e) end
+    c:layout()
+    -- colunas: 50, 30 (auto), fr = 190 - 80 - 20 = 80 ; linhas: 20, fr = 90 - 20 - 10 = 60
+    eqb(cells[1], 5, 5, 50, 20)
+    eqb(cells[2], 65, 5, 30, 20)
+    eqb(cells[3], 105, 5, 90, 20)
+    eqb(cells[4], 5, 35, 50, 60)
+    eqb(cells[6], 105, 35, 90, 60)
+end
+
+T["grid: posição explícita e span"] = function()
+    local c = box(100, 100)
+    c:setLayout(Grid.new({ columns = { "1fr", "1fr" }, rows = { "1fr", "1fr" } }))
+    local wide = box(0, 0, { row = 1, col = 1, colSpan = 2 })
+    local low = box(0, 0, { row = 2, col = 2 })
+    local auto = box(0, 0)
+    c:add(wide); c:add(low); c:add(auto)
+    c:layout()
+    eqb(wide, 0, 0, 100, 50)
+    eqb(low, 50, 50, 50, 50)
+    eqb(auto, 0, 50, 50, 50) -- primeira célula livre
+end
+
+T["grid: container vazio e alinhamento na célula"] = function()
+    local c = box(100, 100)
+    c:setLayout(Grid.new({ columns = { "1fr" }, rows = { "1fr" } }))
+    c:layout()
+    local a = box(20, 10, { halign = "center", valign = "end" })
+    c:add(a)
+    c:layout()
+    eqb(a, 40, 90, 20, 10)
+    local w, h = c:getPreferredSize()
+    A.eq(w, 100) -- sem "auto": tamanho pedido
+end
+
+T["grid: medição em modo auto"] = function()
+    local c = box(0, 0, { width = "auto", height = "auto" })
+    c:setLayout(Grid.new({ columns = { "auto", "1fr" }, gap = 4 }))
+    c:add(box(10, 5)); c:add(box(20, 8)); c:add(box(10, 12))
+    local w, h = c:getPreferredSize()
+    A.eq(w, 10 + 4 + 20)
+    A.eq(h, 8 + 4 + 12)
+end
+
+T["anchors: esticar, ancorar à direita e sem âncora"] = function()
+    local c = box(200, 100)
+    c:setLayout(Anchors.new({}))
+    local stretch = box(0, 0, { anchors = { left = 10, right = 20, top = 5, bottom = 5 } })
+    local corner = box(30, 20, { anchors = { right = 4, bottom = 6 } })
+    local free = box(15, 15)
+    free.x, free.y = 7, 8
+    c:add(stretch); c:add(corner); c:add(free)
+    c:layout()
+    eqb(stretch, 10, 5, 170, 90)
+    eqb(corner, 166, 74, 30, 20)
+    eqb(free, 7, 8, 15, 15)
+
+    c:setSize(100, 50)
+    c:layout()
+    eqb(stretch, 10, 5, 70, 40)
+    eqb(corner, 66, 24, 30, 20)
+end
+
+T["absoluto: mantém posições e mede o envelope"] = function()
+    local c = box(100, 100, nil)
+    c:setLayout(Absolute.new({}))
+    local a = box(10, 10)
+    a.x, a.y = 5, 6
+    c:add(a)
+    c:layout()
+    eqb(a, 5, 6, 10, 10)
+    local w, h = c.layoutEngine:measure(c)
+    A.eq(w, 15); A.eq(h, 16)
+end
+
+T["layouts aninhados com clipping: hit-test respeita a caixa calculada"] = function()
+    local ctx = GUI.new({ width = 300, height = 200 })
+    ctx.root:setLayout(Flex.new({ direction = "column" }))
+    local body = box(0, 0, { grow = 1 })
+    body.clipChildren = true
+    body:setLayout(Grid.new({ columns = { "1fr", "1fr" }, rows = { "1fr" } }))
+    local left, right = box(0, 0), box(0, 0)
+    body:add(left); body:add(right)
+    ctx.root:add(box(0, 40)); ctx.root:add(body)
+    ctx:layout()
+    eqb(body, 0, 40, 300, 160)
+    eqb(left, 0, 0, 150, 160)
+    eqb(right, 150, 0, 150, 160)
+    A.eq(ctx:hitTest(10, 50), left)
+    A.eq(ctx:hitTest(290, 190), right)
+end
+
+T["mudar filho invalida o pai e dispara novo layout"] = function()
+    local ctx = GUI.new({ width = 100, height = 100 })
+    ctx.root:setLayout(Flex.new({ direction = "column" }))
+    local a = box(0, 20)
+    ctx.root:add(a)
+    ctx:layout()
+    A.falsy(ctx.needsLayout)
+    a:setSize(0, 60)
+    A.truthy(ctx.needsLayout)
+    local b = box(0, 10)
+    ctx.root:add(b)
+    ctx:layout()
+    eqb(b, 0, 60, 100, 10)
+    a:setLayoutProps({ height = 25 })
+    ctx:layout()
+    eqb(b, 0, 25, 100, 10)
+end
+
+return T
