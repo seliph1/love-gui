@@ -3,15 +3,12 @@ local GUI = require("love-gui.gui")
 local gui
 
 -- Caixa de demonstração: toda a aparência vem do tema (estilo "button" + estados).
--- F1/F2/F3 trocam entre classic, dark e light sem tocar no código dos elementos.
+-- F1..F5 trocam entre classic, dark, light, win98 e flat sem tocar no código dos elementos.
 local Box = GUI.Element:extend()
 Box.styleName = "button"
 
 function Box:drawSelf(r, x, y)
-    local radius = self:getStyle("radius", 0)
-    r:rect(x, y, self.w, self.h, self:getStyle("bg"), radius)
-    local bw = self:getStyle("borderWidth", 0)
-    if bw > 0 then r:border(x, y, self.w, self.h, self:getStyle("borderColor"), bw, radius) end
+    GUI.Style.drawBackground(self, r, x, y) -- skin do tema, ou bg/borda
     local pad = self:getStyle("padding", 6)
     -- texto numa linha, centralizado na vertical; o scissor do pai o corta se vazar
     r:printIn(self.label or self.name or "", x + pad, y, self.w - 2 * pad, self.h, "left",
@@ -93,7 +90,7 @@ function love.draw()
     gui:draw()
 end
 
-local themeKeys = { f1 = "classic", f2 = "dark", f3 = "light" }
+local themeKeys = { f1 = "classic", f2 = "dark", f3 = "light", f4 = "win98", f5 = "flat" }
 function love.resize(w, h) if gui then gui:resize(w, h) end end
 
 function love.mousemoved(...) if gui then gui:mousemoved(...) end end

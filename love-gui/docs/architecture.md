@@ -30,10 +30,11 @@ Registro das decisões do plano (seção 4). Atualize ao decidir novos itens.
 | 22 | Temas e estilos | `render/theme.lua` (formato, registro, `extends` com fusão profunda, tokens `"@nome"` → `colors`/`metrics`) e `render/style.lua` (resolução por elemento). Temas embutidos em `themes/`: `classic` (estrutura completa) e `dark`/`light` (`extends = "classic"`, trocam só cores/métricas). `GUI.new({theme=...})` aceita nome, definição ou Theme (padrão `dark`); `ctx:setTheme` relayouta a árvore e chama `onThemeChanged`. |
 | 23 | Precedência de estilo | Instância (`el.style`: estado, depois base) > tema (`el.styleName` → seus `extends` → `default`; em cada nível, estado antes do base) > `fallback` de `el:getStyle(prop, fallback)`. Estados: `disabled, pressed, checked, focused, hover`. Sem herança pela árvore de elementos. Detalhes em `docs/themes.md`. |
 | 24 | 9-patch | `render/ninepatch.lua`: 9 quads, margens em px da imagem (opcional `region` de atlas), margens encolhem se o destino é pequeno, `r:ninePatch(...)`. Só estica (sem ladrilhar). Base para os temas com sprites. |
+| 25 | Temas com sprites | Pacote = pasta com `theme.lua` (tema comum + `skins[nome][estado] = {image, margins, region}`); estilos apontam via propriedade `skin`; `Style.drawBackground` desenha a skin ou cai em `bg`/borda. Carregamento lazy com cache no tema. Pacotes embutidos: `win98`, `flat`. Ver `docs/themes.md`. |
 
 ## Pendentes
 
-- Temas com sprites (pacotes com manifesto e skins; proposta em `docs/themes.md`), ladrilhamento no 9-patch e herança de estilo pela árvore de elementos.
+- Ladrilhamento no 9-patch, margens de conteúdo das skins, mais skins por widget (conforme as Fases 6+) e herança de estilo pela árvore de elementos.
 - Foco de janela (Fase 7), navegação Tab (Fase 11), double-click além do repasse de `presses` do LÖVE.
 - Rolagem como ação padrão de `wheel` (Fase 9) e `getGlobalPosition` com offset de scroll.
 - Touch/gamepad: `istouch` é repassado, sem tratamento próprio.

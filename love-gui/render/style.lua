@@ -58,6 +58,32 @@ function Style.resolve(el, prop, fallback)
     return fallback
 end
 
+-- NinePatch da skin do elemento (propriedade de estilo `skin`) para os estados atuais, ou nil.
+function Style.skin(el)
+    local ctx = el:getContext()
+    local theme = ctx and ctx.theme
+    local name = Style.resolve(el, "skin")
+    if not (theme and name) then return nil end
+    return theme:getSkin(name, Style.states(el, ctx))
+end
+
+-- Fundo padrão do elemento em (x, y, w, h) (padrão: tamanho do elemento): a skin, se o
+-- estilo tiver uma; senão `bg` (omitido se false/nil) e a borda (`borderWidth`/`borderColor`),
+-- com `radius`.
+function Style.drawBackground(el, r, x, y, w, h)
+    w, h = w or el.w, h or el.h
+    local patch = Style.skin(el)
+    if patch then
+        r:ninePatch(patch, x, y, w, h)
+        return
+    end
+    local radius = Style.resolve(el, "radius", 0)
+    local bg = Style.resolve(el, "bg")
+    if bg then r:rect(x, y, w, h, bg, radius) end
+    local bw = Style.resolve(el, "borderWidth", 0)
+    if bw > 0 then r:border(x, y, w, h, Style.resolve(el, "borderColor"), bw, radius) end
+end
+
 -- Fonte do elemento (`fontSize`/`fontPath` do estilo) a partir do cache do renderer.
 function Style.font(el, r)
     return r:getFont(Style.resolve(el, "fontSize", 14), Style.resolve(el, "fontPath"))

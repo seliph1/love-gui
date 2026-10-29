@@ -75,11 +75,31 @@ r:ninePatch(np, x, y, w, h, color)                         -- ou np:draw(x, y, w
 
 Cantos com tamanho fixo; bordas e centro esticados. Margem 0 omite as células correspondentes (barras e divisores de 3 partes). Destino menor que as margens encolhe-as proporcionalmente. Para pixel art, `image:setFilter("nearest")` e posições inteiras. Não há modo "ladrilhar" (ainda).
 
-## Próximo passo (não implementado): pacotes de tema com sprites
+## Pacotes de tema com sprites (skins)
 
-Observações sobre os assets em `themes/win98/` (texturas soltas de Godot, sem as margens do `.tres`) e `themes/flat/` (sprites `UI_Flat_*` numerados por variante/estado): as convenções de nome e de estado diferem, e as margens de 9-patch não estão nos arquivos. Proposta, a validar antes de implementar:
+Um pacote é uma pasta em `themes/<nome>/` com um manifesto `theme.lua` (um tema comum, normalmente `extends = "classic"`) e os assets. Embutidos: `win98` (texturas do Godot; margens tiradas do `theme.tres`) e `flat` (sprites `UI_Flat_*`). Use como qualquer tema: `GUI.new({ theme = "win98" })`.
 
-- Cada pacote tem um **manifesto** (`themes/<pacote>/theme.lua`) que é um tema comum (mesmos `colors/metrics/styles`) mais uma tabela `skins` mapeando cada pedaço de arte para o vocabulário comum: `skins.button = { normal = {image=..., margins=...}, hover = ..., pressed = ... }`, com `region` quando vier de atlas.
-- Estilos referenciam a skin por uma propriedade (`skin = "@button"`); o widget desenha `skin` se existir, senão cai em `bg/borderColor`. Assim o código dos widgets não muda e um tema sem arte continua funcionando.
-- O manifesto é a única parte específica de cada pacote; o resolvedor de estados e a precedência desta página valem sem mudanças (a skin do estado vem da mesma busca por variante de estado).
-- Carregamento de imagens fica no pacote (caminhos relativos à pasta), com cache e liberação no `Context:destroy`/troca de tema (`onThemeChanged`).
+O manifesto é a única parte específica de cada pacote. Ele traduz a organização própria da arte para o vocabulário comum, com uma tabela `skins`:
+
+```lua
+local root = (...):gsub("%.theme$", ""):gsub("%.", "/")   -- "love-gui/themes/win98"
+return {
+    extends = "classic",
+    skins = {
+        button = {                                            -- skins[nome][estado]
+            normal  = { image = root .. "/textures/button_normal.png", margins = 3 },
+            hover   = { image = root .. "/textures/button_hover.png",  margins = 3 },
+            focused = { image = ..., margins = { 3, 3, 4, 4 } },
+            -- region = { x, y, w, h } recorta um sprite dentro de um atlas / ignora transparência
+        },
+    },
+    styles = { button = { skin = "button" } },               -- o estilo aponta para a skin
+}
+```
+
+- O estado da skin usa o mesmo vocabulário e a mesma prioridade dos estilos; sem skin para o estado, vale `normal`. `theme:getSkin(nome, estados)` devolve um `NinePatch` (imagens carregadas uma vez e guardadas no tema; `theme:clearSkinCache()` as descarta; `Theme.loadImage` é o carregador, com filtro `nearest`).
+- Widgets não conhecem skins: chamam `Style.drawBackground(el, r, x, y[, w, h])`, que desenha a skin do estilo (propriedade `skin`) ou, sem ela, `bg`/borda/`radius`. Um tema sem arte continua funcionando e a precedência desta página vale também para `skin`.
+- Caminhos de imagem e de fonte (`fontPath` em `styles.default`) são escritos no manifesto a partir de `root`, sem magia do carregador.
+- Preencher uma skin nova é só acrescentar entradas ao manifesto; nenhum código de widget muda.
+
+Limites atuais: o 9-patch só estica (sem ladrilhar); o `fill` do `progress_fill` do Godot e as margens de conteúdo (`content_margin_*`) não são modelados (use `padding` no estilo); o `flat` só mapeia button, input, panel, window e titlebar; no `flat` a atribuição dos 4 sprites `Button01a_*` aos estados é uma suposição (ver o comentário no manifesto).

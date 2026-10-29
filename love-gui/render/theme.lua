@@ -32,8 +32,18 @@ for _, s in ipairs(Theme.STATES) do isState[s] = true end
 local prefix = (...):match("^(.*)%.[^.]+$")
 local base = prefix:gsub("%.render$", "")
 
+local NinePatch = require(prefix .. ".ninepatch")
+
 local registry = {}  -- nome -> definição (tabela) ou Theme já construído
-local builtin = { classic = true, dark = true, light = true }
+-- Temas embutidos: nome -> módulo (relativo à biblioteca). Pacotes com assets têm pasta própria.
+local builtin = {
+    classic = "themes.classic", dark = "themes.dark", light = "themes.light",
+    win98 = "themes.win98.theme", flat = "themes.flat.theme",
+}
+
+local function loadBuiltin(name)
+    return builtin[name] and require(base .. "." .. builtin[name])
+end
 
 ---------------------------------------------------------------------------
 -- Registro
@@ -49,8 +59,8 @@ end
 -- Retorna o Theme registrado (ou nil) (os embutidos classic/dark/light são carregados sob demanda).
 function Theme.find(name)
     local entry = registry[name]
-    if entry == nil and builtin[name] then
-        entry = require(base .. ".themes." .. name)
+    if entry == nil then
+        entry = loadBuiltin(name)
         registry[name] = entry
     end
     if entry == nil then return nil end
@@ -101,7 +111,7 @@ local function flatten(def, depth)
     local parentDef = def.extends
     if parentDef == nil then return def end
     if type(parentDef) == "string" then
-        parentDef = assert(registry[parentDef] or (builtin[parentDef] and require(base .. ".themes." .. parentDef)),
+        parentDef = assert(registry[parentDef] or loadBuiltin(parentDef),
             "extends: tema desconhecido: " .. parentDef)
     end
     if getmetatable(parentDef) == Theme then parentDef = parentDef.def end
@@ -119,6 +129,8 @@ function Theme.new(def)
         colors = flat.colors or {},
         metrics = flat.metrics or {},
         styles = flat.styles or {},
+        skins = flat.skins or {},
+        _patches = {}, -- cache: especificação de skin -> NinePatch
         _chains = {}, -- cache: nome do estilo -> lista de estilos (específico -> geral)
     }, Theme)
 end
@@ -182,6 +194,41 @@ function Theme:get(name, prop, states)
         if v ~= nil then return self:resolveValue(v) end
     end
     return nil
+end
+
+-- Skin `name` para os estados ativos `states`: um NinePatch ou nil.
+-- `skins[name]` mapeia estado -> { image, margins, region }; vale o primeiro estado ativo
+-- (por prioridade) que tiver especificação, senão `normal`. Imagens são carregadas na
+-- primeira vez e ficam em cache no tema (`clearSkinCache` as descarta).
+function Theme:getSkin(name, states)
+    local skin = name and self.skins[name]
+    if not skin then return nil end
+    local spec
+    if states then
+        for i = 1, #states do
+            spec = skin[states[i]]
+            if spec then break end
+        end
+    end
+    spec = spec or skin.normal
+    if not spec then return nil end
+    local patch = self._patches[spec]
+    if not patch then
+        patch = NinePatch.new(Theme.loadImage(spec.image), spec.margins or 0, { region = spec.region })
+        self._patches[spec] = patch
+    end
+    return patch
+end
+
+function Theme:clearSkinCache()
+    self._patches = {}
+end
+
+-- Carregador de imagens das skins (substituível, p.ex. em testes).
+function Theme.loadImage(path)
+    local img = love.graphics.newImage(path)
+    img:setFilter("nearest", "nearest")
+    return img
 end
 
 Theme.isState = isState

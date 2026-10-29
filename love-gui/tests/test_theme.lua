@@ -156,4 +156,102 @@ T["Style.font usa fontSize/fontPath do estilo e o cache do renderer"] = function
     A.eq(asked[2], nil)
 end
 
+-- Skins (temas com sprites) --------------------------------------------------------
+
+local function fakeImage() return { getWidth = function() return 20 end, getHeight = function() return 20 end } end
+
+-- Troca o carregador de imagens por um que registra os caminhos; devolve (lista, restaurar).
+local function stubLoader()
+    local loaded, orig = {}, Theme.loadImage
+    Theme.loadImage = function(path) loaded[#loaded + 1] = path; return fakeImage() end
+    return loaded, function() Theme.loadImage = orig end
+end
+
+local skinTheme = function()
+    return Theme.new({
+        skins = { button = {
+            normal = { image = "n.png", margins = 2 },
+            hover = { image = "h.png", margins = 2 },
+        } },
+        styles = { button = { skin = "button" } },
+    }) end
+
+T["skin: escolhe a imagem pelo estado, cai em normal e usa cache"] = function()
+    local loaded, restore = stubLoader()
+    local ok, err = pcall(function()
+        local th = skinTheme()
+        local n = th:getSkin("button", {})
+        A.eq(loaded[1], "n.png")
+        A.eq(th:getSkin("button", { "hover" }) ~= n, true)
+        A.eq(th:getSkin("button", { "pressed", "focused" }), n, "sem skin do estado: normal")
+        A.eq(th:getSkin("button", { "pressed", "hover" }) ~= n, true, "usa o primeiro estado que tem skin")
+        A.eq(th:getSkin("button", {}), n, "cache")
+        A.eq(#loaded, 2, "cada imagem carregada uma vez")
+        A.eq(th:getSkin("nada", {}), nil)
+        th:clearSkinCache()
+        th:getSkin("button", {})
+        A.eq(#loaded, 3, "cache limpo")
+    end)
+    restore()
+    if not ok then error(err, 0) end
+end
+
+T["Style.drawBackground: skin se houver, senão bg e borda"] = function()
+    local _, restore = stubLoader()
+    local ok, err = pcall(function()
+        local calls = {}
+        local r = {
+            ninePatch = function(_, np, x, y, w, h) calls[#calls + 1] = { "skin", x, y, w, h } end,
+            rect = function(_, x, y, w, h, c, radius) calls[#calls + 1] = { "rect", c, radius } end,
+            border = function(_, x, y, w, h, c, bw) calls[#calls + 1] = { "border", c, bw } end,
+        }
+        local gui = newGui(Theme.new({
+            colors = { c = "C" },
+            skins = { b = { normal = { image = "n.png", margins = 2 } } },
+            styles = { skinned = { skin = "b" }, flat = { bg = "@c", borderWidth = 2, borderColor = "BC", radius = 3 },
+                       none = { bg = false } },
+        }))
+        local function draw(styleName)
+            calls = {}
+            local el = Element:create({ w = 30, h = 10, styleName = styleName })
+            gui:add(el)
+            Style.drawBackground(el, r, 5, 6)
+            return calls
+        end
+        local c = draw("skinned")
+        A.eq(#c, 1); A.eq(c[1][1], "skin"); A.eq(c[1][4], 30)
+        c = draw("flat")
+        A.eq(c[1][1], "rect"); A.eq(c[1][2], "C"); A.eq(c[1][3], 3)
+        A.eq(c[2][1], "border"); A.eq(c[2][3], 2)
+        A.eq(#draw("none"), 0, "bg=false e sem borda: nada")
+    end)
+    restore()
+    if not ok then error(err, 0) end
+end
+
+T["pacotes win98 e flat: carregam, caminhos corretos e todas as skins válidas"] = function()
+    for _, name in ipairs({ "win98", "flat" }) do
+        local th = Theme.find(name)
+        A.truthy(th, name)
+        A.eq(th.styles.button.skin, "button", name .. ": estilo herda e define a skin")
+        A.truthy(th.styles.label, name .. ": herdou os estilos do classic")
+        local count = 0
+        for skinName, skin in pairs(th.skins) do
+            for state, spec in pairs(skin) do
+                A.truthy(Theme.isState[state] or state == "normal", name .. "." .. skinName .. ": estado inválido " .. state)
+                A.truthy(spec.image:find("^love%-gui/themes/" .. name .. "/"), "caminho do pacote: " .. spec.image)
+                A.truthy(love.filesystem.getInfo(spec.image), "arquivo existe: " .. spec.image)
+                -- NinePatch valida margens e região contra a imagem real
+                local np = th:getSkin(skinName, { state ~= "normal" and state or nil })
+                A.truthy(np, name .. "." .. skinName .. "." .. state)
+                count = count + 1
+            end
+        end
+        A.truthy(count > 5, name .. ": skins suficientes")
+        if th.styles.default.fontPath then
+            A.truthy(love.filesystem.getInfo(th.styles.default.fontPath), "fonte existe")
+        end
+    end
+end
+
 return T
