@@ -1,0 +1,842 @@
+# Plano de Projeto — Biblioteca GUI Reutilizável para LÖVE2D
+
+> **Objetivo deste documento:** orientar um agente de programação a implementar uma biblioteca GUI modular, reutilizável e extensível para aplicações feitas com LÖVE2D e Lua. Este arquivo é a especificação inicial do projeto e deve ser mantido atualizado conforme decisões técnicas forem tomadas.
+
+## 1. Instruções para o agente
+
+Você está construindo uma biblioteca GUI de uso geral para LÖVE2D, com aparência e comportamento inspirados em toolkits de interface desktop.
+
+### Regras de trabalho
+
+1. **Inspecione o repositório antes de alterar arquivos.** Identifique a versão do LÖVE, a versão de Lua, a estrutura existente, convenções, testes e dependências.
+2. **Implemente em etapas pequenas e funcionais.** Não crie todos os módulos vazios de uma vez nem tente implementar a biblioteca inteira em um único passo.
+3. **Consulte este documento antes de cada tarefa** e mantenha-o atualizado se decisões ou prioridades mudarem.
+4. **Não presuma que funcionalidades estão concluídas.** Verifique o código, execute os testes disponíveis e valide o comportamento real.
+5. **Não introduza dependências externas sem necessidade.** Prefira as APIs nativas do LÖVE e Lua quando forem adequadas.
+6. **Preserve a compatibilidade definida pelo projeto.** Se a versão mínima de LÖVE/Lua não estiver definida, investigue o estado do repositório e proponha uma decisão antes de usar recursos incompatíveis.
+7. **Priorize uma API pública consistente.** Não invente convenções diferentes para cada widget.
+8. **Evite abstrações prematuras.** Implemente a menor arquitetura que satisfaça os requisitos atuais, deixando extensões possíveis sem superengenharia.
+9. **Leve desempenho em consideração desde o início**, mas otimize com base em medições e evite complexidade sem benefício demonstrado.
+10. **Teste cada etapa.** Ao concluir uma tarefa, execute os testes e exemplos pertinentes; relate o que foi implementado, o que foi testado e o que permanece pendente.
+11. **Não sobrescreva trabalho existente sem necessidade.** Antes de refatorar ou substituir arquivos, entenda seu papel e preserve mudanças úteis.
+12. **Atualize a documentação e os exemplos junto com a API.**
+13. Se houver uma decisão arquitetural importante em aberto, registre as opções, escolha a alternativa mais simples e coerente com os requisitos, e documente a decisão.
+14. Não declare a biblioteca pronta enquanto os critérios de aceitação da etapa correspondente não forem atendidos.
+
+### Processo recomendado para cada tarefa
+
+1. Ler esta especificação e inspecionar os módulos envolvidos.
+2. Identificar dependências e definir um escopo pequeno.
+3. Descrever brevemente o plano de implementação.
+4. Implementar o código e os testes.
+5. Executar testes e exemplos; corrigir regressões.
+6. Atualizar documentação, checklist e changelog, quando aplicável.
+7. Resumir arquivos alterados, decisões tomadas, resultados dos testes e próximos passos.
+
+---
+
+## 2. Visão geral
+
+Construir uma biblioteca GUI que permita desenvolver interfaces complexas em LÖVE2D sem implementar manualmente a renderização, o posicionamento e a interação de cada componente.
+
+A biblioteca deverá oferecer:
+
+- Árvore de elementos e containers.
+- Janelas independentes, arrastáveis e redimensionáveis.
+- Widgets reutilizáveis.
+- Sistema unificado de entrada, eventos, foco e captura do mouse.
+- Layout absoluto, Flexbox inspirado em CSS, Grid e âncoras.
+- Temas e estilos personalizáveis.
+- Renderização, clipping e tratamento de texto.
+- Campos de texto, menus, listas, tabelas, árvores e abas.
+- Rolagem e suporte a conteúdo extenso.
+- Navegação por teclado.
+- Animações básicas.
+- Ferramentas de depuração, testes, exemplos e documentação.
+
+### Princípios arquiteturais
+
+- **Modularidade:** cada subsistema tem responsabilidades definidas.
+- **Reutilização:** widgets não dependem de uma aplicação específica.
+- **Extensibilidade:** é possível criar componentes, layouts e temas personalizados.
+- **Consistência:** todos os componentes usam as mesmas regras de entrada, eventos e estilos.
+- **Desempenho:** evitar trabalho e alocações desnecessários em caminhos executados frequentemente.
+- **Separação de responsabilidades:** comportamento, layout, estilo e desenho não devem ficar acoplados desnecessariamente.
+- **API pública estável:** convenções devem ser documentadas e aplicadas uniformemente.
+
+---
+
+## 3. Arquitetura de arquivos proposta
+
+A estrutura abaixo é o destino arquitetural, não uma exigência para criar todos os arquivos imediatamente. Adicione cada módulo quando ele se tornar necessário.
+
+```text
+love-gui/
+├── gui.lua
+├── README.md
+├── LICENSE
+├── CHANGELOG.md
+├── core/
+│   ├── context.lua
+│   ├── element.lua
+│   ├── events.lua
+│   ├── input.lua
+│   ├── focus.lua
+│   ├── state.lua
+│   ├── scheduler.lua
+│   └── utils.lua
+├── window/
+│   ├── manager.lua
+│   ├── window.lua
+│   ├── titlebar.lua
+│   └── controls.lua
+├── layout/
+│   ├── base.lua
+│   ├── absolute.lua
+│   ├── flex.lua
+│   ├── grid.lua
+│   ├── anchors.lua
+│   └── constraints.lua
+├── widgets/
+│   ├── container.lua
+│   ├── label.lua
+│   ├── button.lua
+│   ├── checkbox.lua
+│   ├── radio.lua
+│   ├── toggle.lua
+│   ├── text_input.lua
+│   ├── text_area.lua
+│   ├── slider.lua
+│   ├── progress_bar.lua
+│   ├── dropdown.lua
+│   ├── list.lua
+│   ├── list_view.lua
+│   ├── tree.lua
+│   ├── table.lua
+│   ├── tabs.lua
+│   ├── scrollbar.lua
+│   ├── menu.lua
+│   ├── tooltip.lua
+│   ├── separator.lua
+│   ├── image.lua
+│   └── canvas.lua
+├── render/
+│   ├── renderer.lua
+│   ├── theme.lua
+│   ├── style.lua
+│   ├── clipping.lua
+│   ├── text.lua
+│   └── animation.lua
+├── themes/
+│   ├── classic.lua
+│   ├── dark.lua
+│   └── light.lua
+├── accessibility/
+│   ├── keyboard.lua
+│   └── navigation.lua
+├── testing/
+│   ├── test_runner.lua
+│   └── assertions.lua
+├── examples/
+│   ├── main.lua
+│   ├── desktop.lua
+│   ├── widgets.lua
+│   ├── layout.lua
+│   ├── text_editor.lua
+│   ├── menus.lua
+│   └── custom_widget.lua
+└── docs/
+    ├── getting_started.md
+    ├── architecture.md
+    ├── widgets.md
+    ├── layouts.md
+    ├── events.md
+    ├── themes.md
+    └── performance.md
+```
+
+### Responsabilidades
+
+| Subsistema | Responsabilidade |
+|---|---|
+| `gui.lua` | API pública e ponto de entrada |
+| `core/` | Elementos, contexto, eventos, entrada, foco e estado |
+| `window/` | Janelas, ordem visual, arraste e redimensionamento |
+| `layout/` | Cálculo de posições e dimensões |
+| `widgets/` | Componentes visuais e interativos |
+| `render/` | Desenho, clipping, texto, estilos e animações |
+| `themes/` | Temas predefinidos |
+| `accessibility/` | Navegação e acessibilidade de teclado |
+| `testing/` | Infraestrutura e utilitários de teste |
+| `examples/` | Aplicações demonstrativas e testes manuais |
+| `docs/` | Documentação técnica e de uso |
+
+---
+
+## 4. Decisões arquiteturais que precisam ser definidas
+
+Antes de implementar muitos widgets, registre as decisões abaixo em `docs/architecture.md` ou em pequenos documentos de decisão arquitetural.
+
+1. **Versões suportadas:** versão mínima do LÖVE e versão de Lua.
+2. **Modelo de objetos:** convenção de construtores, herança/composição e destruição.
+3. **Árvore de elementos:** regras de parent/child, ordem, remoção e prevenção de ciclos.
+4. **Coordenadas:** pixels lógicos do LÖVE; diferença entre coordenadas locais e globais.
+5. **Ciclo de vida:** ordem de entrada, atualização, layout, animação e desenho.
+6. **Eventos:** nomes, callbacks, propagação, cancelamento e ações padrão.
+7. **Foco:** distinguir foco de janela, foco de teclado e captura do mouse.
+8. **Layout:** regras para dimensões fixas, automáticas, mínimas/máximas e espaço disponível.
+9. **Estilos:** precedência de propriedades explícitas, estilos de componente, herança e tema.
+10. **Recursos:** compartilhamento e liberação de fontes, imagens e outros recursos.
+11. **API pública:** nomes consistentes para criação, configuração, eventos e remoção.
+12. **Testes:** como executar testes automatizados e exemplos de integração.
+
+Não bloqueie todo o trabalho por causa de decisões secundárias. Para cada decisão, escolha a opção simples que atenda aos requisitos atuais e documente a justificativa.
+
+---
+
+## 5. Modelo de elementos e ciclo de vida
+
+A interface será representada por uma árvore de elementos. Cada elemento poderá ter um pai e filhos, além de posição, dimensões, visibilidade, estado, estilo, configuração de layout e métodos de atualização/desenho.
+
+Exemplo conceitual:
+
+```text
+GUI
+└── WindowManager
+    ├── Window: Editor
+    │   └── Container
+    │       ├── Label
+    │       ├── TextInput
+    │       └── Button
+    └── Window: Properties
+        └── Container
+            ├── Label
+            └── Slider
+```
+
+### Requisitos da árvore
+
+- Adicionar e remover filhos com segurança.
+- Impedir que um elemento seja adicionado a si mesmo ou a um descendente.
+- Definir a ordem dos filhos para desenho e hit-testing.
+- Remover callbacks e referências internas ao destruir um elemento.
+- Propagar invalidação de layout quando propriedades relevantes mudarem.
+- Respeitar visibilidade e clipping.
+- Evitar referências circulares involuntárias.
+- Documentar se a remoção de um elemento também destrói seus descendentes.
+
+### Coordenadas e geometria
+
+- Coordenadas de elementos são locais ao pai, salvo documentação explícita em contrário.
+- O sistema deve poder obter as coordenadas globais necessárias para hit-testing e desenho.
+- Separar a área externa do elemento, sua área de conteúdo e a área de clipping.
+- Definir o comportamento de elementos que ultrapassam os limites do pai.
+
+### Ciclo de vida sugerido
+
+1. Receber e despachar eventos de entrada.
+2. Atualizar estado dos componentes.
+3. Recalcular layouts invalidados.
+4. Atualizar animações e tarefas agendadas.
+5. Desenhar elementos visíveis.
+
+A ordem definitiva deve ser testada e documentada. Operações caras não precisam ocorrer em todos os quadros se nada relevante mudou.
+
+---
+
+## 6. Fases de implementação
+
+Implemente as fases na ordem indicada, ajustando dependências conforme o código real. Cada fase tem entregáveis e critérios de conclusão; não avance deixando regressões conhecidas sem registrar.
+
+### Fase 0 — Requisitos e preparação
+
+**Tarefas**
+- Inspecionar o repositório e o ambiente.
+- Definir versão mínima de LÖVE/Lua.
+- Definir convenções de módulos, API e nomenclatura.
+- Documentar árvore de elementos, coordenadas e ciclo de vida.
+- Preparar um exemplo mínimo que rode no LÖVE.
+- Definir como os testes serão executados.
+
+**Entregáveis**
+- `README.md` inicial.
+- `docs/architecture.md`.
+- Exemplo mínimo executável.
+- Lista de decisões e pendências.
+
+**Aceitação**
+- O projeto pode ser iniciado localmente.
+- As decisões essenciais estão documentadas.
+- O agente consegue explicar como executar o exemplo e os testes.
+
+### Fase 1 — Núcleo
+
+**Arquivos principais**
+- `gui.lua`
+- `core/context.lua`
+- `core/element.lua`
+- `core/state.lua`
+- `core/utils.lua`
+
+**Tarefas**
+- Implementar criação de uma instância da GUI.
+- Implementar árvore de elementos.
+- Implementar operações de adicionar/remover filhos.
+- Implementar posição, tamanho e visibilidade.
+- Implementar ciclo de atualização/desenho básico.
+- Implementar invalidação de layout.
+- Estabelecer convenções de destruição.
+
+**Aceitação**
+- É possível criar uma árvore de elementos, atualizá-la e desenhá-la.
+- Adicionar/remover elementos não deixa referências inválidas.
+- Tentativas de criar ciclos são rejeitadas.
+- Existe um exemplo automatizado ou manual reproduzível.
+
+### Fase 2 — Entrada, eventos e foco
+
+**Arquivos principais**
+- `core/input.lua`
+- `core/events.lua`
+- `core/focus.lua`
+
+**Tarefas**
+- Encaminhar callbacks do LÖVE para a GUI.
+- Implementar hit-testing respeitando ordem visual, visibilidade e clipping.
+- Implementar hover, pressionamento, liberação e clique.
+- Implementar propagação e cancelamento de eventos.
+- Implementar captura do mouse para operações contínuas.
+- Implementar foco de teclado e transferência de foco.
+- Tratar eventos de rolagem e entrada de texto.
+
+**Aceitação**
+- Um botão experimental recebe hover e cliques corretamente.
+- Elementos cobertos por outros elementos não recebem cliques indevidos.
+- Arraste/captura continua funcionando fora dos limites do elemento.
+- O foco não permanece em elementos removidos ou desativados.
+
+### Fase 3 — Renderização e clipping
+
+**Arquivos principais**
+- `render/renderer.lua`
+- `render/clipping.lua`
+- `render/text.lua`
+
+**Tarefas**
+- Centralizar operações comuns de desenho.
+- Implementar retângulos, bordas, texto e imagens.
+- Implementar clipping aninhado.
+- Preservar/restaurar o estado gráfico necessário.
+- Implementar alinhamento e medição de texto.
+- Definir gerenciamento e reutilização de fontes e imagens.
+
+**Aceitação**
+- A árvore pode ser desenhada com texto e formas.
+- Filhos não desenham fora de regiões com clipping.
+- O estado gráfico do LÖVE não vaza de um componente para outro.
+
+### Fase 4 — Temas e estilos
+
+**Arquivos principais**
+- `render/theme.lua`
+- `render/style.lua`
+- `themes/classic.lua`
+- `themes/dark.lua`
+- `themes/light.lua`
+
+**Tarefas**
+- Definir formato dos temas.
+- Definir precedência das propriedades.
+- Definir dimensões e cores padrão.
+- Implementar troca de tema.
+- Garantir que estilos específicos substituam valores padrão corretamente.
+
+**Aceitação**
+- A mesma interface pode mudar de tema sem modificar o código dos widgets.
+- Propriedades explícitas são resolvidas de acordo com a precedência documentada.
+
+### Fase 5 — Layouts
+
+**Arquivos principais**
+- `layout/base.lua`
+- `layout/absolute.lua`
+- `layout/flex.lua`
+- `layout/grid.lua`
+- `layout/anchors.lua`
+- `layout/constraints.lua`
+
+**Implementar nesta ordem**
+1. Absoluto.
+2. Flex básico.
+3. Dimensões automáticas e limites.
+4. Grid.
+5. Âncoras.
+6. Restrições adicionais, se necessárias.
+
+**Tarefas**
+- Definir interface comum para mecanismos de layout.
+- Implementar cálculo e aplicação de posições/dimensões.
+- Implementar margens internas, espaçamento e alinhamento.
+- Implementar dimensões fixas, automáticas, mínimas e máximas.
+- Invalidar layout quando o conteúdo ou o tamanho mudar.
+- Evitar recálculos desnecessários.
+
+**Aceitação**
+- Um container Flex com cabeçalho, conteúdo e rodapé reorganiza-se ao redimensionar.
+- Grid organiza elementos em linhas e colunas.
+- Layouts aninhados e clipping funcionam em conjunto.
+- Há testes para dimensões-limite e containers vazios.
+
+### Fase 6 — Containers e widgets básicos
+
+**Widgets**
+- `Container`
+- `Label`
+- `Separator`
+- `Button`
+- `Checkbox`
+- `Radio`
+- `Toggle`
+- `Image`
+- `ProgressBar`
+- `Slider`
+- `Tooltip`
+
+**Tarefas**
+- Implementar cada widget utilizando o núcleo comum.
+- Padronizar estados normal, hover, pressionado, focado e desativado quando aplicável.
+- Definir eventos e propriedades públicas.
+- Definir dimensões preferidas ou automáticas quando apropriado.
+- Atualizar exemplos e documentação.
+
+**Aceitação**
+- É possível construir um formulário de configurações sem desenhar os widgets manualmente.
+- Os componentes seguem as mesmas convenções de estilo e eventos.
+- Widgets desativados não executam ações.
+
+### Fase 7 — Janelas
+
+**Arquivos principais**
+- `window/manager.lua`
+- `window/window.lua`
+- `window/titlebar.lua`
+- `window/controls.lua`
+
+**Tarefas**
+- Criar e destruir janelas.
+- Manter ordem visual e janela ativa.
+- Implementar barra de título e arraste.
+- Implementar redimensionamento pelas bordas e cantos.
+- Respeitar tamanhos mínimos/máximos.
+- Implementar botões de fechar, minimizar e maximizar conforme o escopo.
+- Separar foco da janela, foco do teclado e captura do mouse.
+- Integrar conteúdo da janela ao sistema de clipping e layout.
+
+**Extensões posteriores**
+- Janelas modais.
+- Diálogos de confirmação.
+- Janelas sempre no topo.
+- Minimização em barra de tarefas interna.
+- Persistência de posição e dimensões.
+
+**Aceitação**
+- Várias janelas podem coexistir e se sobrepor.
+- Clique em uma janela a traz para a frente de forma consistente.
+- Arraste e redimensionamento funcionam sem saltos.
+- Interações com o conteúdo respeitam a janela ativa e o clipping.
+
+### Fase 8 — Texto e edição
+
+**Arquivos principais**
+- `widgets/text_input.lua`
+- `widgets/text_area.lua`
+
+**Tarefas**
+- Implementar entrada de texto com `love.textinput` e APIs adequadas do LÖVE.
+- Implementar cursor, seleção, navegação, Backspace e Delete.
+- Integrar copiar, cortar e colar ao clipboard.
+- Implementar placeholder, somente leitura e limites configuráveis.
+- Implementar rolagem horizontal para campo de linha única.
+- Implementar quebra de linha e rolagem vertical na área multilinha.
+- Tratar texto Unicode sem confundir bytes com caracteres.
+- Testar entrada por composição/IME quando suportada pelo ambiente.
+
+**Aceitação**
+- Campo de texto permite editar, selecionar e navegar pelo conteúdo.
+- Copiar/colar funciona nos ambientes suportados.
+- Texto longo permanece navegável e desenhado dentro do clipping.
+- A documentação descreve limitações conhecidas de Unicode/IME.
+
+### Fase 9 — Widgets avançados
+
+**Widgets**
+- `Dropdown`
+- `List`
+- `ListView`
+- `Tree`
+- `Table`
+- `Tabs`
+- `Scrollbar`
+- `Menu`
+
+**Tarefas**
+- Implementar seleção única/múltipla quando apropriado.
+- Implementar rolagem e clipping.
+- Implementar menus suspensos, submenus e menus de contexto.
+- Implementar cabeçalhos, colunas e seleção em tabelas.
+- Implementar expansão/recolhimento em árvores.
+- Implementar abas e conteúdo independente.
+- Avaliar virtualização para listas e tabelas grandes.
+
+**Aceitação**
+- Componentes funcionam dentro de janelas e containers.
+- Menus fecham ao clicar fora e não deixam captura/foco presos.
+- Conteúdo extenso pode ser percorrido sem desenhar todos os itens desnecessariamente, quando houver virtualização.
+
+### Fase 10 — Animações
+
+**Arquivo principal**
+- `render/animation.lua`
+
+**Tarefas**
+- Implementar interpolação baseada em `dt`.
+- Oferecer transições simples de cor, opacidade e posição.
+- Permitir cancelar ou concluir animações com segurança.
+- Evitar que animações alterem diretamente a lógica de cada widget.
+
+**Aceitação**
+- Transições básicas são previsíveis e não criam tarefas órfãs após destruir elementos.
+
+### Fase 11 — Acessibilidade e teclado
+
+**Arquivos principais**
+- `accessibility/keyboard.lua`
+- `accessibility/navigation.lua`
+
+**Tarefas**
+- Implementar Tab/Shift+Tab.
+- Ativar botões por teclado.
+- Navegar por menus, listas e abas.
+- Exibir foco visual consistente.
+- Permitir atalhos configuráveis.
+- Documentar o que depende de integração externa ao LÖVE.
+
+**Aceitação**
+- A demonstração principal pode ser operada por teclado nas ações principais.
+- A ordem de navegação é previsível.
+- Elementos desativados são ignorados na navegação.
+
+### Fase 12 — Desempenho e escalabilidade
+
+**Tarefas**
+- Criar benchmark reproduzível.
+- Medir tempo de layout, atualização, hit-testing e desenho.
+- Evitar alocações temporárias desnecessárias em caminhos quentes.
+- Reutilizar estruturas internas quando isso simplificar sem comprometer a segurança.
+- Evitar medir texto repetidamente quando o conteúdo não mudou.
+- Desenhar apenas elementos relevantes/visíveis quando possível.
+- Implementar ou aperfeiçoar virtualização de listas grandes.
+- Otimizar apenas após identificar gargalos.
+
+**Aceitação**
+- Benchmarks e instruções para executá-los estão documentados.
+- Não há regressão grave de desempenho conhecida sem registro.
+- Otimizações têm justificativa mensurável.
+
+### Fase 13 — Testes e depuração
+
+**Tarefas**
+- Criar testes unitários para árvore, geometria, eventos, foco e layouts.
+- Criar testes de integração para janelas e widgets combinados.
+- Criar modo de depuração com limites dos elementos, coordenadas, clipping, foco e elemento sob o cursor.
+- Usar exemplos como testes manuais de regressão.
+- Documentar como executar a suíte.
+
+**Aceitação**
+- Testes podem ser executados por um procedimento documentado.
+- Falhas críticas nos subsistemas centrais são cobertas por testes.
+- O modo de depuração ajuda a localizar problemas de layout e interação.
+
+### Fase 14 — Documentação e distribuição
+
+**Tarefas**
+- Documentar instalação e inicialização.
+- Documentar API pública, widgets, eventos, layouts e temas.
+- Documentar criação de widgets personalizados.
+- Criar exemplos completos.
+- Manter `CHANGELOG.md`.
+- Definir versionamento.
+- Testar a biblioteca em uma aplicação separada do repositório.
+- Verificar caminhos, carregamento de recursos e empacotamento.
+
+**Aceitação**
+- Uma pessoa que não conhece o código consegue executar o exemplo inicial seguindo o README.
+- A API pública principal está documentada.
+- A biblioteca pode ser copiada/incluída em outro projeto LÖVE.
+
+---
+
+## 7. API pública inicial pretendida
+
+A API abaixo é apenas uma proposta inicial. Antes de implementar muitos componentes, confirme sua consistência e documente a versão escolhida.
+
+Exemplo de integração:
+
+```lua
+local GUI = require("love-gui.gui")
+local gui = GUI.new({ theme = "dark" })
+
+function love.update(dt)
+    gui:update(dt)
+end
+
+function love.draw()
+    gui:draw()
+end
+
+function love.mousepressed(x, y, button, istouch, presses)
+    gui:mousepressed(x, y, button, istouch, presses)
+end
+
+function love.mousereleased(x, y, button, istouch, presses)
+    gui:mousereleased(x, y, button, istouch, presses)
+end
+
+function love.mousemoved(x, y, dx, dy, istouch)
+    gui:mousemoved(x, y, dx, dy, istouch)
+end
+
+function love.wheelmoved(x, y)
+    gui:wheelmoved(x, y)
+end
+
+function love.keypressed(key, scancode, isrepeat)
+    gui:keypressed(key, scancode, isrepeat)
+end
+
+function love.textinput(text)
+    gui:textinput(text)
+end
+```
+
+A biblioteca poderá oferecer construtores como `gui:createWindow(...)`, `container:add(...)` ou uma API equivalente. Escolha uma convenção única e aplique-a em todos os widgets.
+
+O exemplo de integração deve ser atualizado se a API real diferir da proposta.
+
+---
+
+## 8. MVP — primeira versão utilizável
+
+O MVP deve ser concluído antes de tentar implementar todos os widgets avançados.
+
+### Escopo obrigatório
+
+- [ ] Contexto e árvore de elementos.
+- [ ] Adição, remoção e destruição segura de elementos.
+- [ ] Entrada e eventos básicos.
+- [ ] Hit-testing e foco de teclado.
+- [ ] Captura do mouse.
+- [ ] Renderização e clipping.
+- [ ] Tema escuro inicial.
+- [ ] Layout absoluto.
+- [ ] Flex básico.
+- [ ] Container e Label.
+- [ ] Button e Checkbox.
+- [ ] Campo de texto básico.
+- [ ] Gerenciador de janelas.
+- [ ] Arraste e redimensionamento.
+- [ ] Exemplo com múltiplas janelas.
+- [ ] README e documentação mínima.
+- [ ] Testes para funcionalidades críticas.
+
+### Demonstração de aceitação do MVP
+
+Criar uma aplicação demonstrativa contendo uma janela arrastável e redimensionável com título, label, campo de texto e botão. Deve ser possível digitar, clicar, mover a janela, redimensioná-la, alternar o foco e verificar o clipping do conteúdo.
+
+Não considerar o MVP concluído até que a demonstração funcione e os testes correspondentes tenham sido executados.
+
+---
+
+## 9. Marcos de entrega
+
+### Marco 1 — Núcleo funcional
+Árvore de elementos, contexto, atualização e desenho básico.
+
+### Marco 2 — Primeira interface interativa
+Containers, labels, botões, eventos, foco e tema básico.
+
+### Marco 3 — Primeira janela desktop
+Múltiplas janelas, foco, ordem visual, arraste, redimensionamento e clipping.
+
+### Marco 4 — Layouts automáticos
+Flex, Grid, âncoras, dimensionamento e invalidação.
+
+### Marco 5 — Aplicação completa
+Campos de texto, menus, dropdowns, rolagem e navegação por teclado.
+
+### Marco 6 — Toolkit avançado
+Listas, árvores, tabelas, abas, virtualização e animações.
+
+### Marco 7 — Biblioteca distribuível
+Testes, benchmarks, documentação, exemplos, versionamento e empacotamento.
+
+---
+
+## 10. Critérios globais de qualidade
+
+### Arquitetura
+- Módulos com responsabilidades claras.
+- Sem dependências circulares desnecessárias.
+- Widgets independentes da aplicação consumidora.
+- Extensão por composição ou herança documentada.
+
+### Interação
+- Cliques respeitam a ordem visual.
+- Foco previsível.
+- Captura do mouse funciona durante arrastes e redimensionamentos.
+- Componentes destruídos deixam de receber eventos.
+- Menus e pop-ups não deixam foco ou captura presos.
+
+### Layout
+- Coordenadas locais e globais são tratadas corretamente.
+- Clipping aninhado funciona.
+- Redimensionamento não causa posições inconsistentes.
+- Layout só é recalculado quando necessário.
+
+### Estilo
+- Temas podem ser trocados sem modificar widgets.
+- Estados visuais são consistentes.
+- Propriedades explícitas seguem a precedência documentada.
+
+### Desempenho
+- Há benchmarks reproduzíveis.
+- Conteúdo extenso tem estratégia escalável.
+- Operações caras não são repetidas sem necessidade.
+- Otimizações são justificadas por medições.
+
+### Manutenção
+- API pública documentada.
+- Exemplos executáveis.
+- Testes cobrindo os subsistemas críticos.
+- Mudanças incompatíveis registradas no changelog.
+
+---
+
+## 11. Riscos e mitigações
+
+| Risco | Mitigação |
+|---|---|
+| API inconsistente entre widgets | Definir convenções antes de ampliar o catálogo |
+| Layout complexo demais cedo | Começar com absoluto e Flex básico |
+| Eventos duplicados | Centralizar despacho e definir propagação |
+| Confusão entre foco e captura | Tratar os três conceitos separadamente |
+| Ciclos na árvore | Validar relações pai/filho |
+| Vazamento de estado gráfico | Restaurar estados gráficos relevantes |
+| Campo de texto simplificado demais | Projetar seleção, cursor e Unicode explicitamente |
+| Otimização prematura | Medir gargalos antes de complexificar |
+| Escopo excessivo | Concluir o MVP antes dos recursos avançados |
+
+---
+
+## 12. Recursos fora do escopo inicial
+
+Não bloquear o MVP com:
+
+- Editor visual de interfaces.
+- Docking avançado.
+- Janelas nativas do sistema operacional.
+- Sistema sofisticado de plugins carregados dinamicamente.
+- Motor de animações complexo.
+- Virtualização genérica de qualquer árvore.
+- Integração completa com leitores de tela.
+- Múltiplos backends gráficos.
+
+Esses recursos poderão ser avaliados depois que o núcleo e a API estiverem estáveis.
+
+---
+
+## 13. Checklist de progresso
+
+Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa como concluída somente após verificar a implementação e executar os testes relevantes.
+
+### Preparação
+- [ ] Inspecionar repositório e ambiente.
+- [ ] Definir versões suportadas de LÖVE/Lua.
+- [ ] Registrar decisões arquiteturais.
+- [ ] Criar exemplo mínimo executável.
+- [ ] Documentar comandos de teste.
+
+### Núcleo e interação
+- [ ] Contexto e API pública.
+- [ ] Árvore de elementos.
+- [ ] Ciclo de vida.
+- [ ] Entrada.
+- [ ] Eventos.
+- [ ] Hit-testing.
+- [ ] Foco.
+- [ ] Captura do mouse.
+
+### Renderização e layout
+- [ ] Renderer.
+- [ ] Clipping aninhado.
+- [ ] Texto e fontes.
+- [ ] Temas e estilos.
+- [ ] Layout absoluto.
+- [ ] Flex.
+- [ ] Grid.
+- [ ] Âncoras.
+- [ ] Invalidação de layout.
+
+### Widgets e janelas
+- [ ] Container.
+- [ ] Label.
+- [ ] Button.
+- [ ] Checkbox/Radio/Toggle.
+- [ ] Slider/ProgressBar.
+- [ ] Janela e gerenciador.
+- [ ] Arraste e redimensionamento.
+- [ ] TextInput.
+- [ ] TextArea.
+- [ ] Dropdown e menus.
+- [ ] Listas e Scrollbar.
+- [ ] Tree, Table e Tabs.
+- [ ] Tooltip, Separator e Image.
+
+### Qualidade e entrega
+- [ ] Navegação por teclado.
+- [ ] Animações básicas.
+- [ ] Testes unitários.
+- [ ] Testes de integração.
+- [ ] Modo de depuração.
+- [ ] Benchmark.
+- [ ] Documentação.
+- [ ] Exemplos.
+- [ ] Teste em projeto externo.
+- [ ] Changelog e versão inicial.
+
+---
+
+## 14. Primeira tarefa para o agente
+
+**Não implemente a biblioteca inteira imediatamente.**
+
+Comece por:
+
+1. Inspecionar o repositório e informar o que já existe.
+2. Identificar a versão de LÖVE/Lua e quaisquer restrições do projeto.
+3. Propor as decisões arquiteturais mínimas que ainda faltam.
+4. Criar ou atualizar `README.md` e `docs/architecture.md`.
+5. Implementar o menor núcleo executável: `gui.lua`, `core/context.lua` e `core/element.lua`, com um exemplo simples.
+6. Adicionar testes ou verificações reproduzíveis para criação da árvore, adição/remoção de filhos e prevenção de ciclos.
+7. Executar as verificações e reportar resultados reais.
+8. Atualizar este documento com o progresso; não marcar etapas futuras como concluídas.
+
+Ao terminar, informe:
+- Arquivos criados ou alterados.
+- Decisões arquiteturais tomadas.
+- Como executar a demonstração e os testes.
+- Resultados dos testes.
+- Limitações conhecidas.
+- Próxima tarefa recomendada.
+
+**Resultado esperado da primeira tarefa:** um núcleo mínimo executável e documentado, pronto para receber o sistema de entrada e eventos na fase seguinte.
