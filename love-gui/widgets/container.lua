@@ -16,11 +16,15 @@ local base = prefix:gsub("%.widgets$", "")
 local Element = require(base .. ".core.element")
 local Style = require(base .. ".render.style")
 local Scrollbar = require(prefix .. ".scrollbar")
+local Spatial = require(base .. ".core.spatial")
 
 local Container = Widget:extend()
 Container.styleName = "panel"
 
 local WHEEL_STEP = 40
+-- A partir de tantos filhos, um container rolável indexa os filhos (core/spatial.lua) para
+-- desenhar e testar o mouse só nos que cruzam a área visível.
+Container.indexThreshold = 64
 
 -- Substituível em testes (como RowView.isDown).
 function Container.isDown(...)
@@ -171,6 +175,7 @@ function Container:applyLayout()
         if self._barV then self._barV.visible, self._barH.visible = false, false end
         self._viewW, self._viewH, self._contentW, self._contentH = self.w, self.h, self.w, self.h
         self.scrollX, self.scrollY = nil, nil
+        self.childIndex = nil
         return Element.applyLayout(self)
     end
     self:_ensureBars()
@@ -206,6 +211,14 @@ function Container:applyLayout()
     self.scrollX = canX and clamp(self.scrollX or 0, 0, maxX) or nil
     self.scrollY = canY and clamp(self.scrollY or 0, 0, maxY) or nil
     self:_placeBars()
+    -- Índice dos filhos já posicionados (em coordenadas de conteúdo); a rolagem só muda a consulta.
+    if #self.children >= Container.indexThreshold then
+        local index = self.childIndex or Spatial.new(128)
+        self.childIndex = index
+        index:rebuild(self.children)
+    else
+        self.childIndex = nil
+    end
 end
 
 function Container:drawSelf(r, x, y)

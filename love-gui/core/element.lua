@@ -4,6 +4,7 @@
 --   * Elemento.new(props) cria; Subclasse = Element:extend() para derivar.
 --   * Coordenadas (x, y) são locais ao pai. Filhos[1] é o fundo, o último é o topo.
 --   * `scrollX/scrollY` (opcionais) deslocam o desenho e o hit-test dos filhos (ver Container).
+--   * `childIndex` (opcional, core/spatial.lua) restringe desenho e hit-test aos filhos visíveis.
 --   * Hooks para subclasses: updateSelf(dt), drawSelf(), layoutSelf(), onDestroy().
 --   * remove() apenas desanexa; destroy() desanexa e destrói todos os descendentes.
 local styleModule = (...):gsub("core%.element$", "render.style")
@@ -458,8 +459,16 @@ function Element:draw(r, ox, oy)
         return
     end
     local cx, cy = gx - (self.scrollX or 0), gy - (self.scrollY or 0)
-    for _, child in ipairs(self.children) do
-        child:draw(r, cx, cy)
+    local index = self.childIndex
+    if index and not self._layoutDirty then
+        -- `childIndex` (core/spatial.lua): só os filhos que cruzam a área visível, em ordem
+        local children = self.children
+        local list, n = index:query(self.scrollX or 0, self.scrollY or 0, self.w, self.h)
+        for k = 1, n do children[list[k]]:draw(r, cx, cy) end
+    else
+        for _, child in ipairs(self.children) do
+            child:draw(r, cx, cy)
+        end
     end
     if clipped then r:popClip() end
     -- `drawOver(r, gx, gy)` (opcional): desenha por cima dos filhos (ex.: borda coberta por eles)

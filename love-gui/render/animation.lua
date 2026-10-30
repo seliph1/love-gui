@@ -107,9 +107,12 @@ end
 function Animator:to(target, props, opts)
     assert(type(target) == "table", "animate: alvo inválido")
     opts = opts or {}
-    local easing = opts.easing or "quadOut"
-    if type(easing) == "string" then
-        easing = assert(easings[easing], "animate: easing desconhecido: " .. easing)
+    local easingOpt = opts.easing or "quadOut"
+    local easing
+    if type(easingOpt) == "string" then
+        easing = assert(easings[easingOpt], "animate: easing desconhecido: " .. easingOpt)
+    else
+        easing = easingOpt
     end
     local tw = setmetatable({
         animator = self, target = target, props = {}, state = "active",

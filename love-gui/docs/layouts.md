@@ -4,7 +4,7 @@ Sem engine, os filhos mantêm `x, y, w, h` como definidos (posicionamento manual
 pode receber um engine que calcula a caixa dos filhos visíveis:
 
 ```lua
-local GUI = require("love-gui.gui")
+local GUI = require("love-gui")
 local Flex = GUI.layout.Flex
 
 panel:setLayout(Flex.new({ direction = "column", gap = 6, padding = 8 }))
@@ -80,6 +80,12 @@ continua recortando por `clipChildren`).
   evento sobe para o pai rolável.
 - As barras são filhos internos (`_barV`, `_barH`) com `layoutIgnore = true`, mantidos no topo.
   `layoutIgnore` vale para qualquer filho: o engine o ignora (como `position: absolute`).
+- Muitos filhos: com `Container.indexThreshold` (64) filhos ou mais, o container indexa os filhos
+  (`core/spatial.lua`, hash em grade, reconstruído a cada layout) e desenha e testa o mouse só nos
+  que cruzam a área visível, mantendo a ordem de empilhamento. Enquanto o layout estiver sujo
+  (filho movido/adicionado/removido), volta ao percurso completo, então é sempre correto;
+  mudar `x/y/w/h` direto, sem `setPosition/setSize`, não invalida e deixa o índice defasado até
+  o próximo layout. `update` não é filtrado. Medições em `docs/performance.md`.
 - Limitações: as barras ficam sobre a borda do container (sem inset); foco por Tab não rola
   sozinho até o elemento (use `scrollIntoView`); `List`/`Tree`/`Table`/`ListView` mantêm a
   rolagem própria (virtualizada).

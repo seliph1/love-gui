@@ -11,7 +11,7 @@ Biblioteca GUI para LÖVE2D (Lua/LuaJIT). Estado: **0.0.1 — em desenvolvimento
 Copie a pasta `love-gui/` para o seu projeto e:
 
 ```lua
-local GUI = require("love-gui.gui")
+local GUI = require("love-gui")
 local gui = GUI.new()
 
 local box = GUI.Element.new({ x = 10, y = 10, w = 100, h = 50 })

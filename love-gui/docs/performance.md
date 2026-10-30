@@ -58,6 +58,28 @@ Conclusões das medições:
 - O relayout completo aloca ~0,5 KB por elemento (tabelas auxiliares dos engines). É raro
   (só quando algo é invalidado) e não foi otimizado.
 
+## Container rolável com muitos filhos (índice espacial)
+
+Cenário `scroll_panel`: `Container` com `overflow = "auto"`, N botões posicionados livremente,
+rolado para o meio. Modelo: o ts2d (`scrollpanel` do loveframes) indexa os filhos num hash
+espacial; aqui o índice é próprio (`core/spatial.lua`), reconstruído a cada layout e consultado
+com a área visível. Medido na mesma máquina (`love . --bench scroll_panel`), sem índice → com
+índice (células de 128 px):
+
+| Filhos | hit-test | draw | layout completo | update |
+|---|---|---|---|---|
+| 5 000 | 0,064 → 0,005 ms | 3,85 → 4,03 ms | 0,27 → 0,82 ms | 0,46 → 0,75 ms |
+| 20 000 | 0,270 → 0,005 ms | 5,03 → 3,88 ms | 1,37 → 5,29 ms | 1,98 → 3,67 ms |
+| 50 000 | 1,02 → 0,005 ms | 7,98 → 3,88 ms | 5,30 → 16,4 ms | 5,59 → 8,32 ms |
+
+Hit-test e desenho passam a custar o mesmo com qualquer quantidade de filhos (o resto do draw é
+o custo dos ~280 botões visíveis). O preço é o relayout: reconstruir o índice custa ~0,3 µs por
+filho e só acontece quando o layout muda (redimensionar, adicionar, mover), nunca ao rolar. O
+`update` continua visitando todos os filhos (o ruído de uma execução para outra é grande).
+O índice só é criado com ao menos `Container.indexThreshold` (64) filhos e `overflow` ativo.
+Para milhares de itens *uniformes*, `List`/`Tree`/`Table` (virtualização por dados) continuam
+mais baratos, pois não criam um elemento por item.
+
 ## Otimizações feitas (com medição)
 
 | Problema medido | Correção | Antes → depois |

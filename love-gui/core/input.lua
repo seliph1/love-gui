@@ -29,10 +29,20 @@ local function hit(el, px, py, ox, oy)
     local inside = px >= ex and py >= ey and px < ex + el.w and py < ey + el.h
     if el.clipChildren and not inside then return nil end
     local ch = el.children
-    local cx, cy = ex - (el.scrollX or 0), ey - (el.scrollY or 0)
-    for i = #ch, 1, -1 do
-        local r = hit(ch[i], px, py, cx, cy)
-        if r then return r end
+    local sx, sy = el.scrollX or 0, el.scrollY or 0
+    local cx, cy = ex - sx, ey - sy
+    local index = el.childIndex
+    if index and not el._layoutDirty then
+        local list, n = index:query(sx, sy, el.w, el.h)
+        for k = n, 1, -1 do
+            local r = hit(ch[list[k]], px, py, cx, cy)
+            if r then return r end
+        end
+    else
+        for i = #ch, 1, -1 do
+            local r = hit(ch[i], px, py, cx, cy)
+            if r then return r end
+        end
     end
     if inside and el.hittable then return el end
     return nil

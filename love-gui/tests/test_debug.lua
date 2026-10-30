@@ -1,5 +1,5 @@
 -- Fase 13: modo de depuração (render/debug.lua).
-local GUI = require("love-gui.gui")
+local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.tests.helpers")
 local Debug = require("love-gui.render.debug")

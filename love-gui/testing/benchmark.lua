@@ -5,7 +5,7 @@
 -- O desenho usa o love.graphics real (num Canvas, sem vsync), então inclui o custo de
 -- chamadas gráficas; os demais passos são CPU puro. Os números dependem da máquina:
 -- compare sempre antes/depois na mesma máquina.
-local GUI = require("love-gui.gui")
+local GUI = require("love-gui")
 
 local Bench = {}
 
@@ -46,6 +46,21 @@ function scenes.flat_widgets(ctx, count)
         row:add(GUI.Checkbox.new({ text = "marcar", layoutProps = { grow = 1 } }))
         panel:add(row)
     end
+end
+
+-- Container com `overflow = "auto"` e muitos filhos posicionados livremente (sem engine), rolado
+-- para o meio do conteúdo: mede o custo de desenho/hit-test de filhos fora da área visível.
+function scenes.scroll_panel(ctx, count)
+    local w, h = ctx.root.w, ctx.root.h
+    local panel = ctx:add(GUI.Container.new({ x = 0, y = 0, w = w, h = h, overflow = "auto" }))
+    local cols = 12
+    for i = 1, count do
+        local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+        panel:add(GUI.Button.new({ text = tostring(i), x = col * 70, y = row * 26, w = 66, h = 22 }))
+    end
+    ctx:layout()
+    local _, maxY = panel:getScrollRange()
+    panel:scrollTo(0, maxY / 2)
 end
 
 -- Cadeia de containers Flex aninhados, com folhas no fundo.
@@ -138,6 +153,9 @@ end
 Bench.scenes = {
     { name = "flat_widgets (150 linhas, 450 widgets)", build = scenes.flat_widgets, arg = 150 },
     { name = "flat_widgets (1000 linhas, 3000 widgets)", build = scenes.flat_widgets, arg = 1000 },
+    { name = "scroll_panel (5000 filhos)", build = scenes.scroll_panel, arg = 5000 },
+    { name = "scroll_panel (20000 filhos)", build = scenes.scroll_panel, arg = 20000 },
+    { name = "scroll_panel (50000 filhos)", build = scenes.scroll_panel, arg = 50000 },
     { name = "deep_nesting (profundidade 40)", build = scenes.deep_nesting, arg = 40 },
     { name = "grid (500 botões)", build = scenes.grid, arg = 500 },
     { name = "grid (2000 botões)", build = scenes.grid, arg = 2000 },

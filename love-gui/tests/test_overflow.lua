@@ -1,6 +1,6 @@
 ---@diagnostic disable: need-check-nil, undefined-field
 -- Container com `overflow`: rolagem, barras, layout sem compressão, hit-test e clipping.
-local GUI = require("love-gui.gui")
+local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.tests.helpers")
 
@@ -200,6 +200,137 @@ T["overflow: desligar com setOverflow volta ao layout normal"] = function()
     A.eq(c.scrollX, nil)
     A.falsy(c._barV.visible)
     A.eq(items[1].w, 100)
+end
+
+-- Índice espacial dos filhos ------------------------------------------------
+
+local Spatial = require("love-gui.core.spatial")
+local Element = require("love-gui.core.element")
+
+-- Container 200x100 em (0, 0) com `n` botões 50x20 em grade de 10 colunas (sem engine).
+local function bigPanel(n)
+    local ctx, g = H.newCtx()
+    local c = ctx:add(GUI.Container.new({ x = 0, y = 0, w = 200, h = 100, overflow = "auto" }))
+    local kids = {}
+    for i = 1, n do
+        kids[i] = c:add(GUI.Container.new({
+            x = ((i - 1) % 10) * 60, y = math.floor((i - 1) / 10) * 30, w = 50, h = 20, name = "k" .. i,
+        }))
+    end
+    ctx:layout()
+    return ctx, c, kids, g
+end
+
+-- hitTest por força bruta: o mesmo percurso, sem o índice.
+local function bruteHit(ctx, c, x, y)
+    local idx = c.childIndex
+    c.childIndex = nil
+    local r = ctx:hitTest(x, y)
+    c.childIndex = idx
+    return r
+end
+
+T["spatial: consulta devolve índices únicos, ordenados e só os que cruzam a região"] = function()
+    local kids = {}
+    for i = 1, 4 do kids[i] = Element.new({ x = (i - 1) * 100, y = 0, w = 50, h = 50 }) end
+    kids[5] = Element.new({ x = 0, y = 0, w = 1000, h = 1000 })           -- cobre muitas células
+    kids[6] = Element.new({ x = 20, y = 20, w = 50, h = 50, visible = false })
+    kids[7] = Element.new({ x = 20, y = 20, w = 10, h = 10, layoutIgnore = true })
+    local idx = Spatial.new(64)
+    idx:rebuild(kids)
+    local list, n = idx:query(90, 0, 60, 10)
+    local got = {}
+    for k = 1, n do got[k] = list[k] end
+    A.eq(table.concat(got, ","), "2,5,7", "2 cruza a região; 5 e 7 são 'sempre'; 6 invisível fica de fora")
+    list, n = idx:query(0, 0, 10, 10)
+    got = {}
+    for k = 1, n do got[k] = list[k] end
+    A.eq(table.concat(got, ","), "1,5,7")
+    list, n = idx:query(5000, 5000, 10, 10)
+    A.eq(n, 2, "só os 'sempre'")
+end
+
+T["spatial: container com muitos filhos indexa; poucos filhos não"] = function()
+    local _, c = bigPanel(200)
+    A.truthy(c.childIndex)
+    local _, small = bigPanel(10)
+    A.eq(small.childIndex, nil)
+end
+
+T["spatial: hit-test com índice é igual ao percurso completo, em várias rolagens"] = function()
+    local ctx, c = bigPanel(300)
+    for _, sy in ipairs({ 0, 35, 400, 10000 }) do
+        for _, sx in ipairs({ 0, 70, 400 }) do
+            c:scrollTo(sx, sy)
+            for px = 2, 198, 7 do
+                for py = 2, 98, 7 do
+                    A.eq(ctx:hitTest(px, py), bruteHit(ctx, c, px, py), ("(%d,%d) rolagem %d,%d"):format(px, py, sx, sy))
+                end
+            end
+        end
+    end
+end
+
+T["spatial: ordem de empilhamento preservada entre filhos sobrepostos"] = function()
+    local ctx, c, kids = bigPanel(100)
+    local top = c:add(GUI.Container.new({ x = 0, y = 0, w = 60, h = 25, name = "topo" }))
+    ctx:layout()
+    A.truthy(c.childIndex)
+    A.eq(ctx:hitTest(10, 10), top, "o último filho fica por cima")
+    top:setVisible(false)
+    ctx:layout()
+    A.eq(ctx:hitTest(10, 10), kids[1])
+end
+
+T["spatial: desenha só os filhos visíveis"] = function()
+    local ctx, c, kids = bigPanel(500)
+    local drawn = 0
+    for _, k in ipairs(kids) do
+        k.drawSelf = function() drawn = drawn + 1 end
+    end
+    ctx:draw()
+    A.truthy(drawn > 0 and drawn <= 40, "desenhou " .. drawn .. " de 500")
+    c:scrollTo(0, 3000)
+    drawn = 0
+    ctx:draw()
+    A.truthy(drawn > 0 and drawn <= 40)
+end
+
+T["spatial: mover, adicionar e remover filhos mantém o hit-test correto"] = function()
+    local ctx, c, kids = bigPanel(200)
+    A.eq(ctx:hitTest(10, 10), kids[1])
+    kids[1]:setPosition(1000, 1000)          -- invalida: antes do relayout, cai no percurso completo
+    A.eq(ctx:hitTest(10, 10), c, "sem filho ali, o alvo é o próprio container")
+    ctx:layout()
+    A.eq(ctx:hitTest(10, 10), c)
+    c:scrollTo(1e6, 1e6)
+    local gx, gy = kids[1]:getGlobalPosition()
+    A.eq(ctx:hitTest(gx + 5, gy + 5), kids[1], "o filho movido é achado na nova posição")
+
+    c:scrollTo(0, 0)
+    local extra = c:add(GUI.Container.new({ x = 5, y = 5, w = 20, h = 20 }))
+    A.eq(ctx:hitTest(10, 10), extra, "sem relayout ainda acha o novo filho")
+    ctx:layout()
+    A.eq(ctx:hitTest(10, 10), extra)
+    extra:destroy()
+    ctx:layout()
+    A.eq(ctx:hitTest(10, 10), c)
+end
+
+T["spatial: barras de rolagem continuam acessíveis com o índice"] = function()
+    local ctx, c = bigPanel(300)
+    local bx, by = c._barV:getGlobalPosition()
+    A.eq(ctx:hitTest(bx + 3, by + 40), c._barV)
+    c:scrollTo(0, 500)
+    bx, by = c._barV:getGlobalPosition()
+    A.eq(ctx:hitTest(bx + 3, by + 40), c._barV)
+end
+
+T["spatial: desligar o overflow descarta o índice"] = function()
+    local ctx, c = bigPanel(200)
+    c:setOverflow("visible")
+    ctx:layout()
+    A.eq(c.childIndex, nil)
 end
 
 return T

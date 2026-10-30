@@ -1,5 +1,5 @@
 local Element = require("love-gui.core.element")
-local GUI = require("love-gui.gui")
+local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 
 local Flex, Grid, Anchors, Absolute = GUI.layout.Flex, GUI.layout.Grid, GUI.layout.Anchors, GUI.layout.Absolute

@@ -1,4 +1,4 @@
--- Ponto de entrada da biblioteca: local GUI = require("love-gui.gui")
+-- Ponto de entrada da biblioteca: local GUI = require("love-gui")
 local base = (...):gsub("%.gui$", "")
 
 local Context = require(base .. ".core.context")

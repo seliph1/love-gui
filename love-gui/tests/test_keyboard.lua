@@ -1,5 +1,5 @@
 -- Fase 11: navegação por Tab, atalhos e indicador de foco.
-local GUI = require("love-gui.gui")
+local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.tests.helpers")
 local Keyboard = require("love-gui.accessibility.keyboard")
