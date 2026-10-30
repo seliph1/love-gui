@@ -797,15 +797,15 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 - [x] Arraste e redimensionamento.
 - [x] TextInput.
 - [x] TextArea.
-- [ ] Dropdown e menus.
-- [ ] Listas e Scrollbar.
-- [ ] Tree, Table e Tabs.
+- [x] Dropdown e menus.
+- [x] Listas e Scrollbar.
+- [x] Tree, Table e Tabs.
 - [x] Tooltip, Separator e Image.
 
 ### Qualidade e entrega
 - [ ] Navegação por teclado.
 - [ ] Animações básicas.
-- [ ] Testes unitários (parcial: árvore, contexto, entrada, renderização, temas, layouts, widgets, janelas, texto).
+- [ ] Testes unitários (parcial: árvore, contexto, entrada, renderização, temas, layouts, widgets, janelas, texto, widgets avançados).
 - [ ] Testes de integração.
 - [ ] Modo de depuração.
 - [ ] Benchmark.
@@ -862,3 +862,5 @@ Ao terminar, informe:
 **Fase 7 (janelas):** concluída no escopo principal — `window/{manager,window,titlebar,controls}.lua`, `ctx:getWindowManager()/createWindow`, `GUI.Window/WindowManager`; ordem visual e janela ativa (`activate`/`deactivate`), clique traz à frente, arraste pela barra com captura e limite de área, redimensionamento por 8 alças (bordas e cantos) com `minW/minH/maxW/maxH`, estados normal/maximizada/minimizada (`statechange`, duplo clique na barra), botões fechar/minimizar/maximizar, `close` cancelável, destruição segura; documentação em `docs/widgets.md`. 137 testes passando (`love . --test`) e conferência visual por captura de tela em dark/classic/win98/flat. Limitações/pendências: barra ativa×inativa sem distinção nos temas com sprites; modal, sempre-no-topo, barra de tarefas interna e persistência de geometria (extensões); teclado é da Fase 11. A demonstração de aceitação do MVP (janela com campo de texto) depende da Fase 8. Próxima tarefa: Fase 8 (texto e edição: `TextInput` sobre `third-party/input.lua`).
 
 **Fase 8 (texto e edição):** concluída — `widgets/text_input.lua` e `widgets/text_area.lua` (adaptadores finos sobre `third-party/input.lua`), `GUI.TextInput/TextArea`, estilo `input` com `selection`/`placeholder`; documentação em `docs/widgets.md`; janela "Editor" no `main.lua` (demonstração de aceitação do MVP). 153 testes passando (`love . --test`, `tests/test_text.lua`): digitar, Backspace/Delete Unicode, seleção por arraste com captura, Enter/submit, readOnly/desativado, maxLength, placeholder, password, rolagem horizontal, quebra na TextArea, campo dentro de janela. Revisão pós-fase: `TextInput` liga/desliga `love.keyboard.setTextInput` com o foco; barra de título do win98 corrigida (altura 18, borda 4, sem retângulo `checked` sólido; ativa e inativa ficam iguais, pois o tema só tem uma textura). 155 testes. Limitações: pré-edição IME não testada, retângulo do IME não acompanha janela movida, clipboard e histórico dependem do InputField e não têm teste automatizado (precisam de `love.system`/teclas modificadoras reais), sem menu de contexto, rolagem da TextArea só pela roda/cursor (sem Scrollbar até a Fase 9). Não conferido visualmente por captura de tela. Próxima tarefa: Fase 9 (Scrollbar, List, Dropdown, Menu, Tabs, Tree, Table).
+
+**Fase 9 (widgets avançados):** concluída — `widgets/{scrollbar,rows,list,list_view,tree,table,menu,dropdown,tabs}.lua`, exportados em `GUI.*` (`GUI.RowView` é a base de List/Tree/Table); estilos `scrollbar/list/tree/table/menu/dropdown/tabs` em `themes/classic.lua`; documentação em `docs/widgets.md`; janela "Componentes" no `main.lua`; `tests/helpers.lua` (love.graphics falso compartilhado) e `tests/test_widgets_adv.lua`. 189 testes passando (`love . --test`): virtualização (só as linhas visíveis são desenhadas), seleção única/múltipla (Ctrl/Shift/Ctrl+A), teclado, ordenação de tabela, expansão de árvore com seleção por nó, menus com submenu, captura/foco devolvidos ao fechar, clique fora engolido, dropdown, abas com conteúdo independente, integração em janela e desenho em classic/dark/light. Conferido visualmente por captura de tela em dark, win98 e flat. Decisões: linhas de altura fixa (necessário para virtualizar); `ListView` = contêiner rolável de widgets arbitrários, `List` = orientada a dados; Menu captura mouse+teclado enquanto aberto (modelo de popup modal). Limitações: Table sem rolagem horizontal nem redimensionar colunas; Tabs sem rolagem do cabeçalho; sem `MenuBar`, mnemônicos nem ícones; sem seleção por arraste; a roda do mouse é tratada, mas não há foco por Tab (Fase 11). Próxima tarefa: Fase 10 (animações) — ou consolidar testes de integração/modo de depuração (Fase 13) antes.

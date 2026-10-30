@@ -10,4 +10,5 @@ return {
     "love-gui.tests.test_widgets",
     "love-gui.tests.test_window",
     "love-gui.tests.test_text",
+    "love-gui.tests.test_widgets_adv",
 }

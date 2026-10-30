@@ -1,0 +1,166 @@
+-- Dropdown: campo de seleção que abre um Menu com as opções.
+-- Props: options (strings ou `{ text = "...", value = ..., enabled = false }`), selected (índice),
+--        placeholder (texto sem seleção), maxHeight (altura do menu; rola se passar).
+-- Evento "change" com `ev.index`, `ev.item`, `ev.value` quando a escolha muda.
+-- Teclado (focado): Enter/Espaço/Alt+Baixo abrem; Cima/Baixo trocam a opção sem abrir.
+-- API: setOptions, setSelected(i, silent), getSelected(), getSelectedItem(), getValue(), open(), close().
+local prefix = (...):match("^(.*)%.[^.]+$")
+local Widget = require(prefix .. ".widget")
+local Menu = require(prefix .. ".menu")
+local RowView = require(prefix .. ".rows")
+local base = prefix:gsub("%.widgets$", "")
+local Style = require(base .. ".render.style")
+
+local Dropdown = Widget:extend()
+Dropdown.styleName = "dropdown"
+
+function Dropdown:create(props)
+    local el = Widget.create(self, props)
+    el.options = el.options or {}
+    el.focusable = true
+    el.placeholder = el.placeholder or ""
+    if el.selected and not el.options[el.selected] then el.selected = nil end
+    return el
+end
+
+local function optionText(opt)
+    if type(opt) == "table" then return tostring(opt.text or opt.value or "") end
+    return tostring(opt)
+end
+
+local function optionEnabled(opt)
+    return not (type(opt) == "table" and opt.enabled == false)
+end
+
+function Dropdown:setOptions(options)
+    self:close()
+    self.options = options or {}
+    if self.selected and not self.options[self.selected] then self.selected = nil end
+    self:invalidateLayout()
+end
+
+function Dropdown:getSelected() return self.selected end
+
+function Dropdown:getSelectedItem()
+    return self.selected and self.options[self.selected] or nil
+end
+
+function Dropdown:getValue()
+    local opt = self:getSelectedItem()
+    if type(opt) == "table" then
+        if opt.value ~= nil then return opt.value end
+        return opt.text
+    end
+    return opt
+end
+
+function Dropdown:setSelected(i, silent)
+    if i ~= nil and (not self.options[i] or not optionEnabled(self.options[i])) then return false end
+    if i == self.selected then return false end
+    self.selected = i
+    if not silent then
+        self:emit("change", { index = i, item = self:getSelectedItem(), value = self:getValue() })
+    end
+    return true
+end
+
+function Dropdown:measureSelf()
+    local pad = self:getStyle("padding", 6)
+    local w, h = 0, 0
+    for _, opt in ipairs(self.options) do
+        local tw, th = self:measureText(optionText(opt))
+        w, h = math.max(w, tw), math.max(h, th)
+    end
+    if h == 0 then _, h = self:measureText("Mg") end
+    return w + 2 * pad + self:getStyle("arrowWidth", 20), h + pad
+end
+
+function Dropdown:isOpen()
+    return self.menu ~= nil and self.menu.isOpen
+end
+
+function Dropdown:open()
+    local ctx = self:getContext()
+    if not ctx or self:isOpen() or not self:isEnabled() or #self.options == 0 then return end
+    local items = {}
+    for i, opt in ipairs(self.options) do
+        items[i] = {
+            text = optionText(opt),
+            enabled = optionEnabled(opt),
+            checked = i == self.selected,
+            action = function() self:setSelected(i) end,
+        }
+    end
+    local gx, gy = self:getGlobalPosition()
+    local menu = Menu.new({ items = items, minWidth = self.w, maxHeight = self.maxHeight })
+    self.menu = menu
+    menu:popup(ctx, gx, gy + self.h)
+    -- realça a opção atual
+    if self.selected then
+        menu.highlight = self.selected
+        menu:_ensureVisible(self.selected)
+    end
+    menu:on("close", function() if self.menu == menu then self.menu = nil end end)
+end
+
+function Dropdown:close()
+    if self.menu then self.menu:close() end
+end
+
+function Dropdown:onDestroy()
+    self:close()
+end
+
+function Dropdown:setEnabled(enabled)
+    Widget.setEnabled(self, enabled)
+    if not self.enabled then self:close() end
+end
+
+function Dropdown:_step(dir)
+    local n = #self.options
+    local i = self.selected or (dir > 0 and 0 or n + 1)
+    while true do
+        i = i + dir
+        if i < 1 or i > n then return end
+        if optionEnabled(self.options[i]) then
+            self:setSelected(i)
+            return
+        end
+    end
+end
+
+function Dropdown:handleEvent(ev)
+    local t = ev.type
+    if t == "mousedown" and ev.button == 1 then
+        self:focus() -- antes de abrir: o menu aberto é quem fica com o foco
+        self:open()
+        ev:preventDefault()
+    elseif t == "keydown" and ev.target == self then
+        local key = ev.key
+        if key == "return" or key == "space" or key == "kpenter"
+            or (key == "down" and RowView.isDown("lalt", "ralt")) then
+            self:open()
+            ev:preventDefault()
+        elseif key == "down" then self:_step(1); ev:preventDefault()
+        elseif key == "up" then self:_step(-1); ev:preventDefault()
+        end
+    end
+end
+
+function Dropdown:drawSelf(r, x, y)
+    Style.drawBackground(self, r, x, y)
+    local pad = self:getStyle("padding", 6)
+    local arrow = self:getStyle("arrowWidth", 20)
+    local font = Style.font(self, r)
+    local opt = self:getSelectedItem()
+    local text, color = optionText(opt or ""), self:getStyle("fg")
+    if not opt then text, color = self.placeholder, self:getStyle("placeholder", color) end
+    if r:pushClip(x, y, self.w - arrow, self.h) then
+        r:printIn(text, x + pad, y, self.w - arrow - pad, self.h, "left", color, font)
+    end
+    r:popClip()
+    r:printIn(self:isOpen() and "^" or "v", x + self.w - arrow, y, arrow, self.h, "center",
+        self:getStyle("fg"), font)
+end
+
+return Dropdown

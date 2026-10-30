@@ -1,0 +1,709 @@
+-- Fase 9: Scrollbar, List, ListView, Tree, Table, Menu, Dropdown e Tabs.
+local GUI = require("love-gui.gui")
+local A = require("love-gui.testing.assertions")
+local H = require("love-gui.tests.helpers")
+
+local T = {}
+local newCtx, counter, click = H.newCtx, H.counter, H.click
+
+local function range(n, prefix)
+    local items = {}
+    for i = 1, n do items[i] = (prefix or "Item ") .. i end
+    return items
+end
+
+-- Executa fn com as teclas modificadoras `down` (conjunto de nomes) simuladas.
+local function withKeys(down, fn)
+    local old = GUI.RowView.isDown
+    GUI.RowView.isDown = function(...)
+        for _, k in ipairs({ ... }) do if down[k] then return true end end
+        return false
+    end
+    local ok, err = pcall(fn)
+    GUI.RowView.isDown = old
+    if not ok then error(err, 0) end
+end
+
+local function key(ctx, k) ctx:keypressed(k, k, false) end
+
+-- Scrollbar -----------------------------------------------------------------
+
+T["scrollbar: valor limitado ao intervalo e polegar proporcional"] = function()
+    local sb = GUI.Scrollbar.new({ w = 14, h = 100, total = 400, page = 100 })
+    A.eq(sb:getMax(), 300)
+    A.truthy(sb:isScrollable())
+    sb:setValue(1000)
+    A.eq(sb.value, 300)
+    sb:setValue(-5)
+    A.eq(sb.value, 0)
+    local _, len = sb:_thumb()
+    A.eq(len, 25)
+    sb:setRange(50, 100)
+    A.falsy(sb:isScrollable())
+    A.eq(sb.value, 0)
+end
+
+T["scrollbar: arraste do polegar com captura e clique no trilho"] = function()
+    local ctx = newCtx()
+    local sb = ctx:add(GUI.Scrollbar.new({ x = 0, y = 0, w = 14, h = 100, total = 400, page = 100 }))
+    local c = counter(sb, "change")
+    ctx:mousemoved(5, 5, 0, 0)
+    ctx:mousepressed(5, 5, 1, false, 1)
+    A.eq(ctx.input.captured, sb)
+    ctx:mousemoved(5, 55, 0, 50)
+    A.eq(sb.value, 200)
+    ctx:mousemoved(500, 500, 0, 0) -- captura: continua funcionando fora dos limites
+    A.eq(sb.value, 300)
+    ctx:mousereleased(500, 500, 1, false, 1)
+    A.eq(ctx.input.captured, nil)
+    A.truthy(c.n >= 2)
+
+    sb:setValue(0, true)
+    click(ctx, 5, 80) -- abaixo do polegar: uma página (page - step)
+    A.eq(sb.value, 80)
+end
+
+-- List ----------------------------------------------------------------------
+
+T["list: só as linhas visíveis são desenhadas (virtualização)"] = function()
+    local ctx, g = newCtx()
+    local list = ctx:add(GUI.List.new({ x = 10, y = 10, w = 200, h = 100, items = range(1000) }))
+    ctx:update(0)
+    A.truthy(list.scrollbar.visible)
+    ctx:draw()
+    local n = H.countCalls(g, "printf")
+    A.truthy(n >= 7 and n <= 9, "desenhou " .. n .. " linhas de texto")
+
+    list:setScroll(14 * 500) -- rola para o meio
+    for i = #g.calls, 1, -1 do g.calls[i] = nil end
+    ctx:draw()
+    A.truthy(H.countCalls(g, "printf") <= 9)
+    local seen = false
+    for _, c in ipairs(g.calls) do if c[1] == "printf" and c[2] == "Item 501" then seen = true end end
+    A.truthy(seen, "Item 501 deveria estar visível")
+end
+
+T["list: roda do mouse rola; sem excedente não rola"] = function()
+    local ctx = newCtx()
+    local list = ctx:add(GUI.List.new({ x = 10, y = 10, w = 200, h = 100, items = range(50) }))
+    ctx:update(0)
+    ctx:mousemoved(50, 50, 0, 0)
+    ctx:wheelmoved(0, -1)
+    A.eq(list.scroll, 14 * 3)
+    ctx:wheelmoved(0, 1000)
+    A.eq(list.scroll, 0)
+    ctx:wheelmoved(0, -100000)
+    A.eq(list.scroll, 50 * 14 - 100)
+
+    local small = ctx:add(GUI.List.new({ x = 250, y = 10, w = 100, h = 100, items = range(3) }))
+    ctx:update(0)
+    A.falsy(small.scrollbar.visible)
+    ctx:mousemoved(260, 20, 0, 0)
+    ctx:wheelmoved(0, -1)
+    A.eq(small.scroll, 0)
+end
+
+T["list: clique seleciona, dispara change; duplo clique ativa"] = function()
+    local ctx = newCtx()
+    local list = ctx:add(GUI.List.new({ x = 10, y = 10, w = 200, h = 100, items = range(5) }))
+    ctx:update(0)
+    local ch, act = counter(list, "change"), counter(list, "activate")
+    click(ctx, 50, 10 + 14 * 2 + 5)
+    A.eq(list:getSelectedIndex(), 3)
+    A.eq(list:getSelectedItem(), "Item 3")
+    A.eq(ch.n, 1)
+    A.eq(ch.last.index, 3)
+    A.truthy(list:isFocused())
+    click(ctx, 50, 10 + 14 * 2 + 5) -- mesma linha: sem novo change
+    A.eq(ch.n, 1)
+    click(ctx, 50, 10 + 14 * 2 + 5, 2)
+    A.eq(act.n, 1)
+    A.eq(act.last.index, 3)
+    click(ctx, 50, 10 + 14 * 4 + 5)
+    A.eq(list:getSelectedIndex(), 5)
+    A.falsy(list:isSelected(3))
+end
+
+T["list: teclado navega, pula desativados e mantém a seleção visível"] = function()
+    local ctx = newCtx()
+    local items = range(40)
+    items[3] = { text = "bloqueado", enabled = false }
+    local list = ctx:add(GUI.List.new({ x = 10, y = 10, w = 200, h = 100, items = items }))
+    ctx:update(0)
+    list:focus()
+    key(ctx, "down"); A.eq(list:getSelectedIndex(), 1)
+    key(ctx, "down"); A.eq(list:getSelectedIndex(), 2)
+    key(ctx, "down"); A.eq(list:getSelectedIndex(), 4, "pulou o item desativado")
+    key(ctx, "up"); A.eq(list:getSelectedIndex(), 2)
+    key(ctx, "end"); A.eq(list:getSelectedIndex(), 40)
+    A.eq(list.scroll, 40 * 14 - 100, "rolou até o fim")
+    key(ctx, "home"); A.eq(list:getSelectedIndex(), 1)
+    A.eq(list.scroll, 0)
+    key(ctx, "pagedown")
+    A.truthy(list:getSelectedIndex() > 4)
+    local act = counter(list, "activate")
+    key(ctx, "return")
+    A.eq(act.n, 1)
+    click(ctx, 50, 10 + 14 * 2 + 5) -- clicar no desativado não seleciona
+    A.truthy(list:getSelectedIndex() ~= 3)
+end
+
+T["list: seleção múltipla com Ctrl, Shift e Ctrl+A"] = function()
+    local ctx = newCtx()
+    local list = ctx:add(GUI.List.new({ x = 10, y = 10, w = 200, h = 100, items = range(6), multiple = true }))
+    ctx:update(0)
+    local function row(i) return 10 + 14 * (i - 1) + 5 end
+    click(ctx, 50, row(2))
+    withKeys({ lctrl = true }, function() click(ctx, 50, row(4)) end)
+    A.eq(table.concat(list:getSelectedIndices(), ","), "2,4")
+    withKeys({ lctrl = true }, function() click(ctx, 50, row(2)) end)
+    A.eq(table.concat(list:getSelectedIndices(), ","), "4")
+    click(ctx, 50, row(1))
+    withKeys({ lshift = true }, function() click(ctx, 50, row(3)) end)
+    A.eq(table.concat(list:getSelectedIndices(), ","), "1,2,3")
+    list:focus()
+    withKeys({ lctrl = true }, function() key(ctx, "a") end)
+    A.eq(#list:getSelectedIndices(), 6)
+    list:clearSelection()
+    A.eq(#list:getSelectedIndices(), 0)
+end
+
+T["list: setItems/removeItem descartam seleção inválida"] = function()
+    local ctx = newCtx()
+    local list = ctx:add(GUI.List.new({ x = 0, y = 0, w = 200, h = 100, items = range(5) }))
+    ctx:update(0)
+    list:select(5)
+    local ch = counter(list, "change")
+    list:removeItem(5)
+    A.eq(list:getSelectedIndex(), nil)
+    A.eq(ch.n, 1)
+    list:select(2)
+    list:setItems({ "a" })
+    A.eq(list:getSelectedIndex(), nil)
+    A.eq(list:rowCount(), 1)
+end
+
+T["list: desativada ignora mouse e teclado"] = function()
+    local ctx = newCtx()
+    local list = ctx:add(GUI.List.new({ x = 0, y = 0, w = 200, h = 100, items = range(5) }))
+    ctx:update(0)
+    list:setEnabled(false)
+    click(ctx, 50, 20)
+    list:focus()
+    key(ctx, "down")
+    A.eq(list:getSelectedIndex(), nil)
+end
+
+-- ListView ------------------------------------------------------------------
+
+T["listview: rola widgets arbitrários e o hit-test acompanha"] = function()
+    local ctx = newCtx()
+    local lv = ctx:add(GUI.ListView.new({ x = 0, y = 0, w = 200, h = 100 }))
+    local buttons = {}
+    for i = 1, 10 do
+        buttons[i] = lv:addItem(GUI.Button.new({ text = "B" .. i, h = 30 }))
+    end
+    ctx:update(0)
+    A.truthy(lv.scrollbar.visible)
+    A.eq(lv:getContentHeight(), 10 * 30 + 9 * 4)
+    A.eq(buttons[1].y, 0)
+    local c = counter(buttons[5], "action")
+    ctx:mousemoved(50, 50, 0, 0)
+    ctx:wheelmoved(0, -1)
+    A.eq(lv.scroll, 40)
+    ctx:update(0)
+    A.eq(lv.content.y, -40)
+    -- B5 ocupa y = 136..166 no conteúdo -> tela 96..126, mas a vista termina em 100
+    click(ctx, 20, 98)
+    A.eq(c.n, 1)
+    lv:scrollIntoView(buttons[10])
+    A.eq(lv.scroll, lv:getContentHeight() - 100)
+    ctx:wheelmoved(0, 1000)
+    A.eq(lv.scroll, 0)
+end
+
+T["listview: conteúdo que cabe não mostra barra nem rola"] = function()
+    local ctx = newCtx()
+    local lv = ctx:add(GUI.ListView.new({ x = 0, y = 0, w = 200, h = 100 }))
+    lv:addItem(GUI.Button.new({ text = "um", h = 30 }))
+    ctx:update(0)
+    A.falsy(lv.scrollbar.visible)
+    ctx:mousemoved(20, 10, 0, 0)
+    ctx:wheelmoved(0, -1)
+    A.eq(lv.scroll, 0)
+    A.eq(lv.content.w, 200)
+end
+
+-- Tree ----------------------------------------------------------------------
+
+local function sampleTree()
+    local B, C = { text = "B" }, { text = "C" }
+    local Aa = { text = "A", children = { B, C } }
+    local D = { text = "D" }
+    return { Aa, D }, Aa, B, C, D
+end
+
+T["tree: expandir/recolher pela seta e pelo teclado"] = function()
+    local ctx = newCtx()
+    local nodes, Aa, B, _, D = sampleTree()
+    local tree = ctx:add(GUI.Tree.new({ x = 0, y = 0, w = 200, h = 100, nodes = nodes }))
+    ctx:update(0)
+    A.eq(tree:rowCount(), 2)
+    local tg = counter(tree, "toggle")
+    click(ctx, 10, 7) -- seta do nó A
+    A.eq(tree:rowCount(), 4)
+    A.truthy(Aa.expanded)
+    A.eq(tg.n, 1)
+    A.eq(tg.last.node, Aa)
+    A.eq(tree:getSelectedIndex(), nil, "clicar na seta não seleciona")
+
+    click(ctx, 100, 7) -- texto de A: seleciona
+    A.eq(tree:getSelectedNode(), Aa)
+    key(ctx, "right") -- já expandido: desce ao primeiro filho
+    A.eq(tree:getSelectedNode(), B)
+    key(ctx, "left") -- filho: sobe ao pai
+    A.eq(tree:getSelectedNode(), Aa)
+    key(ctx, "left") -- recolhe
+    A.falsy(Aa.expanded)
+    A.eq(tree:rowCount(), 2)
+    key(ctx, "right") -- expande
+    A.truthy(Aa.expanded)
+    key(ctx, "down"); key(ctx, "down"); key(ctx, "down")
+    A.eq(tree:getSelectedNode(), D)
+end
+
+T["tree: seleção sobrevive a expandir; recolher o ancestral a move para ele"] = function()
+    local ctx = newCtx()
+    local nodes, Aa, B, _, D = sampleTree()
+    local tree = ctx:add(GUI.Tree.new({ x = 0, y = 0, w = 200, h = 100, nodes = nodes }))
+    ctx:update(0)
+    tree:select(2) -- D
+    A.eq(tree:getSelectedNode(), D)
+    tree:expand(Aa)
+    A.eq(tree:getSelectedNode(), D)
+    A.eq(tree:getSelectedIndex(), 4)
+    tree:selectNode(B)
+    local ch = counter(tree, "change")
+    tree:collapse(Aa)
+    A.eq(tree:getSelectedNode(), Aa)
+    A.eq(ch.n, 1, "um único change, já com a seleção movida")
+    A.eq(ch.last.index, 1)
+    tree:selectNode(B) -- expande ancestrais para revelar
+    A.truthy(Aa.expanded)
+    A.eq(tree:getSelectedNode(), B)
+    tree:collapseAll()
+    A.eq(tree:rowCount(), 2)
+    tree:expandAll()
+    A.eq(tree:rowCount(), 4)
+end
+
+T["tree: desenha só as linhas visíveis"] = function()
+    local ctx, g = newCtx()
+    local nodes = {}
+    for i = 1, 500 do nodes[i] = { text = "N" .. i, children = { { text = "f" .. i } } } end
+    local tree = ctx:add(GUI.Tree.new({ x = 0, y = 0, w = 200, h = 100, nodes = nodes }))
+    ctx:update(0)
+    ctx:draw()
+    A.truthy(H.countCalls(g, "printf") <= 20)
+    A.truthy(tree.scrollbar.visible)
+end
+
+-- Table ---------------------------------------------------------------------
+
+local function sampleTable()
+    return {
+        columns = {
+            { title = "Nome", key = "name", width = 100, sortable = true },
+            { title = "Idade", key = "age", sortable = true },
+        },
+        rows = {
+            { name = "Carla", age = 30 },
+            { name = "Ana", age = 41 },
+            { name = "Bruno", age = 25 },
+        },
+    }
+end
+
+T["table: larguras fixas e flexíveis"] = function()
+    local ctx = newCtx()
+    local p = sampleTable()
+    p.x, p.y, p.w, p.h = 0, 0, 300, 120
+    local tbl = ctx:add(GUI.Table.new(p))
+    ctx:update(0)
+    local w = tbl:getColumnWidths()
+    A.eq(w[1], 100)
+    A.eq(w[2], 200)
+    A.eq(tbl:headerHeight(), 18)
+end
+
+T["table: clicar no cabeçalho ordena; seleção acompanha a linha"] = function()
+    local ctx = newCtx()
+    local p = sampleTable()
+    p.x, p.y, p.w, p.h = 0, 0, 300, 120
+    local tbl = ctx:add(GUI.Table.new(p))
+    ctx:update(0)
+    local sorts = counter(tbl, "sort")
+    click(ctx, 10, 40) -- cabeçalho 18 + linha 2 (32..46): Ana
+    A.eq(tbl:getSelectedRow().name, "Ana")
+    click(ctx, 10, 5) -- ordena por Nome asc
+    A.eq(sorts.n, 1)
+    A.eq(tbl:getRow(1).name, "Ana")
+    A.eq(tbl:getRow(2).name, "Bruno")
+    A.eq(tbl:getRow(3).name, "Carla")
+    A.eq(tbl:getSelectedRow().name, "Ana", "a seleção segue a linha")
+    A.eq(tbl:getSelectedIndex(), 1)
+    click(ctx, 10, 5) -- desc
+    A.eq(tbl:getRow(1).name, "Carla")
+    A.truthy(sorts.last.desc)
+    A.eq(tbl:getSelectedIndex(), 3)
+    click(ctx, 150, 5) -- Idade asc
+    A.eq(tbl:getRow(1).age, 25)
+    A.eq(p.rows[1].name, "Carla", "rows originais não são reordenadas")
+end
+
+T["table: ordenação numérica e estável; coluna sem sortable ignora o clique"] = function()
+    local ctx = newCtx()
+    local tbl = ctx:add(GUI.Table.new({ x = 0, y = 0, w = 300, h = 120,
+        columns = { { title = "n", key = "n", width = 100 }, { title = "k", key = "k", sortable = true } },
+        rows = { { n = 1, k = 10 }, { n = 2, k = 9 }, { n = 3, k = 10 }, { n = 4, k = 100 } } }))
+    ctx:update(0)
+    click(ctx, 10, 5)
+    A.eq(tbl.sortColumn, nil)
+    click(ctx, 150, 5)
+    local order = {}
+    for i = 1, 4 do order[i] = tbl:getRow(i).n end
+    A.eq(table.concat(order, ","), "2,1,3,4")
+end
+
+T["table: addRow/removeRow e desenho com cabeçalho"] = function()
+    local ctx, g = newCtx()
+    local p = sampleTable()
+    p.x, p.y, p.w, p.h = 0, 0, 300, 120
+    local tbl = ctx:add(GUI.Table.new(p))
+    ctx:update(0)
+    tbl:addRow({ name = "Davi", age = 19 })
+    A.eq(tbl:rowCount(), 4)
+    tbl:removeRow(1)
+    A.eq(tbl:rowCount(), 3)
+    ctx:draw()
+    local titles = 0
+    for _, c in ipairs(g.calls) do if c[1] == "printf" and c[2] == "Nome" then titles = titles + 1 end end
+    A.eq(titles, 1)
+end
+
+-- Menu ----------------------------------------------------------------------
+
+local function menuItems(log)
+    return {
+        { text = "A", action = function() log[#log + 1] = "A" end },
+        { separator = true },
+        { text = "B", shortcut = "Ctrl+B", action = function() log[#log + 1] = "B" end },
+        { text = "C", enabled = false, action = function() log[#log + 1] = "C" end },
+    }
+end
+
+T["menu: abre com captura e foco; escolher item executa e devolve tudo"] = function()
+    local ctx = newCtx()
+    local field = ctx:add(GUI.Button.new({ x = 300, y = 200, w = 60, h = 20 }))
+    field:focus()
+    local log = {}
+    local menu = GUI.Menu.show(ctx, menuItems(log), 10, 10)
+    local sel, closed = counter(menu, "select"), counter(menu, "close")
+    A.truthy(menu.isOpen)
+    A.eq(ctx.input.captured, menu)
+    A.eq(ctx.focus.focused, menu)
+    A.eq(menu.parent, ctx.root)
+    A.eq(menu.h, 16 + 7 + 16 + 16 + 2) -- itens + separador + borda
+    click(ctx, 15, 10 + 1 + 16 + 7 + 8) -- item B
+    A.eq(log[1], "B")
+    A.eq(#log, 1)
+    A.eq(sel.n, 1)
+    A.eq(sel.last.index, 3)
+    A.eq(closed.n, 1)
+    A.falsy(menu.isOpen)
+    A.eq(menu.parent, nil)
+    A.eq(ctx.input.captured, nil)
+    A.eq(ctx.focus.focused, field, "foco devolvido")
+end
+
+T["menu: separador e item desativado não são escolhidos"] = function()
+    local ctx = newCtx()
+    local log = {}
+    local menu = GUI.Menu.show(ctx, menuItems(log), 10, 10)
+    click(ctx, 15, 10 + 1 + 16 + 3) -- separador
+    click(ctx, 15, 10 + 1 + 16 + 7 + 16 + 8) -- C (desativado)
+    A.eq(#log, 0)
+    A.truthy(menu.isOpen)
+    menu:close()
+end
+
+T["menu: clicar fora fecha e engole o clique"] = function()
+    local ctx = newCtx()
+    local btn = ctx:add(GUI.Button.new({ x = 300, y = 200, w = 60, h = 20 }))
+    local c = counter(btn, "action")
+    local menu = GUI.Menu.show(ctx, menuItems({}), 10, 10)
+    click(ctx, 310, 210)
+    A.falsy(menu.isOpen)
+    A.eq(c.n, 0, "o botão sob o clique não reage")
+    A.eq(ctx.input.captured, nil)
+    click(ctx, 310, 210)
+    A.eq(c.n, 1)
+end
+
+T["menu: teclado navega, pula separadores/desativados, Enter escolhe, Esc fecha"] = function()
+    local ctx = newCtx()
+    local log = {}
+    local menu = GUI.Menu.show(ctx, menuItems(log), 10, 10)
+    key(ctx, "down"); A.eq(menu.highlight, 1)
+    key(ctx, "down"); A.eq(menu.highlight, 3, "pulou o separador")
+    key(ctx, "down"); A.eq(menu.highlight, 1, "pulou o desativado e deu a volta")
+    key(ctx, "up"); A.eq(menu.highlight, 3)
+    key(ctx, "return")
+    A.eq(log[1], "B")
+    A.falsy(menu.isOpen)
+    menu = GUI.Menu.show(ctx, menuItems(log), 10, 10)
+    key(ctx, "escape")
+    A.falsy(menu.isOpen)
+    A.eq(#log, 1)
+    A.eq(ctx.input.captured, nil)
+end
+
+T["menu: submenu abre ao passar o mouse e fecha junto com o pai"] = function()
+    local ctx = newCtx()
+    local log = {}
+    local menu = GUI.Menu.show(ctx, {
+        { text = "Um" },
+        { text = "Sub", items = { { text = "S1", action = function() log[#log + 1] = "S1" end }, { text = "S2" } } },
+    }, 10, 10)
+    A.eq(menu.submenu, nil)
+    ctx:mousemoved(20, 10 + 1 + 16 + 8, 0, 0) -- item "Sub"
+    A.truthy(menu.submenu)
+    local sub = menu.submenu
+    A.eq(sub.parent, menu)
+    local sx, sy = sub:getGlobalPosition()
+    A.truthy(sx >= menu.x + menu.w - 4)
+    ctx:mousemoved(20, 15, 0, 0) -- volta ao item "Um": o submenu fecha
+    A.eq(menu.submenu, nil)
+    ctx:mousemoved(20, 10 + 1 + 16 + 8, 0, 0)
+    sub = menu.submenu
+    sx, sy = sub:getGlobalPosition()
+    click(ctx, sx + 10, sy + 1 + 8) -- S1
+    A.eq(log[1], "S1")
+    A.falsy(menu.isOpen)
+    A.eq(menu.submenu, nil)
+end
+
+T["menu: submenu por teclado (direita/esquerda)"] = function()
+    local ctx = newCtx()
+    local log = {}
+    local menu = GUI.Menu.show(ctx, {
+        { text = "Sub", items = { { text = "S1", action = function() log[#log + 1] = "S1" end } } },
+    }, 10, 10)
+    key(ctx, "down")
+    key(ctx, "right")
+    A.truthy(menu.submenu)
+    A.eq(menu.submenu.highlight, 1)
+    key(ctx, "left")
+    A.eq(menu.submenu, nil)
+    key(ctx, "right")
+    key(ctx, "return")
+    A.eq(log[1], "S1")
+    A.falsy(menu.isOpen)
+end
+
+T["menu: fica dentro da tela e rola quando passa de maxHeight"] = function()
+    local ctx = newCtx({ width = 200, height = 100 })
+    local menu = GUI.Menu.show(ctx, { { text = "larga demais" }, { text = "b" } }, 190, 90)
+    A.truthy(menu.x + menu.w <= 200)
+    A.truthy(menu.y + menu.h <= 100, ("y=%s h=%s"):format(menu.y, menu.h))
+    menu:close()
+
+    local big = GUI.Menu.show(ctx, range(50), 0, 0, { maxHeight = 80 })
+    A.eq(big.h, 80)
+    ctx:mousemoved(10, 10, 0, 0)
+    ctx:wheelmoved(0, -1)
+    A.truthy(big.scroll > 0)
+    key(ctx, "end")
+    A.eq(big.highlight, 50)
+    A.eq(big.scroll, big._contentH - big:_innerHeight())
+    big:close()
+end
+
+T["menu: destruir aberto não deixa captura ou foco presos"] = function()
+    local ctx = newCtx()
+    local menu = GUI.Menu.show(ctx, menuItems({}), 10, 10)
+    menu:destroy()
+    A.eq(ctx.input.captured, nil)
+    A.eq(ctx.focus.focused, nil)
+    ctx:mousemoved(5, 5, 0, 0) -- não explode
+end
+
+-- Dropdown ------------------------------------------------------------------
+
+T["dropdown: clique abre o menu, escolher muda o valor e devolve o foco"] = function()
+    local ctx = newCtx()
+    local dd = ctx:add(GUI.Dropdown.new({ x = 10, y = 10, w = 100, h = 24,
+        options = { "Um", { text = "Dois", value = 2 }, "Três" } }))
+    ctx:update(0)
+    local ch = counter(dd, "change")
+    click(ctx, 20, 20)
+    A.truthy(dd:isOpen())
+    A.eq(dd.menu.y, 34)
+    A.eq(dd.menu.w, 100)
+    A.eq(ctx.focus.focused, dd.menu)
+    click(ctx, 20, 34 + 1 + 16 + 8) -- "Dois"
+    A.falsy(dd:isOpen())
+    A.eq(dd:getSelected(), 2)
+    A.eq(dd:getValue(), 2)
+    A.eq(ch.n, 1)
+    A.eq(ch.last.index, 2)
+    A.eq(ctx.focus.focused, dd)
+    A.eq(ctx.input.captured, nil)
+    -- reabrir com o teclado destaca a opção atual; Esc não altera
+    key(ctx, "return")
+    A.truthy(dd:isOpen())
+    A.eq(dd.menu.highlight, 2)
+    key(ctx, "escape")
+    A.falsy(dd:isOpen())
+    A.eq(dd:getSelected(), 2)
+    A.eq(ch.n, 1)
+end
+
+T["dropdown: setas trocam a opção sem abrir; desativado não abre"] = function()
+    local ctx = newCtx()
+    local dd = ctx:add(GUI.Dropdown.new({ x = 10, y = 10, w = 100, h = 24,
+        options = { "Um", { text = "X", enabled = false }, "Três" } }))
+    ctx:update(0)
+    dd:focus()
+    key(ctx, "down"); A.eq(dd:getSelected(), 1)
+    key(ctx, "down"); A.eq(dd:getSelected(), 3, "pulou a desativada")
+    key(ctx, "down"); A.eq(dd:getSelected(), 3)
+    key(ctx, "up"); A.eq(dd:getSelected(), 1)
+    A.falsy(dd:isOpen())
+    dd:setEnabled(false)
+    click(ctx, 20, 20)
+    A.falsy(dd:isOpen())
+    A.falsy(dd:setSelected(2), "opção desativada não é selecionável")
+end
+
+T["dropdown: destruir com o menu aberto limpa tudo"] = function()
+    local ctx = newCtx()
+    local dd = ctx:add(GUI.Dropdown.new({ x = 10, y = 10, w = 100, h = 24, options = { "a", "b" } }))
+    ctx:update(0)
+    click(ctx, 20, 20)
+    A.truthy(dd:isOpen())
+    local menu = dd.menu
+    dd:destroy()
+    A.falsy(menu.isOpen)
+    A.eq(menu.parent, nil)
+    A.eq(ctx.input.captured, nil)
+end
+
+-- Tabs ----------------------------------------------------------------------
+
+T["tabs: só o conteúdo da aba selecionada fica visível e o clique troca"] = function()
+    local ctx = newCtx()
+    local tabs = ctx:add(GUI.Tabs.new({ x = 0, y = 0, w = 300, h = 200 }))
+    local c1 = tabs:addTab("A", GUI.Container.new({ transparent = true }))
+    local c2 = tabs:addTab("B")
+    ctx:update(0)
+    A.eq(tabs:getSelected(), 1)
+    A.truthy(c1.visible)
+    A.falsy(c2.visible)
+    A.eq(c1.y, tabs:getHeaderHeight())
+    A.eq(c1.h, 200 - tabs:getHeaderHeight() - 1)
+    local ch = counter(tabs, "change")
+    click(ctx, 30, 5) -- aba B (cada aba: 10 + 12 = 22 px)
+    A.eq(tabs:getSelected(), 2)
+    A.falsy(c1.visible)
+    A.truthy(c2.visible)
+    A.eq(ch.n, 1)
+    A.eq(ch.last.index, 2)
+    click(ctx, 30, 5) -- já selecionada: sem novo change
+    A.eq(ch.n, 1)
+    click(ctx, 200, 5) -- espaço vazio do cabeçalho
+    A.eq(tabs:getSelected(), 2)
+end
+
+T["tabs: conteúdo independente mantém o estado ao trocar de aba"] = function()
+    local ctx = newCtx()
+    local tabs = ctx:add(GUI.Tabs.new({ x = 0, y = 0, w = 300, h = 200 }))
+    local c1 = tabs:addTab("A")
+    tabs:addTab("B")
+    local input = c1:add(GUI.TextInput.new({ x = 5, y = 5, w = 100, h = 24 }))
+    ctx:update(0)
+    input:focus()
+    ctx:textinput("o"); ctx:textinput("i")
+    A.eq(input:getText(), "oi")
+    tabs:select(2)
+    ctx:update(0)
+    A.falsy(input:isFocused(), "foco não fica em elemento oculto")
+    ctx:textinput("x") -- não vai para o campo oculto
+    tabs:select(1)
+    A.eq(input:getText(), "oi")
+end
+
+T["tabs: teclado, aba desativada e remoção"] = function()
+    local ctx = newCtx()
+    local tabs = ctx:add(GUI.Tabs.new({ x = 0, y = 0, w = 300, h = 200 }))
+    tabs:addTab("A"); tabs:addTab("B"); tabs:addTab("C")
+    ctx:update(0)
+    tabs:setTabEnabled(2, false)
+    tabs:focus()
+    key(ctx, "right"); A.eq(tabs:getSelected(), 3, "pulou a desativada")
+    key(ctx, "right"); A.eq(tabs:getSelected(), 3)
+    key(ctx, "left"); A.eq(tabs:getSelected(), 1)
+    key(ctx, "end"); A.eq(tabs:getSelected(), 3)
+    key(ctx, "home"); A.eq(tabs:getSelected(), 1)
+    click(ctx, 30, 5) -- clicar na desativada não troca
+    A.eq(tabs:getSelected(), 1)
+
+    local content = tabs:getContent(1)
+    local removed = tabs:removeTab(1)
+    A.eq(removed, content)
+    A.eq(content.parent, nil)
+    A.eq(#tabs.tabs, 2)
+    A.eq(tabs:getSelected(), 2, "passa para uma aba habilitada")
+    A.truthy(tabs:getContent(2).visible)
+    tabs:removeTab(2, true)
+    A.eq(tabs:getSelected(), nil, "só restou uma aba desativada")
+end
+
+-- Integração ----------------------------------------------------------------
+
+T["integração: lista dentro de uma janela respeita o clipping"] = function()
+    local ctx, g = newCtx({ width = 600, height = 400 })
+    local win = ctx:createWindow({ title = "W", x = 20, y = 20, w = 300, h = 200 })
+    local list = win:add(GUI.List.new({ x = 0, y = 0, w = 280, h = 160, items = range(100) }))
+    ctx:update(0)
+    ctx:mousemoved(100, 100, 0, 0)
+    ctx:wheelmoved(0, -1)
+    A.truthy(list.scroll > 0)
+    click(ctx, 100, 20 + 200 + 20) -- fora da janela
+    A.eq(list:getSelectedIndex(), nil)
+    ctx:draw()
+    A.truthy(H.countCalls(g, "printf") > 5)
+end
+
+T["integração: todos os widgets desenham nos temas classic, dark e light"] = function()
+    for _, theme in ipairs({ "classic", "dark", "light" }) do
+        local ctx, g = newCtx({ theme = theme, width = 700, height = 400 })
+        local nodes = sampleTree()
+        ctx:add(GUI.List.new({ x = 0, y = 0, w = 100, h = 80, items = range(20) }))
+        ctx:add(GUI.Tree.new({ x = 110, y = 0, w = 100, h = 80, nodes = nodes }))
+        local p = sampleTable()
+        p.x, p.y, p.w, p.h = 220, 0, 200, 80
+        ctx:add(GUI.Table.new(p))
+        local tabs = ctx:add(GUI.Tabs.new({ x = 0, y = 100, w = 200, h = 100 }))
+        tabs:addTab("Um"); tabs:addTab("Dois")
+        ctx:add(GUI.Dropdown.new({ x = 220, y = 100, w = 100, h = 24, options = { "a", "b" }, selected = 1 }))
+        local lv = ctx:add(GUI.ListView.new({ x = 330, y = 100, w = 100, h = 80 }))
+        lv:addItem(GUI.Label.new({ text = "x", h = 20 }))
+        GUI.Menu.show(ctx, menuItems({}), 450, 100)
+        ctx:update(0)
+        ctx:draw()
+        A.truthy(#g.calls > 30, theme)
+    end
+end
+
+return T

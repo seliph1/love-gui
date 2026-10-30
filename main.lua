@@ -124,6 +124,66 @@ function love.load(args)
     hello:on("action", greet)
     name:on("submit", greet)
     notes:setText("Linha 1\nLinha 2")
+
+    -- Widgets avançados (Fase 9): abas com lista, árvore e tabela; dropdown; menu de contexto.
+    local adv = gui:createWindow({ title = "Componentes", x = 120, y = 40, w = 440, h = 330 })
+    adv.content:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
+    local status = adv:add(GUI.Label.new({ text = "Selecione algo", layoutProps = auto }))
+    local tabs = adv:add(GUI.Tabs.new({ layoutProps = { grow = 1 } }))
+
+    local items = {}
+    for i = 1, 200 do items[i] = "Item " .. i end
+    items[3] = { text = "Item 3 (desativado)", enabled = false }
+    local list = tabs:addTab("Lista", GUI.List.new({ items = items, multiple = true }))
+    list:on("change", function(ev) status:setText(#ev.indices .. " itens selecionados") end)
+    list:on("activate", function(ev) status:setText("Ativado: " .. list:getItem(ev.index)) end)
+
+    local tree = tabs:addTab("Árvore", GUI.Tree.new({ nodes = {
+        { text = "src", expanded = true, children = {
+            { text = "core", children = { { text = "element.lua" }, { text = "input.lua" } } },
+            { text = "widgets", children = { { text = "list.lua" }, { text = "tree.lua" } } },
+        } },
+        { text = "docs", children = { { text = "widgets.md" } } },
+        { text = "main.lua" },
+    } }))
+    tree:on("change", function()
+        local node = tree:getSelectedNode()
+        if node then status:setText("Nó: " .. node.text) end
+    end)
+
+    local people = {}
+    for i = 1, 40 do people[i] = { name = "Pessoa " .. i, age = 18 + (i * 7) % 50, city = ({ "Rio", "Lima", "Oslo" })[i % 3 + 1] } end
+    tabs:addTab("Tabela", GUI.Table.new({
+        columns = {
+            { title = "Nome", key = "name", width = 140, sortable = true },
+            { title = "Idade", key = "age", width = 70, align = "right", sortable = true },
+            { title = "Cidade", key = "city", sortable = true },
+        },
+        rows = people,
+    }))
+
+    local misc = tabs:addTab("Misto", GUI.Container.new({ transparent = true }))
+    misc:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
+    local dd = misc:add(GUI.Dropdown.new({ options = { "Claro", "Escuro", "Clássico" }, selected = 2,
+        layoutProps = auto }))
+    dd:on("change", function(ev) status:setText("Tema: " .. ev.item) end)
+    local ctxBtn = misc:add(GUI.Button.new({ text = "Menu (clique ou botão direito)", layoutProps = auto }))
+    local function openMenu(x, y)
+        GUI.Menu.show(gui, {
+            { text = "Novo", shortcut = "Ctrl+N", action = function() status:setText("Novo") end },
+            { text = "Abrir recente", items = {
+                { text = "projeto.lua", action = function() status:setText("projeto.lua") end },
+                { text = "notas.txt", action = function() status:setText("notas.txt") end },
+            } },
+            { separator = true },
+            { text = "Modo compacto", checked = true },
+            { text = "Desativado", enabled = false },
+        }, x, y)
+    end
+    ctxBtn:on("action", function() local bx, by = ctxBtn:getGlobalPosition(); openMenu(bx, by + ctxBtn.h) end)
+    misc:on("mousedown", function(ev) if ev.button == 2 then openMenu(ev.x, ev.y) end end)
+    local lv = misc:add(GUI.ListView.new({ layoutProps = { grow = 1 } }))
+    for i = 1, 8 do lv:addItem(GUI.Checkbox.new({ text = "Opção rolável " .. i, h = 20 })) end
 end
 
 function love.update(dt) if gui then gui:update(dt) end end

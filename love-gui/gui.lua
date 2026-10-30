@@ -36,6 +36,16 @@ local GUI = {
     -- Texto (Fase 8).
     TextInput = require(base .. ".widgets.text_input"),
     TextArea = require(base .. ".widgets.text_area"),
+    -- Widgets avançados (Fase 9).
+    Scrollbar = require(base .. ".widgets.scrollbar"),
+    RowView = require(base .. ".widgets.rows"),
+    List = require(base .. ".widgets.list"),
+    ListView = require(base .. ".widgets.list_view"),
+    Tree = require(base .. ".widgets.tree"),
+    Table = require(base .. ".widgets.table"),
+    Menu = require(base .. ".widgets.menu"),
+    Dropdown = require(base .. ".widgets.dropdown"),
+    Tabs = require(base .. ".widgets.tabs"),
     -- Janelas (Fase 7): gui:createWindow({ title = "Editor", x = 40, y = 40, w = 300, h = 200 }).
     Window = require(base .. ".window.window"),
     WindowManager = require(base .. ".window.manager"),

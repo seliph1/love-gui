@@ -76,7 +76,7 @@ function MyWidget:handleEvent(ev) end    -- mouse/teclado; use self:emit("change
 
 ## Limitações conhecidas
 
-- Slider só horizontal; sem rolagem/virtualização (Fase 9).
+- Slider só horizontal.
 - Tooltip é filho da raiz: se a raiz tiver um engine de layout que reposiciona filhos, o tooltip também é afetado.
 - Skins dos temas com sprites (`win98`, `flat`) só existem para `button`; os demais usam `bg`/borda do estilo.
 - Foco visual: só pela cor da borda (`focused`); indicador dedicado fica para a Fase 11.
@@ -114,3 +114,95 @@ adicionado à raiz depois, como tooltips, fica acima das janelas).
 Limitações: nos temas com sprites (`win98`, `flat`) a barra ativa e a inativa têm a mesma skin
 (só há skin `normal` para `titlebar`); janelas modais, sempre-no-topo, barra de tarefas interna e
 persistência de posição/tamanho ficam como extensões futuras; operação por teclado é da Fase 11.
+
+
+## Widgets avançados (Fase 9)
+
+Todos seguem as convenções dos widgets básicos: `Classe.new(props)`, estados visuais do tema,
+eventos semânticos que não sobem (`change`, `activate`, ...) e nada de ação quando desativados.
+
+### Scrollbar
+`GUI.Scrollbar.new({ vertical = true, total, page, value, step })`. `total` = tamanho do conteúdo,
+`page` = tamanho visível, `value` = deslocamento (0..total-page). Arraste do polegar com captura do
+mouse, clique no trilho rola uma página, roda do mouse. Evento `change` (`ev.value`).
+`setRange(total, page)`, `setValue(v, silent)`, `isScrollable()`. Estilo `scrollbar`.
+
+### List, Tree e Table (base `RowView`)
+Widgets de linhas com altura fixa (`rowHeight`, estilo `rowHeight` ou fonte + 4), **virtualizados**
+(só as linhas visíveis são desenhadas/consultadas) e com uma `Scrollbar` própria que some quando
+tudo cabe. Roda do mouse, Home/End/PageUp/PageDown, ↑/↓ e Enter funcionam quando focados.
+
+- **Seleção** por chave (não por posição): por padrão única; com `multiple = true`, Ctrl alterna,
+  Shift seleciona intervalo, Espaço alterna e Ctrl+A seleciona tudo. `select(i, mode)`
+  (`nil|"toggle"|"range"`), `clearSelection()`, `selectAll()`, `getSelectedIndex()`,
+  `getSelectedIndices()`, `isSelected(i)`. Itens com `enabled = false` são pulados.
+- **Eventos:** `change` (`ev.index`, `ev.indices`) quando a seleção muda; `activate` (duplo clique ou
+  Enter, `ev.index`).
+- Altere os dados pelos métodos (`setItems`, `addItem`, `removeItem`, `setNodes`, `setRows`,
+  `addRow`, `removeRow`) ou chame `refresh()` depois de mexer direto nas tabelas; a seleção que deixa
+  de existir é descartada (com `change`).
+- Estilos `list` (base), `tree` e `table` (`extends = "list"`): `selection`, `selectionText`,
+  `rowHover`, `rowDisabled`, `scrollbarSize`, `indent`, `headerBg`, `headerFg`.
+
+**List** — `items` são strings ou `{ text, enabled, ... }`; `getText(item)` e
+`renderItem(r, item, i, x, y, w, h, fg)` personalizam texto/desenho. `getItem`, `getSelectedItem`.
+
+**Tree** — `nodes` = `{ text, children, expanded, enabled }`. Clique na seta (ou → / ←) expande e
+recolhe; ← num nó fechado sobe ao pai; → num nó aberto desce ao primeiro filho. A seleção é por nó
+(sobrevive a expandir/recolher; recolher um ancestral do selecionado move a seleção para ele).
+`expand/collapse/toggle(node)`, `expandAll()`, `collapseAll()`, `selectNode(node)` (abre os
+ancestrais), `getSelectedNode()`. Evento `toggle` (`ev.node`, `ev.expanded`).
+
+**Table** — `columns = { { title, key, width, align, sortable, format } }`, `rows` (tabelas
+indexadas por `key`). Colunas sem `width` dividem o espaço restante. Clicar no cabeçalho de uma coluna
+`sortable` ordena (asc/desc) *sem* alterar `rows`; a seleção acompanha a linha. Evento `sort`
+(`ev.column`, `ev.desc`); `getRow(i)` devolve a linha exibida (use-o com `ev.index`),
+`getSelectedRow()`, `sortBy(coluna, desc)`.
+
+### ListView
+Contêiner com rolagem vertical para widgets arbitrários (List é orientada a dados; ListView, a
+widgets). `view:addItem(child)` (= `view.content:add`); `content` é um Container com Flex em coluna
+(props `gap`, `padding`; troque o engine com `view.content:setLayout`). A altura do conteúdo é a
+medida do engine. `scrollTo(y)`, `scrollIntoView(child)`; mostra Scrollbar só quando não cabe.
+
+### Menu
+Menu suspenso/de contexto com submenus, separadores (`{ separator = true }`), atalhos
+(`shortcut`, só texto), itens marcados (`checked`) e desativados.
+
+```lua
+GUI.Menu.show(gui, { { text = "Abrir", action = fn }, { text = "Mais", items = { ... } } }, x, y)
+-- ou: local m = GUI.Menu.new({ items = ... }); m:popup(gui, x, y)
+```
+Enquanto aberto, o menu **captura o mouse e o teclado**: clicar fora o fecha e o clique é engolido
+(nada recebe `click`); Esc fecha; ao fechar, o foco volta ao elemento anterior e a captura é
+liberada. Escolher um item executa `item.action(item)` e dispara `select` (`ev.item`, `ev.index`);
+`close` dispara sempre ao fechar. Teclado: ↑/↓/Home/End, → abre o submenu, ← volta, Enter/Espaço
+escolhem. O menu se mantém dentro da tela (vira para cima/esquerda se faltar espaço) e rola com a
+roda/teclado se passar de `maxHeight`. Fica como filho da raiz (acima de tudo) enquanto aberto.
+Estilo `menu` (`checkColumn`, `itemHeight`).
+
+### Dropdown
+`GUI.Dropdown.new({ options = {...}, selected = 1, placeholder = "", maxHeight })`; opções são
+strings ou `{ text, value, enabled }`. Clique/Enter/Espaço/Alt+↓ abrem um `Menu` com a opção atual
+marcada; ↑/↓ trocam a opção sem abrir. Evento `change` (`ev.index`, `ev.item`, `ev.value`).
+`setOptions`, `setSelected(i, silent)`, `getSelected()`, `getSelectedItem()`, `getValue()`,
+`open()`, `close()`. Estilo `dropdown` (`extends = "button"`; herda skins de sprites).
+
+### Tabs
+`tabs:addTab("Título", conteudo)` devolve o elemento de conteúdo (um Container transparente se
+omitido). Cada conteúdo é filho de `Tabs`, ocupa a área sob o cabeçalho e só o da aba selecionada
+fica visível — todos mantêm o próprio estado. Clique no cabeçalho ou ←/→/Home/End trocam de aba
+(desativadas são puladas). `removeTab(i [, destroy])`, `select(i)`, `getSelected()`,
+`getContent(i)`, `setTitle`, `setTabEnabled`. Evento `change` (`ev.index`). Estilo `tabs`
+(`tabBg`, `tabHoverBg`, `activeBg`, `tabHeight`).
+
+### Decisões e limitações da Fase 9
+- Linhas de altura fixa (necessário para virtualizar sem medir tudo); sem linhas de altura variável.
+- Table: sem rolagem horizontal, sem redimensionar/reordenar colunas; texto recortado por coluna.
+- Tabs: sem botões de rolagem do cabeçalho quando as abas não cabem (são cortadas) e sem botão de
+  fechar por aba.
+- Menu: sem `MenuBar` (abra um `Menu` sob um Button via `popup`), sem mnemônicos (Alt+letra) e sem
+  ícones; o atalho (`shortcut`) é apenas exibido. Só um menu raiz aberto por vez.
+- Seleção por arraste (rubber band) e arrastar-e-soltar não existem.
+- Setas "v"/">" e a marca de item usam texto/quadrado, não ícones (dependem da fonte do tema; no
+  tema win98 acentos como "Á" não existem na fonte e saem como quadrado).
