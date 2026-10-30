@@ -23,7 +23,7 @@ function love.load(args)
     end
 
     -- Galeria de widgets (love-gui/examples/showcase.lua).
-    gui = GUI.new({ theme = "win98" })
+    gui = GUI.new({ theme = "dark" })
     Example.build(gui)
     --app = Showcase.build(gui)
 end

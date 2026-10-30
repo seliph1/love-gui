@@ -145,8 +145,7 @@ end
 ---@return GUI.Element
 function Element:getRoot()
     local el = self
-    while el.parent do el = el.parent end
-    ---@diagnostic disable-next-line: return-type-mismatch
+    while el.parent do el = el.parent --[[@as GUI.Element]] end
     return el
 end
 
@@ -541,8 +540,12 @@ local layoutNames = {
 --- Define o engine de layout dos filhos (layout/*.lua); nil volta ao posicionamento manual.
 --- Aceita um engine pronto (`GUI.layout.Flex.new{...}`) ou o nome + opções:
 --- setLayout("flex", { direction = "column", gap = 6 }).
+---@overload fun(self: GUI.Element, engine: "flex", opts?: GUI.FlexOptions): self
+---@overload fun(self: GUI.Element, engine: "grid", opts?: GUI.GridOptions): self
+---@overload fun(self: GUI.Element, engine: "anchors"|"absolute", opts?: table): self
+---@overload fun(self: GUI.Element, engine: GUI.Layout|nil): self
 ---@param engine GUI.Layout|"absolute"|"anchors"|"flex"|"grid"|nil
----@param opts? table  # opções do engine quando `engine` é um nome
+---@param opts? GUI.FlexOptions|GUI.GridOptions|table  # opções do engine quando `engine` é um nome
 ---@return self
 function Element:setLayout(engine, opts)
     if type(engine) == "string" then
