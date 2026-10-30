@@ -34,6 +34,25 @@ Todos aceitam as props de `Element` (`x, y, w, h, visible, enabled, style, layou
 | `ProgressBar` | `value`, `min` (0), `max` (1) | `setValue`, `getFraction()`. Não interativa |
 | `Slider` | `value`, `min` (0), `max` (1), `step` | `"change"`, `setValue(v, silent)`. Arraste com captura do mouse |
 | `Tooltip` | `text`, `delay` (0.5 s) | `Tooltip.attach(alvo, texto, { delay })` |
+| `TextInput` | `text`, `placeholder`, `readOnly`, `password`, `maxLength`, `filter` | `"change"` (`ev.text`), `"submit"` (Enter), `getText`, `setText(t, silent)`, `insert`, `selectAll`, `getSelectedText` |
+| `TextArea` | Como TextInput + `rows` (4), `wrap` (true) | Enter insere quebra de linha (sem `"submit"`); rolagem vertical (roda do mouse) |
+
+## Texto e edição (Fase 8)
+
+`TextInput`/`TextArea` usam `third-party/input.lua` (InputField, MIT) para cursor, seleção por
+mouse (arraste, duplo clique = palavra, triplo = linha), Shift+setas, Ctrl+setas (palavra),
+Home/End, Backspace/Delete, Ctrl+Z/Ctrl+Y (histórico), Ctrl+A e **Ctrl+C/X/V com o clipboard do
+sistema**. O widget cuida do estilo (estilo `input`: `bg`, `fg`, `selection`, `placeholder`,
+`padding`, `fontSize`), do clipping da área de conteúdo, do foco e do cursor piscante.
+
+- Chame `love.keyboard.setKeyRepeat(true)` para repetir Backspace/setas ao manter a tecla.
+- Unicode: o texto é UTF-8 e o cursor/Backspace/`maxLength` operam por caractere (code point).
+  Combinações de vários code points (emoji com modificadores, acentos combinantes) contam como
+  vários caracteres. Não há desenho de texto bidirecional.
+- IME/composição: o campo usa só `love.textinput`; `love.keyboard.setTextInput` e
+  `setTextInputRect` (posição da janela de candidatos) **não** são chamados. A composição pré-edição
+  depende do SO/LÖVE e não foi testada.
+- Mouse: só o botão esquerdo seleciona. Sem menu de contexto.
 
 ## Estilos do tema usados
 
@@ -59,3 +78,37 @@ function MyWidget:handleEvent(ev) end    -- mouse/teclado; use self:emit("change
 - Tooltip é filho da raiz: se a raiz tiver um engine de layout que reposiciona filhos, o tooltip também é afetado.
 - Skins dos temas com sprites (`win98`, `flat`) só existem para `button`; os demais usam `bg`/borda do estilo.
 - Foco visual: só pela cor da borda (`focused`); indicador dedicado fica para a Fase 11.
+
+## Janelas (Fase 7)
+
+`gui:createWindow({ title, x, y, w, h })` cria uma `Window` no `WindowManager` do contexto
+(`gui:getWindowManager()`, criado no primeiro uso acima dos filhos atuais da raiz; o que for
+adicionado à raiz depois, como tooltips, fica acima das janelas).
+
+- `win:add(child)` adiciona ao conteúdo (`win.content`, um Container recortado que aceita
+  `setLayout`). `win.titlebar`, os botões e as alças são internos.
+- Ordem visual = ordem dos filhos do gerenciador (último = frente). Clicar em qualquer parte da
+  janela a ativa e a traz para a frente; um handler que chame `stopPropagation()` em `mousedown`
+  impede isso.
+- Janela ativa, foco de teclado e captura do mouse são independentes. Ativação: `win:activate()`,
+  `win:isActive()`, `manager:getActive()`; eventos `activate`/`deactivate`.
+- **Arraste** pela barra de título (captura do mouse, sem saltos); mantém ao menos 40 px da barra
+  dentro da área do gerenciador.
+- **Redimensionamento** por 8 alças invisíveis (bordas de `resizeGrip` px, padrão 5; cantos 2×) que
+  ficam sobre o conteúdo. Limites `minW` (100), `minH` (barra + 20), `maxW`, `maxH`; valem também para
+  `win:setSize` no estado normal. Arrastar a borda oeste/norte mantém o lado oposto parado e a barra
+  não sobe além de `y = 0`. O cursor muda de forma sobre as alças (cursores do sistema do LÖVE).
+- **Estados:** `win.state` = `"normal" | "maximized" | "minimized"`; `maximize()`, `minimize()`,
+  `restore()`, `toggleMaximize()`, `toggleMinimize()`, `setState(s)`; evento `statechange`
+  (`ev.state`). Maximizada ocupa toda a área do gerenciador e a acompanha ao redimensionar a tela;
+  minimizada recolhe à barra de título (não há barra de tarefas). Duplo clique na barra alterna
+  maximizar/restaurar. Minimizar uma maximizada volta antes ao tamanho normal.
+- **Botões da barra:** minimizar, maximizar/restaurar e fechar (`titlebarButton` no tema). Props
+  `closable`, `minimizable`, `maximizable`, `resizable` (padrão `true`; maximizar exige `resizable`).
+- `win:close()` dispara `close` (cancelável com `preventDefault()`) e destrói a janela; a mais à
+  frente que restar (visível) é ativada. `win:destroy()` direto faz o mesmo sem o evento.
+- Estilos: `window` (`resizeGrip`), `titlebar` (a barra ativa usa o estado `checked`) e `titlebarButton`.
+
+Limitações: nos temas com sprites (`win98`, `flat`) a barra ativa e a inativa têm a mesma skin
+(só há skin `normal` para `titlebar`); janelas modais, sempre-no-topo, barra de tarefas interna e
+persistência de posição/tamanho ficam como extensões futuras; operação por teclado é da Fase 11.

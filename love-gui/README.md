@@ -1,6 +1,6 @@
 # love-gui
 
-Biblioteca GUI para LÖVE2D (Lua/LuaJIT). Estado: **0.0.1 — núcleo mínimo** (árvore de elementos, contexto, ciclo update/layout/draw). Veja o plano em `plano_projeto_love_gui.md` na raiz do repositório.
+Biblioteca GUI para LÖVE2D (Lua/LuaJIT). Estado: **0.0.1 — em desenvolvimento** (núcleo, entrada/eventos/foco, renderização com clipping, temas, layouts, widgets básicos e janelas). O plano e o progresso por fase estão em `AGENTS.md` na raiz do repositório.
 
 ## Requisitos
 
@@ -37,13 +37,16 @@ Em Windows, use `lovec.exe` para ver a saída dos testes no terminal.
 
 ## Estrutura
 
-- `gui.lua` — ponto de entrada (`GUI.new`).
+- `gui.lua` — ponto de entrada (`GUI.new`, widgets e layouts exportados).
 - `core/` — `element.lua` (árvore), `context.lua` (raiz e ciclo de vida), `events.lua`, `input.lua`, `focus.lua`.
 - `render/` — `renderer.lua` (primitivas, clipping, estado gráfico), `text.lua` (fontes e medição), `theme.lua`/`style.lua` (temas e resolução de estilo), `ninepatch.lua`.
+- `layout/` — engines `absolute`, `anchors`, `flex`, `grid` (`docs/layouts.md`).
+- `widgets/` — Container, Label, Button, Checkbox, Radio, Toggle, Slider, ProgressBar, Image, Separator, Tooltip, TextInput, TextArea (`docs/widgets.md`).
+- `window/` — `WindowManager`, `Window`, barra de título, botões e alças (`docs/widgets.md`, seção Janelas).
 - `themes/` — `classic`, `dark`, `light` e os pacotes com sprites `win98/` e `flat/`.
 - `third-party/` — `input.lua` (InputField) e `bump.lua`.
 - `testing/` — executor e asserções; `tests/` — suítes (lista em `tests/init.lua`).
-- `docs/architecture.md` — decisões arquiteturais; `docs/themes.md` — temas, estilos e 9-patch.
+- `docs/architecture.md` — decisões arquiteturais; `docs/themes.md` — temas, estilos e 9-patch; `docs/layouts.md`; `docs/widgets.md` — widgets e janelas.
 
 ## Entrada e eventos
 
@@ -82,3 +85,14 @@ local bg = el:getStyle("bg")              -- instância (el.style) > tema (el.st
 ```
 
 Veja `docs/themes.md`. No demo (`love .`), F1..F5 alternam classic/dark/light/win98/flat.
+
+## Janelas
+
+```lua
+local win = gui:createWindow({ title = "Editor", x = 40, y = 40, w = 320, h = 220, minW = 160 })
+win.content:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
+win:add(GUI.Label.new({ text = "Olá", layoutProps = { height = "auto" } }))
+win:on("close", function(ev) --[[ ev:preventDefault() cancela ]] end)
+```
+
+Arrastar pela barra, redimensionar por bordas/cantos, minimizar, maximizar (também por duplo clique na barra) e fechar. Ver `docs/widgets.md`.

@@ -51,7 +51,10 @@ return {
         input = {
             bg = "@surfaceAlt",
             borderWidth = "@borderWidth",
+            selection = "@accent",
+            placeholder = "@textDisabled",
             focused = { borderColor = "@focus" },
+            disabled = { bg = "@surface" },
         },
         checkbox = {
             bg = "@surfaceAlt",
@@ -92,7 +95,11 @@ return {
         },
         separator = { fg = "@border" },
         tooltip = { bg = "@surfaceAlt", borderWidth = "@borderWidth" },
-        window = { bg = "@window", borderWidth = "@borderWidth" },
-        titlebar = { bg = "@accent", fg = "@accentText", height = "@titlebarHeight" },
+        window = { bg = "@window", borderWidth = "@borderWidth", resizeGrip = 5 },
+        titlebarButton = { extends = "button", padding = 0 },
+        titlebar = {
+            bg = "@textDisabled", fg = "@accentText", height = "@titlebarHeight",
+            checked = { bg = "@accent" }, -- janela ativa
+        },
     },
 }

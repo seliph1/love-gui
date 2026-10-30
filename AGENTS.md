@@ -631,21 +631,21 @@ O MVP deve ser concluído antes de tentar implementar todos os widgets avançado
 
 ### Escopo obrigatório
 
-- [ ] Contexto e árvore de elementos.
-- [ ] Adição, remoção e destruição segura de elementos.
-- [ ] Entrada e eventos básicos.
-- [ ] Hit-testing e foco de teclado.
+- [x] Contexto e árvore de elementos.
+- [x] Adição, remoção e destruição segura de elementos.
+- [x] Entrada e eventos básicos.
+- [x] Hit-testing e foco de teclado.
 - [x] Captura do mouse.
-- [ ] Renderização e clipping.
-- [ ] Tema escuro inicial.
+- [x] Renderização e clipping.
+- [x] Tema escuro inicial.
 - [x] Layout absoluto.
-- [ ] Flex básico.
+- [x] Flex básico.
 - [x] Container e Label.
 - [x] Button e Checkbox.
-- [ ] Campo de texto básico.
-- [ ] Gerenciador de janelas.
-- [ ] Arraste e redimensionamento.
-- [ ] Exemplo com múltiplas janelas.
+- [x] Campo de texto básico.
+- [x] Gerenciador de janelas.
+- [x] Arraste e redimensionamento.
+- [x] Exemplo com múltiplas janelas.
 - [ ] README e documentação mínima.
 - [ ] Testes para funcionalidades críticas.
 
@@ -781,7 +781,7 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 - [x] Clipping aninhado.
 - [x] Texto e fontes (cache e medição; edição na Fase 8).
 - [x] Temas e estilos.
-- [ ] Layout absoluto.
+- [x] Layout absoluto.
 - [x] Flex.
 - [x] Grid.
 - [x] Âncoras.
@@ -793,10 +793,10 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 - [x] Button.
 - [x] Checkbox/Radio/Toggle.
 - [x] Slider/ProgressBar.
-- [ ] Janela e gerenciador.
-- [ ] Arraste e redimensionamento.
-- [ ] TextInput.
-- [ ] TextArea.
+- [x] Janela e gerenciador.
+- [x] Arraste e redimensionamento.
+- [x] TextInput.
+- [x] TextArea.
 - [ ] Dropdown e menus.
 - [ ] Listas e Scrollbar.
 - [ ] Tree, Table e Tabs.
@@ -805,7 +805,7 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 ### Qualidade e entrega
 - [ ] Navegação por teclado.
 - [ ] Animações básicas.
-- [ ] Testes unitários (parcial: árvore, contexto, entrada, renderização, temas, layouts, widgets).
+- [ ] Testes unitários (parcial: árvore, contexto, entrada, renderização, temas, layouts, widgets, janelas, texto).
 - [ ] Testes de integração.
 - [ ] Modo de depuração.
 - [ ] Benchmark.
@@ -858,3 +858,7 @@ Ao terminar, informe:
 **Fase 5 (layouts):** concluída — `layout/{base,constraints,absolute,anchors,flex,grid}.lua`, `el:setLayout/setLayoutProps/getPreferredSize`, `GUI.layout.*`; documentação em `docs/layouts.md`. 81 testes passando (`love . --test`): header/conteúdo/footer em Flex que se reorganiza ao redimensionar, Grid (fixo/auto/fr, spans), âncoras, auto-size, min/max, containers vazios, aninhamento com clipping e ausência de relayout perpétuo. Limitações: Flex sem wrap; spans não afetam trilhas `auto`; anchors só em px. Próxima tarefa: Fase 6 (Container, Label, Button, etc.).
 
 **Fase 6 (widgets básicos):** concluída — `widgets/{widget,container,label,separator,button,checkable,checkbox,radio,toggle,image,progress_bar,slider,tooltip}.lua`, exportados em `GUI.*`; estilos novos em `themes/classic.lua`; `ctx:getRenderer()`; documentação em `docs/widgets.md`; formulário de configurações no `main.lua`. 104 testes passando (`love . --test`): clique/teclado/captura, desativado sem ação, grupos de rádio, arraste do slider, tooltip com atraso, layout e desenho do formulário em classic/dark/light. Limitações: slider só horizontal; skins de sprites só para `button`; tooltip é filho da raiz; Tab é da Fase 11. Próxima tarefa: Fase 7 (janelas).
+
+**Fase 7 (janelas):** concluída no escopo principal — `window/{manager,window,titlebar,controls}.lua`, `ctx:getWindowManager()/createWindow`, `GUI.Window/WindowManager`; ordem visual e janela ativa (`activate`/`deactivate`), clique traz à frente, arraste pela barra com captura e limite de área, redimensionamento por 8 alças (bordas e cantos) com `minW/minH/maxW/maxH`, estados normal/maximizada/minimizada (`statechange`, duplo clique na barra), botões fechar/minimizar/maximizar, `close` cancelável, destruição segura; documentação em `docs/widgets.md`. 137 testes passando (`love . --test`) e conferência visual por captura de tela em dark/classic/win98/flat. Limitações/pendências: barra ativa×inativa sem distinção nos temas com sprites; modal, sempre-no-topo, barra de tarefas interna e persistência de geometria (extensões); teclado é da Fase 11. A demonstração de aceitação do MVP (janela com campo de texto) depende da Fase 8. Próxima tarefa: Fase 8 (texto e edição: `TextInput` sobre `third-party/input.lua`).
+
+**Fase 8 (texto e edição):** concluída — `widgets/text_input.lua` e `widgets/text_area.lua` (adaptadores finos sobre `third-party/input.lua`), `GUI.TextInput/TextArea`, estilo `input` com `selection`/`placeholder`; documentação em `docs/widgets.md`; janela "Editor" no `main.lua` (demonstração de aceitação do MVP). 153 testes passando (`love . --test`, `tests/test_text.lua`): digitar, Backspace/Delete Unicode, seleção por arraste com captura, Enter/submit, readOnly/desativado, maxLength, placeholder, password, rolagem horizontal, quebra na TextArea, campo dentro de janela. Limitações: IME/pré-edição não tratada (`setTextInputRect` não chamado), clipboard e histórico dependem do InputField e não têm teste automatizado (precisam de `love.system`/teclas modificadoras reais), sem menu de contexto, rolagem da TextArea só pela roda/cursor (sem Scrollbar até a Fase 9). Não conferido visualmente por captura de tela. Próxima tarefa: Fase 9 (Scrollbar, List, Dropdown, Menu, Tabs, Tree, Table).

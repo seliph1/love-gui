@@ -67,6 +67,24 @@ function Context:add(child, index)
     return self.root:add(child, index)
 end
 
+-- Gerenciador de janelas (criado no primeiro uso, acima dos filhos atuais da raiz).
+function Context:getWindowManager()
+    local m = self.windowManager
+    if not m then
+        m = require(base .. ".window.manager").new({
+            name = "windows", w = self.root.w, h = self.root.h,
+        })
+        self.root:add(m)
+        self.windowManager = m
+    end
+    return m
+end
+
+-- Atalho para ctx:getWindowManager():createWindow(props).
+function Context:createWindow(props)
+    return self:getWindowManager():createWindow(props)
+end
+
 function Context:update(dt)
     self.input:update()
     self.root:update(dt)

@@ -8,4 +8,6 @@ return {
     "love-gui.tests.test_ninepatch",
     "love-gui.tests.test_layout",
     "love-gui.tests.test_widgets",
+    "love-gui.tests.test_window",
+    "love-gui.tests.test_text",
 }

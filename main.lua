@@ -23,6 +23,7 @@ local function box(name, x, y, w, h)
 end
 
 function love.load(args)
+    love.keyboard.setKeyRepeat(true) -- necessário para repetir Backspace/setas nos campos de texto
     -- `love . --test` executa a suíte de testes e encerra.
     for _, a in ipairs(args or {}) do
         if a == "--test" then
@@ -100,6 +101,29 @@ function love.load(args)
     sound:on("change", function(ev) volume:setEnabled(ev.value) end)
     GUI.Tooltip.attach(apply, "Salva as configurações")
     gui:add(form)
+
+    -- Janelas (Fase 7): arraste pela barra de título; clique para trazer para a frente.
+    local w1 = gui:createWindow({ title = "Propriedades", x = 420, y = 300, w = 260, h = 170 })
+    w1.content:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
+    w1:add(GUI.Label.new({ text = "Janela arrastável", layoutProps = auto }))
+    w1:add(GUI.Slider.new({ min = 0, max = 100, value = 30, layoutProps = auto }))
+    local closeBtn = w1:add(GUI.Button.new({ text = "Fechar", layoutProps = auto }))
+    closeBtn:on("action", function() w1:close() end)
+    gui:createWindow({ title = "Outra janela", x = 520, y = 360, w = 240, h = 150 })
+        :add(GUI.Label.new({ text = "Sobreposta", x = 8, y = 8, w = 200, h = 20 }))
+
+    -- Demonstração do MVP (Fase 8): campo de texto, área multilinha e botão numa janela.
+    local ed = gui:createWindow({ title = "Editor", x = 760, y = 40, w = 300, h = 260 })
+    ed.content:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
+    local greeting = ed:add(GUI.Label.new({ text = "Digite seu nome:", layoutProps = auto }))
+    local name = ed:add(GUI.TextInput.new({ placeholder = "Nome", layoutProps = auto }))
+    local notes = ed:add(GUI.TextArea.new({ placeholder = "Anotações (Ctrl+C/V funciona)", rows = 4,
+        layoutProps = { height = "auto" } }))
+    local hello = ed:add(GUI.Button.new({ text = "Cumprimentar", layoutProps = auto }))
+    local function greet() greeting:setText(#name:getText() > 0 and ("Olá, " .. name:getText() .. "!") or "Digite seu nome:") end
+    hello:on("action", greet)
+    name:on("submit", greet)
+    notes:setText("Linha 1\nLinha 2")
 end
 
 function love.update(dt) if gui then gui:update(dt) end end

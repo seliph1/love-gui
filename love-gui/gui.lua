@@ -33,6 +33,12 @@ local GUI = {
     ProgressBar = require(base .. ".widgets.progress_bar"),
     Slider = require(base .. ".widgets.slider"),
     Tooltip = require(base .. ".widgets.tooltip"),
+    -- Texto (Fase 8).
+    TextInput = require(base .. ".widgets.text_input"),
+    TextArea = require(base .. ".widgets.text_area"),
+    -- Janelas (Fase 7): gui:createWindow({ title = "Editor", x = 40, y = 40, w = 300, h = 200 }).
+    Window = require(base .. ".window.window"),
+    WindowManager = require(base .. ".window.manager"),
     Theme = Theme,
     Style = Style,
     NinePatch = NinePatch,
