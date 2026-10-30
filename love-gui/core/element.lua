@@ -127,11 +127,21 @@ function Element:sendToBack()
     if p and p.children[1] ~= self then p:add(self, 1) end
 end
 
+-- Anima propriedades deste elemento (ver render/animation.lua). Requer contexto.
+function Element:animate(props, opts)
+    local ctx = self:getContext()
+    assert(ctx, "animate: elemento fora de um contexto")
+    return ctx.animator:to(self, props, opts)
+end
+
 -- Destrói o elemento e todos os descendentes. Idempotente.
 function Element:destroy()
     if self._destroyed then return end
     local ctx = self:getContext()
-    if ctx then ctx.input:forget(self) end -- hover/captura/foco, ainda com o elemento vivo
+    if ctx then
+        ctx.input:forget(self) -- hover/captura/foco, ainda com o elemento vivo
+        ctx.animator:cancelTarget(self)
+    end
     local children = self.children
     while #children > 0 do
         children[#children]:destroy() -- cada filho se desanexa do pai
@@ -386,6 +396,15 @@ function Element:draw(r, ox, oy)
     local gx, gy = (ox or 0) + self.x, (oy or 0) + self.y
     self.gx, self.gy = gx, gy
 
+    -- `opacity` (0..1, padrão 1) multiplica o alfa deste elemento e dos descendentes.
+    local prevAlpha
+    local opacity = self.opacity
+    if r and opacity and opacity < 1 then
+        if opacity <= 0 then return end
+        prevAlpha = r.alpha
+        r.alpha = prevAlpha * opacity
+    end
+
     if self.drawSelf and (not r or r:isVisible(gx, gy, self.w, self.h)) then
         if r then r:resetState() end
         self:drawSelf(r, gx, gy)
@@ -394,12 +413,14 @@ function Element:draw(r, ox, oy)
     local clipped = r and self.clipChildren
     if clipped and not r:pushClip(gx, gy, self.w, self.h) then
         r:popClip() -- recorte vazio: nada dos filhos seria visível
+        if prevAlpha then r.alpha = prevAlpha end
         return
     end
     for _, child in ipairs(self.children) do
         child:draw(r, gx, gy)
     end
     if clipped then r:popClip() end
+    if prevAlpha then r.alpha = prevAlpha end
 end
 
 return Element

@@ -6,6 +6,7 @@ local Input = require(prefix .. ".input")
 local base = prefix:gsub("%.core$", "")
 local Renderer = require(base .. ".render.renderer")
 local Theme = require(base .. ".render.theme")
+local Animation = require(base .. ".render.animation")
 
 local Context = {}
 Context.__index = Context
@@ -25,6 +26,7 @@ function Context.new(opts)
     }, Context)
     self.root = Element.new({ name = "root", w = w or 0, h = h or 0, hittable = false })
     self.root.ctx = self
+    self.animator = Animation.new()
     self.focus = Focus.new(self)
     self.input = Input.new(self)
     return self
@@ -85,9 +87,17 @@ function Context:createWindow(props)
     return self:getWindowManager():createWindow(props)
 end
 
+-- Anima campos numéricos/cores de `target` (ver render/animation.lua). Retorna o Tween.
+function Context:animate(target, props, opts)
+    return self.animator:to(target, props, opts)
+end
+
+-- Ordem do quadro: entrada -> update dos elementos -> animações -> layout -> (draw).
+-- As animações rodam antes do layout para que mudanças de geometria valham no mesmo quadro.
 function Context:update(dt)
     self.input:update()
     self.root:update(dt)
+    self.animator:update(dt)
     self:layout()
 end
 
@@ -116,6 +126,7 @@ function Context:draw()
 end
 
 function Context:destroy()
+    self.animator:cancelAll()
     self.root:destroy()
     if self.renderer then self.renderer.text:clear() end
 end

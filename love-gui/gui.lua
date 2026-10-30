@@ -6,6 +6,7 @@ local Element = require(base .. ".core.element")
 local Theme = require(base .. ".render.theme")
 local Style = require(base .. ".render.style")
 local NinePatch = require(base .. ".render.ninepatch")
+local Animation = require(base .. ".render.animation")
 
 -- Engines de layout: container:setLayout(GUI.layout.Flex.new({ ... })).
 local layout = {
@@ -52,6 +53,7 @@ local GUI = {
     Theme = Theme,
     Style = Style,
     NinePatch = NinePatch,
+    Animation = Animation, -- Animation.easings
 }
 
 -- Registra um tema por nome para uso em GUI.new({ theme = nome }) / gui:setTheme(nome).

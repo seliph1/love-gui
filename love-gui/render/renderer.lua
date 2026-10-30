@@ -23,6 +23,7 @@ function Renderer.new(opts)
         -- pilha de recortes (arrays paralelos, sem alocar por push)
         cx = {}, cy = {}, cw = {}, ch = {}, n = 0, baseN = 0,
         saved = nil,
+        alpha = 1, -- opacidade acumulada (Element.opacity), multiplica o alfa de toda cor
     }, Renderer)
 end
 
@@ -39,6 +40,7 @@ function Renderer:begin()
     s.sx, s.sy, s.sw, s.sh = gfx.getScissor()
     self.saved = s
     self.n, self.baseN = 0, 0
+    self.alpha = 1
     if s.sx then
         self.cx[1], self.cy[1], self.cw[1], self.ch[1] = s.sx, s.sy, s.sw, s.sh
         self.n, self.baseN = 1, 1
@@ -57,7 +59,7 @@ end
 
 function Renderer:resetState()
     local gfx, s = self.gfx, self.saved
-    gfx.setColor(1, 1, 1, 1)
+    gfx.setColor(1, 1, 1, self.alpha)
     gfx.setLineWidth(1)
     if s then gfx.setFont(s.font) end
 end
@@ -118,13 +120,13 @@ end
 -- Primitivas. `color` = { r, g, b [, a] }; nil mantém a cor atual.
 ---------------------------------------------------------------------------
 
-local function setColor(gfx, c)
-    if c then gfx.setColor(c[1], c[2], c[3], c[4] or 1) end
+local function setColor(gfx, c, alpha)
+    if c then gfx.setColor(c[1], c[2], c[3], (c[4] or 1) * alpha) end
 end
 
 function Renderer:rect(x, y, w, h, color, radius)
     local gfx = self.gfx
-    setColor(gfx, color)
+    setColor(gfx, color, self.alpha)
     gfx.rectangle("fill", x, y, w, h, radius, radius)
 end
 
@@ -133,7 +135,7 @@ function Renderer:border(x, y, w, h, color, width, radius)
     local gfx = self.gfx
     width = width or 1
     local half = width / 2
-    setColor(gfx, color)
+    setColor(gfx, color, self.alpha)
     gfx.setLineWidth(width)
     gfx.rectangle("line", x + half, y + half, w - width, h - width, radius, radius)
 end
@@ -145,7 +147,7 @@ end
 function Renderer:print(str, x, y, color, font)
     local gfx = self.gfx
     if font then gfx.setFont(font) end
-    setColor(gfx, color)
+    setColor(gfx, color, self.alpha)
     gfx.print(str, x, y)
 end
 
@@ -153,7 +155,7 @@ end
 function Renderer:printBox(str, x, y, w, align, color, font)
     local gfx = self.gfx
     if font then gfx.setFont(font) end
-    setColor(gfx, color)
+    setColor(gfx, color, self.alpha)
     gfx.printf(str, x, y, w, align or "left")
 end
 
@@ -168,7 +170,7 @@ end
 -- Imagem esticada para (w, h); sem w/h usa o tamanho original.
 function Renderer:image(img, x, y, w, h, color)
     local gfx = self.gfx
-    setColor(gfx, color)
+    setColor(gfx, color, self.alpha)
     if w and h then
         gfx.draw(img, x, y, 0, w / img:getWidth(), h / img:getHeight())
     else
@@ -179,7 +181,7 @@ end
 -- 9-patch (render/ninepatch.lua) esticado para (x, y, w, h).
 function Renderer:ninePatch(np, x, y, w, h, color)
     local gfx = self.gfx
-    setColor(gfx, color)
+    setColor(gfx, color, self.alpha)
     np:draw(x, y, w, h, gfx)
 end
 
