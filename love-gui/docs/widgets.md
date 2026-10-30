@@ -221,7 +221,7 @@ fica visível — todos mantêm o próprio estado. Clique no cabeçalho ou ←/�
 ### Decisões e limitações da Fase 9
 - Linhas de altura fixa (necessário para virtualizar sem medir tudo); sem linhas de altura variável.
 - Table: sem redimensionar/reordenar colunas; texto recortado por coluna. Rolagem horizontal quando as colunas excedem a largura (roda com Shift ou `dx`, setas ←/→; `hscroll = false` desativa; colunas sem `width` têm `minWidth`, padrão 40). `RowView` oferece o hook `getContentFullWidth()` para outras subclasses.
-- Tabs: sem botões de rolagem do cabeçalho quando as abas não cabem (são cortadas) e sem botão de
+- Tabs: quando as abas não cabem, o cabeçalho ganha setas nas pontas e rola com a roda do mouse (a aba selecionada é trazida à vista); sem botão de
   fechar por aba.
 - Menu: sem `MenuBar` (abra um `Menu` sob um Button via `popup`), sem mnemônicos (Alt+letra) e sem
   ícones; o atalho (`shortcut`) é apenas exibido. Só um menu raiz aberto por vez.

@@ -7,7 +7,7 @@ love . --test      # raiz do repositório; código de saída 0 se tudo passar
 ```
 
 No Windows use `lovec.exe` para ver a saída no terminal. A lista de suítes está em
-`tests/init.lua`; cada módulo retorna `{ ["nome do teste"] = function() ... end }` e usa
+`testing/init.lua`; cada módulo retorna `{ ["nome do teste"] = function() ... end }` e usa
 `testing/assertions.lua` (`A.eq`, `A.truthy`, `A.falsy`, `A.errors`).
 
 | Suíte | Cobre |
@@ -22,7 +22,7 @@ No Windows use `lovec.exe` para ver a saída no terminal. A lista de suítes est
 | `test_integration` | janelas + widgets + layout + foco + captura combinados (só API pública) |
 | `test_debug` | overlay e utilitários de depuração |
 
-`tests/helpers.lua` oferece um `love.graphics` falso (`H.newCtx`, `H.click`) para testes que
+`testing/helpers.lua` oferece um `love.graphics` falso (`H.newCtx`, `H.click`) para testes que
 não precisam de pixels; os testes marcados "real" desenham num Canvas e leem os pixels.
 
 ### Convenções para testes de integração

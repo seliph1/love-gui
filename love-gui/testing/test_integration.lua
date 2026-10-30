@@ -2,7 +2,7 @@
 -- Cada teste usa só a API pública (eventos de entrada e update), como um aplicativo real.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
-local H = require("love-gui.tests.helpers")
+local H = require("love-gui.testing.helpers")
 
 local T = {}
 local auto = { height = "auto" }

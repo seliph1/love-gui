@@ -1,6 +1,6 @@
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
-local H = require("love-gui.tests.helpers")
+local H = require("love-gui.testing.helpers")
 
 local T = {}
 

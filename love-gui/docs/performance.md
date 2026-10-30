@@ -87,7 +87,7 @@ mais baratos, pois não criam um elemento por item.
 | Layout do Grid com custo **quadrático**: cada item sem posição fixa reexaminava a grade desde a linha 1, e o deslocamento de cada trilha era somado desde a primeira | `place` guarda células ocupadas por linha e a primeira linha com vaga; os deslocamentos das trilhas são acumulados uma vez | 2000 células: 28,7 → 1,1 ms; 8000 células: 453 → 5,1 ms |
 | `Style.resolve` alocava uma tabela de estados a cada propriedade lida (6 a 8 vezes por botão por quadro) | tabela de estados reaproveitada nos caminhos internos (`Style.states` público continua devolvendo uma tabela nova) | alocação por quadro no `draw` (150 linhas): 470 KB → 0,5 KB; `draw` ~15% mais rápido |
 
-O Grid ganhou testes de regressão (`tests/test_layout.lua`): preenchimento de buracos por itens
+O Grid ganhou testes de regressão (`testing/test_layout.lua`): preenchimento de buracos por itens
 sem posição e ordem de leitura em 1000 células.
 
 ## Boas práticas para quem usa a biblioteca

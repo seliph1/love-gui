@@ -80,4 +80,4 @@ end
   próprios de uma subclasse precisam ser declarados por ela (`---@field`).
 - Os módulos `third-party/` (`input.lua`, `bump.lua`) não são anotados por esta biblioteca.
 - As anotações não são verificadas pelos testes automatizados: `lua-language-server --check` é a
-  forma de conferir (os avisos que restam em `tests/` vêm de chamadas com valores simplificados).
+  forma de conferir (os avisos que restam em `testing/` vêm de chamadas com valores simplificados).

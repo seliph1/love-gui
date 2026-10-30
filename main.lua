@@ -9,7 +9,7 @@ function love.load(args)
     -- `love . --test` executa a suíte de testes e encerra.
     for _, a in ipairs(args or {}) do
         if a == "--test" then
-            local ok = require("love-gui.testing.test_runner").run(require("love-gui.tests"))
+            local ok = require("love-gui.testing.test_runner").run(require("love-gui.testing"))
             love.event.quit(ok and 0 or 1)
             return
         elseif a == "--bench" then

@@ -1,7 +1,7 @@
 -- Aplicativos de exemplo (examples/apps): lógica pura e interação básica.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
-local H = require("love-gui.tests.helpers")
+local H = require("love-gui.testing.helpers")
 local Editor = require("love-gui.examples.apps.text_editor")
 local Picker = require("love-gui.examples.apps.color_picker")
 

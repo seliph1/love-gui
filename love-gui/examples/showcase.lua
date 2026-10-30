@@ -341,6 +341,18 @@ function Showcase.build(gui)
         tabs:addTab("Desativada", GUI.Container.new({ transparent = true }))
         tabs:setTabEnabled(4, false)
         tabs:on("change", function(ev) say("Aba: " .. tostring(ev.index or tabs:getSelected())) end)
+
+        c = card(p, "Tabs com muitas abas", "Quando não cabem, o cabeçalho ganha setas e rola com a roda do mouse; a aba selecionada vem para a vista.")
+        local many = c:add(GUI.Tabs.new({ layoutProps = { height = 110 } }))
+        local names = { "Arquivo", "Editar", "Exibir", "Inserir", "Formatar", "Ferramentas", "Janela",
+            "Ajuda", "Projeto", "Depurar", "Compilar", "Extensões", "Terminal", "Saída" }
+        for i, name in ipairs(names) do
+            local body = many:addTab(name, GUI.Container.new({ transparent = true }))
+            body:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
+            body:add(GUI.Label.new({ text = ("Conteúdo da aba %d de %d: %s"):format(i, #names, name), layoutProps = AUTO }))
+        end
+        local jump = c:add(GUI.Button.new({ text = "Ir para a última aba", layoutProps = AUTO }))
+        jump:on("action", function() many:select(#names) end)
         addPage(p, "Menus e avisos")
     end
 
@@ -697,7 +709,7 @@ function Showcase.build(gui)
             return s
         end
 
-        local s = stage(p, "Arraste com captura", "A caixa continua sendo arrastada mesmo com o mouse fora dela.", 120)
+        local dragStage = stage(p, "Arraste com captura", "A caixa continua sendo arrastada mesmo com o mouse fora dela.", 120)
         local drag = box("arraste-me", 20, 20, 150, 60)
         drag:on("mousedown", function(ev)
             drag:captureMouse()
@@ -706,26 +718,35 @@ function Showcase.build(gui)
         end)
         drag:on("mousemove", function(ev)
             if drag.dragging then
-                local sx, sy = s:getGlobalPosition()
-                drag:setPosition(ev.x - sx - drag.grabX, ev.y - sy - drag.grabY)
+                local sx, sy = dragStage:getGlobalPosition()
+                -- O palco recorta os filhos: sem limitar, a caixa sumiria ao passar da borda
+                -- (o mouse continua capturado, só a caixa fica restrita ao palco).
+                local nx = math.max(0, math.min(dragStage.w - drag.w, ev.x - sx - drag.grabX))
+                local ny = math.max(0, math.min(dragStage.h - drag.h, ev.y - sy - drag.grabY))
+                drag:setPosition(nx, ny)
             end
         end)
         drag:on("mouseup", function() drag.dragging = false; drag:releaseMouse() end)
-        s:add(drag)
+        dragStage:add(drag)
 
-        s = stage(p, "Propagação", "O clique no filho também chega ao pai (bubbling).", 130)
-        local parent = box("pai", 20, 15, 260, 100)
-        local child = box("filho", 20, 40, 120, 40)
+        local bubbleStage = stage(p, "Propagação", "O clique no filho também chega ao pai (bubbling).", 130)
+        -- O texto do pai fica centralizado na vertical; o filho ocupa só a metade de baixo
+        -- (e o texto do pai à direita) para um não cobrir o outro.
+        local parent = box("pai", 20, 10, 260, 110)
+        parent.align = "right"
+        local child = box("filho", 10, 60, 120, 40)
         local pc, cc = 0, 0
         parent:on("click", function() pc = pc + 1; parent:setText("pai: " .. pc) end)
         child:on("click", function() cc = cc + 1; child:setText("filho: " .. cc) end)
         parent:add(child)
-        s:add(parent)
+        bubbleStage:add(parent)
 
-        s = stage(p, "Clipping aninhado", "O filho maior que o painel é recortado pelas bordas dele.", 130)
+        local clipStage = stage(p, "Clipping aninhado", "O filho maior que o painel é recortado pelas bordas dele.", 130)
         local clip = GUI.Container.new({ x = 20, y = 15, w = 180, h = 100 })
-        clip:add(box("filho maior que o painel", 70, 30, 220, 90))
-        s:add(clip)
+        local big = box("filho maior que o painel", 70, 30, 220, 90)
+        big.align = "left" -- o início do texto fica visível; o fim é cortado pelo painel
+        clip:add(big)
+        clipStage:add(clip)
         addPage(p, "Núcleo")
     end
 

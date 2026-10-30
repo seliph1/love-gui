@@ -10,8 +10,10 @@
 -- Props: tabHeight (a 1ª aba adicionada fica selecionada). Evento "change" com `ev.index`.
 -- API: addTab(title, content, index) -> content, removeTab(i [, destroy]) -> content,
 --      select(i), getSelected(), getContent(i), setTitle(i, title), setTabEnabled(i, enabled).
--- Teclado (focado): Esquerda/Direita/Home/End trocam de aba. Abas que não cabem na largura são
--- cortadas (sem botões de rolagem do cabeçalho).
+--      scrollHeader(delta).
+-- Teclado (focado): Esquerda/Direita/Home/End trocam de aba. Quando as abas não cabem na largura,
+-- surgem setas nas pontas do cabeçalho; a roda do mouse sobre ele também rola, e a aba
+-- selecionada é trazida para a vista.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local Container = require(prefix .. ".container")
@@ -29,12 +31,14 @@ local Style = require(base .. ".render.style")
 local Tabs = Widget:extend()
 Tabs.styleName = "tabs"
 Tabs.defaultW, Tabs.defaultH = 300, 200
+local ARROW_STEP = 80 -- px rolados por clique numa seta do cabeçalho
 
 function Tabs:create(props)
     local el = Widget.create(self, props)
     el.focusable = true
     el.tabs = {} -- { title, content, enabled }
     el.selected = nil -- só addTab/select definem a aba atual
+    el.headerScroll = 0 -- px; só usado quando as abas não cabem na largura
     return el
 end
 
@@ -130,32 +134,87 @@ function Tabs:select(i)
     local old = self.selected and self.tabs[self.selected]
     if old then old.content:setVisible(false) end
     self.selected = i
+    self._revealPending = true
     t.content:setVisible(true)
     self:invalidateLayout()
     self:emit("change", { index = i })
     return true
 end
 
--- Retângulos locais (x, w) de cada aba no cabeçalho.
+-- Retângulos locais (x, w) de cada aba no cabeçalho, já deslocados pela rolagem. O segundo
+-- retorno descreve a janela visível: `over` (as abas não cabem), `btn` (largura de cada botão de
+-- seta), `viewW`, `max` (rolagem máxima) e `scroll` (rolagem atual, limitada a [0, max]).
 function Tabs:_tabRects()
+    -- Chamado várias vezes por quadro (desenho, hover, clique): reaproveita as tabelas e só
+    -- remede o título quando ele, a fonte ou o padding mudam. As tabelas retornadas são
+    -- reutilizadas na chamada seguinte; não guarde referências a elas.
     local pad = self:getStyle("padding", 6)
-    local rects, x = {}, 0
-    for i, t in ipairs(self.tabs) do
-        local w = self:measureText(t.title) + 2 * pad
-        rects[i] = { x = x, w = w }
-        x = x + w
+    local font = self:getFont()
+    local rects = self._rects
+    if not rects then
+        rects = {}
+        self._rects = rects
+        self._m = {}
     end
-    return rects
+    local n, total = #self.tabs, 0
+    for i = 1, n do
+        local t = self.tabs[i]
+        if t.tw == nil or t.twTitle ~= t.title or t.twFont ~= font or t.twPad ~= pad then
+            t.tw = self:measureText(t.title) + 2 * pad
+            t.twTitle, t.twFont, t.twPad = t.title, font, pad
+        end
+        local rc = rects[i]
+        if not rc then rc = {} rects[i] = rc end
+        rc.x, rc.w = total, t.tw
+        total = total + t.tw
+    end
+    for i = #rects, n + 1, -1 do rects[i] = nil end
+    local over = total > self.w
+    local btn = over and math.min(self:getHeaderHeight(), self.w / 4) or 0
+    local viewW = self.w - 2 * btn
+    local max = math.max(0, total - viewW)
+    local scroll = math.max(0, math.min(self.headerScroll, max))
+    self.headerScroll = scroll
+    for i = 1, n do rects[i].x = rects[i].x + btn - scroll end
+    local m = self._m
+    m.over, m.btn, m.viewW, m.max, m.scroll = over, btn, viewW, max, scroll
+    return rects, m
+end
+
+---Rola o cabeçalho (em px) até a aba `i` ficar inteira na janela visível.
+---@param i integer
+function Tabs:_reveal(i)
+    local rects, m = self:_tabRects()
+    local rc = rects[i]
+    if not (rc and m.over) then return end
+    if rc.x < m.btn then
+        self.headerScroll = m.scroll - (m.btn - rc.x)
+    elseif rc.x + rc.w > m.btn + m.viewW then
+        self.headerScroll = m.scroll + (rc.x + rc.w - m.btn - m.viewW)
+    end
+end
+
+---@param delta number  # px; negativo rola para a esquerda
+function Tabs:scrollHeader(delta)
+    local _, m = self:_tabRects()
+    self.headerScroll = math.max(0, math.min(m.scroll + delta, m.max))
 end
 
 function Tabs:_tabAt(lx)
-    for i, rc in ipairs(self:_tabRects()) do
+    local rects, m = self:_tabRects()
+    if m.over and (lx < m.btn or lx >= m.btn + m.viewW) then return nil end
+    for i, rc in ipairs(rects) do
         if lx >= rc.x and lx < rc.x + rc.w then return i end
     end
     return nil
 end
 
 function Tabs:layoutSelf()
+    if self._revealPending and self.selected then
+        self._revealPending = false
+        self:_reveal(self.selected)
+    end
+    self:_tabRects() -- limita a rolagem ao novo tamanho/títulos
     local hh = self:getHeaderHeight()
     local bw = self:getStyle("borderWidth", 0)
     local cw, ch = math.max(0, self.w - 2 * bw), math.max(0, self.h - hh - bw)
@@ -166,11 +225,26 @@ end
 
 function Tabs:handleEvent(ev)
     local t = ev.type
-    if ev.target ~= self then return end
+    if t == "wheel" and ev.target == self then
+        local _, m = self:_tabRects()
+        if m.over and ev.ly and ev.ly < self:getHeaderHeight() then
+            self:scrollHeader(-ev.dy * 40)
+            ev:stopPropagation()
+        end
+        return
+    end
+    if t == "wheel" or ev.target ~= self then return end
     if t == "mousedown" and ev.button == 1 then
         if ev.ly < self:getHeaderHeight() then
-            local i = self:_tabAt(ev.lx)
-            if i then self:select(i) end
+            local _, m = self:_tabRects()
+            if m.over and ev.lx < m.btn then
+                self:scrollHeader(-ARROW_STEP)
+            elseif m.over and ev.lx >= m.btn + m.viewW then
+                self:scrollHeader(ARROW_STEP)
+            else
+                local i = self:_tabAt(ev.lx)
+                if i then self:select(i) end
+            end
         end
     elseif t == "keydown" then
         local key, n, sel = ev.key, #self.tabs, self.selected
@@ -189,6 +263,12 @@ function Tabs:handleEvent(ev)
         else return end
         ev:preventDefault()
     end
+end
+
+local function drawArrow(r, x, y, w, h, label, color, bg, border, bw, radius, font)
+    r:rect(x, y, w, h, bg, radius)
+    if bw > 0 then r:border(x, y, w, h, border, bw, radius) end
+    r:printIn(label, x, y, w, h, "center", color, font)
 end
 
 function Tabs:drawSelf(r, x, y)
@@ -214,8 +294,13 @@ function Tabs:drawSelf(r, x, y)
     if ctx and ctx.input.hovered == self and self.gy and ctx.input.my - self.gy < hh then
         hover = self:_tabAt(ctx.input.mx - self.gx)
     end
-    for i, rc in ipairs(self:_tabRects()) do
-        if rc.x < self.w then
+    local rects, m = self:_tabRects()
+    local clipped = true
+    if m.over then
+        clipped = r:pushClip(x + m.btn, y, m.viewW, hh + 2)
+    end
+    for i, rc in ipairs(rects) do
+        if clipped and rc.x < self.w and rc.x + rc.w > 0 then
             local active = i == self.selected
             local tx, ty = x + rc.x, y + (active and 0 or 2)
             local th = hh - (active and 0 or 2)
@@ -236,6 +321,12 @@ function Tabs:drawSelf(r, x, y)
             end
             r:popClip()
         end
+    end
+    if m.over then
+        r:popClip()
+        -- setas nas pontas; a do lado sem mais abas fica esmaecida
+        drawArrow(r, x, y + 2, m.btn, hh - 2, "<", m.scroll > 0 and fg or disabledFg, tabBg, border, bw, radius, font)
+        drawArrow(r, x + self.w - m.btn, y + 2, m.btn, hh - 2, ">", m.scroll < m.max and fg or disabledFg, tabBg, border, bw, radius, font)
     end
 end
 

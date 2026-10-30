@@ -1,7 +1,7 @@
 -- Widget Image: modos de ajuste, alinhamento, region (atlas), filtro e recorte.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
-local H = require("love-gui.tests.helpers")
+local H = require("love-gui.testing.helpers")
 
 local T = {}
 local unpack = table.unpack or unpack

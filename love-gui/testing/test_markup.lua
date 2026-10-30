@@ -1,7 +1,7 @@
 ---@diagnostic disable: need-check-nil
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
-local H = require("love-gui.tests.helpers")
+local H = require("love-gui.testing.helpers")
 local Markup = require("love-gui.render.markup")
 
 local T = {}

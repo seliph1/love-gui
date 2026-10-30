@@ -1,7 +1,8 @@
+---@diagnostic disable: need-check-nil, missing-parameter, assign-type-mismatch, param-type-mismatch
 -- Fase 9: Scrollbar, List, ListView, Tree, Table, Menu, Dropdown e Tabs.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
-local H = require("love-gui.tests.helpers")
+local H = require("love-gui.testing.helpers")
 
 local T = {}
 local newCtx, counter, click = H.newCtx, H.counter, H.click
@@ -696,6 +697,37 @@ T["tabs: teclado, aba desativada e remoção"] = function()
     A.truthy(tabs:getContent(2).visible)
     tabs:removeTab(2, true)
     A.eq(tabs:getSelected(), nil, "só restou uma aba desativada")
+end
+
+T["tabs: muitas abas rolam o cabeçalho (setas, roda e aba selecionada)"] = function()
+    local ctx = newCtx()
+    local tabs = ctx:add(GUI.Tabs.new({ x = 0, y = 0, w = 200, h = 100 }))
+    for i = 1, 20 do tabs:addTab("T" .. i) end
+    ctx:update(0)
+    local rects, m = tabs:_tabRects()
+    A.truthy(m.over)
+    A.eq(m.scroll, 0)
+    A.truthy(rects[20].x > tabs.w, "última aba fora da vista")
+    click(ctx, 5, 5) -- seta esquerda sem espaço para rolar
+    A.eq(tabs:getSelected(), 1, "seta não seleciona aba")
+    click(ctx, 200 - 5, 5) -- seta direita
+    A.truthy(tabs.headerScroll > 0)
+    local before = tabs.headerScroll
+    ctx:mousemoved(100, 5, 0, 0)
+    ctx:wheelmoved(0, -1)
+    A.truthy(tabs.headerScroll > before, "roda rola o cabeçalho")
+    ctx:wheelmoved(0, -1000)
+    local _, m2 = tabs:_tabRects()
+    A.eq(m2.scroll, m2.max, "rolagem limitada ao máximo")
+    tabs:select(20)
+    ctx:update(0)
+    local r2, m3 = tabs:_tabRects()
+    A.truthy(r2[20].x + r2[20].w <= m3.btn + m3.viewW + 0.001, "aba 20 traz-se para a vista")
+    tabs:select(1)
+    ctx:update(0)
+    local r3, m4 = tabs:_tabRects()
+    A.truthy(r3[1].x >= m4.btn - 0.001, "aba 1 traz-se de volta para a vista")
+    A.eq(tabs:_tabAt(1), nil, "área da seta não é aba")
 end
 
 -- Integração ----------------------------------------------------------------
