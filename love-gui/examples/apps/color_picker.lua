@@ -576,7 +576,6 @@ function Picker.build(gui, opts)
         return win
     end
     function app:resize(w, h) self:setSize(w, h) end
-    function app:setTheme(name) gui:setTheme(name) end
     return app
 end
 

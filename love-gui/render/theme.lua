@@ -47,20 +47,53 @@ local base = prefix:gsub("%.render$", "")
 local NinePatch = require(prefix .. ".ninepatch")
 
 local registry = {}  -- nome -> definição (tabela) ou Theme já construído
--- Temas embutidos: nome -> módulo (relativo à biblioteca). Pacotes com assets têm pasta própria.
-local builtin = {
-    classic = "themes.classic", dark = "themes.dark", light = "themes.light",
-    win98 = "themes.win98.theme", flat = "themes.flat.theme", cs2d = "themes.cs2d.theme",
-    win98css = "themes.win98css.theme",
-}
+-- Temas embutidos: descobertos na pasta `themes/` da biblioteca, sem lista. Um tema é o arquivo
+-- `themes/<nome>.lua` ou um pacote `themes/<nome>/theme.lua` (pasta com assets e módulos próprios).
+local themesDir = base:gsub("%.", "/") .. "/themes"
+
+-- Módulo do tema embutido `name` (relativo à raiz da biblioteca) ou nil. O nome é validado para não
+-- sair da pasta.
+local function builtinModule(name)
+    if type(name) ~= "string" or not name:match("^[%w_%-]+$") then return nil end
+    local fs = love and love.filesystem
+    if not fs then return nil end
+    if fs.getInfo(themesDir .. "/" .. name .. ".lua", "file") then return "themes." .. name end
+    if fs.getInfo(themesDir .. "/" .. name .. "/theme.lua", "file") then return "themes." .. name .. ".theme" end
+    return nil
+end
 
 local function loadBuiltin(name)
-    return builtin[name] and require(base .. "." .. builtin[name])
+    local module = builtinModule(name)
+    return module and require(base .. "." .. module)
 end
 
 ---------------------------------------------------------------------------
 -- Registro
 ---------------------------------------------------------------------------
+
+--- Nomes dos temas disponíveis em ordem alfabética: os embutidos (descobertos na pasta `themes/`)
+--- e os registrados com `Theme.register`.
+---@return string[]
+function Theme.list()
+    local names, seen = {}, {}
+    local function add(name)
+        if type(name) == "string" and not seen[name] then seen[name] = true; names[#names + 1] = name end
+    end
+    for name in pairs(registry) do add(name) end
+    local fs = love and love.filesystem
+    if fs then
+        for _, item in ipairs(fs.getDirectoryItems(themesDir)) do
+            local file = item:match("^(.+)%.lua$")
+            if file then
+                if builtinModule(file) then add(file) end
+            elseif builtinModule(item) then
+                add(item)
+            end
+        end
+    end
+    table.sort(names)
+    return names
+end
 
 --- Registra um tema por nome (definição ou Theme). Substitui um registro anterior.
 ---@param name string

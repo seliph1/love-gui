@@ -62,8 +62,6 @@ function BoxStage:updateSelf()
     end
 end
 
-local THEMES = { "dark", "light", "classic", "win98", "win98css", "flat", "cs2d" }
-
 -- ---------------------------------------------------------------------------------------------
 -- Construtores de layout
 
@@ -105,6 +103,9 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 function Showcase.build(gui)
+    local THEMES = GUI.Theme.list()
+    local current = 1
+    for i, t in ipairs(THEMES) do if t == gui.theme.name then current = i end end
     local app = GUI.Container.new({ transparent = true, w = gui.root.w, h = gui.root.h })
     app:setLayout("flex", { direction = "column", gap = 0 })
     gui:add(app)
@@ -119,7 +120,7 @@ function Showcase.build(gui)
     top:add(GUI.Label.new({ text = "galeria de widgets", layoutProps = { grow = 1, height = "auto" },
         style = { fg = "@textDisabled" } }))
     top:add(GUI.Label.new({ text = "Tema", layoutProps = { width = "auto", height = "auto" } }))
-    local themeDD = top:add(GUI.Dropdown.new({ options = THEMES, selected = 1, layoutProps = { width = 120, height = "auto" } }))
+    local themeDD = top:add(GUI.Dropdown.new({ options = THEMES, selected = current, layoutProps = { width = 120, height = "auto" } }))
     themeDD:on("change", function(ev) gui:setTheme(ev.item); say("Tema: " .. ev.item) end)
     app:add(top)
 
@@ -143,7 +144,7 @@ function Showcase.build(gui)
 
     -- Página: Início -------------------------------------------------------------------------
     do
-        local p = page("Início", "Biblioteca GUI para LÖVE 12. Escolha uma categoria à esquerda; troque o tema pela barra superior (ou F1–F7) e use F12 para o modo de depuração.")
+        local p = page("Início", "Biblioteca GUI para LÖVE 12. Escolha uma categoria à esquerda; troque o tema pela barra superior e use F12 para o modo de depuração.")
         local c = card(p, "O que há aqui")
         for _, line in ipairs({
             "Botões e seleção — Button, Checkbox, Radio, Toggle",
@@ -775,16 +776,11 @@ function Showcase.build(gui)
         -- inteira (relayout de centenas de KB) a cada atualização do medidor, falseando a leitura.
         self.text = text
     end
-    bar:add(GUI.Label.new({ text = "F1–F7 tema · F12 depuração", layoutProps = { width = "auto", height = "auto" },
+    bar:add(GUI.Label.new({ text = "F12 depuração", layoutProps = { width = "auto", height = "auto" },
         style = { fg = "@textDisabled" } }))
     app:add(bar)
 
     function app:resize(w, h) self:setSize(w, h) end
-    -- Mantém o seletor de tema em dia quando o tema muda por fora (teclas F1–F7).
-    function app:setTheme(name)
-        gui:setTheme(name)
-        for i, t in ipairs(THEMES) do if t == name then themeDD:setSelected(i, true) end end
-    end
     return app
 end
 

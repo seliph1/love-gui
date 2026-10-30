@@ -330,7 +330,7 @@ function Editor.build(gui, opts)
 
     ---------------------------------------------------------------- interface
     -- Barra de menus
-    local THEMES = { "dark", "light", "classic", "win98", "win98css", "flat", "cs2d" }
+    local THEMES = GUI.Theme.list()
 
     -- Atalhos: numa janela, só valem com o foco dentro dela.
     local function bind(combo, fn, o)
@@ -473,7 +473,6 @@ function Editor.build(gui, opts)
         return win
     end
     function app:resize(w, h) self:setSize(w, h) end
-    function app:setTheme(name) gui:setTheme(name) end
     return app
 end
 

@@ -113,7 +113,7 @@ Limitações: a fonte é a MS Sans Serif do pacote `win98` (a bold dele quebra o
 
 ## Pacotes de tema com sprites (skins)
 
-Um pacote é uma pasta em `themes/<nome>/` com um manifesto `theme.lua` (um tema comum, normalmente `extends = "classic"`) e os assets. Embutidos: `win98` (texturas do Godot; margens tiradas do `theme.tres`), `flat` (sprites `UI_Flat_*`) e `cs2d` (janelas cinza translúcidas e arredondadas; BMPs do CS2D). Use como qualquer tema: `GUI.new({ theme = "win98" })`.
+Um pacote é uma pasta em `themes/<nome>/` com um manifesto `theme.lua` (um tema comum, normalmente `extends = "classic"`) e os assets. Os temas embutidos são descobertos na pasta `themes/` (arquivo `themes/<nome>.lua` ou pacote `themes/<nome>/theme.lua`): basta criar a pasta, sem registrar em lista. `GUI.Theme.list()` devolve os nomes disponíveis (embutidos e registrados) em ordem alfabética, útil para um seletor de tema. Embutidos: `win98` (texturas do Godot; margens tiradas do `theme.tres`), `flat` (sprites `UI_Flat_*`) e `cs2d` (janelas cinza translúcidas e arredondadas; BMPs do CS2D). Use como qualquer tema: `GUI.new({ theme = "win98" })`.
 
 O manifesto é a única parte específica de cada pacote. Ele traduz a organização própria da arte para o vocabulário comum, com uma tabela `skins`:
 

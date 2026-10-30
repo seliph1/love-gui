@@ -43,7 +43,6 @@ function love.draw()
     gui:draw()
 end
 
-local themeKeys = { f1 = "classic", f2 = "dark", f3 = "light", f4 = "win98", f5 = "flat", f6 = "cs2d", f7 = "win98css" }
 function love.resize(w, h)
     if gui then gui:resize(w, h) end
     if app then app:resize(w, h) end
@@ -55,7 +54,6 @@ function love.mousereleased(...) if gui then gui:mousereleased(...) end end
 function love.wheelmoved(...) if gui then gui:wheelmoved(...) end end
 function love.keypressed(key, ...)
     if gui then
-        if app and themeKeys[key] then app:setTheme(themeKeys[key]) end
         if key == "f12" then gui:setDebug(not gui:isDebug()) end -- modo de depuração
         gui:keypressed(key, ...)
     end
