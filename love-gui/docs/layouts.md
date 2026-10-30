@@ -60,6 +60,30 @@ Linhas além de `rows` são `"auto"`. Limitações: spans > 1 não contribuem pa
 `"auto"`; no modo de medição (`"auto"` no container), trilhas `fr` valem o maior preferido
 dos filhos.
 
+## Rolagem (`overflow`)
+
+Equivalente ao `overflow` do CSS, num `Container` (inclusive `win.content`): `overflow =
+"visible" | "hidden" | "auto" | "scroll"`, com `overflowX`/`overflowY` por eixo e
+`container:setOverflow(x, y)` depois de criado. Em `"auto"`/`"scroll"` o engine de layout recebe o
+tamanho do **conteúdo** no eixo rolável, `max(engine:measure(), área visível)`; assim os filhos não
+são comprimidos pelo `shrink` do Flex: mantêm tamanho e posição relativa e o container ganha
+barras (`auto`: só se não cabe; cada barra tira espaço do outro eixo). Sem engine, o conteúdo é a
+caixa que envolve os filhos. `"hidden"` apenas recorta; `"visible"` é o padrão (o `Container`
+continua recortando por `clipChildren`).
+
+- A rolagem é `scrollX/scrollY`, um deslocamento que o núcleo aplica a posição global, desenho e
+  hit-test dos filhos (`Element:getGlobalPosition`, `draw`, `Input:hitTest`). Qualquer elemento
+  pode usá-lo; o `Container` calcula e limita os valores. Rolar não invalida o layout.
+- API: `scrollTo(x, y)`, `scrollBy(dx, dy)`, `scrollIntoView(el)`, `getScrollRange()`; evento
+  `"scroll"` (`ev.x`, `ev.y`).
+- Roda: vertical; `Shift`+roda (ou container só com eixo X) rola na horizontal. No limite, o
+  evento sobe para o pai rolável.
+- As barras são filhos internos (`_barV`, `_barH`) com `layoutIgnore = true`, mantidos no topo.
+  `layoutIgnore` vale para qualquer filho: o engine o ignora (como `position: absolute`).
+- Limitações: as barras ficam sobre a borda do container (sem inset); foco por Tab não rola
+  sozinho até o elemento (use `scrollIntoView`); `List`/`Tree`/`Table`/`ListView` mantêm a
+  rolagem própria (virtualizada).
+
 ## Ciclo e invalidação
 
 `Element:layout()` aplica o engine e depois `layoutSelf()`, de cima para baixo, só em

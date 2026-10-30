@@ -7,6 +7,7 @@ return {
     "love-gui.tests.test_theme",
     "love-gui.tests.test_ninepatch",
     "love-gui.tests.test_layout",
+    "love-gui.tests.test_overflow",
     "love-gui.tests.test_widgets",
     "love-gui.tests.test_window",
     "love-gui.tests.test_text",

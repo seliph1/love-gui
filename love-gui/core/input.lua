@@ -29,8 +29,9 @@ local function hit(el, px, py, ox, oy)
     local inside = px >= ex and py >= ey and px < ex + el.w and py < ey + el.h
     if el.clipChildren and not inside then return nil end
     local ch = el.children
+    local cx, cy = ex - (el.scrollX or 0), ey - (el.scrollY or 0)
     for i = #ch, 1, -1 do
-        local r = hit(ch[i], px, py, ex, ey)
+        local r = hit(ch[i], px, py, cx, cy)
         if r then return r end
     end
     if inside and el.hittable then return el end

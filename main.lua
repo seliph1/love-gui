@@ -125,6 +125,14 @@ function love.load(args)
     gui:createWindow({ title = "Outra janela", x = 520, y = 360, w = 240, h = 150 })
         :add(GUI.Label.new({ text = "Sobreposta", x = 8, y = 8, w = 200, h = 20 }))
 
+    -- overflow (como no CSS): ao reduzir a janela o conteúdo não é comprimido, ganha barras de rolagem.
+    local ov = gui:createWindow({ title = "Overflow", x = 40, y = 420, w = 260, h = 140 })
+    ov.content:setOverflow("auto")
+    ov.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
+    for i = 1, 6 do
+        ov:add(GUI.Button.new({ text = "Botão " .. i .. " (largura fixa 320)", layoutProps = { width = 320, height = 24 } }))
+    end
+
     -- Demonstração do MVP (Fase 8): campo de texto, área multilinha e botão numa janela.
     local ed = gui:createWindow({ title = "Editor", x = 760, y = 40, w = 300, h = 260 })
     ed.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })

@@ -3,6 +3,7 @@
 -- Convenções:
 --   * Elemento.new(props) cria; Subclasse = Element:extend() para derivar.
 --   * Coordenadas (x, y) são locais ao pai. Filhos[1] é o fundo, o último é o topo.
+--   * `scrollX/scrollY` (opcionais) deslocam o desenho e o hit-test dos filhos (ver Container).
 --   * Hooks para subclasses: updateSelf(dt), drawSelf(), layoutSelf(), onDestroy().
 --   * remove() apenas desanexa; destroy() desanexa e destrói todos os descendentes.
 local styleModule = (...):gsub("core%.element$", "render.style")
@@ -277,12 +278,13 @@ function Element:setVisible(visible)
     if self.parent then self.parent:invalidateLayout() end
 end
 
--- Posição global (soma dos x/y dos ancestrais).
+-- Posição global (soma dos x/y dos ancestrais, menos o deslocamento de rolagem `scrollX/scrollY`
+-- de cada pai: um pai rolado em (sx, sy) desenha e testa os filhos deslocados em (-sx, -sy)).
 function Element:getGlobalPosition()
     local gx, gy = self.x, self.y
     local p = self.parent
     while p do
-        gx, gy = gx + p.x, gy + p.y
+        gx, gy = gx + p.x - (p.scrollX or 0), gy + p.y - (p.scrollY or 0)
         p = p.parent
     end
     return gx, gy
@@ -388,10 +390,15 @@ function Element:getPreferredSize()
     return w, h
 end
 
+-- Aplica o engine de layout aos filhos. Container sobrescreve para `overflow`.
+function Element:applyLayout()
+    if self.layoutEngine then self.layoutEngine:apply(self) end
+end
+
 function Element:layout()
     if not self._layoutDirty then return end
     self._layoutDirty = false
-    if self.layoutEngine then self.layoutEngine:apply(self) end
+    self:applyLayout()
     if self.layoutSelf then self:layoutSelf() end
     -- layoutSelf pode ter redimensionado/alterado filhos; percorre o estado atual.
     for _, child in ipairs(self.children) do
@@ -450,8 +457,9 @@ function Element:draw(r, ox, oy)
         if prevAlpha then r.alpha = prevAlpha end
         return
     end
+    local cx, cy = gx - (self.scrollX or 0), gy - (self.scrollY or 0)
     for _, child in ipairs(self.children) do
-        child:draw(r, gx, gy)
+        child:draw(r, cx, cy)
     end
     if clipped then r:popClip() end
     -- `drawOver(r, gx, gy)` (opcional): desenha por cima dos filhos (ex.: borda coberta por eles)

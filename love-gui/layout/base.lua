@@ -44,11 +44,11 @@ function Layout.insets(v)
     return v.left or 0, v.top or 0, v.right or 0, v.bottom or 0
 end
 
--- Filhos que participam do layout (visíveis), na ordem da árvore.
+-- Filhos que participam do layout (visíveis e sem `layoutIgnore`), na ordem da árvore.
 function Layout.items(container)
     local items = {}
     for _, child in ipairs(container.children) do
-        if child.visible then items[#items + 1] = child end
+        if child.visible and not child.layoutIgnore then items[#items + 1] = child end
     end
     return items
 end

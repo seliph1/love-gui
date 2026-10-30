@@ -23,7 +23,7 @@ Todos aceitam as props de `Element` (`x, y, w, h, visible, enabled, style, layou
 
 | Widget | Props principais | Eventos / métodos |
 |---|---|---|
-| `Container` | `clipChildren` (padrão `true`), `transparent` | `setLayout`, `add` |
+| `Container` | `clipChildren` (padrão `true`), `transparent`, `overflow`/`overflowX`/`overflowY` (ver `layouts.md`) | `setLayout`, `add`, `setOverflow`, `scrollTo`, `scrollIntoView` |
 | `Label` | `text`, `align`, `wrap` | `setText`. Transparente ao mouse |
 | `Separator` | `vertical`, `thickness` (1) | Transparente ao mouse |
 | `Button` | `text`, `align` | `"action"`, `setText`, `activate()` |
