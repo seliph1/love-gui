@@ -148,6 +148,12 @@ return {
             borderColor = "@border",
         },
         dropdown = { extends = "button", placeholder = "@textDisabled", arrowWidth = 20 },
+        combobox = {
+            extends = "input",
+            arrowWidth = 20,
+            button = "@button", buttonActive = "@buttonPressed", arrow = "@text",
+            borderColor = "@border",
+        },
         tabs = {
             bg = "@surface",
             borderWidth = "@borderWidth",

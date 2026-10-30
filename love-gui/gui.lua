@@ -56,6 +56,7 @@ local layout = {
 ---@field Table GUI.Table
 ---@field Menu GUI.Menu
 ---@field Dropdown GUI.Dropdown
+---@field ComboBox GUI.ComboBox
 ---@field MenuBar GUI.MenuBar
 ---@field FileDialog GUI.FileDialogModule
 ---@field Tabs GUI.Tabs
@@ -102,6 +103,7 @@ local GUI = {
     Table = require(base .. ".widgets.table"),
     Menu = require(base .. ".widgets.menu"),
     Dropdown = require(base .. ".widgets.dropdown"),
+    ComboBox = require(base .. ".widgets.combobox"),
     MenuBar = require(base .. ".widgets.menubar"),
     FileDialog = require(base .. ".widgets.file_dialog"),
     Tabs = require(base .. ".widgets.tabs"),

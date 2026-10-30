@@ -51,7 +51,7 @@ gui.keyboard:unbind(id)
 ## Navegação interna dos widgets (já existente)
 
 Botões/checkables: Enter/Espaço. Slider: setas/Home/End. List/Tree/Table: setas, Home/End, PageUp/Down, Ctrl/Shift.
-Tabs: setas/Home/End. Dropdown: setas, Enter, Alt+Down. Menu: setas, Enter, Esc, ←/→ em submenus.
+Tabs: setas/Home/End. Dropdown: setas, Enter, Alt+Down. ComboBox: Down abre a lista (depois, teclas do Menu). Menu: setas, Enter, Esc, ←/→ em submenus.
 
 ## Limitações e dependências externas
 

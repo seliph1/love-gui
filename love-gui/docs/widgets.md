@@ -87,7 +87,7 @@ function MyWidget:handleEvent(ev) end    -- mouse/teclado; use self:emit("change
 
 - Slider só horizontal.
 - Tooltip é filho da raiz: se a raiz tiver um engine de layout que reposiciona filhos, o tooltip também é afetado.
-- Skins dos temas com sprites (`win98`, `flat`) só existem para `button`; os demais usam `bg`/borda do estilo.
+- Skins dos temas com sprites (`flat`) só existem para `button`; os demais usam `bg`/borda do estilo.
 - Foco visual: cor da borda (`focused`) e, após uso do teclado, um contorno (`focusColor`). Ver `docs/keyboard.md`.
 
 ## Janelas (Fase 7)
@@ -133,7 +133,7 @@ adicionado à raiz depois, como tooltips, fica acima das janelas).
   helper de diálogo de confirmação; monte-o com `createWindow({ modal = true })` como no demo.
 - Estilos: `window` (`resizeGrip`), `titlebar` (a barra ativa usa o estado `checked`) e `titlebarButton`.
 
-Limitações: nos temas com sprites (`win98`, `flat`) a barra ativa e a inativa têm a mesma skin
+Limitações: nos temas com sprites (`flat`) a barra ativa e a inativa têm a mesma skin
 (só há skin `normal` para `titlebar`); sempre-no-topo, barra de tarefas interna e
 persistência de posição/tamanho ficam como extensões futuras; operação por teclado é da Fase 11.
 
@@ -210,6 +210,17 @@ marcada; ↑/↓ trocam a opção sem abrir. Evento `change` (`ev.index`, `ev.it
 `setOptions`, `setSelected(i, silent)`, `getSelected()`, `getSelectedItem()`, `getValue()`,
 `open()`, `close()`. Estilo `dropdown` (`extends = "button"`; herda skins de sprites).
 
+### ComboBox
+`GUI.ComboBox.new({ options = {...}, text = "", maxHeight, ...props do TextInput })`: um `TextInput`
+com botão de seta que abre um `Menu` de opções (strings ou `{ text, value, enabled }`). Diferente do
+`Dropdown`, o valor é o texto, então dá para digitar algo fora da lista. A seta ou ↓ abrem a lista
+(com a opção igual ao texto marcada); escolher preenche o campo. Eventos: `change` (`ev.text`, também ao
+escolher), `submit` (Enter) e `select` (`ev.index`, `ev.item`, `ev.value`, só ao escolher na lista).
+`setOptions`, `getSelected()` (índice da opção igual ao texto, ou nil), `getValue()`, `open()`,
+`close()`, `isOpen()`, mais `getText/setText` do TextInput. Estilo `combobox` (`extends = "input"`;
+`arrowWidth`, `button`, `buttonActive`, `arrow`, `arrowPaint`/`arrowSkin`). Limitação: com a lista
+aberta o `Menu` captura o teclado, então não se digita nela nem se filtra as opções enquanto se escreve.
+
 ### Tabs
 `tabs:addTab("Título", conteudo)` devolve o elemento de conteúdo (um Container transparente se
 omitido). Cada conteúdo é filho de `Tabs`, ocupa a área sob o cabeçalho e só o da aba selecionada
@@ -227,7 +238,7 @@ fica visível — todos mantêm o próprio estado. Clique no cabeçalho ou ←/�
   ícones; o atalho (`shortcut`) é apenas exibido. Só um menu raiz aberto por vez.
 - Seleção por arraste (rubber band) e arrastar-e-soltar não existem.
 - Setas "v"/">" e a marca de item usam texto/quadrado, não ícones (dependem da fonte do tema; no
-  tema win98 acentos como "Á" não existem na fonte e saem como quadrado).
+  tema win98css acentos como "Á" não existem na fonte e saem como quadrado).
 
 ## MenuBar
 

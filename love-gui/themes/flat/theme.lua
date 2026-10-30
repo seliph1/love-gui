@@ -98,6 +98,7 @@ return {
         slider = { trackSkin = "sliderTrack", thumbSkin = "sliderThumb", trackHeight = 8, fillSkin = "sliderFill", fillInset = 2, thumbWidth = 14, thumbHeight = 22 },
         progress = { skin = "progress", fillSkin = "progressFill", fillInset = 4, indicatorSize = 18 },
         dropdown = { skin = "input", arrowSkin = "dropdownArrow", arrowWidth = 22 },
+        combobox = { skin = "input", arrowSkin = "dropdownArrow", arrowWidth = 22 },
         list = { skin = "input" },
         menu = { skin = "popup", borderWidth = 4 },
         tabs = { bodySkin = "panel", tabSkin = "tab" },

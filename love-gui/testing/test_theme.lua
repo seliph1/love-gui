@@ -30,7 +30,7 @@ T["Theme.list: descobre os embutidos na pasta, ordenados, e inclui os registrado
     Theme.register("tema_de_teste_list", { colors = {} })
     local names, idx = Theme.list(), {}
     for i, n in ipairs(names) do idx[n] = i end
-    for _, n in ipairs({ "classic", "dark", "light", "win98", "win98css", "flat", "cs2d", "tema_de_teste_list" }) do
+    for _, n in ipairs({ "classic", "dark", "light", "win98css", "flat", "cs2d", "tema_de_teste_list" }) do
         A.truthy(idx[n], n)
     end
     A.falsy(idx["theme"], "o manifesto de um pacote não é um tema")
@@ -337,8 +337,8 @@ T["flat: skins do atlas compartilham uma textura por sheet e cada região é vá
     if not ok then error(err, 0) end
 end
 
-T["pacotes win98 e flat: carregam, caminhos corretos e todas as skins válidas"] = function()
-    for _, name in ipairs({ "win98", "flat" }) do
+T["pacote flat: carregam, caminhos corretos e todas as skins válidas"] = function()
+    for _, name in ipairs({ "flat" }) do
         local th = Theme.find(name)
         A.truthy(th, name)
         A.eq(th.styles.button.skin, "button", name .. ": estilo herda e define a skin")

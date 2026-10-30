@@ -254,6 +254,12 @@ function Showcase.build(gui)
         local dd = c:add(GUI.Dropdown.new({ options = { "Português", "English", "Español", "日本語" }, selected = 1,
             layoutProps = AUTO }))
         dd:on("change", function(ev) say("Idioma: " .. ev.item) end)
+
+        c = card(p, "ComboBox", "Campo editável com lista de sugestões: dá para digitar um valor fora da lista.")
+        local cb = c:add(GUI.ComboBox.new({ options = { "Vermelho", "Verde", "Azul", "Amarelo" },
+            placeholder = "Cor...", layoutProps = AUTO }))
+        cb:on("select", function(ev) say("Cor escolhida: " .. ev.item) end)
+        cb:on("submit", function(ev) say("Cor digitada: " .. ev.text) end)
         addPage(p, "Entradas")
     end
 

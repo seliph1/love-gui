@@ -170,7 +170,7 @@ local function drawArrow(r, x, y, w, h, vertical, dir, color)
     end
 end
 
--- Skins por orientação (estilo `parts`, ver themes/win98): `track`, `thumb`, `dec` e `inc`,
+-- Skins por orientação (estilo `parts`, ver themes/flat): `track`, `thumb`, `dec` e `inc`,
 -- cada uma o nome de uma skin do tema. Sem `parts`, a barra é desenhada com cores.
 function Scrollbar:_parts()
     local parts = self:getStyle("parts")

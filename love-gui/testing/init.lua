@@ -15,6 +15,7 @@ return {
     "love-gui.testing.test_window",
     "love-gui.testing.test_text",
     "love-gui.testing.test_spinbox",
+    "love-gui.testing.test_combobox",
     "love-gui.testing.test_widgets_adv",
     "love-gui.testing.test_animation",
     "love-gui.testing.test_keyboard",

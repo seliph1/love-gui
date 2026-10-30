@@ -96,7 +96,7 @@ Assinatura: `fn(el, r, x, y, w, h, st, info)`. `st` é uma tabela reaproveitada 
 | `paint` | fundo do elemento (substitui skin, `bg` e borda) | `Style.drawBackground` (todos os widgets de fundo) e Separator |
 | `borderPaint` | só a moldura, redesenhada por cima dos filhos | `Style.drawBorder` (ListView) |
 | `indicatorPaint` | indicador inteiro (caixa, rádio, trilho + botão) | Checkbox, Radio, Toggle |
-| `arrowPaint` | botão da seta; seta do nó (`info.expanded`) | Dropdown, Tree |
+| `arrowPaint` | botão da seta; seta do nó (`info.expanded`) | Dropdown, ComboBox, Tree |
 | `trackPaint`, `thumbPaint`, `fillPaint` | trilho, polegar e preenchimento | Slider, ProgressBar (`fillPaint`) |
 | `trackPaint`, `decPaint`, `incPaint`, `thumbPaint` | trilho, botões de seta e polegar | Scrollbar |
 | `spinPaint` | os dois botões empilhados | SpinBox |
@@ -109,16 +109,16 @@ Props genéricas (valem em qualquer tema): `pressedOffset` (o texto do botão de
 
 **Pasta do `win98css`** (`themes/win98css/`): `theme.lua` (cores `bevelHi/Light/Shadow/Dark`, gradientes da barra de título ativa e inativa, estilos ligados aos painters), `draw.lua` (chanfros, xadrez do trilho, indicadores, setas) e `pixmaps.lua` (pixel art: marca, rádio, ícones da janela, setas). A janela inativa usa o degradê cinza (estado base do estilo `titlebar`) e a ativa o azul (`checked`). Só as primitivas neutras ficam no `Renderer`: `r:bitmap(x, y, rows, palette)`, `r:gradient(x, y, w, h, c1, c2)` (malha em cache) e `r:dotRect(...)`.
 
-Limitações: a fonte é a MS Sans Serif do pacote `win98` (a bold dele quebra o travessão, então o negrito do título é simulado desenhando o texto 2 vezes); sem hover nos botões (como o Windows 98); menus e barra de menus são planos; a seta do spin e do dropdown é um só desenho.
+Limitações: a fonte é a MS Sans Serif (`assets/fonts/microsoft_sans_serif.ttf`, do antigo pacote `win98`, removido; a bold dela quebra o travessão, então o negrito do título é simulado desenhando o texto 2 vezes); sem hover nos botões (como o Windows 98); menus e barra de menus são planos; a seta do spin e do dropdown é um só desenho.
 
 ## Pacotes de tema com sprites (skins)
 
-Um pacote é uma pasta em `themes/<nome>/` com um manifesto `theme.lua` (um tema comum, normalmente `extends = "classic"`) e os assets. Os temas embutidos são descobertos na pasta `themes/` (arquivo `themes/<nome>.lua` ou pacote `themes/<nome>/theme.lua`): basta criar a pasta, sem registrar em lista. `GUI.Theme.list()` devolve os nomes disponíveis (embutidos e registrados) em ordem alfabética, útil para um seletor de tema. Embutidos: `win98` (texturas do Godot; margens tiradas do `theme.tres`), `flat` (sprites `UI_Flat_*`) e `cs2d` (janelas cinza translúcidas e arredondadas; BMPs do CS2D). Use como qualquer tema: `GUI.new({ theme = "win98" })`.
+Um pacote é uma pasta em `themes/<nome>/` com um manifesto `theme.lua` (um tema comum, normalmente `extends = "classic"`) e os assets. Os temas embutidos são descobertos na pasta `themes/` (arquivo `themes/<nome>.lua` ou pacote `themes/<nome>/theme.lua`): basta criar a pasta, sem registrar em lista. `GUI.Theme.list()` devolve os nomes disponíveis (embutidos e registrados) em ordem alfabética, útil para um seletor de tema. Embutidos: `flat` (sprites `UI_Flat_*`) e `cs2d` (janelas cinza translúcidas e arredondadas; BMPs do CS2D). Use como qualquer tema: `GUI.new({ theme = "win98" })`.
 
 O manifesto é a única parte específica de cada pacote. Ele traduz a organização própria da arte para o vocabulário comum, com uma tabela `skins`:
 
 ```lua
-local root = (...):gsub("%.theme$", ""):gsub("%.", "/")   -- "love-gui/themes/win98"
+local root = (...):gsub("%.theme$", ""):gsub("%.", "/")   -- "love-gui/themes/flat"
 return {
     extends = "classic",
     skins = {
@@ -161,4 +161,4 @@ return {
 
 Máscara: uma skin com `mask = true` trata a imagem como máscara, com a luminância virando alfa e o RGB mantido (arte em tons de cinza sobre preto, sem canal alfa; é o caso dos `.bmp` do `cs2d`). `Theme.loadImage(path, mask)` recebe o flag; a textura mascarada é guardada separada da normal. O `cs2d` usa `gui_shade.bmp` (degradê) como `glowSkin` e um ícone de `gui_icons.bmp` (grade 16x16, via `region`) como botão fechar e como marca do checkbox; janela translúcida/arredondada é só `bg` com alfa e `radius` no estilo `window` (o conteúdo ainda recorta em retângulo, por isso `padding`).
 
-Limites atuais: o 9-patch só estica (o ladrilhamento existe só no `fillTile` da barra de progresso); as margens de conteúdo (`content_margin_*`) não são modelados (use `padding` no estilo); no `win98`, sprites sem widget correspondente ficam sem uso (`hslider_tick`, `vslider_slider`, `vslider_grabber`, `vslider_tick`: não há marcas de slider nem slider vertical); o `flat` mapeia button, input, panel, window, titlebar, checkbox, radio, toggle, slider, progresso, dropdown (seta), list, menu, tabs e botão fechar (sem scrollbar, tree e spinbox: não há arte equivalente; o preenchimento do slider não aparece porque a trilha é uma imagem só; os sprites de caixa/rádio são quadrados 10x10, usados em escala 2x); no `flat` a atribuição dos 4 sprites `Button01a_*` aos estados é uma suposição (ver o comentário no manifesto).
+Limites atuais: o 9-patch só estica (o ladrilhamento existe só no `fillTile` da barra de progresso); as margens de conteúdo (`content_margin_*`) não são modelados (use `padding` no estilo); sprites sem widget correspondente ficam sem uso (`hslider_tick`, `vslider_slider`, `vslider_grabber`, `vslider_tick`: não há marcas de slider nem slider vertical); o `flat` mapeia button, input, panel, window, titlebar, checkbox, radio, toggle, slider, progresso, dropdown (seta), list, menu, tabs e botão fechar (sem scrollbar, tree e spinbox: não há arte equivalente; o preenchimento do slider não aparece porque a trilha é uma imagem só; os sprites de caixa/rádio são quadrados 10x10, usados em escala 2x); no `flat` a atribuição dos 4 sprites `Button01a_*` aos estados é uma suposição (ver o comentário no manifesto).
