@@ -177,8 +177,12 @@ function Tabs:drawSelf(r, x, y)
     local font = Style.font(self, r)
 
     -- corpo (abaixo do cabeçalho)
-    r:rect(x, y + hh - bw, self.w, self.h - hh + bw, self:getStyle("bg"), radius)
-    if bw > 0 then r:border(x, y + hh - bw, self.w, self.h - hh + bw, border, bw, radius) end
+    -- skins opcionais: `bodySkin` (corpo) e `tabSkin` (abas; a ativa avança 2 px sobre o corpo)
+    local skinned = Style.skin(self, "tabSkin") ~= nil
+    if not Style.drawSkin(self, r, "bodySkin", x, y + hh - bw, self.w, self.h - hh + bw) then
+        r:rect(x, y + hh - bw, self.w, self.h - hh + bw, self:getStyle("bg"), radius)
+        if bw > 0 then r:border(x, y + hh - bw, self.w, self.h - hh + bw, border, bw, radius) end
+    end
 
     local hover
     local ctx = self:getContext()
@@ -191,9 +195,13 @@ function Tabs:drawSelf(r, x, y)
             local tx, ty = x + rc.x, y + (active and 0 or 2)
             local th = hh - (active and 0 or 2)
             local bg = active and activeBg or (i == hover and hoverBg or tabBg)
-            r:rect(tx, ty, rc.w, th, bg, radius)
-            if bw > 0 then r:border(tx, ty, rc.w, th, border, bw, radius) end
-            if active then r:rect(tx + bw, y + hh - bw, rc.w - 2 * bw, bw, activeBg) end -- une à aba ao corpo
+            if skinned then
+                Style.drawSkin(self, r, "tabSkin", tx, ty, rc.w, th + (active and 2 or 0))
+            else
+                r:rect(tx, ty, rc.w, th, bg, radius)
+                if bw > 0 then r:border(tx, ty, rc.w, th, border, bw, radius) end
+                if active then r:rect(tx + bw, y + hh - bw, rc.w - 2 * bw, bw, activeBg) end -- une à aba ao corpo
+            end
             if active and self:isFocused() then
                 r:border(tx + 2, ty + 2, rc.w - 4, th - 4, self:getStyle("focusColor", border), 1)
             end

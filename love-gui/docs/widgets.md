@@ -36,6 +36,11 @@ Todos aceitam as props de `Element` (`x, y, w, h, visible, enabled, style, layou
 | `Tooltip` | `text`, `delay` (0.5 s) | `Tooltip.attach(alvo, texto, { delay })` |
 | `TextInput` | `text`, `placeholder`, `readOnly`, `password`, `maxLength`, `filter` | `"change"` (`ev.text`), `"submit"` (Enter), `getText`, `setText(t, silent)`, `insert`, `selectAll`, `getSelectedText` |
 | `TextArea` | Como TextInput + `rows` (4), `wrap` (true) | Enter insere quebra de linha (sem `"submit"`); rolagem vertical (roda do mouse) |
+| `SpinBox` | `value`, `min` (0), `max` (100), `step` (1), `decimals` (do `step`) | `"change"` (`ev.value`); `getValue`, `setValue(v, silent)`, `setRange`, `commit` |
+
+### SpinBox
+
+Campo numérico (um `TextInput`) com dois botões à direita. O texto digitado só vira valor ao confirmar (Enter, perda de foco, setas ou botões): é convertido (aceita `,` decimal), ajustado a `step` a partir de `min` e limitado a `[min, max]`; texto inválido volta ao valor atual. Cima/Baixo somam/subtraem `step`, PageUp/PageDown 10 passos, a roda do mouse faz o mesmo com o foco; os botões repetem ao segurar e capturam o mouse. Estilo `spinbox` (herda `input`): `spinWidth`, `spinInset`, `button`, `buttonActive`, `arrow` e, em temas com sprites, `spinSkin` (imagem dos dois botões empilhados). O `"change"` de texto do TextInput não é emitido. Sem sufixo/prefixo, sem arrastar o rótulo para ajustar e sem `wrap` (dar a volta nos limites).
 
 ## Texto e edição (Fase 8)
 

@@ -33,11 +33,23 @@ end
 
 function ProgressBar:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
-    local bw = self:getStyle("borderWidth", 0)
+    -- `fillSkin` (opcional) desenha o preenchimento com imagem, recuado `fillInset` px
+    local bw = self:getStyle("fillInset", self:getStyle("borderWidth", 0))
     local fw = (self.w - 2 * bw) * self:getFraction()
-    if fw > 0 then
-        r:rect(x + bw, y + bw, fw, self.h - 2 * bw, self:getStyle("fill"),
-            math.max(0, self:getStyle("radius", 0) - bw))
+    if fw <= 0 then return end
+    local fx, fy, fh = x + bw, y + bw, self.h - 2 * bw
+    local patch = Style.skin(self, "fillSkin")
+    if not patch then
+        r:rect(fx, fy, fw, fh, self:getStyle("fill"), math.max(0, self:getStyle("radius", 0) - bw))
+    elseif self:getStyle("fillTile", false) then
+        -- ladrilha a imagem no tamanho original e recorta no valor (blocos do Windows 98)
+        local tw = patch.sourceWidth
+        if r:pushClip(fx, fy, fw, fh) then
+            for tx = fx, fx + fw - 1, tw do r:ninePatch(patch, tx, fy, tw, fh) end
+        end
+        r:popClip()
+    else
+        r:ninePatch(patch, fx, fy, fw, fh)
     end
 end
 

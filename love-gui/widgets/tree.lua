@@ -181,7 +181,11 @@ function Tree:drawRow(r, i, x, y, w, h, fg)
     local nx = x + pad + self._depth[node] * indent
     local font = Style.font(self, r)
     if hasChildren(node) then
-        r:printIn(node.expanded and "v" or ">", nx, y, indent, h, "center", fg, font)
+        -- setas por imagem (estilo `arrowSkin`/`arrowCollapsedSkin`), com fallback em texto
+        local prop = node.expanded and "arrowSkin" or "arrowCollapsedSkin"
+        if not Style.drawIcon(self, r, prop, nx, y, indent, h) then
+            r:printIn(node.expanded and "v" or ">", nx, y, indent, h, "center", fg, font)
+        end
     end
     r:printIn(tostring(node.text or ""), nx + indent, y, w - (nx - x) - indent - pad, h, "left", fg, font)
 end

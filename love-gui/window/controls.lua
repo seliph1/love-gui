@@ -25,6 +25,8 @@ function ControlButton:create(props)
 end
 
 function ControlButton:drawSelf(r, x, y)
+    -- `closeSkin` (opcional): o botão fechar inteiro é uma imagem (normal/hover) no tamanho original
+    if self.kind == "close" and Style.drawIcon(self, r, "closeSkin", x, y, self.w, self.h) then return end
     Style.drawBackground(self, r, x, y)
     local fg = self:getStyle("fg")
     local w, h = self.w, self.h

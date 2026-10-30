@@ -75,13 +75,33 @@ function Style.resolve(el, prop, fallback)
     return fallback
 end
 
--- NinePatch da skin do elemento (propriedade de estilo `skin`) para os estados atuais, ou nil.
-function Style.skin(el)
+-- NinePatch da skin do elemento para os estados atuais, ou nil. O nome da skin vem da
+-- propriedade de estilo `prop` (padrão `skin`); partes extras de um widget (trilho, polegar,
+-- seta...) usam outras propriedades, ex. `trackSkin`.
+function Style.skin(el, prop)
     local ctx = el:getContext()
     local theme = ctx and ctx.theme
-    local name = Style.resolve(el, "skin")
+    local name = Style.resolve(el, prop or "skin")
     if not (theme and name) then return nil end
     return theme:getSkin(name, scratchStates(el, ctx))
+end
+
+-- Desenha a skin `prop` esticada em (x, y, w, h). Retorna false se o tema não a define.
+function Style.drawSkin(el, r, prop, x, y, w, h)
+    local patch = Style.skin(el, prop)
+    if not patch then return false end
+    r:ninePatch(patch, x, y, w, h)
+    return true
+end
+
+-- Desenha a skin `prop` no tamanho original da imagem, centralizada em (x, y, w, h) (ícones).
+-- Retorna false se o tema não a define.
+function Style.drawIcon(el, r, prop, x, y, w, h)
+    local patch = Style.skin(el, prop)
+    if not patch then return false end
+    local iw, ih = patch.sourceWidth, patch.sourceHeight
+    r:ninePatch(patch, x + math.floor((w - iw) / 2), y + math.floor((h - ih) / 2), iw, ih)
+    return true
 end
 
 -- Fundo padrão do elemento em (x, y, w, h) (padrão: tamanho do elemento): a skin, se o

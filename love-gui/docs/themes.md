@@ -101,5 +101,20 @@ return {
 - Widgets não conhecem skins: chamam `Style.drawBackground(el, r, x, y[, w, h])`, que desenha a skin do estilo (propriedade `skin`) ou, sem ela, `bg`/borda/`radius`. Um tema sem arte continua funcionando e a precedência desta página vale também para `skin`.
 - Caminhos de imagem e de fonte (`fontPath` em `styles.default`) são escritos no manifesto a partir de `root`, sem magia do carregador.
 - Preencher uma skin nova é só acrescentar entradas ao manifesto; nenhum código de widget muda.
+- Estado composto: `disabledChecked` (desativado + marcado) é uma chave de skin própria, consultada antes da prioridade normal (sem ela, `disabled` vence `checked`).
+- Skins de partes: além de `skin`, alguns widgets leem propriedades de estilo que nomeiam skins extras, via `Style.drawSkin` (esticada) e `Style.drawIcon` (tamanho original, centralizada). Sem a propriedade, o widget desenha com cores como antes.
 
-Limites atuais: o 9-patch só estica (sem ladrilhar); o `fill` do `progress_fill` do Godot e as margens de conteúdo (`content_margin_*`) não são modelados (use `padding` no estilo); o `flat` só mapeia button, input, panel, window e titlebar; no `flat` a atribuição dos 4 sprites `Button01a_*` aos estados é uma suposição (ver o comentário no manifesto).
+| Estilo | Propriedades |
+|---|---|
+| `checkbox`, `radio` | `skin` (estados `normal`, `checked`, `disabled`, `disabledChecked`; a marca faz parte da imagem), `indicatorSize` |
+| `slider` | `trackSkin`, `thumbSkin` (+ `thumbWidth`/`thumbHeight`) |
+| `progress` | `skin` (fundo), `fillSkin`, `fillInset` (recuo do preenchimento), `fillTile` (ladrilha a imagem em vez de esticar) |
+| `scrollbar` | `parts = { vertical = {...}, horizontal = {...} }` com `track`, `thumb`, `dec`, `inc` (nomes de skins) |
+| `dropdown` | `skin`, `arrowSkin` (botão da seta, tamanho original) |
+| `tree` | `arrowSkin` (expandido), `arrowCollapsedSkin` |
+| `tabs` | `bodySkin` (corpo), `tabSkin` (abas; a ativa avança 2 px sobre o corpo) |
+| `menu`, `list` | `skin` |
+| `spinbox` | `skin` (campo, herdado de `input`), `spinSkin` (os dois botões, tamanho original), `spinWidth`, `spinInset` |
+| `titlebarButton` | `closeSkin` (o botão fechar inteiro; estados `normal`/`hover`/`pressed`) |
+
+Limites atuais: o 9-patch só estica (o ladrilhamento existe só no `fillTile` da barra de progresso); as margens de conteúdo (`content_margin_*`) não são modelados (use `padding` no estilo); no `win98`, sprites sem widget correspondente ficam sem uso (`hslider_tick`, `vslider_slider`, `vslider_grabber`, `vslider_tick`: não há marcas de slider nem slider vertical); o `flat` só mapeia button, input, panel, window e titlebar; no `flat` a atribuição dos 4 sprites `Button01a_*` aos estados é uma suposição (ver o comentário no manifesto).

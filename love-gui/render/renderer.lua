@@ -120,6 +120,8 @@ end
 -- Primitivas. `color` = { r, g, b [, a] }; nil mantém a cor atual.
 ---------------------------------------------------------------------------
 
+local WHITE = { 1, 1, 1 }
+
 local function setColor(gfx, c, alpha)
     if c then gfx.setColor(c[1], c[2], c[3], (c[4] or 1) * alpha) end
 end
@@ -193,7 +195,7 @@ end
 -- 9-patch (render/ninepatch.lua) esticado para (x, y, w, h).
 function Renderer:ninePatch(np, x, y, w, h, color)
     local gfx = self.gfx
-    setColor(gfx, color, self.alpha)
+    setColor(gfx, color or WHITE, self.alpha) -- sem cor, a imagem sai como é (não herda a cor anterior)
     np:draw(x, y, w, h, gfx)
 end
 

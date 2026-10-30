@@ -57,6 +57,12 @@ return {
             focused = { borderColor = "@focus" },
             disabled = { bg = "@surface" },
         },
+        spinbox = {
+            extends = "input",
+            spinWidth = 16, spinInset = 1,
+            button = "@button", buttonActive = "@buttonPressed", arrow = "@text",
+            borderColor = "@border",
+        },
         checkbox = {
             bg = "@surfaceAlt",
             borderWidth = "@borderWidth",

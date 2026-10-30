@@ -196,6 +196,53 @@ T["skin: escolhe a imagem pelo estado, cai em normal e usa cache"] = function()
     if not ok then error(err, 0) end
 end
 
+T["skin: desativado + marcado usa disabledChecked, senão a prioridade normal"] = function()
+    local _, restore = stubLoader()
+    local ok, err = pcall(function()
+        local th = Theme.new({ skins = { box = {
+            normal = { image = "n.png", margins = 0 },
+            checked = { image = "c.png", margins = 0 },
+            disabled = { image = "d.png", margins = 0 },
+            disabledChecked = { image = "dc.png", margins = 0 },
+        } } })
+        local dc = th:getSkin("box", { "disabled", "checked" })
+        A.truthy(dc ~= th:getSkin("box", { "disabled" }), "combinação tem skin própria")
+        A.truthy(dc ~= th:getSkin("box", { "checked" }))
+        A.eq(th:getSkin("box", { "disabled" }), th:getSkin("box", { "disabled", "hover" }))
+        th.skins.box.disabledChecked = nil
+        th:clearSkinCache()
+        A.eq(th:getSkin("box", { "disabled", "checked" }), th:getSkin("box", { "disabled" }),
+            "sem a combinação, disabled vence checked")
+    end)
+    restore()
+    if not ok then error(err, 0) end
+end
+
+T["Style.drawSkin e drawIcon: esticada ou no tamanho original centralizada; false sem skin"] = function()
+    local _, restore = stubLoader()
+    local ok, err = pcall(function()
+        local calls = {}
+        local r = { ninePatch = function(_, np, x, y, w, h) calls[#calls + 1] = { x, y, w, h } end }
+        local gui = newGui(Theme.new({
+            skins = { ico = { normal = { image = "i.png", margins = 0 } } }, -- imagem falsa 20x20
+            styles = { part = { iconSkin = "ico" }, bare = {} },
+        }))
+        local el = Element:create({ w = 40, h = 30, styleName = "part" })
+        gui:add(el)
+        A.eq(Style.drawSkin(el, r, "iconSkin", 1, 2, 40, 30), true)
+        A.eq(calls[1][3], 40); A.eq(calls[1][4], 30)
+        A.eq(Style.drawIcon(el, r, "iconSkin", 10, 10, 40, 30), true)
+        A.eq(calls[2][1], 20); A.eq(calls[2][2], 15); A.eq(calls[2][3], 20); A.eq(calls[2][4], 20)
+        local bare = Element:create({ w = 40, h = 30, styleName = "bare" })
+        gui:add(bare)
+        A.eq(Style.drawSkin(bare, r, "iconSkin", 0, 0, 5, 5), false)
+        A.eq(Style.drawIcon(bare, r, "iconSkin", 0, 0, 5, 5), false)
+        A.eq(#calls, 2, "sem skin nada é desenhado")
+    end)
+    restore()
+    if not ok then error(err, 0) end
+end
+
 T["Style.drawBackground: skin se houver, senão bg e borda"] = function()
     local _, restore = stubLoader()
     local ok, err = pcall(function()
@@ -238,11 +285,14 @@ T["pacotes win98 e flat: carregam, caminhos corretos e todas as skins válidas"]
         local count = 0
         for skinName, skin in pairs(th.skins) do
             for state, spec in pairs(skin) do
-                A.truthy(Theme.isState[state] or state == "normal", name .. "." .. skinName .. ": estado inválido " .. state)
+                local compound = state == "disabledChecked" -- desativado + marcado
+                A.truthy(Theme.isState[state] or state == "normal" or compound,
+                    name .. "." .. skinName .. ": estado inválido " .. state)
                 A.truthy(spec.image:find("^love%-gui/themes/" .. name .. "/"), "caminho do pacote: " .. spec.image)
                 A.truthy(love.filesystem.getInfo(spec.image), "arquivo existe: " .. spec.image)
                 -- NinePatch valida margens e região contra a imagem real
-                local np = th:getSkin(skinName, { state ~= "normal" and state or nil })
+                local states = compound and { "disabled", "checked" } or { state ~= "normal" and state or nil }
+                local np = th:getSkin(skinName, states)
                 A.truthy(np, name .. "." .. skinName .. "." .. state)
                 count = count + 1
             end

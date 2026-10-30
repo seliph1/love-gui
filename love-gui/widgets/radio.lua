@@ -3,6 +3,8 @@
 -- Clicar num rádio já marcado não o desmarca. Evento "change" em cada rádio afetado.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Checkable = require(prefix .. ".checkable")
+local base = prefix:gsub("%.widgets$", "")
+local Style = require(base .. ".render.style")
 
 local Radio = Checkable:extend()
 Radio.styleName = "radio"
@@ -25,6 +27,7 @@ function Radio:toggle()
 end
 
 function Radio:drawIndicator(r, x, y, size)
+    if Style.drawSkin(self, r, "skin", x, y, size, size) then return end
     local half = size / 2
     r:rect(x, y, size, size, self:getStyle("bg"), half)
     local bw = self:getStyle("borderWidth", 0)

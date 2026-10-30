@@ -37,6 +37,7 @@ local GUI = {
     Tooltip = require(base .. ".widgets.tooltip"),
     -- Texto (Fase 8).
     TextInput = require(base .. ".widgets.text_input"),
+    SpinBox = require(base .. ".widgets.spinbox"),
     TextArea = require(base .. ".widgets.text_area"),
     -- Widgets avançados (Fase 9).
     Scrollbar = require(base .. ".widgets.scrollbar"),

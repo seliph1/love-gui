@@ -205,7 +205,14 @@ function Theme:getSkin(name, states)
     if not skin then return nil end
     local spec
     if states then
+        -- combinação desativado + marcado (caixas de seleção): chave própria `disabledChecked`
+        local disabled, checked
         for i = 1, #states do
+            local s = states[i]
+            if s == "disabled" then disabled = true elseif s == "checked" then checked = true end
+        end
+        if disabled and checked then spec = skin.disabledChecked end
+        for i = 1, spec and 0 or #states do
             spec = skin[states[i]]
             if spec then break end
         end

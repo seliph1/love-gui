@@ -105,6 +105,9 @@ function TextInput:_padding()
     return self:getStyle("padding", 6)
 end
 
+-- Largura (px) reservada à direita da área de edição por widgets derivados (ex.: SpinBox).
+function TextInput:_rightInset() return 0 end
+
 -- Sincroniza fonte e área de edição do InputField com o estilo e o tamanho atuais.
 -- Retorna a fonte, o deslocamento do conteúdo (ox, oy) e sua largura/altura.
 function TextInput:_sync()
@@ -113,7 +116,8 @@ function TextInput:_sync()
     local pad = self:_padding()
     local field = self.field
     field:setFont(font)
-    local baseCw, baseCh = math.max(self.w - 2 * pad, 0), math.max(self.h - 2 * pad, 0)
+    local baseCw = math.max(self.w - 2 * pad - self:_rightInset(), 0)
+    local baseCh = math.max(self.h - 2 * pad, 0)
     local oy = pad
     local multi = self:isMultiline()
     if not multi then

@@ -3,6 +3,8 @@
 -- Evento "change" com `ev.value`, só quando o valor muda. setValue(v, silent).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
+local base = prefix:gsub("%.widgets$", "")
+local Style = require(base .. ".render.style")
 
 local Slider = Widget:extend()
 Slider.styleName = "slider"
@@ -91,8 +93,12 @@ function Slider:drawSelf(r, x, y)
     local ty = y + (self.h - th) / 2
     local px = x + (self.w - tw) * self:getFraction()
     local py = y + (self.h - ph) / 2
-    r:rect(x, ty, self.w, th, self:getStyle("bg"), radius)
-    r:rect(x, ty, px - x + tw / 2, th, self:getStyle("fill"), radius)
+    -- skins `trackSkin`/`thumbSkin` (opcionais) substituem trilho+preenchimento e polegar
+    if not Style.drawSkin(self, r, "trackSkin", x, ty, self.w, th) then
+        r:rect(x, ty, self.w, th, self:getStyle("bg"), radius)
+        r:rect(x, ty, px - x + tw / 2, th, self:getStyle("fill"), radius)
+    end
+    if Style.drawSkin(self, r, "thumbSkin", px, py, tw, ph) then return end
     r:rect(px, py, tw, ph, self:getStyle("thumb"), radius)
     local bw = self:getStyle("borderWidth", 0)
     if bw > 0 then r:border(px, py, tw, ph, self:getStyle("borderColor"), bw, radius) end

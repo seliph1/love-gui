@@ -143,9 +143,31 @@ local function drawArrow(r, x, y, w, h, vertical, dir, color)
     end
 end
 
+-- Skins por orientação (estilo `parts`, ver themes/win98): `track`, `thumb`, `dec` e `inc`,
+-- cada uma o nome de uma skin do tema. Sem `parts`, a barra é desenhada com cores.
+function Scrollbar:_parts()
+    local parts = self:getStyle("parts")
+    return parts and parts[self.vertical and "vertical" or "horizontal"]
+end
+
+-- Skin `part` esticada em (x, y, w, h); false se o tema não a define.
+local function drawPart(self, r, parts, part, x, y, w, h)
+    local name = parts and parts[part]
+    local theme = self:getContext().theme
+    local patch = name and theme:getSkin(name)
+    if not patch then return false end
+    r:ninePatch(patch, x, y, w, h)
+    return true
+end
+
+Scrollbar.drawArrow = drawArrow -- reaproveitada por outros widgets (ex.: SpinBox)
+
 function Scrollbar:drawSelf(r, x, y)
     local radius = self:getStyle("radius", 0)
-    r:rect(x, y, self.w, self.h, self:getStyle("bg"), radius)
+    local parts = self:_parts()
+    if not drawPart(self, r, parts, "track", x, y, self.w, self.h) then
+        r:rect(x, y, self.w, self.h, self:getStyle("bg"), radius)
+    end
     local scrollable = self:isScrollable()
     local b = self:_buttonSize()
     local arrow = self:getStyle("arrow")
@@ -156,22 +178,25 @@ function Scrollbar:drawSelf(r, x, y)
             local at = k == 0 and 0 or len - b
             local bx, by, bw, bh = x, y, self.w, self.h
             if self.vertical then by, bh = y + at, b else bx, bw = x + at, b end
-            local active = scrollable and self.pressed and self._held == dir
-            r:rect(bx, by, bw, bh, self:getStyle(active and "buttonActive" or "button"), radius)
-            local bwid = self:getStyle("borderWidth", 0)
-            if bwid > 0 then r:border(bx, by, bw, bh, self:getStyle("borderColor"), bwid, radius) end
-            if scrollable and arrow then drawArrow(r, bx, by, bw, bh, self.vertical, dir, arrow) end
+            if not drawPart(self, r, parts, k == 0 and "dec" or "inc", bx, by, bw, bh) then
+                local active = scrollable and self.pressed and self._held == dir
+                r:rect(bx, by, bw, bh, self:getStyle(active and "buttonActive" or "button"), radius)
+                local bwid = self:getStyle("borderWidth", 0)
+                if bwid > 0 then r:border(bx, by, bw, bh, self:getStyle("borderColor"), bwid, radius) end
+                if scrollable and arrow then drawArrow(r, bx, by, bw, bh, self.vertical, dir, arrow) end
+            end
         end
     end
     if not scrollable then return end
     local tp, tl = self:_thumb()
-    local inset = 1
+    local inset = parts and 0 or 1
     local tx, ty, tw, th
     if self.vertical then
         tx, ty, tw, th = x + inset, y + tp, self.w - 2 * inset, tl
     else
         tx, ty, tw, th = x + tp, y + inset, tl, self.h - 2 * inset
     end
+    if drawPart(self, r, parts, "thumb", tx, ty, tw, th) then return end
     r:rect(tx, ty, tw, th, self:getStyle("thumb"), radius)
     local bw = self:getStyle("borderWidth", 0)
     if bw > 0 then r:border(tx, ty, tw, th, self:getStyle("borderColor"), bw, radius) end
