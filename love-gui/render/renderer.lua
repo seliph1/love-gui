@@ -182,14 +182,21 @@ function Renderer:printIn(str, x, y, w, h, align, color, font)
 end
 
 -- Imagem esticada para (w, h); sem w/h usa o tamanho original.
-function Renderer:image(img, x, y, w, h, color)
+-- `shader` (opcional): Shader do LÖVE usado só neste desenho; o shader anterior é restaurado.
+function Renderer:image(img, x, y, w, h, color, shader)
     local gfx = self.gfx
+    local prev
+    if shader then
+        prev = gfx.getShader()
+        gfx.setShader(shader)
+    end
     setColor(gfx, color, self.alpha)
     if w and h then
         gfx.draw(img, x, y, 0, w / img:getWidth(), h / img:getHeight())
     else
         gfx.draw(img, x, y)
     end
+    if shader then gfx.setShader(prev) end
 end
 
 -- 9-patch (render/ninepatch.lua) esticado para (x, y, w, h).

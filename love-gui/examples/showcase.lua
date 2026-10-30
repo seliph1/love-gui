@@ -3,6 +3,7 @@
 -- Uso: local app = require("love-gui.examples.showcase").build(gui); app:resize(w, h)
 local GUI = require("love-gui")
 local Samples = require("love-gui.examples.sample_images")
+local Shaders = require("love-gui.examples.sample_shaders")
 local Stats = require("love-gui.render.stats")
 
 local Showcase = {}
@@ -505,6 +506,43 @@ function Showcase.build(gui)
             for _, im in ipairs(images) do im.opacity = ev.value end
             say(("Opacidade: %d%%"):format(ev.value * 100))
         end)
+
+        c = card(p, "shader", "Shader aplicado só à imagem (o anterior é restaurado). Os uniforms amount e time vão por conta do widget; o slider muda amount.")
+        local shaded = {}
+        local base = ok and logo or test
+        r = samples(c, 10)
+        sample(r, "sem shader", { image = base, fit = "contain" }, 90, 90)
+        local failed
+        for _, name in ipairs(Shaders.names) do
+            local sh, err = Shaders.get(name)
+            if sh then
+                local uniforms = { amount = 1 }
+                shaded[#shaded + 1] = { img = sample(r, name, { image = base, fit = "contain", shader = sh,
+                    uniforms = uniforms }, 90, 90), uniforms = uniforms }
+            else
+                failed = (failed and failed .. "; " or "") .. name .. ": " .. tostring(err)
+            end
+        end
+        if failed then
+            c:add(GUI.Label.new({ text = "Falha ao compilar: " .. failed, wrap = true, layoutProps = AUTO,
+                style = { fg = "@accent" } }))
+        end
+        local row2 = row(c, 10)
+        row2:add(GUI.Label.new(autoW({ text = "amount" })))
+        local amt = row2:add(GUI.Slider.new({ min = 0, max = 1, step = 0.01, value = 1, layoutProps = { grow = 1, height = "auto" } }))
+        amt:on("change", function(ev)
+            for _, s in ipairs(shaded) do s.uniforms.amount = ev.value end
+            say(("Shader amount: %.2f"):format(ev.value))
+        end)
+
+        c = card(p, "shader + region + cover", "O shader também vale com trechos de atlas e recortes; aqui o atlas com ondulação e a imagem com cover e mosaico.")
+        r = samples(c, 12)
+        local wave, pix = Shaders.get("wave"), Shaders.get("pixelate")
+        sample(r, "região + wave", { image = atlas, region = { 0, 0, 16, 16 }, shader = wave, uniforms = { amount = 1 } }, 80, 80)
+        sample(r, "atlas + pulse", { image = atlas, fit = "contain", shader = Shaders.get("pulse"), uniforms = { amount = 1 } }, 128, 64)
+        sample(r, "cover + pixelate", { image = test, fit = "cover", shader = pix, uniforms = { amount = 0.9 } }, 110, 80)
+        sample(r, "tint + sepia", { image = base, fit = "contain", tint = { 1, 0.9, 0.8 }, shader = Shaders.get("sepia"),
+            uniforms = { amount = 1 } }, 80, 80)
         addPage(p, "Imagens")
     end
 

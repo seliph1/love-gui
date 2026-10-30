@@ -91,4 +91,95 @@ T["image: sem imagem não desenha e não é atingida pelo mouse"] = function()
     A.falsy(el.hittable)
 end
 
+-- Shaders -----------------------------------------------------------------------
+
+local function fakeShader(uniforms)
+    local sh = { sent = {} }
+    function sh:hasUniform(name) return uniforms[name] == true end
+    function sh:send(name, value) self.sent[name] = value end
+    return sh
+end
+
+-- Desenha com gfx falso que registra getShader/setShader; devolve a sequência de chamadas.
+local function renderWithShader(props, dt)
+    local ctx, g = H.newCtx()
+    local order = {}
+    local current = "app"
+    g.getShader = function() return current end
+    g.setShader = function(sh) current = sh; order[#order + 1] = sh end
+    local real = g.draw
+    g.draw = function(...) order[#order + 1] = "draw:" .. tostring(current == props.shader); real(...) end
+    props.x, props.y = 0, 0
+    local el = ctx:add(GUI.Image.new(props))
+    ctx:update(dt or 0)
+    ctx:draw()
+    return order, el, current
+end
+
+T["image: shader vale só durante o desenho e o anterior é restaurado"] = function()
+    local sh = fakeShader({})
+    local order, _, after = renderWithShader({ image = fakeImage(8, 8), w = 16, h = 16, shader = sh })
+    A.eq(order[1], sh); A.eq(order[2], "draw:true"); A.eq(order[3], "app")
+    A.eq(after, "app")
+end
+
+T["image: sem shader não mexe no estado de shader"] = function()
+    local order = renderWithShader({ image = fakeImage(8, 8), w = 16, h = 16 })
+    A.eq(#order, 1); A.eq(order[1], "draw:false")
+end
+
+T["image: envia time, size e uniforms ao shader"] = function()
+    local sh = fakeShader({ time = true, size = true, amount = true })
+    local _, el = renderWithShader({ image = fakeImage(8, 8), w = 30, h = 20, shader = sh,
+        uniforms = { amount = 0.5, ausente = 1 } }, 0.25)
+    A.eq(sh.sent.time, 0.25)
+    A.eq(sh.sent.size[1], 30); A.eq(sh.sent.size[2], 20)
+    A.eq(sh.sent.amount, 0.5)
+    A.eq(sh.sent.ausente, nil) -- uniforms que o shader não declara são ignorados
+    A.eq(el.time, 0.25)
+end
+
+T["image: uniforms como função recebe o shader e o elemento"] = function()
+    local sh = fakeShader({})
+    local got
+    renderWithShader({ image = fakeImage(8, 8), w = 8, h = 8, shader = sh,
+        uniforms = function(s, e) got = { s, e } end })
+    A.eq(got[1], sh)
+    A.truthy(got[2].shader == sh)
+end
+
+-- Com o love.graphics real: o shader é compilado, altera os pixels só da imagem e é restaurado.
+T["image: shader real altera os pixels e não vaza para o resto"] = function()
+    local lg = love.graphics
+    local ok, shader = pcall(lg.newShader, [[
+        vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
+            vec4 p = Texel(tex, uv) * color;
+            return vec4(p.g, p.r, p.b, p.a); // troca vermelho e verde
+        }
+    ]])
+    A.truthy(ok, tostring(shader))
+    local data = love.image.newImageData(4, 4)
+    data:mapPixel(function() return 1, 0, 0, 1 end) -- vermelho puro
+    local img = lg.newImage(data)
+    img:setFilter("nearest", "nearest")
+
+    local canvas = lg.newCanvas(100, 40)
+    local gui = GUI.new({ width = 100, height = 40 })
+    gui:add(GUI.Image.new({ x = 0, y = 0, w = 40, h = 40, image = img }))
+    gui:add(GUI.Image.new({ x = 50, y = 0, w = 40, h = 40, image = img, shader = shader }))
+    lg.setCanvas(canvas)
+    lg.clear(0, 0, 0, 0)
+    gui:update(0)
+    gui:draw()
+    local restored = lg.getShader()
+    lg.setCanvas()
+    local out = lg.readbackTexture(canvas)
+
+    local r1, g1 = out:getPixel(20, 20)
+    local r2, g2 = out:getPixel(70, 20)
+    A.truthy(r1 > 0.9 and g1 < 0.1, "imagem sem shader continua vermelha")
+    A.truthy(g2 > 0.9 and r2 < 0.1, "imagem com shader ficou verde")
+    A.eq(restored, nil)
+end
+
 return T

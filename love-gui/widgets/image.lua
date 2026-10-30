@@ -6,6 +6,9 @@
 -- "cover" (preenche mantendo proporção e recorta o excesso), "none" (tamanho original).
 -- align: "center" (padrão) | "start" | "end" — posição quando a imagem não preenche a caixa
 -- (contain/none) ou qual parte sobra no recorte (cover/none), nos dois eixos.
+-- shader (Shader do LÖVE aplicado só a esta imagem; o anterior é restaurado) e uniforms (tabela
+-- { nome = valor } ou função (shader, el)) enviados a cada desenho. Se o shader declara os uniforms
+-- `time` (segundos desde a criação) e `size` ({ w, h } do widget), eles são enviados sozinhos.
 -- Sem tamanho pedido, usa o tamanho da imagem (ou da region).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
@@ -29,6 +32,32 @@ function Image:create(props)
         el:setSize(self.measureSelf(el))
     end
     return el
+end
+
+function Image:setShader(shader, uniforms)
+    self.shader = shader
+    if uniforms ~= nil then self.uniforms = uniforms end
+end
+
+function Image:updateSelf(dt)
+    if self.shader then self.time = (self.time or 0) + dt end
+end
+
+-- Envia uniforms ao shader e devolve-o (nil se não há shader).
+function Image:_prepareShader()
+    local sh = self.shader
+    if not sh then return nil end
+    if sh:hasUniform("time") then sh:send("time", self.time or 0) end
+    if sh:hasUniform("size") then sh:send("size", { self.w, self.h }) end
+    local u = self.uniforms
+    if type(u) == "function" then
+        u(sh, self)
+    elseif u then
+        for name, value in pairs(u) do
+            if sh:hasUniform(name) then sh:send(name, value) end
+        end
+    end
+    return sh
 end
 
 function Image:setImage(image)
@@ -64,6 +93,7 @@ function Image:drawSelf(r, x, y)
     local sx, sy, sw, sh = 0, 0, iw, ih
     if rg then sx, sy, sw, sh = rg[1], rg[2], rg[3], rg[4] end
     if sw <= 0 or sh <= 0 then return end
+    local shader = self:_prepareShader()
 
     local fit, bw, bh = self.fit, self.w, self.h
     local kx, ky -- escala em cada eixo
@@ -78,14 +108,14 @@ function Image:drawSelf(r, x, y)
     local ix, iy = dx - sx * kx, dy - sy * ky
     local overflow = dw > bw or dh > bh
     if not overflow and not rg then
-        r:image(img, ix, iy, iw * kx, ih * ky, self.tint)
+        r:image(img, ix, iy, iw * kx, ih * ky, self.tint, shader)
         return
     end
     -- trecho/excesso: recorta à interseção da caixa com o trecho
     local cx, cy = math.max(x, dx), math.max(y, dy)
     local cw, ch = math.min(x + bw, dx + dw) - cx, math.min(y + bh, dy + dh) - cy
     if r:pushClip(cx, cy, cw, ch) then
-        r:image(img, ix, iy, iw * kx, ih * ky, self.tint)
+        r:image(img, ix, iy, iw * kx, ih * ky, self.tint, shader)
     end
     r:popClip()
 end
