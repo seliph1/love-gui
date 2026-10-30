@@ -232,6 +232,7 @@ end
 T["text_input: texto do sistema só fica ligado enquanto há foco"] = function()
     local calls = {}
     local orig = love.keyboard.setTextInput
+---@diagnostic disable-next-line: duplicate-set-field
     love.keyboard.setTextInput = function(on, ...) calls[#calls + 1] = on end
     local ok, err = pcall(function()
         local ctx, el = setup(GUI.TextInput)
@@ -245,6 +246,36 @@ T["text_input: texto do sistema só fica ligado enquanto há foco"] = function()
     end)
     love.keyboard.setTextInput = orig
     if not ok then error(err, 0) end
+end
+
+T["scrollbars: campo de linha única mostra a horizontal só quando o texto excede"] = function()
+    local ctx = newCtx()
+    local ti = ctx:add(GUI.TextInput.new({ x = 0, y = 0, w = 100, h = 28, text = "curto" }))
+    ctx:draw()
+    A.falsy(ti.hbar.visible)
+    ti:setText(string.rep("texto longo ", 20))
+    ctx:draw()
+    A.truthy(ti.hbar.visible)
+    A.falsy(ti.vbar.visible)
+    A.truthy(ti.hbar.total > ti.hbar.page)
+    ti.hbar:setValue(50)
+    A.eq(ti.field:getScrollX(), 50)
+    ti:setText("x")
+    ctx:draw()
+    A.falsy(ti.hbar.visible)
+end
+
+T["scrollbars: TextArea mostra a vertical e scrollbars=false desativa"] = function()
+    local ctx = newCtx()
+    local text = string.rep("linha\n", 30)
+    local ta = ctx:add(GUI.TextArea.new({ x = 0, y = 0, w = 120, h = 60, text = text }))
+    local off = ctx:add(GUI.TextArea.new({ x = 0, y = 100, w = 120, h = 60, scrollbars = false, text = text }))
+    ctx:draw()
+    A.truthy(ta.vbar.visible)
+    A.falsy(ta.hbar.visible)
+    ta.vbar:setValue(40)
+    A.eq(ta.field:getScrollY(), 40)
+    A.eq(off.vbar, nil)
 end
 
 return T

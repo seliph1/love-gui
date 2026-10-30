@@ -7,7 +7,9 @@
 -- Clicar no cabeçalho de uma coluna `sortable` ordena (asc → desc → asc ...), sem alterar `rows`;
 -- a seleção é por linha (objeto), então acompanha a ordenação. Evento "sort" (`ev.column`, `ev.desc`),
 -- além de "change" e "activate" (`ev.index` é a posição exibida; use `getRow(i)`).
--- Sem rolagem horizontal: o texto de cada célula é recortado na coluna. Mude os dados com
+-- Colunas sem `width` têm largura mínima `minWidth` (40). Se as colunas somam mais que a largura
+-- visível, aparece uma barra de rolagem horizontal (o cabeçalho rola junto; `hscroll = false` a
+-- desativa e o excesso é recortado). O texto de cada célula é recortado na coluna. Mude os dados com
 -- setRows/addRow/removeRow (ou `refresh()` após alterar `rows`).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local RowView = require(prefix .. ".rows")
@@ -116,11 +118,18 @@ function Table:getColumnWidths()
     for i, c in ipairs(self.columns) do
         if c.width then widths[i] = c.width; fixed = fixed + c.width else flex = flex + 1 end
     end
-    local share = flex > 0 and math.max(0, (cw - fixed) / flex) or 0
+    local share = flex > 0 and (cw - fixed) / flex or 0
     for i, c in ipairs(self.columns) do
-        if not c.width then widths[i] = share end
+        if not c.width then widths[i] = math.max(share, c.minWidth or 40) end
     end
     return widths
+end
+
+-- Soma das larguras das colunas com o espaço mínimo das flexíveis (para a rolagem horizontal).
+function Table:getContentFullWidth()
+    local total = 0
+    for _, c in ipairs(self.columns) do total = total + (c.width or c.minWidth or 40) end
+    return total
 end
 
 function Table:_columnAt(lx)

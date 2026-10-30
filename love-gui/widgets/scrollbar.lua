@@ -3,9 +3,12 @@
 --        value (deslocamento, 0..total-page), step (passo da roda, 20).
 -- Evento "change" com `ev.value` quando o usuário (ou setValue sem `silent`) muda o valor.
 -- Arraste do polegar com captura do mouse; clicar no trilho rola uma página; roda do mouse.
+-- Botões de seta nas pontas: prop `buttons` (true por padrão; false os oculta). Segurar o botão repete.
 -- Só faz sentido quando total > page (`isScrollable()`); o dono costuma escondê-la senão.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
+
+local REPEAT_DELAY, REPEAT_INTERVAL = 0.4, 0.05
 
 local Scrollbar = Widget:extend()
 Scrollbar.styleName = "scrollbar"
@@ -15,6 +18,7 @@ function Scrollbar:create(props)
     if el.vertical == nil then el.vertical = true end
     el.total, el.page = el.total or 0, el.page or 0
     el.step = el.step or 20
+    if el.buttons == nil then el.buttons = true end
     el.value = 0
     el:setValue(props and props.value or 0, true)
     return el
@@ -41,27 +45,62 @@ function Scrollbar:setValue(v, silent)
     return true
 end
 
--- Eixo principal: comprimento do trilho e coordenada local relevante.
+-- Eixo principal: comprimento da barra e coordenada local relevante.
 function Scrollbar:_length()
     return self.vertical and self.h or self.w
 end
 
--- Posição e comprimento do polegar, em px locais ao longo do eixo.
+-- Tamanho (ao longo do eixo) de cada botão de seta; 0 se `buttons` é falso ou não há espaço.
+function Scrollbar:_buttonSize()
+    if not self.buttons then return 0 end
+    local thick = self.vertical and self.w or self.h
+    return math.min(thick, math.floor(self:_length() / 3))
+end
+
+-- Posição e comprimento do polegar, em px locais ao longo do eixo (dentro do trilho).
 function Scrollbar:_thumb()
-    local len = self:_length()
+    local b = self:_buttonSize()
+    local len = self:_length() - 2 * b
     local max = self:getMax()
-    if max <= 0 or self.total <= 0 then return 0, len end
+    if max <= 0 or self.total <= 0 then return b, len end
     local tl = math.max(self:getStyle("minThumb", 16), len * self.page / self.total)
     tl = math.min(tl, len)
-    return (len - tl) * (self.value / max), tl
+    return b + (len - tl) * (self.value / max), tl
+end
+
+-- Passo de um botão: -1 (início) ou 1 (fim).
+function Scrollbar:_stepButton(dir)
+    self:setValue(self.value + dir * self.step)
+end
+
+function Scrollbar:updateSelf(dt)
+    local dir = self._held
+    if not dir then return end
+    self._holdTime = self._holdTime + dt
+    while self._holdTime >= self._holdNext do
+        self._holdTime = self._holdTime - self._holdNext
+        self._holdNext = REPEAT_INTERVAL
+        self:_stepButton(dir)
+    end
+end
+
+function Scrollbar:_release()
+    self.dragging, self.pressed, self._held = false, false, nil
 end
 
 function Scrollbar:handleEvent(ev)
     local t = ev.type
     local pos = self.vertical and ev.ly or ev.lx
     if t == "mousedown" and ev.button == 1 then
+        local b = self:_buttonSize()
         local tp, tl = self:_thumb()
-        if pos >= tp and pos < tp + tl then
+        if b > 0 and (pos < b or pos >= self:_length() - b) then
+            local dir = pos < b and -1 or 1
+            self.pressed, self._held = true, dir
+            self._holdTime, self._holdNext = 0, REPEAT_DELAY
+            self:captureMouse()
+            self:_stepButton(dir)
+        elseif pos >= tp and pos < tp + tl then
             self.dragging, self.pressed = true, true
             self._grab = pos - tp
             self:captureMouse()
@@ -72,25 +111,59 @@ function Scrollbar:handleEvent(ev)
         ev:stopPropagation()
     elseif t == "mousemove" and self.dragging then
         local _, tl = self:_thumb()
-        local span = self:_length() - tl
+        local b = self:_buttonSize()
+        local span = self:_length() - 2 * b - tl
         if span > 0 then
-            self:setValue((pos - self._grab) / span * self:getMax())
+            self:setValue((pos - self._grab - b) / span * self:getMax())
         end
     elseif t == "mouseup" and ev.button == 1 then
-        self.dragging, self.pressed = false, false
+        self:_release()
         self:releaseMouse()
     elseif t == "wheel" and self:isScrollable() then
         self:setValue(self.value - ev.dy * self.step)
         ev:stopPropagation()
     elseif t == "blur" then
-        self.dragging, self.pressed = false, false
+        self:_release()
+    end
+end
+
+-- Seta feita de retângulos (o renderer não tem polígonos): `dir` = -1 (início) ou 1 (fim).
+local function drawArrow(r, x, y, w, h, vertical, dir, color)
+    local size = math.max(2, math.floor(math.min(w, h) / 4))
+    local cx, cy = x + w / 2, y + h / 2
+    for i = 0, size - 1 do
+        local n = (size - 1 - i) -- 0 na ponta
+        local len = 2 * (dir < 0 and i or n) + 1
+        local off = (i - (size - 1) / 2)
+        if vertical then
+            r:rect(math.floor(cx - len / 2), math.floor(cy + off), len, 1, color)
+        else
+            r:rect(math.floor(cx + off), math.floor(cy - len / 2), 1, len, color)
+        end
     end
 end
 
 function Scrollbar:drawSelf(r, x, y)
     local radius = self:getStyle("radius", 0)
     r:rect(x, y, self.w, self.h, self:getStyle("bg"), radius)
-    if not self:isScrollable() then return end
+    local scrollable = self:isScrollable()
+    local b = self:_buttonSize()
+    local arrow = self:getStyle("arrow")
+    if b > 0 then
+        local len = self:_length()
+        for k = 0, 1 do
+            local dir = k == 0 and -1 or 1
+            local at = k == 0 and 0 or len - b
+            local bx, by, bw, bh = x, y, self.w, self.h
+            if self.vertical then by, bh = y + at, b else bx, bw = x + at, b end
+            local active = scrollable and self.pressed and self._held == dir
+            r:rect(bx, by, bw, bh, self:getStyle(active and "buttonActive" or "button"), radius)
+            local bwid = self:getStyle("borderWidth", 0)
+            if bwid > 0 then r:border(bx, by, bw, bh, self:getStyle("borderColor"), bwid, radius) end
+            if scrollable and arrow then drawArrow(r, bx, by, bw, bh, self.vertical, dir, arrow) end
+        end
+    end
+    if not scrollable then return end
     local tp, tl = self:_thumb()
     local inset = 1
     local tx, ty, tw, th

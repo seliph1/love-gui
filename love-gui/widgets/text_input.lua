@@ -7,9 +7,13 @@
 -- API: getText, setText(text, silent), selectAll, getSelectedText, insert(text).
 -- Estilo (`input`): bg, fg, borderColor, borderWidth, padding, fontSize, selection (cor de
 -- seleção; recebe alfa 0.4), placeholder (cor do placeholder; padrão textDisabled).
+-- Barras de rolagem: aparecem sozinhas quando o texto excede a área (horizontal em linha única e
+-- sem quebra; vertical em multilinha). Prop `scrollbars = false` as desativa; `scrollbarButtons`
+-- (padrão false) liga os botões de seta; estilo `scrollbarSize` (padrão 12).
 -- O LÖVE só repete teclas com love.keyboard.setKeyRepeat(true) (ver README).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
+local Scrollbar = require(prefix .. ".scrollbar")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 local InputField = require(base .. ".third-party.input")
@@ -39,6 +43,17 @@ function TextInput:create(props)
     el.focusable = true
     if el.focusRing == nil then el.focusRing = false end -- o cursor já indica o foco
     el._lastText = el.field:getText()
+    if el.scrollbars ~= false then
+        local function bar(vertical, set)
+            local sb = Scrollbar.new({ vertical = vertical, buttons = el.scrollbarButtons and true or false })
+            sb.visible = false
+            sb:on("change", function(ev) set(el.field, ev.value) end)
+            el:add(sb)
+            return sb
+        end
+        el.hbar = bar(false, el.field.setScrollX)
+        el.vbar = bar(true, el.field.setScrollY)
+    end
     return el
 end
 
@@ -98,13 +113,53 @@ function TextInput:_sync()
     local pad = self:_padding()
     local field = self.field
     field:setFont(font)
-    local cw, ch = math.max(self.w - 2 * pad, 0), math.max(self.h - 2 * pad, 0)
+    local baseCw, baseCh = math.max(self.w - 2 * pad, 0), math.max(self.h - 2 * pad, 0)
     local oy = pad
-    if not self:isMultiline() then
+    local multi = self:isMultiline()
+    if not multi then
         oy = (self.h - font:getHeight()) / 2
-        ch = font:getHeight()
+        baseCh = font:getHeight()
     end
-    field:setDimensions(cw, ch)
+    local cw, ch = baseCw, baseCh
+    local hbar, vbar = self.hbar, self.vbar
+    if not hbar then
+        field:setDimensions(cw, ch)
+        return font, pad, oy, cw, ch
+    end
+
+    -- Decide quais barras são necessárias (só crescem; converge em até 3 passos). A vertical
+    -- toma largura do conteúdo e a horizontal toma altura (em linha única fica sobreposta).
+    local size = self:getStyle("scrollbarSize", 12)
+    local cut = math.max(size - pad, 0) + 2
+    local wraps = field.type == "multiwrap"
+    local showV, showH = false, false
+    local tw, th = 0, 0
+    for _ = 1, 3 do
+        cw = baseCw - (showV and cut or 0)
+        ch = baseCh - (showH and multi and cut or 0)
+        field:setDimensions(math.max(cw, 0), math.max(ch, 0))
+        tw, th = field:getTextDimensions()
+        local v = multi and th > ch
+        local h = not wraps and tw > cw
+        if (v == showV or showV) and (h == showH or showH) then break end
+        showV, showH = showV or v, showH or h
+    end
+    cw, ch = math.max(cw, 0), math.max(ch, 0)
+
+    local w, h = self.w, self.h
+    vbar.visible, hbar.visible = showV, showH
+    if showV then
+        vbar:_setBounds(w - size, 0, size, h - (showH and multi and size or 0))
+        vbar.step = font:getHeight() * 3
+        vbar:setRange(th, ch)
+        vbar:setValue(field:getScrollY(), true)
+    end
+    if showH then
+        hbar:_setBounds(0, h - size, w - (showV and size or 0), size)
+        hbar.step = font:getHeight() * 2
+        hbar:setRange(tw, cw)
+        hbar:setValue(field:getScrollX(), true)
+    end
     return font, pad, oy, cw, ch
 end
 
@@ -132,6 +187,9 @@ end
 
 function TextInput:handleEvent(ev)
     local t, field = ev.type, self.field
+    if ev.target ~= self and (t == "mousedown" or t == "mousemove" or t == "mouseup" or t == "wheel") then
+        return -- eventos das barras de rolagem (elas cuidam dos seus)
+    end
     if t == "mousedown" and ev.button == 1 then
         local _, ox, oy = self:_sync()
         self:captureMouse()

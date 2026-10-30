@@ -3,6 +3,8 @@
 -- Todas as linhas têm a mesma altura (`rowHeight`, ou estilo `rowHeight`, ou altura da fonte + 4),
 -- então só as linhas visíveis são desenhadas/consultadas: custo por quadro proporcional ao que
 -- cabe na tela, não ao total. A rolagem usa uma Scrollbar vertical filha (some se tudo cabe).
+-- Rolagem horizontal: se `getContentFullWidth()` (hook; nil por padrão) excede a largura visível,
+-- aparece uma Scrollbar horizontal (`hscrollbar`, `scrollX`). `hscroll = false` a desativa.
 --
 -- Seleção por *chave* (`rowKey(i)`), para sobreviver a reordenação/expansão: por padrão a chave é o
 -- índice; Tree e Table usam o próprio nó/linha. Props: `multiple` (seleção múltipla: Ctrl alterna,
@@ -44,6 +46,12 @@ function RowView:create(props)
     el.scrollbar = sb
     el:add(sb)
     sb:on("change", function(ev) el.scroll = ev.value end)
+    el.scrollX = 0
+    local hb = Scrollbar.new({ vertical = false })
+    hb.visible = false
+    el.hscrollbar = hb
+    el:add(hb)
+    hb:on("change", function(ev) el.scrollX = ev.value end)
     return el
 end
 
@@ -59,6 +67,8 @@ function RowView:rowIndex(key)
 end
 function RowView:rowEnabled(i) return true end
 function RowView:headerHeight() return 0 end
+-- Largura total do conteúdo em px (para rolagem horizontal), ou nil se sempre cabe.
+function RowView:getContentFullWidth() return nil end
 function RowView:drawRow(r, i, x, y, w, h, fg) end
 
 ---------------------------------------------------------------------------
@@ -74,7 +84,8 @@ end
 
 -- Altura da área de linhas (sem o cabeçalho).
 function RowView:getViewHeight()
-    return math.max(0, self.h - self:headerHeight())
+    local hb = self.hscrollbar
+    return math.max(0, self.h - self:headerHeight() - (hb.visible and hb.h or 0))
 end
 
 -- Largura disponível para as linhas (desconta a barra de rolagem, se visível).
@@ -87,19 +98,35 @@ function RowView:getContentHeight()
     return self:rowCount() * self:getRowHeight()
 end
 
--- Ajusta a Scrollbar ao conteúdo atual e sincroniza `scroll`.
+-- Ajusta as Scrollbars ao conteúdo atual e sincroniza `scroll`/`scrollX`. Decide quais barras
+-- aparecem (uma toma espaço da outra; só crescem, converge em até 3 passos).
 function RowView:_syncScroll()
-    local sb = self.scrollbar
-    local viewH = self:getViewHeight()
-    local contentH = self:getContentHeight()
+    local sb, hb = self.scrollbar, self.hscrollbar
     local size = self:getStyle("scrollbarSize", 14)
-    local show = contentH > viewH and viewH > 0
-    sb.visible = show
+    local hh = self:headerHeight()
+    local contentH = self:getContentHeight()
+    local fullW = self.hscroll ~= false and self:getContentFullWidth() or 0
+    local showV, showH = false, false
+    local viewW, viewH = self.w, math.max(0, self.h - hh)
+    for _ = 1, 3 do
+        viewW = self.w - (showV and size or 0)
+        viewH = math.max(0, self.h - hh - (showH and size or 0))
+        local v = contentH > viewH and viewH > 0
+        local h = fullW > viewW and viewW > 0
+        if (not v or showV) and (not h or showH) then break end
+        showV, showH = showV or v, showH or h
+    end
+    sb.visible, hb.visible = showV, showH
     sb.step = self:getRowHeight() * 3
-    sb:_setBounds(self.w - size, self:headerHeight(), size, viewH)
+    sb:_setBounds(self.w - size, hh, size, viewH)
     sb:setRange(contentH, viewH)
     sb:setValue(self.scroll, true)
     self.scroll = sb.value
+    hb.step = 40
+    hb:_setBounds(0, self.h - size, viewW, size)
+    hb:setRange(fullW, viewW)
+    hb:setValue(self.scrollX, true)
+    self.scrollX = hb.value
 end
 
 function RowView:layoutSelf()
@@ -124,6 +151,12 @@ function RowView:setScroll(v)
     self:_syncScroll()
     self.scrollbar:setValue(v, true)
     self.scroll = self.scrollbar.value
+end
+
+function RowView:setScrollX(v)
+    self:_syncScroll()
+    self.hscrollbar:setValue(v, true)
+    self.scrollX = self.hscrollbar.value
 end
 
 function RowView:ensureVisible(i)
@@ -275,16 +308,23 @@ end
 function RowView:handleEvent(ev)
     local t = ev.type
     if t == "wheel" then
-        if self.scrollbar.visible then
-            self.scrollbar:setValue(self.scrollbar.value - ev.dy * self.scrollbar.step, true)
-            self.scroll = self.scrollbar.value
+        local dx, dy = ev.dx or 0, ev.dy or 0
+        if dx == 0 and shiftDown() then dx, dy = -dy, 0 end
+        local sb, hb = self.scrollbar, self.hscrollbar
+        if dy ~= 0 and sb.visible then
+            sb:setValue(sb.value - dy * sb.step, true)
+            self.scroll = sb.value
+            ev:stopPropagation()
+        elseif dx ~= 0 and hb.visible then
+            hb:setValue(hb.value + dx * hb.step, true)
+            self.scrollX = hb.value
             ev:stopPropagation()
         end
     elseif ev.target ~= self then
         return -- eventos dos filhos (a Scrollbar cuida dos seus)
     elseif t == "mousedown" and ev.button == 1 then
         if ev.ly < self:headerHeight() then
-            if self.onHeaderClick then self:onHeaderClick(ev.lx, ev) end
+            if self.onHeaderClick then self:onHeaderClick(ev.lx + self.scrollX, ev) end
             return
         end
         local i = self:rowAt(ev.ly)
@@ -304,6 +344,8 @@ function RowView:handleEvent(ev)
         elseif key == "pagedown" then self:_navigate(page)
         elseif key == "home" then self:_navigate(1, true)
         elseif key == "end" then self:_navigate(self:rowCount(), true)
+        elseif (key == "left" or key == "right") and self.hscrollbar.visible then
+            self:setScrollX(self.scrollX + (key == "left" and -1 or 1) * self.hscrollbar.step)
         elseif key == "return" or key == "kpenter" then self:activate(self:getSelectedIndex())
         elseif key == "space" and self.multiple then
             local i = self:getSelectedIndex()
@@ -329,7 +371,12 @@ function RowView:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
     local hh = self:headerHeight()
     local cw = self:getContentWidth()
-    if hh > 0 then self:drawHeader(r, x, y, cw, hh) end
+    local ox = x - self.scrollX
+    local rowW = math.max(cw, self:getContentFullWidth() or 0)
+    if hh > 0 then
+        if r:pushClip(x, y, cw, hh) then self:drawHeader(r, ox, y, rowW, hh) end
+        r:popClip()
+    end
 
     local rh, n = self:getRowHeight(), self:rowCount()
     local viewH = self:getViewHeight()
@@ -349,12 +396,12 @@ function RowView:drawSelf(r, x, y)
             if not self:rowEnabled(i) then
                 color = disabledFg
             elseif self:isSelected(i) then
-                r:rect(x, ry, cw, rh, selBg)
+                r:rect(ox, ry, rowW, rh, selBg)
                 color = selFg
             elseif i == hover and hoverBg then
-                r:rect(x, ry, cw, rh, hoverBg)
+                r:rect(ox, ry, rowW, rh, hoverBg)
             end
-            self:drawRow(r, i, x, ry, cw, rh, color)
+            self:drawRow(r, i, ox, ry, rowW, rh, color)
         end
     end
     r:popClip()

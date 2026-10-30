@@ -97,6 +97,9 @@ return {
         scrollbar = {
             bg = "@surface",
             thumb = "@button",
+            button = "@button",
+            buttonActive = "@buttonPressed",
+            arrow = "@text",
             borderColor = "@border",
             borderWidth = "@borderWidth",
             minThumb = 16,

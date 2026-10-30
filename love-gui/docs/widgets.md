@@ -39,6 +39,8 @@ Todos aceitam as props de `Element` (`x, y, w, h, visible, enabled, style, layou
 
 ## Texto e edição (Fase 8)
 
+`TextInput`/`TextArea` mostram barras de rolagem sozinhas quando o texto excede a área (horizontal em linha única/sem quebra, vertical em multilinha); `scrollbars = false` as desativa, `scrollbarButtons = true` liga as setas, estilo `scrollbarSize` (12).
+
 `TextInput`/`TextArea` usam `third-party/input.lua` (InputField, MIT) para cursor, seleção por
 mouse (arraste, duplo clique = palavra, triplo = linha), Shift+setas, Ctrl+setas (palavra),
 Home/End, Backspace/Delete, Ctrl+Z/Ctrl+Y (histórico), Ctrl+A e **Ctrl+C/X/V com o clipboard do
@@ -122,7 +124,7 @@ Todos seguem as convenções dos widgets básicos: `Classe.new(props)`, estados 
 eventos semânticos que não sobem (`change`, `activate`, ...) e nada de ação quando desativados.
 
 ### Scrollbar
-`GUI.Scrollbar.new({ vertical = true, total, page, value, step })`. `total` = tamanho do conteúdo,
+`GUI.Scrollbar.new({ vertical = true, total, page, value, step, buttons = true })`. `buttons` liga/desliga os botões de seta nas pontas (um clique rola `step`; segurar repete); estilo `button`, `buttonActive`, `arrow`. `total` = tamanho do conteúdo,
 `page` = tamanho visível, `value` = deslocamento (0..total-page). Arraste do polegar com captura do
 mouse, clique no trilho rola uma página, roda do mouse. Evento `change` (`ev.value`).
 `setRange(total, page)`, `setValue(v, silent)`, `isScrollable()`. Estilo `scrollbar`.
@@ -198,7 +200,7 @@ fica visível — todos mantêm o próprio estado. Clique no cabeçalho ou ←/�
 
 ### Decisões e limitações da Fase 9
 - Linhas de altura fixa (necessário para virtualizar sem medir tudo); sem linhas de altura variável.
-- Table: sem rolagem horizontal, sem redimensionar/reordenar colunas; texto recortado por coluna.
+- Table: sem redimensionar/reordenar colunas; texto recortado por coluna. Rolagem horizontal quando as colunas excedem a largura (roda com Shift ou `dx`, setas ←/→; `hscroll = false` desativa; colunas sem `width` têm `minWidth`, padrão 40). `RowView` oferece o hook `getContentFullWidth()` para outras subclasses.
 - Tabs: sem botões de rolagem do cabeçalho quando as abas não cabem (são cortadas) e sem botão de
   fechar por aba.
 - Menu: sem `MenuBar` (abra um `Menu` sob um Button via `popup`), sem mnemônicos (Alt+letra) e sem

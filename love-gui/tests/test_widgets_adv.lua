@@ -29,7 +29,7 @@ local function key(ctx, k) ctx:keypressed(k, k, false) end
 -- Scrollbar -----------------------------------------------------------------
 
 T["scrollbar: valor limitado ao intervalo e polegar proporcional"] = function()
-    local sb = GUI.Scrollbar.new({ w = 14, h = 100, total = 400, page = 100 })
+    local sb = GUI.Scrollbar.new({ w = 14, h = 100, total = 400, page = 100, buttons = false })
     A.eq(sb:getMax(), 300)
     A.truthy(sb:isScrollable())
     sb:setValue(1000)
@@ -45,7 +45,7 @@ end
 
 T["scrollbar: arraste do polegar com captura e clique no trilho"] = function()
     local ctx = newCtx()
-    local sb = ctx:add(GUI.Scrollbar.new({ x = 0, y = 0, w = 14, h = 100, total = 400, page = 100 }))
+    local sb = ctx:add(GUI.Scrollbar.new({ x = 0, y = 0, w = 14, h = 100, total = 400, page = 100, buttons = false }))
     local c = counter(sb, "change")
     ctx:mousemoved(5, 5, 0, 0)
     ctx:mousepressed(5, 5, 1, false, 1)
@@ -61,6 +61,35 @@ T["scrollbar: arraste do polegar com captura e clique no trilho"] = function()
     sb:setValue(0, true)
     click(ctx, 5, 80) -- abaixo do polegar: uma página (page - step)
     A.eq(sb.value, 80)
+end
+
+T["scrollbar: botões de seta rolam um passo, repetem ao segurar e podem ser desativados"] = function()
+    local ctx = newCtx()
+    local sb = ctx:add(GUI.Scrollbar.new({ x = 0, y = 0, w = 14, h = 100, total = 400, page = 100 }))
+    A.eq(sb:_buttonSize(), 14)
+    local tp, tl = sb:_thumb()
+    A.eq(tp, 14)
+    A.eq(tl, 18) -- trilho de 72 px * 100/400
+    ctx:mousemoved(5, 90, 0, 0)
+    ctx:mousepressed(5, 90, 1, false, 1) -- botão do fim
+    A.eq(sb.value, 20)
+    A.eq(ctx.input.captured, sb)
+    ctx:update(0.5) -- passa o atraso inicial: repete
+    A.truthy(sb.value > 20)
+    ctx:mousereleased(5, 90, 1, false, 1)
+    local v = sb.value
+    ctx:update(1)
+    A.eq(sb.value, v)
+    A.eq(ctx.input.captured, nil)
+    ctx:mousepressed(5, 5, 1, false, 1) -- botão do início
+    ctx:mousereleased(5, 5, 1, false, 1)
+    A.eq(sb.value, v - 20)
+
+    sb:setValue(0, true)
+    sb.buttons = false
+    A.eq(sb:_buttonSize(), 0)
+    click(ctx, 5, 5) -- sem botões, o topo é o trilho/polegar
+    A.eq(sb.value, 0)
 end
 
 -- List ----------------------------------------------------------------------
@@ -704,6 +733,52 @@ T["integração: todos os widgets desenham nos temas classic, dark e light"] = f
         ctx:draw()
         A.truthy(#g.calls > 30, theme)
     end
+end
+
+T["table: rolagem horizontal quando as colunas excedem a largura"] = function()
+    local ctx, g = newCtx()
+    local rows = {}
+    for n = 1, 5 do rows[n] = { a = "a" .. n, b = "b" .. n, c = n } end
+    local tb = ctx:add(GUI.Table.new({ x = 0, y = 0, w = 200, h = 120, rows = rows, columns = {
+        { title = "A", key = "a", width = 150, sortable = true },
+        { title = "B", key = "b", width = 150 },
+        { title = "C", key = "c" },
+    } }))
+    ctx:update(0)
+    ctx:draw()
+    A.truthy(tb.hscrollbar.visible)
+    A.falsy(tb.scrollbar.visible)
+    A.eq(tb:getContentFullWidth(), 340)
+    A.eq(tb.hscrollbar.total, 340)
+    A.eq(tb.hscrollbar.page, 200)
+    A.eq(tb:getViewHeight(), 120 - tb:headerHeight() - tb.hscrollbar.h)
+
+    tb.hscrollbar:setValue(100)
+    A.eq(tb.scrollX, 100)
+    -- o clique no cabeçalho considera o deslocamento: x=60 local -> 160 no conteúdo = coluna B
+    A.eq(tb:_columnAt(60 + tb.scrollX).key, "b")
+    tb:setScrollX(9999)
+    A.eq(tb.scrollX, 140)
+
+    tb.hscroll = false
+    tb:refresh()
+    ctx:update(0)
+    A.falsy(tb.hscrollbar.visible)
+    A.eq(tb.scrollX, 0)
+end
+
+T["table: barras vertical e horizontal convivem sem se sobrepor"] = function()
+    local ctx = newCtx()
+    local rows = {}
+    for n = 1, 50 do rows[n] = { a = "x" .. n } end
+    local tb = ctx:add(GUI.Table.new({ x = 0, y = 0, w = 200, h = 120, rows = rows, columns = {
+        { title = "A", key = "a", width = 400 },
+    } }))
+    ctx:update(0)
+    ctx:draw()
+    A.truthy(tb.scrollbar.visible and tb.hscrollbar.visible)
+    A.eq(tb.hscrollbar.w, 200 - tb.scrollbar.w)
+    A.eq(tb.scrollbar.h, tb:getViewHeight())
 end
 
 return T
