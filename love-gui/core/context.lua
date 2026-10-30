@@ -8,6 +8,7 @@ local Renderer = require(base .. ".render.renderer")
 local Theme = require(base .. ".render.theme")
 local Animation = require(base .. ".render.animation")
 local Keyboard = require(base .. ".accessibility.keyboard")
+local Debug = require(base .. ".render.debug")
 
 local Context = {}
 Context.__index = Context
@@ -127,7 +128,20 @@ function Context:draw()
     r.focusEl = focus.visible and focus.focused or nil -- ver Element:draw
     self.root:draw(r, 0, 0)
     r.focusEl = nil
+    if self.debugOptions then
+        r:resetState()
+        Debug.draw(self, r, self.debugOptions)
+    end
     r:finish()
+end
+
+-- Liga/desliga o overlay de depuração (ver render/debug.lua). `v`: true, false ou tabela de opções.
+function Context:setDebug(v)
+    self.debugOptions = Debug.options(v)
+end
+
+function Context:isDebug()
+    return self.debugOptions ~= nil
 end
 
 function Context:destroy()

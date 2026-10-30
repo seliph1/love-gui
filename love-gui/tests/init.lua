@@ -13,4 +13,6 @@ return {
     "love-gui.tests.test_widgets_adv",
     "love-gui.tests.test_animation",
     "love-gui.tests.test_keyboard",
+    "love-gui.tests.test_integration",
+    "love-gui.tests.test_debug",
 }

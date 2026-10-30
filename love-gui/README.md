@@ -32,6 +32,7 @@ Na raiz do repositório (onde estão `main.lua` e `conf.lua`):
 love .            # demo
 love . --test     # testes (encerra com código 0 se tudo passar)
 love . --bench    # benchmark de layout/update/hit-test/draw (docs/performance.md)
+# no demo, F12 liga o modo de depuração (docs/testing.md)
 ```
 
 Em Windows, use `lovec.exe` para ver a saída dos testes no terminal.
@@ -47,7 +48,7 @@ Em Windows, use `lovec.exe` para ver a saída dos testes no terminal.
 - `themes/` — `classic`, `dark`, `light` e os pacotes com sprites `win98/` e `flat/`.
 - `third-party/` — `input.lua` (InputField) e `bump.lua`.
 - `testing/` — executor, asserções e `benchmark.lua`; `tests/` — suítes (lista em `tests/init.lua`).
-- `docs/architecture.md` — decisões arquiteturais; `docs/themes.md` — temas, estilos e 9-patch; `docs/layouts.md`; `docs/widgets.md` — widgets e janelas.
+- `docs/architecture.md` — decisões arquiteturais; `docs/themes.md` — temas, estilos e 9-patch; `docs/layouts.md`; `docs/widgets.md` — widgets e janelas; `docs/testing.md` — testes e modo de depuração.
 
 ## Entrada e eventos
 

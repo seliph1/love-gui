@@ -212,6 +212,7 @@ function love.mousereleased(...) if gui then gui:mousereleased(...) end end
 function love.wheelmoved(...) if gui then gui:wheelmoved(...) end end
 function love.keypressed(key, ...)
     if gui and themeKeys[key] then gui:setTheme(themeKeys[key]) end
+    if gui and key == "f12" then gui:setDebug(not gui:isDebug()) end -- modo de depuração
     if gui then gui:keypressed(key, ...) end
 end
 function love.keyreleased(...) if gui then gui:keyreleased(...) end end

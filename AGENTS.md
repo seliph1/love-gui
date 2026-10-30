@@ -806,9 +806,9 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 ### Qualidade e entrega
 - [x] Navegação por teclado.
 - [x] Animações básicas.
-- [ ] Testes unitários (parcial: árvore, contexto, entrada, renderização, temas, layouts, widgets, janelas, texto, widgets avançados).
-- [ ] Testes de integração.
-- [ ] Modo de depuração.
+- [x] Testes unitários (árvore, contexto, entrada, renderização, temas, layouts, widgets, janelas, texto, widgets avançados, animação, teclado).
+- [x] Testes de integração.
+- [x] Modo de depuração.
 - [x] Benchmark.
 - [ ] Documentação.
 - [ ] Exemplos.
@@ -871,3 +871,5 @@ Ao terminar, informe:
 **Fase 11 (teclado e acessibilidade):** concluída — `accessibility/keyboard.lua` (atalhos `ctx.keyboard:bind("ctrl+s", fn, { scope, repeatable })` + ação padrão de Tab) e `accessibility/navigation.lua` (ordem de foco em árvore, circular, escopo por `focusScope`, `tabStop=false`); `Window` é escopo de Tab; `Input:keypressed` roda atalhos/Tab só se a tecla não foi consumida; indicador de foco (`Element:drawFocusRing`, estilo `focusColor`, visível só após uso do teclado via `focus.visible`, `focusRing=false` em TextInput/TextArea); `GUI.Keyboard/Navigation`; documentação em `docs/keyboard.md`. 221 testes passando (`love . --test`, `tests/test_keyboard.lua`). Limitações: botões da barra de título são só do mouse; sem mnemônicos, `tabIndex` numérico nem leitor de tela; indicador de foco não conferido visualmente por captura de tela; demo `main.lua` não ganhou atalhos. Próxima tarefa: Fase 12 (benchmark) ou Fase 13 (testes de integração/modo de depuração).
 
 **Fase 12 (desempenho):** concluída — `testing/benchmark.lua` (`love . --bench [filtro]`: layout completo, layout ocioso, update, hit-test e draw com `love.graphics` real, mais KB alocados por chamada; 7 famílias de cenários de 83 a 8000 elementos, listas de 100 mil itens e tabela de 50 mil linhas); resultados de referência e instruções em `docs/performance.md`. Otimizações guiadas pela medição: (1) layout do Grid era quadrático (`place` reexaminava a grade desde a linha 1 e `offset` somava trilhas por item) — 2000 células 28,7→1,1 ms, 8000 células 453→5,1 ms; (2) `Style.resolve` alocava uma tabela de estados por propriedade — alocação por quadro no `draw` 470 KB→0,5 KB. 223 testes passando (`love . --test`; +2 de regressão do Grid). Ociosos (nada sujo) custam ~0 e listas/tabelas virtualizadas custam o mesmo com 100 ou 100 mil itens. Limitações: o benchmark não tem asserções de tempo (varia por máquina), só imprime; sem cenários de `TextArea` longa nem `Tree` grande; relayout completo ainda aloca ~0,5 KB/elemento; sem cache de estilo resolvido nem de medição de texto (sem gargalo medido). Próxima tarefa: Fase 13 (testes de integração e modo de depuração).
+
+**Fase 13 (testes e depuração):** concluída — `render/debug.lua` (`gui:setDebug(true|opções)`, `GUI.Debug.dump/describe/path/effectiveClip`; overlay com limites, elemento sob o cursor, clip efetivo, foco, captura e painel de informações; F12 no demo), `tests/test_integration.lua` (9 cenários: janela do MVP com digitar/clicar/mover/redimensionar, janelas sobrepostas, clipping, Tab em janela, dropdown e menu com devolução de foco/captura, fechar janela, troca de tema, abas com lista virtualizada) e `tests/test_debug.lua` (8 testes, um com `love.graphics` real); documentação em `docs/testing.md`. 241 testes passando (`love . --test`). Limitações: overlay sem ordem de desenho nem custo por elemento; o aspecto visual do overlay só foi conferido por pixel (contorno de foco), não por captura de tela; cobertura de clipboard/IME continua sem teste automatizado. Próxima tarefa: Fase 14 (documentação, exemplos, changelog, teste em projeto externo).
