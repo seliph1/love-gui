@@ -1,7 +1,8 @@
 -- Modo de depuração: contornos dos elementos, coordenadas, clipping, foco e elemento sob o cursor.
 --
 --   gui:setDebug(true)        -- liga o overlay (Context:draw o desenha por último)
---   gui:setDebug({ bounds = true, clip = true, info = true, labels = false })
+--   gui:setDebug({ bounds = true, clip = true, info = true, labels = false, stats = true })
+--     stats: primeira linha do painel com FPS, tempo de quadro, memória do Lua e alocação (render/stats.lua)
 --   Debug.dump(gui)           -- árvore em texto (para logs e testes)
 --   Debug.describe(el)        -- uma linha com tipo, nome, posição local/global, tamanho e flags
 --
@@ -20,7 +21,7 @@ local COLORS = {
 }
 Debug.COLORS = COLORS
 
-local DEFAULTS = { bounds = true, clip = true, info = true, labels = false }
+local DEFAULTS = { bounds = true, clip = true, info = true, labels = false, stats = true }
 
 -- true -> opções padrão; tabela -> padrão + sobrescritas; false/nil -> desligado.
 function Debug.options(v)
@@ -121,7 +122,25 @@ local function outline(r, el, ox, oy, o)
             r:print(label(el), gx + 2, gy + 1, COLORS.bounds, r:getFont(12))
         end
     end
-    for _, c in ipairs(el.children) do outline(r, c, gx, gy, o) end
+    -- Mesmas regras de Element:draw: recorte, deslocamento de rolagem e índice espacial.
+    local clipped = el.clipChildren
+    if clipped then
+        local cx, cy, cw, ch = el:getClipRect()
+        if not r:pushClip(gx + cx, gy + cy, cw, ch) then
+            r:popClip()
+            return
+        end
+    end
+    local sx, sy = el.scrollX or 0, el.scrollY or 0
+    local cx, cy = gx - sx, gy - sy
+    local children, index = el.children, el.childIndex
+    if index and not el._layoutDirty then
+        local list, n = index:query(sx, sy, el.w, el.h)
+        for k = 1, n do outline(r, children[list[k]], cx, cy, o) end
+    else
+        for _, c in ipairs(children) do outline(r, c, cx, cy, o) end
+    end
+    if clipped then r:popClip() end
 end
 
 -- Desenha o overlay usando `r` (já dentro de begin/finish). Não altera a árvore.
@@ -149,7 +168,8 @@ function Debug.draw(ctx, r, o)
     if o.info then
         local lines = {}
         local mx, my = ctx.input.mx, ctx.input.my
-        lines[1] = ("mouse: %s"):format(mx and ("%d,%d"):format(mx, my) or "-")
+        if o.stats and ctx.debugStats then lines[#lines + 1] = ctx.debugStats:format() end
+        lines[#lines + 1] = ("mouse: %s"):format(mx and ("%d,%d"):format(mx, my) or "-")
         if hovered and not hovered._destroyed then
             lines[#lines + 1] = "sob o cursor: " .. Debug.describe(hovered)
             local cx, cy, cw, ch = Debug.effectiveClip(hovered)

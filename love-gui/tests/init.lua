@@ -20,4 +20,5 @@ return {
     "love-gui.tests.test_keyboard",
     "love-gui.tests.test_integration",
     "love-gui.tests.test_debug",
+    "love-gui.tests.test_stats",
 }

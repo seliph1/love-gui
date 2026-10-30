@@ -35,7 +35,7 @@ não precisam de pixels; os testes marcados "real" desenham num Canvas e leem os
 
 ```lua
 gui:setDebug(true)                       -- liga o overlay (desenhado por último em gui:draw())
-gui:setDebug({ labels = true })          -- opções: bounds, clip, info, labels
+gui:setDebug({ labels = true })          -- opções: bounds, clip, info, labels, stats (FPS e memória do GC)
 gui:setDebug(false)
 
 print(GUI.Debug.dump(gui))               -- árvore em texto: * foco, > hover, # captura

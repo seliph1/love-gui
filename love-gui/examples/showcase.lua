@@ -3,6 +3,7 @@
 -- Uso: local app = require("love-gui.examples.showcase").build(gui); app:resize(w, h)
 local GUI = require("love-gui")
 local Samples = require("love-gui.examples.sample_images")
+local Stats = require("love-gui.render.stats")
 
 local Showcase = {}
 
@@ -621,6 +622,17 @@ function Showcase.build(gui)
     local bar = GUI.Container.new({ layoutProps = { height = 24 } })
     bar:setLayout("flex", { direction = "row", gap = 8, padding = { left = 12, top = 3, right = 12, bottom = 3 }, align = "center" })
     status = bar:add(GUI.Label.new({ text = "Pronto", layoutProps = { grow = 1, height = "auto" } }))
+    -- FPS e memória do GC (render/stats.lua); largura fixa para o texto não deslocar o resto da barra.
+    local perf = bar:add(GUI.Label.new({ text = "", align = "right", layoutProps = { width = 330, height = "auto" },
+        style = { fg = "@textDisabled" } }))
+    local stats = Stats.new()
+    function perf:updateSelf(dt)
+        stats:tick(dt)
+        local text = stats:format()
+        -- Largura fixa e uma linha: o texto novo não muda o layout. `setText` invalidaria a árvore
+        -- inteira (relayout de centenas de KB) a cada atualização do medidor, falseando a leitura.
+        self.text = text
+    end
     bar:add(GUI.Label.new({ text = "F1–F6 tema · F12 depuração", layoutProps = { width = "auto", height = "auto" },
         style = { fg = "@textDisabled" } }))
     app:add(bar)

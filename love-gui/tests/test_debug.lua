@@ -14,6 +14,38 @@ local function scene()
     return ctx, g, panel, btn
 end
 
+-- Renderer falso que só registra as bordas e o recorte do overlay.
+local function recorder()
+    local r = { borders = {}, clips = {} }
+    function r:border(x, y, w, h) self.borders[#self.borders + 1] = { x, y, w, h, clip = self.clips[#self.clips] } end
+    function r:rect() end
+    function r:print() end
+    function r:getFont() return { getHeight = function() return 12 end, getWidth = function() return 10 end } end
+    function r:pushClip(x, y, w, h) self.clips[#self.clips + 1] = { x, y, w, h }; return w > 0 and h > 0 end
+    function r:popClip() self.clips[#self.clips] = nil end
+    return r
+end
+
+T["debug: contornos acompanham a rolagem e o recorte do container"] = function()
+    local ctx = H.newCtx({ width = 400, height = 300 })
+    local view = ctx:add(GUI.Container.new({ x = 20, y = 10, w = 100, h = 100, overflow = "auto" }))
+    local item = view:add(GUI.Container.new({ name = "item", x = 5, y = 150, w = 50, h = 30 }))
+    ctx:update(0)
+    view:scrollTo(nil, 50)
+    local r = recorder()
+    Debug.draw(ctx, r, Debug.options({ info = false, clip = false }))
+    local found
+    for _, b in ipairs(r.borders) do
+        if b[3] == 50 and b[4] == 30 then found = b end
+    end
+    A.truthy(found, "contorno do item desenhado")
+    A.eq(found[1], 20 + 5); A.eq(found[2], 10 + 150 - 50, "y desconta a rolagem")
+    A.eq(found.clip[1], 20); A.eq(found.clip[2], 10); A.eq(found.clip[3], 100)
+    local gx, gy = item:getGlobalPosition()
+    A.eq(found[1], gx); A.eq(found[2], gy, "mesmo lugar que o getGlobalPosition")
+    A.eq(#r.clips, 0, "pilha de recorte equilibrada")
+end
+
 T["debug: desligado por padrão e sem custo no desenho"] = function()
     local ctx, g = scene()
     A.falsy(ctx:isDebug())

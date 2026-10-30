@@ -9,6 +9,7 @@ local Theme = require(base .. ".render.theme")
 local Animation = require(base .. ".render.animation")
 local Keyboard = require(base .. ".accessibility.keyboard")
 local Debug = require(base .. ".render.debug")
+local Stats = require(base .. ".render.stats")
 
 local Context = {}
 Context.__index = Context
@@ -98,6 +99,11 @@ end
 -- Ordem do quadro: entrada -> update dos elementos -> animações -> layout -> (draw).
 -- As animações rodam antes do layout para que mudanças de geometria valham no mesmo quadro.
 function Context:update(dt)
+    if self.debugOptions and self.debugOptions.stats then
+        local stats = self.debugStats
+        if not stats then stats = Stats.new(); self.debugStats = stats end
+        stats:tick(dt)
+    end
     self.input:update()
     self.root:update(dt)
     self.animator:update(dt)

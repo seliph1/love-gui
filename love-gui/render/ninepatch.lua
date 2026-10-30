@@ -79,6 +79,8 @@ local function split(total, a, c)
     return a * k, 0, c * k
 end
 
+local DX, DW, DY, DH = {}, {}, {}, {}
+
 -- Desenha em (x, y, w, h). `gfx` opcional (padrão: o do construtor). A cor atual do
 -- love.graphics (setColor) modula a imagem.
 function NinePatch:draw(x, y, w, h, gfx)
@@ -87,10 +89,12 @@ function NinePatch:draw(x, y, w, h, gfx)
     local image = self.image
     local c1, c2, c3 = split(w, self.left, self.right)
     local r1, r2, r3 = split(h, self.top, self.bottom)
-    local dx = { x, x + c1, x + c1 + c2 }
-    local dw = { c1, c2, c3 }
-    local dy = { y, y + r1, y + r1 + r2 }
-    local dh = { r1, r2, r3 }
+    -- buffers reutilizados: o draw não é reentrante e roda centenas de vezes por quadro
+    local dx, dw, dy, dh = DX, DW, DY, DH
+    dx[1], dx[2], dx[3] = x, x + c1, x + c1 + c2
+    dw[1], dw[2], dw[3] = c1, c2, c3
+    dy[1], dy[2], dy[3] = y, y + r1, y + r1 + r2
+    dh[1], dh[2], dh[3] = r1, r2, r3
     for _, cell in ipairs(self.cells) do
         local cw, ch = dw[cell.ci], dh[cell.ri]
         if cw > 0 and ch > 0 then
