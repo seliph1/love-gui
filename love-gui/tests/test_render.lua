@@ -260,7 +260,7 @@ T["primitivas: rect, border (inset), texto e imagem"] = function()
     local font = r:getFont(10)
     r:printIn("ab", 0, 0, 100, 30, "center", nil, font)
     c = g.calls[3]
-    A.eq(c[1], "printf"); A.eq(c[4], 10, "centralizado na vertical: (30-10)/2"); A.eq(c[6], "center")
+    A.eq(c[1], "print"); A.eq(c[3], 40, "centralizado na horizontal: (100-20)/2"); A.eq(c[4], 10, "centralizado na vertical: (30-10)/2")
     local img = { getWidth = function() return 10 end, getHeight = function() return 20 end }
     r:image(img, 0, 0, 20, 20)
     c = g.calls[4]
@@ -312,6 +312,26 @@ T["third-party/input (InputField) edita texto"] = function()
     field:selectAll()
     field:textinput("x")
     A.eq(field:getText(), "x")
+end
+
+T["texto é desenhado em coordenadas inteiras"] = function()
+    local g = fakeGfx()
+    local r = Renderer.new({ graphics = g })
+    r:begin()
+    r:print("ab", 10.4, 20.5)
+    r:printBox("ab", 3.7, 4.2, 50, "left")
+    local font = r:getFont(10)
+    r:printIn("abc", 0.3, 0.3, 51, 25, "center", nil, font) -- sobra fracionária
+    r:printIn("abc", 0, 0, 51, 25, "right", nil, font)
+    r:printIn("abcdefgh", 0.3, 0.3, 51, 25, "center", nil, font) -- não cabe: printf
+    r:finish()
+    for _, c in ipairs(g.calls) do
+        if c[1] == "print" or c[1] == "printf" then
+            A.eq(c[3], math.floor(c[3]), c[1] .. " x inteiro")
+            A.eq(c[4], math.floor(c[4]), c[1] .. " y inteiro")
+        end
+    end
+    A.eq(g.calls[1][3], 10); A.eq(g.calls[1][4], 21)
 end
 
 return T

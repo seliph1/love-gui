@@ -144,11 +144,14 @@ function Renderer:getFont(size, path)
     return self.text:getFont(size, path)
 end
 
+-- Texto é sempre desenhado em pixels inteiros: posições fracionárias deixam a fonte borrada.
+local function snap(v) return math.floor(v + 0.5) end
+
 function Renderer:print(str, x, y, color, font)
     local gfx = self.gfx
     if font then gfx.setFont(font) end
     setColor(gfx, color, self.alpha)
-    gfx.print(str, x, y)
+    gfx.print(str, snap(x), snap(y))
 end
 
 -- Texto alinhado ("left" | "center" | "right") numa caixa de largura `w`, com quebra de linha.
@@ -156,7 +159,7 @@ function Renderer:printBox(str, x, y, w, align, color, font)
     local gfx = self.gfx
     if font then gfx.setFont(font) end
     setColor(gfx, color, self.alpha)
-    gfx.printf(str, x, y, w, align or "left")
+    gfx.printf(str, snap(x), snap(y), w, align or "left")
 end
 
 -- Texto de uma linha alinhado horizontalmente e centralizado na vertical em (x, y, w, h).
@@ -164,6 +167,15 @@ function Renderer:printIn(str, x, y, w, h, align, color, font)
     local gfx = self.gfx
     font = font or gfx.getFont()
     local ty = y + (h - font:getHeight()) / 2
+    -- Centralizado/à direita e cabendo na caixa: calcula o x inteiro aqui (printf deixaria
+    -- a sobra fracionária para o LÖVE).
+    if align == "center" or align == "right" then
+        local tw = font:getWidth(str)
+        if tw <= w then
+            local tx = align == "center" and x + (w - tw) / 2 or x + w - tw
+            return self:print(str, tx, ty, color, font)
+        end
+    end
     self:printBox(str, x, ty, w, align, color, font)
 end
 
