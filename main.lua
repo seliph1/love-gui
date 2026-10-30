@@ -43,7 +43,7 @@ function love.draw()
     gui:draw()
 end
 
-local themeKeys = { f1 = "classic", f2 = "dark", f3 = "light", f4 = "win98", f5 = "flat", f6 = "cs2d" }
+local themeKeys = { f1 = "classic", f2 = "dark", f3 = "light", f4 = "win98", f5 = "flat", f6 = "cs2d", f7 = "win98css" }
 function love.resize(w, h)
     if gui then gui:resize(w, h) end
     if app then app:resize(w, h) end

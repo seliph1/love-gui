@@ -374,10 +374,12 @@ function Window:layoutSelf()
     else
         self.titlebar:_setBounds(bw, bw, iw, th)
         self.content:_setBounds(bw, bw + th, iw, math.max(0, h - 2 * bw - th))
+        -- `titlebar.buttonWidth` (opcional): botões mais largos que altos (16x14 no Windows)
+        local bww = self.titlebar:getStyle("buttonWidth", bs)
         for _, b in ipairs({ self.closeButton, self.maxButton, self.minButton }) do
             if b.visible then
-                bx = bx - bs
-                b:_setBounds(bx, gap, bs, bs)
+                bx = bx - bww
+                b:_setBounds(bx, gap, bww, bs)
                 bx = bx - gap
             end
         end

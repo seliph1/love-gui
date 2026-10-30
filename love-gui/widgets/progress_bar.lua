@@ -75,6 +75,7 @@ function ProgressBar:drawSelf(r, x, y)
     local fw = (self.w - 2 * bw) * self:getFraction()
     if fw <= 0 then return end
     local fx, fy, fh = x + bw, y + bw, self.h - 2 * bw
+    if Style.paint(self, r, "fillPaint", fx, fy, fw, fh) then return end -- painter do tema
     local patch = Style.skin(self, "fillSkin")
     if not patch then
         r:rect(fx, fy, fw, fh, self:getStyle("fill"), math.max(0, self:getStyle("radius", 0) - bw))

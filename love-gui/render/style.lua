@@ -131,9 +131,41 @@ function Style.drawIcon(el, r, prop, x, y, w, h)
     return true
 end
 
---- Fundo padrão do elemento em (x, y, w, h) (padrão: tamanho do elemento): a skin, se o
---- estilo tiver uma; senão `bg` (omitido se false/nil) e a borda (`borderWidth`/`borderColor`),
---- com `radius`.
+-- Estado passado aos painters: tabela reaproveitada (só vale durante a chamada).
+local paintState = {}
+
+--- Painters: funções que o tema põe no estilo para desenhar uma parte do widget no lugar do
+--- desenho padrão (`paint` para o fundo, `arrowPaint`, `trackPaint`... para as partes, tal como as
+--- skins `skin`/`arrowSkin`/...). Assinatura: `fn(el, r, x, y, w, h, st, info)`, em que `st` tem
+--- os flags `disabled`, `pressed`, `checked`, `focused` e `hover` do elemento e `info` é uma tabela
+--- opcional do widget com detalhes da parte (aba ativa, nó expandido...). Cores e medidas vêm de
+--- `el:getStyle(...)`, como no desenho padrão. Retorna true se há painter e ele desenhou.
+---@param el GUI.Element
+---@param r GUI.Renderer
+---@param prop string
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param info? table
+---@return boolean drawn
+function Style.paint(el, r, prop, x, y, w, h, info)
+    local fn = Style.resolve(el, prop)
+    if type(fn) ~= "function" then return false end
+    local st = paintState
+    local ctx = el:getContext()
+    st.disabled = not el:isEnabled()
+    st.pressed = not not el.pressed
+    st.checked = not not el.checked
+    st.focused = not not (ctx and ctx.focus.focused == el)
+    st.hover = not not (ctx and ctx.input.hovered == el)
+    fn(el, r, x, y, w, h, st, info)
+    return true
+end
+
+--- Fundo padrão do elemento em (x, y, w, h) (padrão: tamanho do elemento): o painter `paint` do
+--- tema, se houver; senão a skin, se o estilo tiver uma; senão `bg` (omitido se false/nil) e a
+--- borda (`borderWidth`/`borderColor`), com `radius`.
 ---@param el GUI.Element
 ---@param r GUI.Renderer
 ---@param x number
@@ -142,6 +174,7 @@ end
 ---@param h? number
 function Style.drawBackground(el, r, x, y, w, h)
     w, h = w or el.w, h or el.h
+    if Style.paint(el, r, "paint", x, y, w, h) then return end
     local patch = Style.skin(el)
     if patch then
         r:ninePatch(patch, x, y, w, h)
@@ -154,7 +187,8 @@ function Style.drawBackground(el, r, x, y, w, h)
     if bw > 0 then r:border(x, y, w, h, Style.resolve(el, "borderColor"), bw, radius) end
 end
 
---- Espessura da moldura do elemento: a maior margem da skin (se houver) ou `borderWidth`.
+--- Espessura da moldura do elemento: a maior margem da skin (se houver) ou `borderWidth` (um tema
+--- com painter declara aqui a largura da moldura que ele desenha).
 --- Filhos que ficam junto à borda (barras de rolagem) devem se recuar por esse valor.
 ---@param el GUI.Element
 ---@return number
@@ -172,6 +206,11 @@ end
 ---@param w? number
 ---@param h? number
 function Style.drawBorder(el, r, x, y, w, h)
+    -- com painter, só o `borderPaint` (se houver) redesenha a moldura
+    if Style.resolve(el, "paint") then
+        Style.paint(el, r, "borderPaint", x, y, w or el.w, h or el.h)
+        return
+    end
     if Style.skin(el) then return end
     local bw = Style.resolve(el, "borderWidth", 0)
     if bw > 0 then

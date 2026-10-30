@@ -330,7 +330,7 @@ function Editor.build(gui, opts)
 
     ---------------------------------------------------------------- interface
     -- Barra de menus
-    local THEMES = { "dark", "light", "classic", "win98", "flat", "cs2d" }
+    local THEMES = { "dark", "light", "classic", "win98", "win98css", "flat", "cs2d" }
 
     -- Atalhos: numa janela, só valem com o foco dentro dela.
     local function bind(combo, fn, o)

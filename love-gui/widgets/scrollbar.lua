@@ -7,6 +7,7 @@
 -- Só faz sentido quando total > page (`isScrollable()`); o dono costuma escondê-la senão.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
+local Style = require(prefix:gsub("%.widgets$", "") .. ".render.style")
 
 local REPEAT_DELAY, REPEAT_INTERVAL = 0.4, 0.05
 
@@ -178,6 +179,8 @@ end
 
 -- Skin `part` esticada em (x, y, w, h); false se o tema não a define.
 local function drawPart(self, r, parts, part, x, y, w, h)
+    -- painter do tema (`trackPaint`, `decPaint`, `incPaint`, `thumbPaint`) vence a skin
+    if Style.paint(self, r, part .. "Paint", x, y, w, h) then return true end
     local name = parts and parts[part]
     local theme = self:getContext().theme
     local patch = name and theme:getSkin(name)
@@ -215,7 +218,7 @@ function Scrollbar:drawSelf(r, x, y)
     end
     if not scrollable then return end
     local tp, tl = self:_thumb()
-    local inset = parts and 0 or 1
+    local inset = (parts or self:getStyle("thumbPaint")) and 0 or 1
     local tx, ty, tw, th
     if self.vertical then
         tx, ty, tw, th = x + inset, y + tp, self.w - 2 * inset, tl

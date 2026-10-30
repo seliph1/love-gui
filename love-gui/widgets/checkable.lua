@@ -75,11 +75,12 @@ end
 function Checkable:drawSelf(r, x, y)
     local size, pad = self:indicatorSize(), self:getStyle("padding", 6)
     local iw = self.indicatorWidth and self:indicatorWidth() or size
-    self:drawIndicator(r, x, y + (self.h - size) / 2, size)
+    self:drawIndicator(r, x, y + math.floor((self.h - size) / 2), size)
     if self.text ~= "" then
         local tx = x + iw + pad
-        r:printIn(self.text, tx, y, self.w - (tx - x), self.h, "left",
-            self:getStyle("fg"), Style.font(self, r))
+        local shadow = not self:isEnabled() and self:getStyle("disabledShadow") or nil
+        r:printInShadow(self.text, tx, y, self.w - (tx - x), self.h, "left",
+            self:getStyle("fg"), Style.font(self, r), shadow)
     end
 end
 

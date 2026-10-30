@@ -236,6 +236,8 @@ function SpinBox:drawSelf(r, x, y)
         return
     end
     local bx = x + self.w - sw - inset
+    -- `spinPaint` (do tema) ou `spinSkin` (imagem): os dois botões empilhados
+    if Style.paint(self, r, "spinPaint", bx, y, sw, self.h) then return end
     if Style.drawIcon(self, r, "spinSkin", bx, y, sw, self.h) then return end
 
     local half = math.floor(self.h / 2)

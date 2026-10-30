@@ -62,7 +62,7 @@ function BoxStage:updateSelf()
     end
 end
 
-local THEMES = { "dark", "light", "classic", "win98", "flat", "cs2d" }
+local THEMES = { "dark", "light", "classic", "win98", "win98css", "flat", "cs2d" }
 
 -- ---------------------------------------------------------------------------------------------
 -- Construtores de layout
@@ -143,7 +143,7 @@ function Showcase.build(gui)
 
     -- Página: Início -------------------------------------------------------------------------
     do
-        local p = page("Início", "Biblioteca GUI para LÖVE 12. Escolha uma categoria à esquerda; troque o tema pela barra superior (ou F1–F6) e use F12 para o modo de depuração.")
+        local p = page("Início", "Biblioteca GUI para LÖVE 12. Escolha uma categoria à esquerda; troque o tema pela barra superior (ou F1–F7) e use F12 para o modo de depuração.")
         local c = card(p, "O que há aqui")
         for _, line in ipairs({
             "Botões e seleção — Button, Checkbox, Radio, Toggle",
@@ -775,12 +775,12 @@ function Showcase.build(gui)
         -- inteira (relayout de centenas de KB) a cada atualização do medidor, falseando a leitura.
         self.text = text
     end
-    bar:add(GUI.Label.new({ text = "F1–F6 tema · F12 depuração", layoutProps = { width = "auto", height = "auto" },
+    bar:add(GUI.Label.new({ text = "F1–F7 tema · F12 depuração", layoutProps = { width = "auto", height = "auto" },
         style = { fg = "@textDisabled" } }))
     app:add(bar)
 
     function app:resize(w, h) self:setSize(w, h) end
-    -- Mantém o seletor de tema em dia quando o tema muda por fora (teclas F1–F6).
+    -- Mantém o seletor de tema em dia quando o tema muda por fora (teclas F1–F7).
     function app:setTheme(name)
         gui:setTheme(name)
         for i, t in ipairs(THEMES) do if t == name then themeDD:setSelected(i, true) end end

@@ -31,6 +31,8 @@ function ControlButton:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
     local fg = self:getStyle("fg")
     local w, h = self.w, self.h
+    -- `glyphPaint` (opcional, do tema): ícone do botão (kind = fechar/minimizar/maximizar/restaurar)
+    if Style.paint(self, r, "glyphPaint", x, y, w, h) then return end
     local g = math.max(4, math.floor(math.min(w, h) * 0.45))
     local gx, gy = x + math.floor((w - g) / 2), y + math.floor((h - g) / 2)
     local kind = self.kind

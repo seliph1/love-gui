@@ -206,6 +206,8 @@ function Tree:onKey(ev, i)
     return true
 end
 
+local arrowInfo = {}
+
 function Tree:drawRow(r, i, x, y, w, h, fg)
     local node = self._rows[i]
     local pad = self:getStyle("padding", 6)
@@ -215,7 +217,10 @@ function Tree:drawRow(r, i, x, y, w, h, fg)
     if hasChildren(node) then
         -- setas por imagem (estilo `arrowSkin`/`arrowCollapsedSkin`), com fallback em texto
         local prop = node.expanded and "arrowSkin" or "arrowCollapsedSkin"
-        if not Style.drawIcon(self, r, prop, nx, y, indent, h) then
+        -- painter `arrowPaint` (do tema; info.expanded) ou skin; senão, texto
+        arrowInfo.expanded = node.expanded and true or false
+        if not Style.paint(self, r, "arrowPaint", nx, y, indent, h, arrowInfo)
+            and not Style.drawIcon(self, r, prop, nx, y, indent, h) then
             r:printIn(node.expanded and "v" or ">", nx, y, indent, h, "center", fg, font)
         end
     end

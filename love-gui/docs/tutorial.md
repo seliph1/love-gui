@@ -396,7 +396,7 @@ GUI.Toast.show(gui, "Salvo com sucesso", { kind = "success", duration = 2.5, pos
 ## 9. Temas e estilos
 
 ```lua
-gui:setTheme("light")   -- classic | dark | light | win98 | flat | cs2d
+gui:setTheme("light")   -- classic | dark | light | win98 | win98css | flat | cs2d
 ```
 
 ### Estilo de uma instância
@@ -430,7 +430,7 @@ gui:setTheme("oceano")
 ```
 
 Um tema derivado só troca o que quer; o resto vem do tema base. Os temas `win98`, `flat` e `cs2d`
-usam sprites (9-patch); veja `docs/themes.md`.
+usam sprites (9-patch) e o `win98css` é desenhado só com código (chanfros); veja `docs/themes.md`.
 
 ---
 

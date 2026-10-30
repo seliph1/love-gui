@@ -35,6 +35,8 @@ function Radio:toggle()
 end
 
 function Radio:drawIndicator(r, x, y, size)
+    -- `indicatorPaint` (opcional, do tema): desenha o indicador inteiro
+    if Style.paint(self, r, "indicatorPaint", x, y, size, size) then return end
     if Style.drawSkin(self, r, "skin", x, y, size, size) then
         -- com skin, a marca é um círculo (cor `mark`) por cima, a menos que a imagem já a traga
         if self.checked and self:getStyle("markCircle", false) then

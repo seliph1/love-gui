@@ -183,7 +183,8 @@ function Dropdown:drawSelf(r, x, y)
         r:printIn(text, x + pad, y, self.w - arrow - pad, self.h, "left", color, font)
     end
     r:popClip()
-    -- `arrowSkin` (opcional): botão com a seta, no tamanho da imagem, à direita
+    -- `arrowPaint` (do tema) ou `arrowSkin` (imagem): botão com a seta, à direita
+    if Style.paint(self, r, "arrowPaint", x + self.w - arrow, y, arrow, self.h) then return end
     if Style.drawIcon(self, r, "arrowSkin", x + self.w - arrow - 2, y, arrow, self.h) then return end
     local open = self:isOpen()
     local glyph = open and self:getStyle("arrowTextOpen") or self:getStyle("arrowText")

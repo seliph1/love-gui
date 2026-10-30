@@ -51,6 +51,7 @@ local registry = {}  -- nome -> definição (tabela) ou Theme já construído
 local builtin = {
     classic = "themes.classic", dark = "themes.dark", light = "themes.light",
     win98 = "themes.win98.theme", flat = "themes.flat.theme", cs2d = "themes.cs2d.theme",
+    win98css = "themes.win98css.theme",
 }
 
 local function loadBuiltin(name)

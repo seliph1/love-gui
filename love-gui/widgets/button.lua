@@ -109,8 +109,11 @@ function Button:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
     self:drawGlow(r, x, y)
     local pad = self:getStyle("padding", 6)
-    r:printIn(self.text, x + pad, y, self.w - 2 * pad, self.h, self.align or "center",
-        self:getStyle("fg"), Style.font(self, r))
+    -- `pressedOffset` (px): o texto desce junto com o botão; `disabledShadow`: relevo do texto desativado
+    local off = self.pressed and self:isEnabled() and self:getStyle("pressedOffset", 0) or 0
+    local shadow = not self:isEnabled() and self:getStyle("disabledShadow") or nil
+    r:printInShadow(self.text, x + pad + off, y + off, self.w - 2 * pad, self.h, self.align or "center",
+        self:getStyle("fg"), Style.font(self, r), shadow)
 end
 
 return Button

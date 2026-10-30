@@ -75,6 +75,42 @@ r:ninePatch(np, x, y, w, h, color)                         -- ou np:draw(x, y, w
 
 Cantos com tamanho fixo; bordas e centro esticados. Margem 0 omite as células correspondentes (barras e divisores de 3 partes). Destino menor que as margens encolhe-as proporcionalmente. Para pixel art, `image:setFilter("nearest")` e posições inteiras. Não há modo "ladrilhar" (ainda).
 
+## Painters: temas que se desenham sozinhos (`win98css`)
+
+Além de cores, métricas e skins de imagem, um estilo pode trazer **painters**: funções que desenham uma parte do widget no lugar do desenho padrão. O widget só pergunta ao tema (`Style.paint`); toda a lógica de como o tema é desenhado fica na pasta dele. É assim que `win98css` é feito, sem texturas: chanfros de 1–2 px em quatro cores do sistema, como as recriações em CSS (98.css).
+
+```lua
+-- themes/meu_tema.lua
+styles = {
+    button = { paint = function(el, r, x, y, w, h, st, info)
+        r:rect(x, y, w, h, el:getStyle("bg"))
+        -- ...desenha a moldura; st.pressed / st.hover / st.focused / st.disabled / st.checked
+    end, borderWidth = 2 },
+}
+```
+
+Assinatura: `fn(el, r, x, y, w, h, st, info)`. `st` é uma tabela reaproveitada com os flags do elemento (só vale durante a chamada); `info` é opcional, passada pelo widget (aba ativa, nó expandido...). Cores e medidas continuam vindo de `el:getStyle(...)`, então um tema derivado muda a aparência trocando cores. Painters herdam e aceitam variantes de estado como qualquer propriedade. Sem painter, vale a skin e depois o desenho padrão. `borderWidth` informa a largura da moldura que o painter desenha (é o que `Style.inset` e os campos de texto usam para recuar o conteúdo).
+
+| Propriedade | Parte desenhada | Quem chama |
+|---|---|---|
+| `paint` | fundo do elemento (substitui skin, `bg` e borda) | `Style.drawBackground` (todos os widgets de fundo) e Separator |
+| `borderPaint` | só a moldura, redesenhada por cima dos filhos | `Style.drawBorder` (ListView) |
+| `indicatorPaint` | indicador inteiro (caixa, rádio, trilho + botão) | Checkbox, Radio, Toggle |
+| `arrowPaint` | botão da seta; seta do nó (`info.expanded`) | Dropdown, Tree |
+| `trackPaint`, `thumbPaint`, `fillPaint` | trilho, polegar e preenchimento | Slider, ProgressBar (`fillPaint`) |
+| `trackPaint`, `decPaint`, `incPaint`, `thumbPaint` | trilho, botões de seta e polegar | Scrollbar |
+| `spinPaint` | os dois botões empilhados | SpinBox |
+| `bodyPaint`, `tabPaint` | corpo e cada aba (`info`: `active`, `hover`, `index`, `minX`, `maxX`) | Tabs |
+| `headerPaint` | cada título (`info`: `index`, `sorted`) | Table |
+| `glyphPaint` | ícone do botão da barra de título (`el.kind`) | botões da janela |
+| `focusPaint` | indicador de foco (`fn(el, r, x, y, w, h)`) | qualquer elemento focado |
+
+Props genéricas (valem em qualquer tema): `pressedOffset` (o texto do botão desce N px ao pressionar) e `disabledShadow` (cor da sombra do texto desativado, relevo do Windows).
+
+**Pasta do `win98css`** (`themes/win98css/`): `theme.lua` (cores `bevelHi/Light/Shadow/Dark`, gradientes da barra de título ativa e inativa, estilos ligados aos painters), `draw.lua` (chanfros, xadrez do trilho, indicadores, setas) e `pixmaps.lua` (pixel art: marca, rádio, ícones da janela, setas). A janela inativa usa o degradê cinza (estado base do estilo `titlebar`) e a ativa o azul (`checked`). Só as primitivas neutras ficam no `Renderer`: `r:bitmap(x, y, rows, palette)`, `r:gradient(x, y, w, h, c1, c2)` (malha em cache) e `r:dotRect(...)`.
+
+Limitações: a fonte é a MS Sans Serif do pacote `win98` (a bold dele quebra o travessão, então o negrito do título é simulado desenhando o texto 2 vezes); sem hover nos botões (como o Windows 98); menus e barra de menus são planos; a seta do spin e do dropdown é um só desenho.
+
 ## Pacotes de tema com sprites (skins)
 
 Um pacote é uma pasta em `themes/<nome>/` com um manifesto `theme.lua` (um tema comum, normalmente `extends = "classic"`) e os assets. Embutidos: `win98` (texturas do Godot; margens tiradas do `theme.tres`), `flat` (sprites `UI_Flat_*`) e `cs2d` (janelas cinza translúcidas e arredondadas; BMPs do CS2D). Use como qualquer tema: `GUI.new({ theme = "win98" })`.

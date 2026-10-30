@@ -24,4 +24,5 @@ return {
     "love-gui.testing.test_apps",
     "love-gui.testing.test_menubar",
     "love-gui.testing.test_code_editor",
+    "love-gui.testing.test_win98css",
 }

@@ -23,6 +23,7 @@ local Text = require(prefix .. ".text")
 ---@field ch number[]
 ---@field n integer                   # profundidade atual da pilha
 ---@field baseN integer
+---@field meshes table|nil            # cache de degradês (cor inicial -> cor final -> malha)
 ---@field saved table|nil
 local Renderer = {}
 Renderer.__index = Renderer
@@ -187,6 +188,96 @@ function Renderer:border(x, y, w, h, color, width, radius)
     gfx.rectangle("line", x + half, y + half, w - width, h - width, radius, radius)
 end
 
+---------------------------------------------------------------------------
+-- Pixel art, degradê e contornos tracejados (primitivas neutras, usadas pelos temas)
+---------------------------------------------------------------------------
+
+--- Pixel art: `rows` é uma lista de strings; cada caractere (exceto ".") escolhe a cor
+--- `palette[char]`. Sequências do mesmo caractere viram um único retângulo. (x, y) é o canto
+--- superior esquerdo; use coordenadas inteiras.
+---@param x number
+---@param y number
+---@param rows string[]
+---@param palette table<string, GUI.Color>
+function Renderer:bitmap(x, y, rows, palette)
+    local gfx, a = self.gfx, self.alpha
+    for ry = 1, #rows do
+        local row, n = rows[ry], #rows[ry]
+        local i = 1
+        while i <= n do
+            local ch = row:sub(i, i)
+            local j = i
+            while j < n and row:sub(j + 1, j + 1) == ch do j = j + 1 end
+            local c = ch ~= "." and palette[ch]
+            if c then
+                setColor(gfx, c, a)
+                gfx.rectangle("fill", x + i - 1, y + ry - 1, j - i + 1, 1)
+            end
+            i = j + 1
+        end
+    end
+end
+
+--- Contorno tracejado de 1 px (pixels alternados), por dentro de (x, y, w, h): indicador de foco
+--- do Windows. Alterna a partir do canto superior esquerdo.
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param color? GUI.Color
+function Renderer:dotRect(x, y, w, h, color)
+    local gfx = self.gfx
+    setColor(gfx, color, self.alpha)
+    for i = 0, w - 1, 2 do
+        gfx.rectangle("fill", x + i, y, 1, 1)
+        gfx.rectangle("fill", x + i, y + h - 1, 1, 1)
+    end
+    for j = 2, h - 2, 2 do
+        gfx.rectangle("fill", x, y + j, 1, 1)
+        gfx.rectangle("fill", x + w - 1, y + j, 1, 1)
+    end
+end
+
+local function lerp(a, b, t) return a + (b - a) * t end
+
+--- Degradê horizontal de `c1` (esquerda) a `c2` (direita). Usa uma malha em cache (uma por
+--- par de cores) quando o `love.graphics` a oferece; senão, faixas de 1 px.
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param c1 GUI.Color
+---@param c2 GUI.Color
+function Renderer:gradient(x, y, w, h, c1, c2)
+    if w <= 0 or h <= 0 then return end
+    local gfx, a = self.gfx, self.alpha
+    if gfx.newMesh then
+        local cache = self.meshes
+        if not cache then cache = {}; self.meshes = cache end
+        local row = cache[c1]
+        if not row then row = {}; cache[c1] = row end
+        local mesh = row[c2]
+        if not mesh then
+            local a1, a2 = c1[4] or 1, c2[4] or 1
+            mesh = gfx.newMesh({
+                { 0, 0, 0, 0, c1[1], c1[2], c1[3], a1 }, { 0, 1, 0, 1, c1[1], c1[2], c1[3], a1 },
+                { 1, 0, 1, 0, c2[1], c2[2], c2[3], a2 }, { 1, 1, 1, 1, c2[1], c2[2], c2[3], a2 },
+            }, "strip", "static")
+            row[c2] = mesh
+        end
+        gfx.setColor(1, 1, 1, a)
+        gfx.draw(mesh, x, y, 0, w, h)
+        return
+    end
+    local steps = math.max(1, math.floor(w))
+    for i = 0, steps - 1 do
+        local t = steps > 1 and i / (steps - 1) or 0
+        gfx.setColor(lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t), lerp(c1[3], c2[3], t),
+            lerp(c1[4] or 1, c2[4] or 1, t) * a)
+        gfx.rectangle("fill", x + i, y, 1, h)
+    end
+end
+
 ---@param size number
 ---@param path? string
 ---@return love.Font
@@ -222,6 +313,22 @@ function Renderer:printBox(str, x, y, w, align, color, font)
     if font then gfx.setFont(font) end
     setColor(gfx, color, self.alpha)
     gfx.printf(str, snap(x), snap(y), w, align or "left")
+end
+
+--- Como `printIn`, mas com a sombra clara deslocada 1 px para baixo e à direita (texto
+--- desativado em relevo do Windows) quando `shadow` é dado.
+---@param str string
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param align? GUI.Align
+---@param color? GUI.Color
+---@param font? love.Font
+---@param shadow? GUI.Color|false
+function Renderer:printInShadow(str, x, y, w, h, align, color, font, shadow)
+    if shadow then self:printIn(str, x + 1, y + 1, w, h, align, shadow, font) end
+    self:printIn(str, x, y, w, h, align, color, font)
 end
 
 --- Texto de uma linha alinhado horizontalmente e centralizado na vertical em (x, y, w, h).

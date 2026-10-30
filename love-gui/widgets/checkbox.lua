@@ -11,6 +11,8 @@ local Checkbox = Checkable:extend()
 Checkbox.styleName = "checkbox"
 
 function Checkbox:drawIndicator(r, x, y, size)
+    -- `indicatorPaint` (opcional, do tema): desenha a caixa e a marca inteiras
+    if Style.paint(self, r, "indicatorPaint", x, y, size, size) then return end
     Style.drawBackground(self, r, x, y, size, size)
     -- a marca é a skin `markSkin` por cima; sem ela, com skin de caixa ela faz parte da imagem
     -- do estado `checked` e sem skin é um quadrado `mark`

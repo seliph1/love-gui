@@ -115,17 +115,19 @@ function Slider:drawSelf(r, x, y)
     local ty = y + (self.h - th) / 2
     local px = x + (self.w - tw) * self:getFraction()
     local py = y + (self.h - ph) / 2
-    -- skins `trackSkin`/`thumbSkin` (opcionais) substituem trilho+preenchimento e polegar
-    if Style.drawSkin(self, r, "trackSkin", x, ty, self.w, th) then
+    -- painters/skins `track`/`fill`/`thumb` (opcionais) substituem trilho+preenchimento e polegar
+    if Style.paint(self, r, "trackPaint", x, ty, self.w, th) or Style.drawSkin(self, r, "trackSkin", x, ty, self.w, th) then
         -- `fillSkin` (opcional) desenha o preenchimento sobre a trilha, recuado `fillInset` px
         local inset = self:getStyle("fillInset", 0)
         local fw = px - x + tw / 2 - inset
-        if fw > 0 then Style.drawSkin(self, r, "fillSkin", x + inset, ty + inset, fw, th - 2 * inset) end
+        if fw > 0 and not Style.paint(self, r, "fillPaint", x + inset, ty + inset, fw, th - 2 * inset) then
+            Style.drawSkin(self, r, "fillSkin", x + inset, ty + inset, fw, th - 2 * inset)
+        end
     else
         r:rect(x, ty, self.w, th, self:getStyle("bg"), radius)
         r:rect(x, ty, px - x + tw / 2, th, self:getStyle("fill"), radius)
     end
-    if Style.drawSkin(self, r, "thumbSkin", px, py, tw, ph) then return end
+    if Style.paint(self, r, "thumbPaint", px, py, tw, ph) or Style.drawSkin(self, r, "thumbSkin", px, py, tw, ph) then return end
     r:rect(px, py, tw, ph, self:getStyle("thumb"), radius)
     local bw = self:getStyle("borderWidth", 0)
     if bw > 0 then r:border(px, py, tw, ph, self:getStyle("borderColor"), bw, radius) end

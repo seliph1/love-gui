@@ -1,0 +1,143 @@
+-- Tema "Windows 98" desenhado só com código: sem texturas nem skins, como as recriações em CSS
+-- (98.css). O desenho de cada parte (chanfros de 1-2 px em quatro cores do sistema, degradê da
+-- barra de título, pixel art da marca, do rádio e dos ícones da janela) fica em `draw.lua` e
+-- `pixmaps.lua`, desta pasta; os estilos abaixo só ligam cada parte ao seu painter
+-- (`paint`, `arrowPaint`, `trackPaint`... ver `Style.paint`) e dão cores e medidas.
+-- Trocar as cores `bevel*` (ou herdar deste tema) dá os esquemas clássicos do Windows.
+-- A fonte (MS Sans Serif, pacote win98) é a única dependência de arquivos fora da pasta.
+local pkg = (...):gsub("%.theme$", "")                       -- ex.: "love-gui.themes.win98css"
+local libRoot = pkg:gsub("%.themes%.win98css$", ""):gsub("%.", "/") -- ex.: "love-gui"
+local font = libRoot .. "/themes/win98/font/microsoft_sans_serif.ttf"
+local P = require(pkg .. ".draw")
+
+local FACE = { 0.753, 0.753, 0.753 }       -- #c0c0c0
+local WHITE = { 1, 1, 1 }
+local BLACK = { 0, 0, 0 }
+
+return {
+    name = "win98css",
+    extends = "classic",
+
+    colors = {
+        window = FACE,
+        surface = FACE,
+        surfaceAlt = WHITE,
+        text = BLACK,
+        textDisabled = { 0.5, 0.5, 0.5 },   -- #808080
+        border = { 0.04, 0.04, 0.04 },
+        button = FACE,
+        buttonHover = FACE,                 -- o Windows 98 não destaca o botão no hover
+        buttonPressed = FACE,
+        accent = { 0, 0, 0.5 },             -- #000080
+        accentText = WHITE,
+        focus = BLACK,
+
+        -- chanfros
+        bevelHi = WHITE,
+        bevelLight = { 0.875, 0.875, 0.875 },   -- #dfdfdf
+        bevelShadow = { 0.5, 0.5, 0.5 },        -- #808080
+        bevelDark = { 0.04, 0.04, 0.04 },       -- #0a0a0a
+
+        -- barra de título: janela ativa e inativa
+        titleActiveFrom = { 0, 0, 0.5 },                    -- #000080
+        titleActiveTo = { 0.063, 0.518, 0.816 },            -- #1084d0
+        titleInactiveFrom = { 0.5, 0.5, 0.5 },              -- #808080
+        titleInactiveTo = { 0.71, 0.71, 0.71 },             -- #b5b5b5
+        titleInactiveText = FACE,
+
+        tooltipBg = { 1, 1, 0.882 },                        -- #ffffe1
+    },
+
+    metrics = { fontSize = 11, padding = 6, spacing = 6, borderWidth = 2, titlebarHeight = 18 },
+
+    styles = {
+        default = {
+            fontPath = font,
+            disabledShadow = "@bevelHi",    -- texto desativado em relevo
+            focusPaint = P.focus(2),        -- foco pontilhado
+        },
+
+        -- agrupamento: moldura "gravada"
+        panel = { bg = "@surface", paint = P.panel, borderWidth = 2 },
+
+        button = {
+            paint = P.button, borderWidth = 2, padding = 8,
+            pressedOffset = 1,
+            focusPaint = P.focus(4),
+            hover = { fg = "@text" },
+        },
+
+        input = { paint = P.field, borderWidth = 2, padding = 4, focused = { borderColor = "@border" } },
+        spinbox = {
+            spinWidth = 16, spinInset = 2, spinPaint = P.spin,
+            buttonActive = "@surface", arrow = "@text",
+        },
+
+        checkbox = {
+            indicatorPaint = P.checkbox, indicatorSize = 13, mark = "@text",
+            hover = { bg = "@surfaceAlt" },
+            focusPaint = P.focus(0),
+            disabled = { mark = "@textDisabled", bg = "@surface" },
+        },
+        radio = {
+            indicatorPaint = P.radio, indicatorSize = 12, mark = "@text",
+            hover = { bg = "@surfaceAlt" },
+        },
+        toggle = {
+            indicatorPaint = P.toggle, knobBg = "@surface", bg = "@surfaceAlt",
+            indicatorSize = 14, checked = { bg = "@accent" },
+            disabled = { bg = "@surface", knobBg = "@surface" },
+        },
+
+        slider = {
+            trackHeight = 4, thumbWidth = 11, thumbHeight = 21, bg = "@surface", thumb = "@surface",
+            trackPaint = P.sliderTrack, thumbPaint = P.sliderThumb,
+        },
+        progress = {
+            bg = "@surface", paint = P.progress, borderWidth = 1, indicatorSize = 18,
+            fillPaint = P.progressFill, fillInset = 2, fillBlock = 8, fillGap = 2,
+        },
+
+        scrollbar = {
+            bg = "@surfaceAlt", trackPattern = "@surface", thumb = "@surface",
+            button = "@surface", buttonActive = "@surface", arrow = "@text",
+            trackPaint = P.scrollTrack, decPaint = P.scrollDec, incPaint = P.scrollInc, thumbPaint = P.scrollThumb,
+            borderWidth = 0, minThumb = 8,
+        },
+
+        list = {
+            paint = P.field, borderPaint = P.fieldBorder, borderWidth = 2, scrollbarSize = 16,
+            rowHover = "@surfaceAlt", selection = "@accent", selectionText = "@accentText",
+            focusPaint = P.noFocus,
+        },
+        tree = { arrowPaint = P.treeArrow, arrowBoxColor = "@bevelShadow" },
+        table = { headerBg = "@surface", headerPaint = P.tableHeader, headerFg = "@text" },
+
+        menu = { paint = P.raised, borderWidth = 2, bg = "@surface" },
+        menubar = { bg = "@surface", borderWidth = 0 },
+
+        dropdown = {
+            paint = P.dropdown, borderWidth = 2, bg = "@surfaceAlt", padding = 4, arrowWidth = 18,
+            arrowBg = "@surface", arrowPaint = P.dropdownArrow, selection = "@accent",
+            focusPaint = P.noFocus,
+            focused = { fg = "@accentText" },
+        },
+
+        tabs = {
+            bg = "@surface", borderWidth = 2, bodyPaint = P.tabBody, tabPaint = P.tab,
+            tabBg = "@surface", tabHoverBg = "@surface", activeBg = "@surface",
+            focusColor = "@focus", focusPaint = P.noFocus,
+        },
+
+        separator = { fg = "@bevelShadow", highlight = "@bevelHi", paint = P.separator },
+        tooltip = { bg = "@tooltipBg", borderWidth = 1, borderColor = "@bevelDark" },
+
+        window = { bg = "@window", paint = P.window, borderWidth = 4 },
+        titlebarButton = { paint = P.button, padding = 0, glyphPaint = P.windowGlyph },
+        titlebar = {
+            padding = 3, height = "@titlebarHeight", buttonWidth = 16,
+            bg = false, paint = P.titlebar, fg = "@titleInactiveText",
+            checked = { fg = "@accentText" }, -- janela ativa
+        },
+    },
+}

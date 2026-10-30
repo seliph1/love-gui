@@ -21,6 +21,8 @@ function Toggle:indicatorWidth()
 end
 
 function Toggle:drawIndicator(r, x, y, size)
+    -- `indicatorPaint` (opcional, do tema): desenha o trilho e o botão inteiros
+    if Style.paint(self, r, "indicatorPaint", x, y, self:indicatorWidth(), size) then return end
     -- com skin, trilho e botão fazem parte da imagem (estados normal/checked/disabled)
     if Style.drawSkin(self, r, "skin", x, y, self:indicatorWidth(), size) then return end
     local half = size / 2

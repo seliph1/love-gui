@@ -271,6 +271,8 @@ local function drawArrow(r, x, y, w, h, label, color, bg, border, bw, radius, fo
     r:printIn(label, x, y, w, h, "center", color, font)
 end
 
+local tabInfo = {} -- reaproveitada a cada aba desenhada (só vale durante o painter)
+
 function Tabs:drawSelf(r, x, y)
     local hh = self:getHeaderHeight()
     local bw = self:getStyle("borderWidth", 1)
@@ -282,9 +284,11 @@ function Tabs:drawSelf(r, x, y)
     local font = Style.font(self, r)
 
     -- corpo (abaixo do cabeçalho)
-    -- skins opcionais: `bodySkin` (corpo) e `tabSkin` (abas; a ativa avança 2 px sobre o corpo)
+    -- painters/skins opcionais: `body` (corpo) e `tab` (abas; a ativa avança 2 px sobre o corpo).
+    -- O painter da aba recebe `info` = { active, hover, index, minX, maxX } (minX/maxX: limites do widget)
     local skinned = Style.skin(self, "tabSkin") ~= nil
-    if not Style.drawSkin(self, r, "bodySkin", x, y + hh - bw, self.w, self.h - hh + bw) then
+    if not Style.paint(self, r, "bodyPaint", x, y + hh - bw, self.w, self.h - hh + bw)
+        and not Style.drawSkin(self, r, "bodySkin", x, y + hh - bw, self.w, self.h - hh + bw) then
         r:rect(x, y + hh - bw, self.w, self.h - hh + bw, self:getStyle("bg"), radius)
         if bw > 0 then r:border(x, y + hh - bw, self.w, self.h - hh + bw, border, bw, radius) end
     end
@@ -305,14 +309,19 @@ function Tabs:drawSelf(r, x, y)
             local tx, ty = x + rc.x, y + (active and 0 or 2)
             local th = hh - (active and 0 or 2)
             local bg = active and activeBg or (i == hover and hoverBg or tabBg)
-            if skinned then
+            local painted = false
+            tabInfo.active, tabInfo.hover, tabInfo.index = active, i == hover, i
+            tabInfo.minX, tabInfo.maxX = x, x + self.w
+            if Style.paint(self, r, "tabPaint", tx, ty, rc.w, th, tabInfo) then
+                painted = true
+            elseif skinned then
                 Style.drawSkin(self, r, "tabSkin", tx, ty, rc.w, th + (active and 2 or 0))
             else
                 r:rect(tx, ty, rc.w, th, bg, radius)
                 if bw > 0 then r:border(tx, ty, rc.w, th, border, bw, radius) end
                 if active then r:rect(tx + bw, y + hh - bw, rc.w - 2 * bw, bw, activeBg) end -- une à aba ao corpo
             end
-            if active and self:isFocused() then
+            if active and self:isFocused() and not painted then
                 r:border(tx + 2, ty + 2, rc.w - 4, th - 4, self:getStyle("focusColor", border), 1)
             end
             local color = self.tabs[i].enabled and fg or disabledFg

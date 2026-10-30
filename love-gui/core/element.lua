@@ -668,6 +668,12 @@ end
 ---@param x number
 ---@param y number
 function Element:drawFocusRing(r, x, y)
+    -- `focusPaint` (opcional, do tema): painter que desenha o indicador no lugar do padrão
+    local paint = self:getStyle("focusPaint")
+    if type(paint) == "function" then
+        paint(self, r, x, y, self.w, self.h)
+        return
+    end
     if self.w < 6 or self.h < 6 then return end
     local color = self:getStyle("focusColor", { 0.4, 0.6, 1, 1 })
     r:border(x + 2, y + 2, self.w - 4, self.h - 4, color, 1, 0)

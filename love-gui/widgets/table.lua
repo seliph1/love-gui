@@ -183,9 +183,12 @@ local function cellText(col, row)
     return v == nil and "" or tostring(v)
 end
 
+local headerInfo = {} -- `index` e `sorted` da coluna, para o painter do cabeçalho
+
 function Table:drawHeader(r, x, y, w, h)
     local bg = self:getStyle("headerBg")
     if bg then r:rect(x, y, w, h, bg) end
+    local anyPainted = false -- com `headerPaint` (do tema) cada título é pintado por ele, sem divisórias
     local fg = self:getStyle("headerFg", self:getStyle("fg"))
     local pad = self:getStyle("padding", 6)
     local font = Style.font(self, r)
@@ -193,16 +196,19 @@ function Table:drawHeader(r, x, y, w, h)
     local cx = x
     for i, cwid in ipairs(self:getColumnWidths()) do
         local col = self.columns[i]
+        headerInfo.index, headerInfo.sorted = i, col == self.sortColumn
         local title = tostring(col.title or "")
         if col == self.sortColumn then title = title .. (self.sortDesc and " v" or " ^") end
+        local painted = Style.paint(self, r, "headerPaint", cx, y, cwid, h, headerInfo)
+        anyPainted = anyPainted or painted
         if r:pushClip(cx, y, cwid, h) then
             r:printIn(title, cx + pad, y, cwid - 2 * pad, h, col.align or "left", fg, font)
         end
         r:popClip()
-        if i < #self.columns then r:rect(cx + cwid - 1, y + 2, 1, h - 4, border) end
+        if not painted and i < #self.columns then r:rect(cx + cwid - 1, y + 2, 1, h - 4, border) end
         cx = cx + cwid
     end
-    r:rect(x, y + h - 1, w, 1, border)
+    if not anyPainted then r:rect(x, y + h - 1, w, 1, border) end
 end
 
 function Table:drawRow(r, i, x, y, w, h, fg)
