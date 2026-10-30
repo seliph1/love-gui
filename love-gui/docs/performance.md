@@ -84,3 +84,13 @@ sem posição e ordem de leitura em 1000 células.
 - O `draw` percorre a árvore inteira; subárvores fora da tela são evitadas apenas via
   `clipChildren`.
 - Não há benchmark de `TextArea` com texto muito longo nem de `Tree` com muitos nós.
+
+## Campos de texto longos
+
+`love . --bench text` mede `TextInput`/`TextArea` com 13 mil e 200 mil caracteres (cursor no fim, foco ativo).
+Correções guiadas pela medição: (1) `TextInput` imprime só o trecho visível de linhas longas (`visibleSlice`);
+(2) `InputField` memoiza `utf8.len` e `font:getWidth` por conteúdo (esvaziados em `updateWrap`);
+(3) `_sync` parte do estado das barras de rolagem do quadro anterior — antes, recomeçar sem barras mudava a
+largura duas vezes por quadro e refazia a quebra de linhas do texto inteiro. Desenho por quadro:
+TextInput 13 mil chars 7,2→0,15 ms; 200 mil 108→0,24 ms; TextArea 13 mil 5,3→0,3 ms.
+Limitação: selecionar uma linha muito longa inteira ainda mede o texto selecionado a cada quadro (~2 ms com 13 mil chars).

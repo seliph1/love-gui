@@ -345,11 +345,37 @@ end
 
 
 
+-- utf8.len e font:getWidth memoizados por conteúdo da string. Em textos longos (uma linha de
+-- milhares de caracteres) essas medições, repetidas a cada quadro para o cursor e as linhas
+-- visíveis, dominavam o custo. Os caches são esvaziados em updateWrap quando o texto ou a
+-- fonte mudam (setFont/setDimensions forçam isso com lastWrappedText = " ").
+local function strLen(field, s)
+	local cache = field.lenCache
+	local n = cache[s]
+	if not n then
+		n = utf8.len(s)
+		cache[s] = n
+	end
+	return n
+end
+
+local function strWidth(field, s)
+	local cache = field.widthCache
+	local w = cache[s]
+	if not w then
+		w = field.font:getWidth(s)
+		cache[s] = w
+	end
+	return w
+end
+
 local function updateWrap(field)
 	local text = field:getVisibleText()
 	if field.lastWrappedText == text then return end
 
 	field.lastWrappedText = text
+	field.lenCache        = {}
+	field.widthCache      = {}
 
 	if field:isMultiline() then
 		field.wrappedWidth = 0
@@ -412,9 +438,9 @@ local function getLineAlignmentOffset(field, line)
 	elseif field.type == "multinowrap" then
 		return 0
 	elseif field.alignment == "right" then
-		return math.max(field.width - field.font:getWidth(line), 0)
+		return math.max(field.width - strWidth(field, line), 0)
 	elseif field.alignment == "center" then
-		return math.floor(.5 * math.max(field.width - field.font:getWidth(line), 0))
+		return math.floor(.5 * math.max(field.width - strWidth(field, line), 0))
 	else
 		error(field.alignment)
 	end
@@ -517,11 +543,11 @@ end
 local function getLineInfoAtPosition(field, pos)
 	updateWrap(field)
 
-	pos            = math.min(pos, utf8.len(field.text))
+	pos            = math.min(pos, strLen(field, field.text))
 	local linePos1 = 1
 
 	for lineI, line in ipairs(field.wrappedText) do
-		local linePos2  = linePos1 + utf8.len(line) - 1
+		local linePos2  = linePos1 + strLen(field, line) - 1
 		local softBreak = field.softBreak[lineI]
 
 		if pos <= (softBreak and linePos2 - 1 or linePos2) then -- Any trailing newline counts as being on the next line.
@@ -765,6 +791,8 @@ local function newInputField(text, fieldType)
 		wrappedText              = { "" }, -- []line
 		softBreak                = { false }, -- []bool
 		wrappedWidth             = 0,
+		lenCache                 = {},
+		widthCache               = {},
 	}, InputField)
 
 	text                 = cleanString(field, tostring(text == nil and "" or text))
@@ -1127,7 +1155,7 @@ end
 -- length = field:getTextLength( )
 -- Returns the number of characters in the UTF-8 text string.
 function InputField.getTextLength(field)
-	return utf8.len(field.text)
+	return strLen(field, field.text)
 end
 
 -- offsetX, offsetY = field:getTextOffset( )
@@ -1146,7 +1174,7 @@ function InputField.getCursorLayout(field)
 	local fontH                  = field.font:getHeight()
 	local lineDist               = math.ceil(fontH * field.font:getLineHeight())
 
-	return alignOnLine(field, line, field.font:getWidth(preText)) - math.floor(field.scrollX),
+	return alignOnLine(field, line, strWidth(field, preText)) - math.floor(field.scrollX),
 		(lineI - 1) * lineDist - math.floor(field.scrollY),
 		fontH
 end
@@ -2225,7 +2253,7 @@ local function nextLine(field, lineI)
 		line,
 		alignOnLine(field, line, 0) - math.floor(field.scrollX),
 		lineY,
-		field.font:getWidth(line),
+		strWidth(field, line),
 		fontH
 end
 

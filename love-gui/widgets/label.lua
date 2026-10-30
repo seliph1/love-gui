@@ -1,11 +1,13 @@
 -- Label: texto estático. Transparente ao mouse (cliques passam ao elemento de baixo).
--- Props: text, align ("left"|"center"|"right"), wrap (quebra na largura do label).
+-- Props: text, align ("left"|"center"|"right"), wrap (quebra na largura do label),
+-- markup (true: interpreta [color=#f80]..[/color] no texto; ver render/markup.lua).
 -- Tamanho automático: layoutProps = { width = "auto", height = "auto" }.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 local Text = require(base .. ".render.text")
+local Markup = require(base .. ".render.markup")
 
 local Label = Widget:extend()
 Label.styleName = "label"
@@ -22,18 +24,44 @@ function Label:setText(text)
     self:_set("text", text)
 end
 
+function Label:setMarkup(on)
+    self:_set("markup", on and true or false)
+end
+
+-- Com `markup`, devolve o texto puro (sem tags) e guarda os trechos em cache por texto.
+function Label:_plainText()
+    if not self.markup then return self.text end
+    if self._markupSrc ~= self.text then
+        self._segs, self._plain = Markup.parse(self.text)
+        self._markupSrc, self._colored = self.text, nil
+    end
+    return self._plain
+end
+
 function Label:measureSelf()
+    local text = self:_plainText()
     if self.wrap and self.w > 0 then
         local font = self:getFont()
         if not font then return 0, 0 end
-        return Text.measureWrapped(font, self.text, self.w)
+        return Text.measureWrapped(font, text, self.w)
     end
-    return self:measureText(self.text)
+    return self:measureText(text)
 end
+
+local WHITE = { 1, 1, 1, 1 }
 
 function Label:drawSelf(r, x, y)
     if Style.resolve(self, "bg") then Style.drawBackground(self, r, x, y) end
     local font, fg = Style.font(self, r), Style.resolve(self, "fg")
+    if self.markup then
+        self:_plainText()
+        if self._coloredFg ~= fg or not self._colored then
+            self._colored, self._coloredFg = Markup.toColored(self._segs, fg or WHITE), fg
+        end
+        -- Cores vêm da tabela; a cor corrente fica branca para só aplicar a opacidade.
+        local h = self.wrap and 0 or (self.h - font:getHeight()) / 2
+        return r:printBox(self._colored, x, y + h, self.w, self.align, WHITE, font)
+    end
     if self.wrap then
         r:printBox(self.text, x, y, self.w, self.align, fg, font)
     else

@@ -116,6 +116,25 @@ function scenes.windows(ctx, count)
     end
 end
 
+-- Campo de texto focado (cursor piscando e seleção ativos) com `chars` caracteres.
+-- multiline=false: TextInput de uma linha; true: TextArea sem quebra; "wrap": com quebra.
+local function textScene(ctx, spec)
+    local line = "local x = require('love-gui.gui') -- texto de exemplo para medir o campo; "
+    local parts, n = {}, 0
+    while n < spec.chars do
+        parts[#parts + 1] = line
+        n = n + #line
+        if spec.multiline then parts[#parts + 1] = "\n" end
+    end
+    local text = table.concat(parts)
+    local props = { x = 0, y = 0, w = ctx.root.w, h = ctx.root.h / 2, text = text }
+    if spec.multiline == true then props.wrap = false end
+    local field = ctx:add((spec.multiline and GUI.TextArea or GUI.TextInput).new(props))
+    ctx:update(0)
+    ctx.focus:set(field)
+    field.field:setSelection(field.field:getTextLength(), field.field:getTextLength()) -- cursor no fim, como após colar
+end
+
 Bench.scenes = {
     { name = "flat_widgets (150 linhas, 450 widgets)", build = scenes.flat_widgets, arg = 150 },
     { name = "flat_widgets (1000 linhas, 3000 widgets)", build = scenes.flat_widgets, arg = 1000 },
@@ -126,6 +145,11 @@ Bench.scenes = {
     { name = "big_list (100000 itens)", build = scenes.big_list, arg = 100000 },
     { name = "big_table (50000 linhas)", build = scenes.big_table, arg = 50000 },
     { name = "windows (10 janelas)", build = scenes.windows, arg = 10 },
+    { name = "text_input (13 mil chars, 1 linha)", build = textScene, arg = { chars = 13000 } },
+    { name = "text_input (200 mil chars, 1 linha)", build = textScene, arg = { chars = 200000 } },
+    { name = "text_area (13 mil chars, sem quebra)", build = textScene, arg = { chars = 13000, multiline = true } },
+    { name = "text_area (200 mil chars, sem quebra)", build = textScene, arg = { chars = 200000, multiline = true } },
+    { name = "text_area (13 mil chars, com quebra)", build = textScene, arg = { chars = 13000, multiline = "wrap" } },
 }
 
 ---------------------------------------------------------------------------

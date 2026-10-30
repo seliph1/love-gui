@@ -4,6 +4,7 @@ local A = require("love-gui.testing.assertions")
 
 local T = {}
 local unpack = table.unpack or unpack
+local utf8 = require("utf8")
 
 -- Substituto de love.graphics que registra o desenho, mas com fontes REAIS: o InputField
 -- mede texto com Font:getWidth/getKerning/getWrap.
@@ -276,6 +277,20 @@ T["scrollbars: TextArea mostra a vertical e scrollbars=false desativa"] = functi
     ta.vbar:setValue(40)
     A.eq(ta.field:getScrollY(), 40)
     A.eq(off.vbar, nil)
+end
+
+T["text_input: linha longa com acentos desenha só um trecho válido em UTF-8"] = function()
+    local ctx, el, g = setup(GUI.TextInput, { w = 200 })
+    el:setText(("ação não é à toa — "):rep(300))
+    for _, k in ipairs({ "end", "home", "end" }) do
+        key(ctx, k)
+        g.calls = {}
+        ctx:draw() -- um corte no meio de um caractere faria getWidth falhar
+        for _, line in ipairs(printed(g)) do
+            A.truthy(utf8.len(line) ~= nil, "trecho impresso é UTF-8 válido")
+            A.truthy(#line < 2000, "não imprime a linha inteira")
+        end
+    end
 end
 
 return T

@@ -17,6 +17,7 @@ local Scrollbar = require(prefix .. ".scrollbar")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 local InputField = require(base .. ".third-party.input")
+local utf8 = require("utf8")
 
 local TextInput = Widget:extend()
 TextInput.styleName = "input"
@@ -131,13 +132,16 @@ function TextInput:_sync()
         return font, pad, oy, cw, ch
     end
 
-    -- Decide quais barras são necessárias (só crescem; converge em até 3 passos). A vertical
-    -- toma largura do conteúdo e a horizontal toma altura (em linha única fica sobreposta).
+    -- Decide quais barras são necessárias (converge em até 3 passos). A vertical toma largura
+    -- do conteúdo e a horizontal toma altura (em linha única fica sobreposta). Parte do estado
+    -- do quadro anterior: mudar a largura obriga a refazer a quebra de linhas do texto inteiro,
+    -- então recomeçar sempre sem barras custava duas quebras por quadro. Uma barra vertical
+    -- que deixa de ser necessária na largura estreita também não é na larga (menos linhas).
     local size = self:getStyle("scrollbarSize", 12)
     local bw = Style.inset(self)
     local cut = math.max(size + bw - pad, 0) + 2
     local wraps = field.type == "multiwrap"
-    local showV, showH = false, false
+    local showV, showH = self._showV or false, self._showH or false
     local tw, th = 0, 0
     for _ = 1, 3 do
         cw = baseCw - (showV and cut or 0)
@@ -146,9 +150,10 @@ function TextInput:_sync()
         tw, th = field:getTextDimensions()
         local v = multi and th > ch
         local h = not wraps and tw > cw
-        if (v == showV or showV) and (h == showH or showH) then break end
-        showV, showH = showV or v, showH or h
+        if v == showV and h == showH then break end
+        showV, showH = v, h
     end
+    self._showV, self._showH = showV, showH
     cw, ch = math.max(cw, 0), math.max(ch, 0)
 
     local w, h = self.w, self.h
@@ -255,6 +260,46 @@ end
 -- Desenho
 ---------------------------------------------------------------------------
 
+local LONG_LINE = 256 -- bytes; linhas menores são impressas inteiras
+
+-- Em linhas longas, imprimir a linha inteira gera os vértices de todos os glifos a cada quadro
+-- mesmo que só uma faixa caiba no campo. Retorna o trecho que intersecta [0, cw] e o x dele.
+-- A posição do trecho é medida sobre o prefixo (sem kerning entre o prefixo e o trecho, o que
+-- pode deslocar o início por uma fração de pixel). `lx` é o x da linha relativo ao campo.
+-- Último byte do caractere que contém o byte `i` (cortar em bytes quebraria o UTF-8).
+local function charEnd(line, i)
+    local nextByte = utf8.offset(line, 2, utf8.offset(line, 0, i))
+    return nextByte and nextByte - 1 or #line
+end
+
+local function visibleSlice(font, line, lx, cw)
+    local n = #line
+    if n <= LONG_LINE then return line, lx end
+    if lx >= cw then return "", lx end
+    -- largura média por byte, pela amostra do começo, para estimar onde a faixa visível começa
+    local sample = charEnd(line, 128)
+    local avg = math.max(font:getWidth(line:sub(1, sample)) / sample, 0.5)
+    local first = 1
+    if lx < 0 then
+        first = math.max(1, math.floor(-lx / avg) - 32)
+        first = utf8.offset(line, 0, first) -- início do caractere que contém o byte
+        -- recua enquanto o prefixo já passa do início da área visível
+        while first > 1 and font:getWidth(line:sub(1, first - 1)) > -lx do
+            first = utf8.offset(line, 0, math.max(first - 32, 1))
+        end
+    end
+    local px = lx + (first > 1 and font:getWidth(line:sub(1, first - 1)) or 0)
+    local want = cw - px
+    local count = math.ceil(want / avg) + 64
+    local last
+    repeat
+        last = charEnd(line, math.min(n, first + count))
+        if last >= n or font:getWidth(line:sub(first, last)) >= want then break end
+        count = count * 2
+    until false
+    return line:sub(first, last), px
+end
+
 function TextInput:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
     local font, ox, oy, cw, ch = self:_sync()
@@ -281,7 +326,8 @@ function TextInput:drawSelf(r, x, y)
             end
         else
             for _, line, lx, ly in field:eachVisibleLine() do
-                r:print(line, cx + lx, cy + ly, fg, font)
+                local part, px = visibleSlice(font, line, lx, cw)
+                if part ~= "" then r:print(part, cx + px, cy + ly, fg, font) end
             end
         end
 

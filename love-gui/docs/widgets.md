@@ -24,7 +24,7 @@ Todos aceitam as props de `Element` (`x, y, w, h, visible, enabled, style, layou
 | Widget | Props principais | Eventos / métodos |
 |---|---|---|
 | `Container` | `clipChildren` (padrão `true`), `transparent`, `overflow`/`overflowX`/`overflowY` (ver `layouts.md`) | `setLayout`, `add`, `setOverflow`, `scrollTo`, `scrollIntoView` |
-| `Label` | `text`, `align`, `wrap` | `setText`. Transparente ao mouse |
+| `Label` | `text`, `align`, `wrap`, `markup` | `setText`, `setMarkup`. Transparente ao mouse. Com `markup = true` o texto aceita `[color=#f80]..[/color]` (hex `#rgb`/`#rrggbb`/`#rrggbbaa` ou nome), aninhável; `[[` é um `[` literal; tags inválidas ficam como texto. Só cor por enquanto (sem negrito/itálico/links) — ver `render/markup.lua` |
 | `Separator` | `vertical`, `thickness` (1) | Transparente ao mouse |
 | `Button` | `text`, `align` | `"action"`, `setText`, `activate()` |
 | `Checkbox` | `text`, `checked` | `"change"`, `setChecked(v, silent)`, `toggle()` |
