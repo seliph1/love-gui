@@ -1,21 +1,31 @@
--- Pacote de tema "Flat" (sprites UI_Flat_*). Cada arquivo é um sprite avulso de 32x32 (ou
--- maior) com a arte alinhada à base e transparência em cima; `region` recorta a parte opaca
--- e as margens 9-patch são em pixels dessa região.
+-- Pacote de tema "Flat" (sprites UI_Flat_*). A arte vem de duas spritesheets (atlas): uma
+-- textura estática e uma animada (só os botões). `atlas.lua` guarda o retângulo de cada
+-- sprite; aqui `sprite(nome, margens)` monta a skin e as margens 9-patch são em pixels do sprite.
+-- Todas as skins de uma mesma sheet compartilham a textura (cache de imagens do tema).
 --
--- ATENÇÃO: os arquivos Button01a_1..4 são degraus de profundidade (altura 28, 29, 31, 32 px).
+-- ATENÇÃO: Button01a_1..4 são degraus de profundidade (altura 28, 29, 31, 32 px).
 -- A atribuição aos estados abaixo é uma suposição; troque os números em BUTTON se estiver errada.
-local root = (...):gsub("%.theme$", ""):gsub("%.", "/")
-local function spr(name) return root .. "/sprites/UI_Flat_" .. name .. ".png" end
+local module = (...):gsub("%.theme$", "")
+local root = module:gsub("%.", "/")
+local atlas = require(module .. ".atlas")
+local SHEET = root .. "/sprites/Spritesheet_UI_Flat.png"
+local SHEET_ANIMATED = root .. "/sprites/Spritesheet_UI_Flat_Animated.png"
 
--- Região opaca de um botão: o sprite é alinhado à base, o topo transparente tem `top` px.
-local function button(file, top)
-    return { image = spr(file), region = { 0, top, 32, 32 - top }, margins = { 4, 4, 4, 6 } }
+local function sprite(name, margins)
+    local rect = assert(atlas.static[name], "sprite fora do atlas: " .. name)
+    return { image = SHEET, region = rect, margins = margins }
 end
+local function animated(name, margins)
+    local rect = assert(atlas.animated[name], "sprite fora do atlas animado: " .. name)
+    return { image = SHEET_ANIMATED, region = rect, margins = margins }
+end
+
+local BUTTON_MARGINS = { 4, 4, 4, 6 }
 local BUTTON = {
-    normal = button("Button01a_3", 1),
-    hover = button("Button01a_4", 0),
-    pressed = button("Button01a_1", 4),
-    disabled = button("Button01a_1", 4),
+    normal = animated("Button01a_3", BUTTON_MARGINS),
+    hover = animated("Button01a_4", BUTTON_MARGINS),
+    pressed = animated("Button01a_1", BUTTON_MARGINS),
+    disabled = animated("Button01a_1", BUTTON_MARGINS),
 }
 
 return {
@@ -35,17 +45,62 @@ return {
 
     skins = {
         button = BUTTON,
-        input = { normal = { image = spr("InputField01a"), margins = { 4, 4, 4, 5 } } },
-        panel = { normal = { image = spr("Frame01a"), margins = 6 } },
-        window = { normal = { image = spr("Frame01a"), margins = 6 } },
-        titlebar = { normal = { image = spr("Frame02a"), margins = 6 } },
+        input = { normal = sprite("InputField01a", { 4, 4, 4, 5 }) },
+        panel = { normal = sprite("Frame01a", 6) },
+        window = { normal = sprite("Frame02a", 6) },
+        -- banner com as pontas dobradas; a ativa é a mais clara
+        titlebar = { normal = sprite("Banner02a", { 8, 5, 8, 5 }), checked = sprite("Banner01a", { 8, 5, 8, 5 }) },
+        textarea = { normal = sprite("InputField02a", { 4, 4, 4, 5 }) },
+        spinDec = { normal = sprite("ButtonMinus01a", 0) },
+        spinInc = { normal = sprite("ButtonPlus01a", 0) },
+        sliderFill = { normal = sprite("BarFill01e", 0) },
+        popup = { normal = sprite("InputField01a", { 4, 4, 4, 5 }) },
+        tab = { normal = animated("Button01a_3", BUTTON_MARGINS) },
+
+        -- caixas 10x10 (indicatorSize 20 = escala 2x, pixels inteiros); a marca faz parte da imagem
+        checkbox = {
+            normal = sprite("ToggleOff01a", 0),
+            checked = sprite("ToggleOn01a", 0),
+            disabled = sprite("ToggleOff02a", 0),
+            disabledChecked = sprite("ToggleOn01a", 0),
+        },
+        radio = {
+            normal = sprite("ToggleLeftOff01a", 0),
+            checked = sprite("ToggleLeftOn01a", 0),
+            disabled = sprite("ToggleOff02a", 0),
+            disabledChecked = sprite("ToggleLeftOn01a", 0),
+        },
+        toggle = { -- 16x9: indicatorSize 18 -> 36x18
+            normal = sprite("ToggleOff03a", 0),
+            checked = sprite("ToggleOn03a", 0),
+        },
+        sliderTrack = { normal = sprite("Bar01a", { 4, 4, 4, 4 }) },
+        sliderThumb = { normal = animated("Button01a_3", BUTTON_MARGINS) },
+        progress = { normal = sprite("Bar05a", 4) },
+        progressFill = { normal = sprite("BarFill01a", 0) },
+        dropdownArrow = { normal = sprite("IconDropdown01a", 0) },
+        -- o sprite do botão fechar é o botão inteiro (17x16)
+        close = { normal = sprite("ButtonCross01a", 0) },
     },
 
     styles = {
         panel = { skin = "panel" },
         button = { skin = "button", padding = 10 },
         input = { skin = "input" },
-        window = { skin = "window" },
-        titlebar = { skin = "titlebar", bg = false },
+        window = { skin = "window", padding = 6, borderWidth = 6 },
+        titlebar = { skin = "titlebar", bg = false, fg = "@text", height = 24, padding = 16 },
+        textarea = { skin = "textarea" },
+        spinbox = { skin = "input", spinSplit = true, spinDecSkin = "spinDec", spinIncSkin = "spinInc",
+                    spinWidth = 12, spinInset = 4, padding = 20 },
+        checkbox = { skin = "checkbox", indicatorSize = 20 },
+        radio = { skin = "radio", indicatorSize = 20 },
+        toggle = { skin = "toggle", indicatorSize = 18 },
+        slider = { trackSkin = "sliderTrack", thumbSkin = "sliderThumb", trackHeight = 8, fillSkin = "sliderFill", fillInset = 2, thumbWidth = 14, thumbHeight = 22 },
+        progress = { skin = "progress", fillSkin = "progressFill", fillInset = 4, indicatorSize = 18 },
+        dropdown = { skin = "input", arrowSkin = "dropdownArrow", arrowWidth = 22 },
+        list = { skin = "input" },
+        menu = { skin = "popup", borderWidth = 4 },
+        tabs = { bodySkin = "panel", tabSkin = "tab" },
+        titlebarButton = { closeSkin = "close" },
     },
 }

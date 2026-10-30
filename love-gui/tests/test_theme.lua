@@ -276,6 +276,52 @@ T["Style.drawBackground: skin se houver, senão bg e borda"] = function()
     if not ok then error(err, 0) end
 end
 
+T["Toggle: com skin desenha trilho+botão como imagem do estado; sem skin, retângulos"] = function()
+    local _, restore = stubLoader()
+    local ok, err = pcall(function()
+        local Toggle = require("love-gui.widgets.toggle")
+        local calls = {}
+        local r = {
+            ninePatch = function(_, np, x, y, w, h) calls[#calls + 1] = { "skin", np, w, h } end,
+            rect = function() calls[#calls + 1] = { "rect" } end,
+            border = function() end,
+        }
+        local gui = newGui(Theme.new({
+            skins = { tg = { normal = { image = "n.png", margins = 0 }, checked = { image = "c.png", margins = 0 } } },
+            styles = { toggle = { skin = "tg", indicatorSize = 18 } },
+        }))
+        local t = Toggle.new({ text = "x" })
+        gui:add(t)
+        t:drawIndicator(r, 0, 0, 18)
+        A.eq(#calls, 1); A.eq(calls[1][1], "skin"); A.eq(calls[1][3], 36); A.eq(calls[1][4], 18)
+        local off = calls[1][2]
+        t:setChecked(true)
+        calls = {}
+        t:drawIndicator(r, 0, 0, 18)
+        A.truthy(calls[1][2] ~= off, "estado checked usa outra imagem")
+        local plain = newGui(Theme.new({ styles = { toggle = {} } }))
+        local t2 = Toggle.new({ text = "y" })
+        plain:add(t2)
+        calls = {}
+        t2:drawIndicator(r, 0, 0, 18)
+        A.eq(calls[1][1], "rect")
+    end)
+    restore()
+    if not ok then error(err, 0) end
+end
+
+T["flat: skins do atlas compartilham uma textura por sheet e cada região é válida"] = function()
+    local th = Theme.new(require("love-gui.themes.flat.theme"))
+    local loads, orig = 0, Theme.loadImage
+    Theme.loadImage = function(path) loads = loads + 1; return orig(path) end
+    local ok, err = pcall(function()
+        for name in pairs(th.skins) do A.truthy(th:getSkin(name), name) end
+        A.truthy(loads <= 2, "no máximo 2 texturas (estática e animada), carregou " .. loads)
+    end)
+    Theme.loadImage = orig
+    if not ok then error(err, 0) end
+end
+
 T["pacotes win98 e flat: carregam, caminhos corretos e todas as skins válidas"] = function()
     for _, name in ipairs({ "win98", "flat" }) do
         local th = Theme.find(name)

@@ -10,6 +10,8 @@
 -- Estilo (`spinbox`, herda de `input`): spinWidth (largura da coluna de botões, 16), spinInset
 -- (distância da borda direita, 1), button/buttonActive/arrow/borderColor (sem skin) e `spinSkin`
 -- (imagem dos dois botões empilhados, no tamanho original, centralizada na altura).
+-- Com `spinSplit = true` os botões ficam um em cada ponta (menos à esquerda, mais à direita),
+-- com as skins `spinDecSkin`/`spinIncSkin`; o texto não é reservado: use `padding` >= spinWidth + spinInset.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local TextInput = require(prefix .. ".text_input")
 local Scrollbar = require(prefix .. ".scrollbar")
@@ -100,12 +102,21 @@ function SpinBox:_notify() end
 function SpinBox:_spinWidth() return self:getStyle("spinWidth", 16) end
 function SpinBox:_spinInset() return self:getStyle("spinInset", 1) end
 
+function SpinBox:_split() return self:getStyle("spinSplit", false) end
+
 function SpinBox:_rightInset()
+    if self:_split() then return 0 end
     return self:_spinWidth() + self:_spinInset()
 end
 
 -- Direção do botão em (lx, ly) locais: 1 (aumentar), -1 (diminuir) ou nil fora dos botões.
 function SpinBox:_buttonAt(lx, ly)
+    if self:_split() then
+        local sw, inset = self:_spinWidth(), self:_spinInset()
+        if lx >= inset and lx < inset + sw then return -1 end
+        if lx >= self.w - sw - inset and lx < self.w - inset then return 1 end
+        return nil
+    end
     if lx < self.w - self:_rightInset() or lx >= self.w - self:_spinInset() then return nil end
     return ly < self.h / 2 and 1 or -1
 end
@@ -193,6 +204,11 @@ end
 function SpinBox:drawSelf(r, x, y)
     TextInput.drawSelf(self, r, x, y)
     local sw, inset = self:_spinWidth(), self:_spinInset()
+    if self:_split() then
+        Style.drawIcon(self, r, "spinDecSkin", x + inset, y, sw, self.h)
+        Style.drawIcon(self, r, "spinIncSkin", x + self.w - sw - inset, y, sw, self.h)
+        return
+    end
     local bx = x + self.w - sw - inset
     if Style.drawIcon(self, r, "spinSkin", bx, y, sw, self.h) then return end
 

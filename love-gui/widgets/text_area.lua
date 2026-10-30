@@ -6,6 +6,7 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local TextInput = require(prefix .. ".text_input")
 
 local TextArea = TextInput:extend()
+TextArea.styleName = "textarea" -- estilo próprio (herda de `input` no classic)
 TextArea.multiline = true
 TextArea.rows = 4
 

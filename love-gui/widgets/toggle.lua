@@ -1,6 +1,8 @@
 -- Toggle: interruptor liga/desliga com texto opcional. Props: text, checked. Evento "change".
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Checkable = require(prefix .. ".checkable")
+local base = prefix:gsub("%.widgets$", "")
+local Style = require(base .. ".render.style")
 
 local Toggle = Checkable:extend()
 Toggle.styleName = "toggle"
@@ -11,6 +13,8 @@ function Toggle:indicatorWidth()
 end
 
 function Toggle:drawIndicator(r, x, y, size)
+    -- com skin, trilho e botão fazem parte da imagem (estados normal/checked/disabled)
+    if Style.drawSkin(self, r, "skin", x, y, size * 2, size) then return end
     local half = size / 2
     r:rect(x, y, size * 2, size, self:getStyle("bg"), half)
     local bw = self:getStyle("borderWidth", 0)

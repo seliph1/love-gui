@@ -174,6 +174,10 @@ function love.load(args)
     local dd = misc:add(GUI.Dropdown.new({ options = { "Claro", "Escuro", "Clássico" }, selected = 2,
         layoutProps = auto }))
     dd:on("change", function(ev) status:setText("Tema: " .. ev.item) end)
+    local spin = misc:add(GUI.SpinBox.new({ value = 10, min = 0, max = 50, step = 1, layoutProps = auto }))
+    spin:on("change", function(ev) status:setText("Quantidade: " .. ev.value) end)
+    local spinf = misc:add(GUI.SpinBox.new({ value = 1.5, min = 0, max = 5, step = 0.25, layoutProps = auto }))
+    spinf:on("change", function(ev) status:setText(("Escala: %.2f"):format(ev.value)) end)
     local ctxBtn = misc:add(GUI.Button.new({ text = "Menu (clique ou botão direito)", layoutProps = auto }))
     local function openMenu(x, y)
         GUI.Menu.show(gui, {

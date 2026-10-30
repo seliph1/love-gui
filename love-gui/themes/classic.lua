@@ -57,6 +57,7 @@ return {
             focused = { borderColor = "@focus" },
             disabled = { bg = "@surface" },
         },
+        textarea = { extends = "input" },
         spinbox = {
             extends = "input",
             spinWidth = 16, spinInset = 1,

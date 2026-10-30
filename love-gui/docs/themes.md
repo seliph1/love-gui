@@ -99,6 +99,7 @@ return {
 
 - O estado da skin usa o mesmo vocabulário e a mesma prioridade dos estilos; sem skin para o estado, vale `normal`. `theme:getSkin(nome, estados)` devolve um `NinePatch` (imagens carregadas uma vez e guardadas no tema; `theme:clearSkinCache()` as descarta; `Theme.loadImage` é o carregador, com filtro `nearest`).
 - Widgets não conhecem skins: chamam `Style.drawBackground(el, r, x, y[, w, h])`, que desenha a skin do estilo (propriedade `skin`) ou, sem ela, `bg`/borda/`radius`. Um tema sem arte continua funcionando e a precedência desta página vale também para `skin`.
+- Atlas: skins com `region` de uma mesma imagem compartilham a textura (o tema guarda as imagens por caminho). O `flat` usa duas sheets (`Spritesheet_UI_Flat.png` e `_Animated.png`, só botões); `themes/flat/atlas.lua` lista o retângulo de cada sprite (gerado por correspondência de pixels com os arquivos avulsos `UI_Flat_*.png`, mantidos como fonte).
 - Caminhos de imagem e de fonte (`fontPath` em `styles.default`) são escritos no manifesto a partir de `root`, sem magia do carregador.
 - Preencher uma skin nova é só acrescentar entradas ao manifesto; nenhum código de widget muda.
 - Estado composto: `disabledChecked` (desativado + marcado) é uma chave de skin própria, consultada antes da prioridade normal (sem ela, `disabled` vence `checked`).
@@ -106,15 +107,17 @@ return {
 
 | Estilo | Propriedades |
 |---|---|
+| `toggle` | `skin` (estados `normal`, `checked`; trilho e botão fazem parte da imagem, proporção 2:1 com `indicatorSize`) |
 | `checkbox`, `radio` | `skin` (estados `normal`, `checked`, `disabled`, `disabledChecked`; a marca faz parte da imagem), `indicatorSize` |
-| `slider` | `trackSkin`, `thumbSkin` (+ `thumbWidth`/`thumbHeight`) |
+| `slider` | `trackSkin`, `thumbSkin` (+ `thumbWidth`/`thumbHeight`), `fillSkin` + `fillInset` (preenchimento sobre a trilha) |
 | `progress` | `skin` (fundo), `fillSkin`, `fillInset` (recuo do preenchimento), `fillTile` (ladrilha a imagem em vez de esticar) |
 | `scrollbar` | `parts = { vertical = {...}, horizontal = {...} }` com `track`, `thumb`, `dec`, `inc` (nomes de skins) |
 | `dropdown` | `skin`, `arrowSkin` (botão da seta, tamanho original) |
 | `tree` | `arrowSkin` (expandido), `arrowCollapsedSkin` |
 | `tabs` | `bodySkin` (corpo), `tabSkin` (abas; a ativa avança 2 px sobre o corpo) |
 | `menu`, `list` | `skin` |
-| `spinbox` | `skin` (campo, herdado de `input`), `spinSkin` (os dois botões, tamanho original), `spinWidth`, `spinInset` |
+| `spinbox` | `skin` (campo, herdado de `input`), `spinSkin` (os dois botões empilhados, tamanho original), `spinWidth`, `spinInset`; `spinSplit = true` põe um botão em cada ponta (`spinDecSkin` à esquerda, `spinIncSkin` à direita; use `padding` ≥ `spinWidth + spinInset`) |
+| `textarea` | estilo da `TextArea` (herda de `input` no classic; pode ter `skin` própria) |
 | `titlebarButton` | `closeSkin` (o botão fechar inteiro; estados `normal`/`hover`/`pressed`) |
 
-Limites atuais: o 9-patch só estica (o ladrilhamento existe só no `fillTile` da barra de progresso); as margens de conteúdo (`content_margin_*`) não são modelados (use `padding` no estilo); no `win98`, sprites sem widget correspondente ficam sem uso (`hslider_tick`, `vslider_slider`, `vslider_grabber`, `vslider_tick`: não há marcas de slider nem slider vertical); o `flat` só mapeia button, input, panel, window e titlebar; no `flat` a atribuição dos 4 sprites `Button01a_*` aos estados é uma suposição (ver o comentário no manifesto).
+Limites atuais: o 9-patch só estica (o ladrilhamento existe só no `fillTile` da barra de progresso); as margens de conteúdo (`content_margin_*`) não são modelados (use `padding` no estilo); no `win98`, sprites sem widget correspondente ficam sem uso (`hslider_tick`, `vslider_slider`, `vslider_grabber`, `vslider_tick`: não há marcas de slider nem slider vertical); o `flat` mapeia button, input, panel, window, titlebar, checkbox, radio, toggle, slider, progresso, dropdown (seta), list, menu, tabs e botão fechar (sem scrollbar, tree e spinbox: não há arte equivalente; o preenchimento do slider não aparece porque a trilha é uma imagem só; os sprites de caixa/rádio são quadrados 10x10, usados em escala 2x); no `flat` a atribuição dos 4 sprites `Button01a_*` aos estados é uma suposição (ver o comentário no manifesto).

@@ -131,6 +131,7 @@ function Theme.new(def)
         styles = flat.styles or {},
         skins = flat.skins or {},
         _patches = {}, -- cache: especificação de skin -> NinePatch
+        _images = {}, -- cache: caminho -> imagem (skins de um atlas compartilham a textura)
         _chains = {}, -- cache: nome do estilo -> lista de estilos (específico -> geral)
     }, Theme)
 end
@@ -221,7 +222,12 @@ function Theme:getSkin(name, states)
     if not spec then return nil end
     local patch = self._patches[spec]
     if not patch then
-        patch = NinePatch.new(Theme.loadImage(spec.image), spec.margins or 0, { region = spec.region })
+        local image = self._images[spec.image]
+        if not image then
+            image = Theme.loadImage(spec.image)
+            self._images[spec.image] = image
+        end
+        patch = NinePatch.new(image, spec.margins or 0, { region = spec.region })
         self._patches[spec] = patch
     end
     return patch
@@ -229,6 +235,7 @@ end
 
 function Theme:clearSkinCache()
     self._patches = {}
+    self._images = {}
 end
 
 -- Carregador de imagens das skins (substituível, p.ex. em testes).
