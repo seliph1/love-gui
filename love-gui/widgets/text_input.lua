@@ -254,7 +254,8 @@ function TextInput:handleEvent(ev)
         if ox then field:mousereleased(ev.lx - ox, ev.ly - oy, 1) end
         self:releaseMouse()
     elseif t == "wheel" then
-        if field:wheelmoved(ev.dx, ev.dy) then ev:preventDefault() end
+        -- rolou: o evento é do campo (sem isso o Container pai também rolaria); no limite, sobe
+        if field:wheelmoved(ev.dx, ev.dy) then ev:preventDefault(); ev:stopPropagation() end
     elseif t == "keydown" and ev.target == self then
         self:_sync()
         local handled = field:keypressed(ev.key, ev.isrepeat)

@@ -288,4 +288,26 @@ T["CodeEditor: linhas muito longas não são lexadas"] = function()
     A.eq(ed:_tokens(2)[3], "keyword")
 end
 
+T["TextArea/CodeEditor: a roda rola o campo e não o container pai (até o limite)"] = function()
+    for _, Class in ipairs({ GUI.TextArea, GUI.CodeEditor }) do
+        local g = fakeGfx()
+        local ctx = GUI.new({ width = 500, height = 400, renderer = Renderer.new({ graphics = g }) })
+        local outer = ctx:add(GUI.Container.new({ x = 0, y = 0, w = 300, h = 150, overflowY = "auto" }))
+        outer:flex({ direction = "column" })
+        local lines = {}
+        for i = 1, 60 do lines[i] = "linha " .. i end
+        local ed = outer:add(Class.new({ text = table.concat(lines, "\n"), layoutProps = { height = 100 } }))
+        outer:add(GUI.Container.new({ h = 200 })) -- faz o pai ter o que rolar
+        ctx:update(0)
+        ctx:draw()
+        ctx:mousemoved(20, 20, 0, 0)
+        ctx:wheelmoved(0, -1)
+        A.truthy(ed.field:getScrollY() > 0, "o campo rolou")
+        A.eq(outer.scrollY, 0, "o pai não rolou junto")
+        ed.field:setScrollY(0)
+        ctx:wheelmoved(0, 1) -- no topo do campo, a roda sobe para o pai (aqui também no limite)
+        A.eq(ed.field:getScrollY(), 0)
+    end
+end
+
 return T

@@ -196,6 +196,7 @@ function SpinBox:handleEvent(ev)
     elseif t == "wheel" and self:isFocused() then
         if ev.dy ~= 0 then self:stepBy(ev.dy > 0 and 1 or -1) end
         ev:preventDefault()
+        ev:stopPropagation() -- a roda ajusta o valor; não rola o pai
         return
     elseif t == "keydown" then
         local key = ev.key
