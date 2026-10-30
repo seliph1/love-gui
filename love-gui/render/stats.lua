@@ -7,11 +7,19 @@
 --   stats.allocKBs                 -- alocação aproximada (KB/s) na última janela
 --   stats:format()                 -- "60 FPS · 16.7 ms · 12.3 MB · +340 KB/s"
 --
--- A taxa de alocação soma só os aumentos de memória entre quadros: quando o coletor roda no
--- meio de um quadro, o que ele liberou não é descontado nem contado, então é um piso, não exato.
+--- A taxa de alocação soma só os aumentos de memória entre quadros: quando o coletor roda no
+--- meio de um quadro, o que ele liberou não é descontado nem contado, então é um piso, não exato.
+---Estatísticas de desempenho (FPS, tempo de quadro, memória do Lua e alocação).
+---@class GUI.Stats
+---@field fps number
+---@field frameMs number
+---@field memKB number
+---@field allocKBs number
 local Stats = {}
 Stats.__index = Stats
 
+---@param opts? { interval?: number }
+---@return GUI.Stats
 function Stats.new(opts)
     return setmetatable({
         interval = opts and opts.interval or 0.5,
@@ -21,6 +29,7 @@ function Stats.new(opts)
     }, Stats)
 end
 
+---@param dt number
 function Stats:tick(dt)
     local mem = collectgarbage("count")
     local grew = mem - self._last
@@ -38,6 +47,7 @@ function Stats:tick(dt)
     end
 end
 
+---@return string
 function Stats:format()
     local mem = self.memKB
     local memText = mem >= 1024 and ("%.1f MB"):format(mem / 1024) or ("%d KB"):format(mem)

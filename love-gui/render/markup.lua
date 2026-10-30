@@ -1,8 +1,13 @@
--- Parser de marcação de texto (BBCode reduzido: só cor).
---   [color=#f80]texto[/color]   #rgb, #rrggbb, #rrggbbaa ou nome ("red", "green"...)
---   [[                          colchete literal "["
--- Tags desconhecidas ou mal fechadas ficam como texto literal; [/color] sem abertura é ignorado
--- como literal também. Sem dependência do LÖVE.
+--- Parser de marcação de texto (BBCode reduzido: só cor).
+---   [color=#f80]texto[/color]   #rgb, #rrggbb, #rrggbbaa ou nome ("red", "green"...)
+---   [[                          colchete literal "["
+--- Tags desconhecidas ou mal fechadas ficam como texto literal; [/color] sem abertura é ignorado
+--- como literal também. Sem dependência do LÖVE.
+---Parser de marcação de texto (BBCode reduzido: só cor).
+---@class GUI.MarkupSegment
+---@field text string
+---@field color GUI.Color|nil
+
 local Markup = {}
 
 local NAMED = {
@@ -12,7 +17,9 @@ local NAMED = {
     grey = { 0.6, 0.6, 0.6 }, purple = { 0.6, 0.4, 0.9 }, pink = { 1, 0.6, 0.8 },
 }
 
--- "#f80" | "#ff8800" | "#ff880080" | "red" -> { r, g, b, a } (0..1) ou nil.
+--- "#f80" | "#ff8800" | "#ff880080" | "red" -> { r, g, b, a } (0..1) ou nil.
+---@param s string
+---@return GUI.Color|nil
 function Markup.parseColor(s)
     s = s:lower():match("^%s*(.-)%s*$")
     local named = NAMED[s]
@@ -27,8 +34,11 @@ function Markup.parseColor(s)
     return c
 end
 
--- Devolve a lista de trechos { text = "...", color = {..} | nil } (nil = cor padrão) e o texto
--- puro (sem tags), usado para medição.
+--- Devolve a lista de trechos { text = "...", color = {..} | nil } (nil = cor padrão) e o texto
+--- puro (sem tags), usado para medição.
+---@param str string
+---@return GUI.MarkupSegment[] segments
+---@return string plain  # texto sem as tags
 function Markup.parse(str)
     local segs, stack, buf = {}, {}, {}
     local function flush()
@@ -69,8 +79,11 @@ function Markup.parse(str)
     return segs, table.concat(plain)
 end
 
--- Converte trechos na tabela colorida do LÖVE { cor, "txt", cor, "txt" }; `default` colore
--- os trechos sem cor própria.
+--- Converte trechos na tabela colorida do LÖVE { cor, "txt", cor, "txt" }; `default` colore
+--- os trechos sem cor própria.
+---@param segs GUI.MarkupSegment[]
+---@param default GUI.Color
+---@return table  # formato de `love.graphics.print` com cores
 function Markup.toColored(segs, default)
     local out = {}
     for _, s in ipairs(segs) do

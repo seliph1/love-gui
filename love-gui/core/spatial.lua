@@ -19,6 +19,8 @@ local LIMIT = 32767            -- índices de célula limitados a [-LIMIT, LIMIT
 local STRIDE = 65536
 local MAX_CELLS = 64           -- filho que cobre mais células que isto vai para "sempre"
 
+---@param cellSize? number
+---@return table
 function Spatial.new(cellSize)
     return setmetatable({
         cell = cellSize or 64,

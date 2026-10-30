@@ -15,6 +15,7 @@
 local themeModule = (...):gsub("%.style$", ".theme")
 local Theme = require(themeModule)
 
+---Resolução de estilo de um elemento (instância > tema > fallback).
 local Style = {}
 
 local STATES = Theme.STATES
@@ -36,7 +37,10 @@ local function fillStates(list, prev, el, ctx)
     return list, n
 end
 
--- Lista dos estados ativos de `el`, por prioridade (tabela nova, pode ser guardada).
+--- Lista dos estados ativos de `el`, por prioridade (tabela nova, pode ser guardada).
+---@param el GUI.Element
+---@param ctx GUI.Context|nil
+---@return string[]
 function Style.states(el, ctx)
     return (fillStates({}, 0, el, ctx))
 end
@@ -51,7 +55,11 @@ local function scratchStates(el, ctx)
     return list
 end
 
--- Valor resolvido de `prop` para `el`. `fallback` é usado se ninguém define a propriedade.
+--- Valor resolvido de `prop` para `el`. `fallback` é usado se ninguém define a propriedade.
+---@param el GUI.Element
+---@param prop string
+---@param fallback? any
+---@return any
 function Style.resolve(el, prop, fallback)
     local ctx = el:getContext()
     local theme = ctx and ctx.theme
@@ -75,9 +83,12 @@ function Style.resolve(el, prop, fallback)
     return fallback
 end
 
--- NinePatch da skin do elemento para os estados atuais, ou nil. O nome da skin vem da
--- propriedade de estilo `prop` (padrão `skin`); partes extras de um widget (trilho, polegar,
--- seta...) usam outras propriedades, ex. `trackSkin`.
+--- NinePatch da skin do elemento para os estados atuais, ou nil. O nome da skin vem da
+--- propriedade de estilo `prop` (padrão `skin`); partes extras de um widget (trilho, polegar,
+--- seta...) usam outras propriedades, ex. `trackSkin`.
+---@param el GUI.Element
+---@param prop? string  # padrão "skin"
+---@return GUI.NinePatch|nil
 function Style.skin(el, prop)
     local ctx = el:getContext()
     local theme = ctx and ctx.theme
@@ -86,7 +97,15 @@ function Style.skin(el, prop)
     return theme:getSkin(name, scratchStates(el, ctx))
 end
 
--- Desenha a skin `prop` esticada em (x, y, w, h). Retorna false se o tema não a define.
+--- Desenha a skin `prop` esticada em (x, y, w, h). Retorna false se o tema não a define.
+---@param el GUI.Element
+---@param r GUI.Renderer
+---@param prop string
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@return boolean drawn
 function Style.drawSkin(el, r, prop, x, y, w, h)
     local patch = Style.skin(el, prop)
     if not patch then return false end
@@ -94,8 +113,16 @@ function Style.drawSkin(el, r, prop, x, y, w, h)
     return true
 end
 
--- Desenha a skin `prop` no tamanho original da imagem, centralizada em (x, y, w, h) (ícones).
--- Retorna false se o tema não a define.
+--- Desenha a skin `prop` no tamanho original da imagem, centralizada em (x, y, w, h) (ícones).
+--- Retorna false se o tema não a define.
+---@param el GUI.Element
+---@param r GUI.Renderer
+---@param prop string
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@return boolean drawn
 function Style.drawIcon(el, r, prop, x, y, w, h)
     local patch = Style.skin(el, prop)
     if not patch then return false end
@@ -104,9 +131,15 @@ function Style.drawIcon(el, r, prop, x, y, w, h)
     return true
 end
 
--- Fundo padrão do elemento em (x, y, w, h) (padrão: tamanho do elemento): a skin, se o
--- estilo tiver uma; senão `bg` (omitido se false/nil) e a borda (`borderWidth`/`borderColor`),
--- com `radius`.
+--- Fundo padrão do elemento em (x, y, w, h) (padrão: tamanho do elemento): a skin, se o
+--- estilo tiver uma; senão `bg` (omitido se false/nil) e a borda (`borderWidth`/`borderColor`),
+--- com `radius`.
+---@param el GUI.Element
+---@param r GUI.Renderer
+---@param x number
+---@param y number
+---@param w? number
+---@param h? number
 function Style.drawBackground(el, r, x, y, w, h)
     w, h = w or el.w, h or el.h
     local patch = Style.skin(el)
@@ -121,15 +154,23 @@ function Style.drawBackground(el, r, x, y, w, h)
     if bw > 0 then r:border(x, y, w, h, Style.resolve(el, "borderColor"), bw, radius) end
 end
 
--- Espessura da moldura do elemento: a maior margem da skin (se houver) ou `borderWidth`.
--- Filhos que ficam junto à borda (barras de rolagem) devem se recuar por esse valor.
+--- Espessura da moldura do elemento: a maior margem da skin (se houver) ou `borderWidth`.
+--- Filhos que ficam junto à borda (barras de rolagem) devem se recuar por esse valor.
+---@param el GUI.Element
+---@return number
 function Style.inset(el)
     local patch = Style.skin(el)
     if patch then return math.max(patch.left, patch.top, patch.right, patch.bottom) end
     return Style.resolve(el, "borderWidth", 0)
 end
 
--- Só a borda (sem skin): usada por quem precisa redesenhá-la por cima dos filhos.
+--- Só a borda (sem skin): usada por quem precisa redesenhá-la por cima dos filhos.
+---@param el GUI.Element
+---@param r GUI.Renderer
+---@param x number
+---@param y number
+---@param w? number
+---@param h? number
 function Style.drawBorder(el, r, x, y, w, h)
     if Style.skin(el) then return end
     local bw = Style.resolve(el, "borderWidth", 0)
@@ -138,7 +179,10 @@ function Style.drawBorder(el, r, x, y, w, h)
     end
 end
 
--- Fonte do elemento (`fontSize`/`fontPath` do estilo) a partir do cache do renderer.
+--- Fonte do elemento (`fontSize`/`fontPath` do estilo) a partir do cache do renderer.
+---@param el GUI.Element
+---@param r GUI.Renderer
+---@return love.Font
 function Style.font(el, r)
     return r:getFont(Style.resolve(el, "fontSize", 14), Style.resolve(el, "fontPath"))
 end

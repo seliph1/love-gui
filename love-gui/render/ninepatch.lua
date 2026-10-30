@@ -7,10 +7,21 @@
 --                            { region = { 32, 0, 32, 32 } })  -- sub-região de um atlas
 --   np:draw(x, y, w, h)
 --
--- Margens são pixels da imagem de origem. Se o destino é menor que a soma das margens,
--- elas encolhem proporcionalmente (nunca há quads invertidos). Para pixel art, use
--- image:setFilter("nearest") e posições/tamanhos inteiros. Sem modo de ladrilhar: bordas
--- e centro são esticados.
+--- Margens são pixels da imagem de origem. Se o destino é menor que a soma das margens,
+--- elas encolhem proporcionalmente (nunca há quads invertidos). Para pixel art, use
+--- image:setFilter("nearest") e posições/tamanhos inteiros. Sem modo de ladrilhar: bordas
+--- e centro são esticados.
+---Imagem desenhável em qualquer tamanho esticando só o centro e as bordas.
+---@class GUI.NinePatch
+---@field left number
+---@field top number
+---@field right number
+---@field bottom number
+---@field sourceWidth number
+---@field sourceHeight number
+---@field image love.Image
+---@field gfx table
+---@field cells table
 local NinePatch = {}
 NinePatch.__index = NinePatch
 
@@ -23,8 +34,12 @@ local function readMargins(m)
     return m[1] or 0, m[2] or 0, m[3] or 0, m[4] or 0
 end
 
--- opts.region = {x, y, w, h}: sub-retângulo da imagem (padrão: a imagem inteira).
--- opts.graphics: substituto de love.graphics (para testes).
+--- opts.region = {x, y, w, h}: sub-retângulo da imagem (padrão: a imagem inteira).
+--- opts.graphics: substituto de love.graphics (para testes).
+---@param image love.Image
+---@param margins number|number[]|GUI.InsetsTable  # pixels da imagem
+---@param opts? { region?: GUI.Rect, graphics?: table }
+---@return GUI.NinePatch
 function NinePatch.new(image, margins, opts)
     opts = opts or {}
     local gfx = opts.graphics or love.graphics
@@ -61,11 +76,17 @@ function NinePatch.new(image, margins, opts)
     }, NinePatch)
 end
 
--- Tamanho mínimo em que as margens ainda não encolhem.
+--- Tamanho mínimo em que as margens ainda não encolhem.
+---@return number w
+---@return number h
 function NinePatch:getMinSize()
     return self.left + self.right, self.top + self.bottom
 end
 
+---@return number left
+---@return number top
+---@return number right
+---@return number bottom
 function NinePatch:getMargins()
     return self.left, self.top, self.right, self.bottom
 end
@@ -81,8 +102,13 @@ end
 
 local DX, DW, DY, DH = {}, {}, {}, {}
 
--- Desenha em (x, y, w, h). `gfx` opcional (padrão: o do construtor). A cor atual do
--- love.graphics (setColor) modula a imagem.
+--- Desenha em (x, y, w, h). `gfx` opcional (padrão: o do construtor). A cor atual do
+--- love.graphics (setColor) modula a imagem.
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param gfx? table
 function NinePatch:draw(x, y, w, h, gfx)
     if w <= 0 or h <= 0 then return end
     gfx = gfx or self.gfx

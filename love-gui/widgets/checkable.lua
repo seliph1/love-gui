@@ -6,6 +6,15 @@ local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de Checkbox/Radio/Toggle.
+---@class GUI.CheckableProps : GUI.ElementProps
+---@field text? string
+---@field checked? boolean
+
+---Base de Checkbox/Radio/Toggle. Evento `"change"` com `ev.value`.
+---@class GUI.Checkable : GUI.Widget
+---@field text string
+---@field checked boolean
 local Checkable = Widget:extend()
 
 function Checkable:create(props)
@@ -16,15 +25,20 @@ function Checkable:create(props)
     return el
 end
 
+---@param text any
 function Checkable:setText(text)
     self:_set("text", tostring(text))
 end
 
--- Tamanho do indicador (quadrado/trilho) e espaço entre ele e o texto.
+--- Tamanho do indicador (quadrado/trilho) e espaço entre ele e o texto.
+---@return number
 function Checkable:indicatorSize()
     return self:getStyle("indicatorSize", 14)
 end
 
+---@param checked boolean
+---@param silent? boolean  # true = sem evento "change"
+---@return boolean changed
 function Checkable:setChecked(checked, silent)
     checked = not not checked
     if self.checked == checked then return false end
@@ -33,11 +47,13 @@ function Checkable:setChecked(checked, silent)
     return true
 end
 
--- Ação do usuário (clique/teclado). Radio sobrescreve para não desmarcar.
+--- Ação do usuário (clique/teclado). Radio sobrescreve para não desmarcar.
 function Checkable:toggle()
     if self:isEnabled() then self:setChecked(not self.checked) end
 end
 
+---@return number w
+---@return number h
 function Checkable:measureSelf()
     local size, pad = self:indicatorSize(), self:getStyle("padding", 6)
     local tw, th = self:measureText(self.text)

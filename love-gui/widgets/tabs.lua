@@ -18,6 +18,14 @@ local Container = require(prefix .. ".container")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de `GUI.Tabs.new`.
+---@class GUI.TabsProps : GUI.ElementProps
+---@field tabHeight? number
+
+---Abas com conteúdo independente. Evento `"change"` (`ev.index`).
+---@class GUI.Tabs : GUI.Widget
+---@field new fun(props?: GUI.TabsProps): GUI.Tabs
+---@field selected integer|nil
 local Tabs = Widget:extend()
 Tabs.styleName = "tabs"
 
@@ -29,6 +37,7 @@ function Tabs:create(props)
     return el
 end
 
+---@return number
 function Tabs:getHeaderHeight()
     local h = self.tabHeight or self:getStyle("tabHeight")
     if h then return h end
@@ -36,13 +45,20 @@ function Tabs:getHeaderHeight()
     return fh + 2 * self:getStyle("padding", 6) - 2
 end
 
+---@param i integer
+---@return GUI.Element|nil
 function Tabs:getContent(i)
     local t = self.tabs[i]
     return t and t.content or nil
 end
 
+---@return integer|nil
 function Tabs:getSelected() return self.selected end
 
+---@param title string
+---@param content? GUI.Element  # padrão: Container transparente
+---@param index? integer
+---@return GUI.Element content
 function Tabs:addTab(title, content, index)
     content = content or Container.new({ transparent = true })
     index = index or (#self.tabs + 1)
@@ -55,6 +71,9 @@ function Tabs:addTab(title, content, index)
     return content
 end
 
+---@param i integer
+---@param destroy? boolean
+---@return GUI.Element|nil content
 function Tabs:removeTab(i, destroy)
     local t = self.tabs[i]
     if not t then return nil end
@@ -78,6 +97,8 @@ function Tabs:removeTab(i, destroy)
     return not destroy and content or nil
 end
 
+---@param i integer
+---@param title string
 function Tabs:setTitle(i, title)
     if self.tabs[i] then
         self.tabs[i].title = tostring(title)
@@ -85,6 +106,8 @@ function Tabs:setTitle(i, title)
     end
 end
 
+---@param i integer
+---@param enabled boolean
 function Tabs:setTabEnabled(i, enabled)
     local t = self.tabs[i]
     if not t then return end
@@ -99,6 +122,7 @@ function Tabs:setTabEnabled(i, enabled)
     end
 end
 
+---@param i integer
 function Tabs:select(i)
     local t = self.tabs[i]
     if not t or not t.enabled or i == self.selected then return false end

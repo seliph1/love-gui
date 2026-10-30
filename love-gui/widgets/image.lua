@@ -13,6 +13,30 @@
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 
+---Propriedades de `GUI.Image.new`.
+---@class GUI.ImageProps : GUI.ElementProps
+---@field image? love.Image
+---@field path? string                # carregado com `love.graphics.newImage`
+---@field filter? "linear"|"nearest"
+---@field region? GUI.Rect            # `{ x, y, w, h }` da imagem (atlas)
+---@field fit? "stretch"|"contain"|"cover"|"none"
+---@field align? "center"|"start"|"end"
+---@field tint? GUI.Color
+---@field shader? love.Shader
+---@field uniforms? table<string, any>|fun(shader: love.Shader, el: GUI.Image)
+
+---Desenha uma imagem do LÖVE. Transparente ao mouse.
+---@class GUI.Image : GUI.Widget
+---@field new fun(props?: GUI.ImageProps): GUI.Image
+---@field image love.Image|nil
+---@field path string|nil
+---@field filter "linear"|"nearest"|nil
+---@field region GUI.Rect|nil
+---@field fit "stretch"|"contain"|"cover"|"none"
+---@field align "center"|"start"|"end"
+---@field tint GUI.Color|nil
+---@field shader love.Shader|nil
+---@field uniforms table<string, any>|fun(shader: love.Shader, el: GUI.Image)|nil
 local Image = Widget:extend()
 
 local function load(path, filter)
@@ -34,11 +58,14 @@ function Image:create(props)
     return el
 end
 
+---@param shader love.Shader|nil
+---@param uniforms? table<string, any>|fun(shader: love.Shader, el: GUI.Image)
 function Image:setShader(shader, uniforms)
     self.shader = shader
     if uniforms ~= nil then self.uniforms = uniforms end
 end
 
+---@param dt number
 function Image:updateSelf(dt)
     if self.shader then self.time = (self.time or 0) + dt end
 end
@@ -60,16 +87,20 @@ function Image:_prepareShader()
     return sh
 end
 
+---@param image love.Image|nil
 function Image:setImage(image)
     self.image = image
     self:invalidateLayout()
 end
 
+---@param region GUI.Rect|nil
 function Image:setRegion(region)
     self.region = region
     self:invalidateLayout()
 end
 
+---@return number w
+---@return number h
 function Image:measureSelf()
     local img = self.image
     if not img then return 0, 0 end

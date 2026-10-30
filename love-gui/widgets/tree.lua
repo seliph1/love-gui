@@ -10,6 +10,15 @@ local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de `GUI.Tree.new`.
+---@class GUI.TreeProps : GUI.RowViewProps
+---@field nodes? GUI.TreeNode[]
+---@field indent? number
+
+---Árvore rolável (virtualizada). Eventos `"change"`, `"activate"` e `"toggle"` (`ev.node`, `ev.expanded`).
+---@class GUI.Tree : GUI.RowView
+---@field new fun(props?: GUI.TreeProps): GUI.Tree
+---@field nodes GUI.TreeNode[]
 local Tree = RowView:extend()
 Tree.styleName = "tree"
 
@@ -44,6 +53,7 @@ function Tree:refresh()
     RowView.refresh(self)
 end
 
+---@param nodes GUI.TreeNode[]|nil
 function Tree:setNodes(nodes)
     self.nodes = nodes or {}
     self:refresh()
@@ -54,20 +64,31 @@ function Tree:rowKey(i) return self._rows[i] end
 function Tree:rowIndex(key) return self._index[key] end
 function Tree:rowEnabled(i) return self._rows[i].enabled ~= false end
 
+---@param i integer
+---@return GUI.TreeNode
 function Tree:getNode(i) return self._rows[i] end
+---@param node GUI.TreeNode
+---@return integer
 function Tree:getDepth(node) return self._depth[node] end
+---@param node GUI.TreeNode
+---@return GUI.TreeNode|nil
 function Tree:getParent(node) return self._parent[node] end
 
+---@return GUI.TreeNode|nil
 function Tree:getSelectedNode()
     local i = self:getSelectedIndex()
     return i and self._rows[i] or nil
 end
 
+---@param node GUI.TreeNode
+---@return boolean
 function Tree:isExpanded(node)
     return node.expanded == true and hasChildren(node)
 end
 
--- Seleciona `node` (expandindo os ancestrais para ele ficar visível) e o rola para a vista.
+--- Seleciona `node` (expandindo os ancestrais para ele ficar visível) e o rola para a vista.
+---@param node GUI.TreeNode
+---@return boolean
 function Tree:selectNode(node)
     local chain, p = {}, node
     while true do
@@ -100,6 +121,9 @@ function Tree:_findParent(node)
     return search(self.nodes, nil) or nil
 end
 
+---@param node GUI.TreeNode
+---@param expanded boolean
+---@return boolean changed
 function Tree:setExpanded(node, expanded)
     expanded = expanded and hasChildren(node) or false
     if (node.expanded or false) == expanded then return false end
@@ -123,8 +147,14 @@ function Tree:setExpanded(node, expanded)
     return true
 end
 
+---@param node GUI.TreeNode
+---@return boolean changed
 function Tree:expand(node) return self:setExpanded(node, true) end
+---@param node GUI.TreeNode
+---@return boolean changed
 function Tree:collapse(node) return self:setExpanded(node, false) end
+---@param node GUI.TreeNode
+---@return boolean changed
 function Tree:toggle(node) return self:setExpanded(node, not self:isExpanded(node)) end
 
 local function setAll(list, expanded)
@@ -137,6 +167,7 @@ local function setAll(list, expanded)
 end
 
 function Tree:expandAll() setAll(self.nodes, true); self:refresh() end
+
 function Tree:collapseAll() setAll(self.nodes, false); self:refresh() end
 
 function Tree:_indent() return self:getStyle("indent", 16) end

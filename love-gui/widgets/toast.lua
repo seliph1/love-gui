@@ -10,6 +10,18 @@ local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 local Text = require(base .. ".render.text")
 
+---Opções de `Toast.show`.
+---@class GUI.ToastOptions
+---@field kind? "info"|"success"|"warning"|"error"
+---@field duration? number            # segundos (padrão 3; 0 = até ser dispensado)
+---@field position? "top-left"|"top"|"top-right"|"bottom-left"|"bottom"|"bottom-right"
+---@field maxWidth? number            # padrão 320
+---@field margin? number              # padrão 12
+---@field gap? number                 # padrão 6
+
+---Notificação temporária. Emite `"dismiss"` ao ser removida.
+---@class GUI.Toast : GUI.Widget
+---@field new fun(props?: table): GUI.Toast
 local Toast = Widget:extend()
 Toast.styleName = "toast"
 
@@ -82,6 +94,7 @@ function Toast:onDestroy()
     end
 end
 
+---@param dt number
 function Toast:updateSelf(dt)
     local ctx = self:getContext()
     if not ctx or self._closing then return end
@@ -110,7 +123,11 @@ function Toast:drawSelf(r, x, y)
         self:getStyle("fg"), Style.font(self, r))
 end
 
--- Cria e exibe um toast; retorna o Toast.
+--- Cria e exibe um toast; retorna o Toast.
+---@param ctx GUI.Context
+---@param text string
+---@param opts? GUI.ToastOptions
+---@return GUI.Toast
 function Toast.show(ctx, text, opts)
     opts = opts or {}
     local props = { text = tostring(text) }

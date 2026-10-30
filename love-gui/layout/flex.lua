@@ -13,6 +13,17 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local Layout = require(prefix .. ".base")
 local C = require(prefix .. ".constraints")
 
+---Opções do engine Flex.
+---@class GUI.FlexOptions
+---@field direction? "row"|"column"
+---@field gap? number
+---@field padding? GUI.Insets
+---@field justify? "start"|"center"|"end"|"between"|"around"
+---@field align? "start"|"center"|"end"|"stretch"
+
+---Flex básico (linha única, sem wrap), inspirado no CSS.
+---@class GUI.Flex : GUI.Layout, GUI.FlexOptions
+---@field new fun(opts?: GUI.FlexOptions): GUI.Flex
 local Flex = Layout:extend()
 local EMPTY = Layout.EMPTY
 
@@ -48,6 +59,7 @@ local function distribute(items, remaining, growing)
     end
 end
 
+---@param container GUI.Element
 function Flex:apply(container)
     local els = Layout.items(container)
     local n = #els
@@ -125,6 +137,9 @@ function Flex:apply(container)
     end
 end
 
+---@param container GUI.Element
+---@return number w
+---@return number h
 function Flex:measure(container)
     local els = Layout.items(container)
     local row = self.direction ~= "column"

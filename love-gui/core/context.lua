@@ -11,9 +11,31 @@ local Keyboard = require(base .. ".accessibility.keyboard")
 local Debug = require(base .. ".render.debug")
 local Stats = require(base .. ".render.stats")
 
+---Opções de `GUI.new`.
+---@class GUI.ContextOptions
+---@field theme? string|GUI.ThemeDefinition|GUI.Theme   # padrão "dark"
+---@field width? number                   # padrão: largura da janela do LÖVE
+---@field height? number
+---@field renderer? GUI.Renderer
+
+---Instância da GUI: dona da raiz da árvore e do ciclo entrada → update → layout → draw.
+---@class GUI.Context
+---@field root GUI.Element                # raiz da árvore (não recebe mouse)
+---@field theme GUI.Theme
+---@field renderer GUI.Renderer|nil       # criado sob demanda (use `getRenderer`)
+---@field focus GUI.Focus
+---@field input GUI.Input
+---@field keyboard GUI.Keyboard
+---@field animator GUI.Animator
+---@field needsLayout boolean
+---@field windowManager GUI.WindowManager|nil
+---@field debugOptions table|nil
+---@field _toasts GUI.Toast[]|nil
 local Context = {}
 Context.__index = Context
 
+---@param opts? GUI.ContextOptions
+---@return GUI.Context
 function Context.new(opts)
     opts = opts or {}
     local w, h = opts.width, opts.height
@@ -36,25 +58,64 @@ function Context.new(opts)
     return self
 end
 
--- Encaminhamento dos callbacks do LÖVE (ver core/input.lua).
-function Context:mousemoved(...) return self.input:mousemoved(...) end
-function Context:mousepressed(...) return self.input:mousepressed(...) end
-function Context:mousereleased(...) return self.input:mousereleased(...) end
-function Context:wheelmoved(...) return self.input:wheelmoved(...) end
-function Context:keypressed(...) return self.input:keypressed(...) end
-function Context:keyreleased(...) return self.input:keyreleased(...) end
-function Context:textinput(...) return self.input:textinput(...) end
+--- Encaminhamento dos callbacks do LÖVE (ver core/input.lua).
+---@param x number
+---@param y number
+---@param dx number
+---@param dy number
+---@param istouch? boolean
+---@return boolean consumed
+function Context:mousemoved(x, y, dx, dy, istouch) return self.input:mousemoved(x, y, dx, dy, istouch) end
+---@param x number
+---@param y number
+---@param button integer
+---@param istouch? boolean
+---@param presses? integer
+---@return boolean consumed
+function Context:mousepressed(x, y, button, istouch, presses) return self.input:mousepressed(x, y, button, istouch, presses) end
+---@param x number
+---@param y number
+---@param button integer
+---@param istouch? boolean
+---@param presses? integer
+---@return boolean consumed
+function Context:mousereleased(x, y, button, istouch, presses) return self.input:mousereleased(x, y, button, istouch, presses) end
+---@param dx number
+---@param dy number
+---@return boolean consumed
+function Context:wheelmoved(dx, dy) return self.input:wheelmoved(dx, dy) end
+---@param key love.KeyConstant
+---@param scancode? love.Scancode
+---@param isrepeat? boolean
+---@return boolean consumed
+function Context:keypressed(key, scancode, isrepeat) return self.input:keypressed(key, scancode, isrepeat) end
+---@param key love.KeyConstant
+---@param scancode? love.Scancode
+---@return boolean consumed
+function Context:keyreleased(key, scancode) return self.input:keyreleased(key, scancode) end
+---@param text string
+---@return boolean consumed
+function Context:textinput(text) return self.input:textinput(text) end
 
+---Elemento mais ao topo sob a posição global (x, y), ou nil.
+---@param x number
+---@param y number
+---@return GUI.Element|nil
 function Context:hitTest(x, y)
     return self.input:hitTest(x, y)
 end
 
+---Redimensiona a raiz (chame em `love.resize`).
+---@param w number
+---@param h number
 function Context:resize(w, h)
     self.root:setSize(w, h)
 end
 
--- Troca o tema (nome registrado, definição ou Theme). Os elementos são relayoutados e
--- recebem `onThemeChanged(theme)` (se definido), para descartar caches dependentes do tema.
+--- Troca o tema (nome registrado, definição ou Theme). Os elementos são relayoutados e
+--- recebem `onThemeChanged(theme)` (se definido), para descartar caches dependentes do tema.
+---@param theme string|GUI.ThemeDefinition|GUI.Theme
+---@return GUI.Theme
 function Context:setTheme(theme)
     theme = Theme.resolve(theme)
     if theme == self.theme then return theme end
@@ -69,11 +130,17 @@ function Context:setTheme(theme)
     return theme
 end
 
+---Atalho para `ctx.root:add`.
+---@generic T: GUI.Element
+---@param child T
+---@param index? integer
+---@return T
 function Context:add(child, index)
     return self.root:add(child, index)
 end
 
--- Gerenciador de janelas (criado no primeiro uso, acima dos filhos atuais da raiz).
+--- Gerenciador de janelas (criado no primeiro uso, acima dos filhos atuais da raiz).
+---@return GUI.WindowManager
 function Context:getWindowManager()
     local m = self.windowManager
     if not m then
@@ -86,18 +153,25 @@ function Context:getWindowManager()
     return m
 end
 
--- Atalho para ctx:getWindowManager():createWindow(props).
+--- Atalho para ctx:getWindowManager():createWindow(props).
+---@param props? GUI.WindowProps
+---@return GUI.Window
 function Context:createWindow(props)
     return self:getWindowManager():createWindow(props)
 end
 
--- Anima campos numéricos/cores de `target` (ver render/animation.lua). Retorna o Tween.
+--- Anima campos numéricos/cores de `target` (ver render/animation.lua). Retorna o Tween.
+---@param target table
+---@param props table<string, number|GUI.Color>
+---@param opts? GUI.TweenOptions
+---@return GUI.Tween
 function Context:animate(target, props, opts)
     return self.animator:to(target, props, opts)
 end
 
--- Ordem do quadro: entrada -> update dos elementos -> animações -> layout -> (draw).
--- As animações rodam antes do layout para que mudanças de geometria valham no mesmo quadro.
+--- Ordem do quadro: entrada -> update dos elementos -> animações -> layout -> (draw).
+--- As animações rodam antes do layout para que mudanças de geometria valham no mesmo quadro.
+---@param dt number
 function Context:update(dt)
     if self.debugOptions and self.debugOptions.stats then
         local stats = self.debugStats
@@ -110,14 +184,15 @@ function Context:update(dt)
     self:layout()
 end
 
--- Recalcula apenas se algo foi invalidado.
+--- Recalcula apenas se algo foi invalidado.
 function Context:layout()
     if not self.needsLayout then return end
     self.needsLayout = false
     self.root:layout()
 end
 
--- Renderer do contexto (criado sob demanda; também serve à medição de texto dos widgets).
+--- Renderer do contexto (criado sob demanda; também serve à medição de texto dos widgets).
+---@return GUI.Renderer
 function Context:getRenderer()
     local r = self.renderer
     if not r then
@@ -141,11 +216,13 @@ function Context:draw()
     r:finish()
 end
 
--- Liga/desliga o overlay de depuração (ver render/debug.lua). `v`: true, false ou tabela de opções.
+--- Liga/desliga o overlay de depuração (ver render/debug.lua). `v`: true, false ou tabela de opções.
+---@param v boolean|table
 function Context:setDebug(v)
     self.debugOptions = Debug.options(v)
 end
 
+---@return boolean
 function Context:isDebug()
     return self.debugOptions ~= nil
 end

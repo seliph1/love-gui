@@ -10,10 +10,26 @@
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Text = require(prefix .. ".text")
 
+---Primitivas de desenho com pilha de clipping e controle do estado gráfico.
+---Cores são `{ r, g, b [, a] }`; `nil` mantém a cor atual.
+---@class GUI.Renderer
+---@field gfx table                   # love.graphics (ou substituto)
+---@field text GUI.TextCache
+---@field alpha number                # opacidade acumulada (Element.opacity)
+---@field focusEl GUI.Element|nil     # elemento que desenha o indicador de foco
+---@field cx number[]                 # pilha de recortes (arrays paralelos)
+---@field cy number[]
+---@field cw number[]
+---@field ch number[]
+---@field n integer                   # profundidade atual da pilha
+---@field baseN integer
+---@field saved table|nil
 local Renderer = {}
 Renderer.__index = Renderer
 
--- opts.graphics: substituto de love.graphics (para testes).
+--- opts.graphics: substituto de love.graphics (para testes).
+---@param opts? { graphics?: table }
+---@return GUI.Renderer
 function Renderer.new(opts)
     opts = opts or {}
     local gfx = opts.graphics or love.graphics
@@ -68,9 +84,16 @@ end
 -- Clipping aninhado
 ---------------------------------------------------------------------------
 
--- Empilha o recorte (x, y, w, h) interseccionado com o recorte atual e o ativa.
--- Retorna false se a interseção é vazia (nada será desenhado). Todo pushClip deve
--- ter um popClip correspondente, mesmo quando retorna false.
+--- Empilha o recorte (x, y, w, h) interseccionado com o recorte atual e o ativa.
+--- Retorna false se a interseção é vazia (nada será desenhado). Todo pushClip deve
+--- ter um popClip correspondente, mesmo quando retorna false.
+---Empilha um recorte (interseção com o atual). Retorna false se o resultado é vazio
+---(chame `popClip` mesmo assim).
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@return boolean visible
 function Renderer:pushClip(x, y, w, h)
     local n = self.n
     if n > 0 then
@@ -101,14 +124,23 @@ function Renderer:popClip()
     end
 end
 
--- Recorte atual: x, y, w, h — ou nil se não há recorte.
+--- Recorte atual: x, y, w, h — ou nil se não há recorte.
+---@return number? x
+---@return number? y
+---@return number? w
+---@return number? h
 function Renderer:getClip()
     local n = self.n
     if n == 0 then return nil end
     return self.cx[n], self.cy[n], self.cw[n], self.ch[n]
 end
 
--- O retângulo toca a região visível? Retângulos sem área nunca são descartados.
+--- O retângulo toca a região visível? Retângulos sem área nunca são descartados.
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@return boolean
 function Renderer:isVisible(x, y, w, h)
     local n = self.n
     if n == 0 or w <= 0 or h <= 0 then return true end
@@ -126,13 +158,26 @@ local function setColor(gfx, c, alpha)
     if c then gfx.setColor(c[1], c[2], c[3], (c[4] or 1) * alpha) end
 end
 
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param color? GUI.Color
+---@param radius? number
 function Renderer:rect(x, y, w, h, color, radius)
     local gfx = self.gfx
     setColor(gfx, color, self.alpha)
     gfx.rectangle("fill", x, y, w, h, radius, radius)
 end
 
--- Borda desenhada para dentro de (x, y, w, h), com `width` de espessura (padrão 1).
+--- Borda desenhada para dentro de (x, y, w, h), com `width` de espessura (padrão 1).
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param color? GUI.Color
+---@param width? number
+---@param radius? number
 function Renderer:border(x, y, w, h, color, width, radius)
     local gfx = self.gfx
     width = width or 1
@@ -142,6 +187,9 @@ function Renderer:border(x, y, w, h, color, width, radius)
     gfx.rectangle("line", x + half, y + half, w - width, h - width, radius, radius)
 end
 
+---@param size number
+---@param path? string
+---@return love.Font
 function Renderer:getFont(size, path)
     return self.text:getFont(size, path)
 end
@@ -149,6 +197,11 @@ end
 -- Texto é sempre desenhado em pixels inteiros: posições fracionárias deixam a fonte borrada.
 local function snap(v) return math.floor(v + 0.5) end
 
+---@param str string|table
+---@param x number
+---@param y number
+---@param color? GUI.Color
+---@param font? love.Font
 function Renderer:print(str, x, y, color, font)
     local gfx = self.gfx
     if font then gfx.setFont(font) end
@@ -156,7 +209,14 @@ function Renderer:print(str, x, y, color, font)
     gfx.print(str, snap(x), snap(y))
 end
 
--- Texto alinhado ("left" | "center" | "right") numa caixa de largura `w`, com quebra de linha.
+--- Texto alinhado ("left" | "center" | "right") numa caixa de largura `w`, com quebra de linha.
+---@param str string|table
+---@param x number
+---@param y number
+---@param w number
+---@param align? GUI.Align
+---@param color? GUI.Color
+---@param font? love.Font
 function Renderer:printBox(str, x, y, w, align, color, font)
     local gfx = self.gfx
     if font then gfx.setFont(font) end
@@ -164,7 +224,15 @@ function Renderer:printBox(str, x, y, w, align, color, font)
     gfx.printf(str, snap(x), snap(y), w, align or "left")
 end
 
--- Texto de uma linha alinhado horizontalmente e centralizado na vertical em (x, y, w, h).
+--- Texto de uma linha alinhado horizontalmente e centralizado na vertical em (x, y, w, h).
+---@param str string
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param align? GUI.Align
+---@param color? GUI.Color
+---@param font? love.Font
 function Renderer:printIn(str, x, y, w, h, align, color, font)
     local gfx = self.gfx
     font = font or gfx.getFont()
@@ -181,8 +249,15 @@ function Renderer:printIn(str, x, y, w, h, align, color, font)
     self:printBox(str, x, ty, w, align, color, font)
 end
 
--- Imagem esticada para (w, h); sem w/h usa o tamanho original.
--- `shader` (opcional): Shader do LÖVE usado só neste desenho; o shader anterior é restaurado.
+--- Imagem esticada para (w, h); sem w/h usa o tamanho original.
+--- `shader` (opcional): Shader do LÖVE usado só neste desenho; o shader anterior é restaurado.
+---@param img love.Image|love.Canvas
+---@param x number
+---@param y number
+---@param w? number
+---@param h? number
+---@param color? GUI.Color
+---@param shader? love.Shader
 function Renderer:image(img, x, y, w, h, color, shader)
     local gfx = self.gfx
     local prev
@@ -199,7 +274,13 @@ function Renderer:image(img, x, y, w, h, color, shader)
     if shader then gfx.setShader(prev) end
 end
 
--- 9-patch (render/ninepatch.lua) esticado para (x, y, w, h).
+--- 9-patch (render/ninepatch.lua) esticado para (x, y, w, h).
+---@param np GUI.NinePatch
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param color? GUI.Color
 function Renderer:ninePatch(np, x, y, w, h, color)
     local gfx = self.gfx
     setColor(gfx, color or WHITE, self.alpha) -- sem cor, a imagem sai como é (não herda a cor anterior)

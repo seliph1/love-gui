@@ -13,9 +13,71 @@ local Constraints = require((((...):gsub("core%.element$", "layout.constraints")
 local layoutPrefix = (...):gsub("core%.element$", "layout")
 local Layout = require(layoutPrefix .. ".base")
 
+---Propriedades aceitas por `Element.new` / `Classe.new` (copiadas para o objeto).
+---Os widgets estendem esta classe com as suas (`GUI.ButtonProps`, ...).
+---@class GUI.ElementProps
+---@field x? number
+---@field y? number
+---@field w? number
+---@field h? number
+---@field name? string                    # rótulo para depuração
+---@field visible? boolean                # padrão true
+---@field enabled? boolean                # padrão true; desativado não recebe eventos
+---@field focusable? boolean              # pode receber foco de teclado
+---@field hittable? boolean               # participa do hit-testing (padrão true)
+---@field clipChildren? boolean           # recorta os filhos (desenho e mouse)
+---@field opacity? number                 # 0..1, multiplica o alfa do elemento e dos filhos
+---@field padding? GUI.Insets             # modelo de caixa (ver `getInsets`)
+---@field borderWidth? GUI.Insets
+---@field margin? GUI.Insets              # aplicada pelo layout do pai
+---@field style? GUI.StyleTable           # estilo explícito da instância (maior precedência)
+---@field styleName? string               # estilo do tema (a classe define o padrão)
+---@field layoutProps? GUI.LayoutProps    # opções para o engine de layout do pai
+---@field layoutIgnore? boolean           # o engine de layout do pai ignora este filho
+---@field focusScope? boolean             # Tab/Shift+Tab circulam dentro deste elemento
+---@field tabStop? boolean                # false = fora da ordem de Tab
+---@field focusRing? boolean              # false = sem indicador de foco
+---@field [string] any                    # propriedades próprias da subclasse
+
+---Elemento base da árvore da GUI. Coordenadas `x, y` são locais ao pai; `w, h` é a caixa externa.
+---Hooks opcionais para subclasses: `updateSelf`, `drawSelf`, `drawOver`, `layoutSelf`,
+---`measureSelf`, `handleEvent`, `onDestroy`, `onThemeChanged`.
+---@class GUI.Element : GUI.ElementProps
+---@field parent GUI.Element|nil
+---@field children GUI.Element[]          # [1] é o fundo, o último é o topo
+---@field x number
+---@field y number
+---@field w number
+---@field h number
+---@field visible boolean
+---@field enabled boolean
+---@field focusable boolean
+---@field hittable boolean
+---@field clipChildren boolean
+---@field name string|nil
+---@field gx number|nil                   # posição global gravada no último `draw`
+---@field gy number|nil
+---@field scrollX number|nil              # deslocamento de rolagem dos filhos (Container)
+---@field scrollY number|nil
+---@field childIndex table|nil            # índice espacial (core/spatial.lua)
+---@field layoutEngine GUI.Layout|nil
+---@field ctx GUI.Context|nil             # só na raiz da árvore
+---@field super table                     # classe pai (em classes derivadas via `extend`)
+---@field updateSelf? fun(self: GUI.Element, dt: number)
+---@field drawSelf? fun(self: GUI.Element, r: GUI.Renderer, x: number, y: number)
+---@field drawOver? fun(self: GUI.Element, r: GUI.Renderer, x: number, y: number)
+---@field layoutSelf? fun(self: GUI.Element)
+---@field measureSelf? fun(self: GUI.Element): number, number
+---@field handleEvent? fun(self: GUI.Element, ev: GUI.Event)
+---@field onDestroy? fun(self: GUI.Element)
+---@field onThemeChanged? fun(self: GUI.Element, theme: GUI.Theme)
 local Element = {}
 Element.__index = Element
 
+---Deriva uma subclasse (`local Button = Widget:extend()`).
+---@generic T
+---@param self T
+---@return T
 function Element:extend()
     local class = {}
     for k, v in pairs(self) do
@@ -26,11 +88,17 @@ function Element:extend()
     return setmetatable(class, self)
 end
 
+---@param props? GUI.ElementProps
+---@return GUI.Element
 function Element.new(props)
     return Element:create(props)
 end
 
--- Construtor compartilhado: `Classe:create(props)` funciona para qualquer subclasse.
+--- Construtor compartilhado: `Classe:create(props)` funciona para qualquer subclasse.
+---@generic T
+---@param self T
+---@param props? table
+---@return T
 function Element:create(props)
     local el = setmetatable({
         parent = nil,
@@ -57,10 +125,13 @@ end
 -- Árvore
 ---------------------------------------------------------------------------
 
+---@return boolean
 function Element:isDestroyed()
     return self._destroyed
 end
 
+---@param other GUI.Element
+---@return boolean
 function Element:isDescendantOf(other)
     local p = self.parent
     while p do
@@ -70,16 +141,24 @@ function Element:isDescendantOf(other)
     return false
 end
 
+---Raiz da árvore a que o elemento pertence.
+---@return GUI.Element
 function Element:getRoot()
     local el = self
     while el.parent do el = el.parent end
+    ---@diagnostic disable-next-line: return-type-mismatch
     return el
 end
 
+---Contexto da GUI (nil se o elemento está fora de uma árvore ligada a um contexto).
+---@return GUI.Context|nil
 function Element:getContext()
     return self:getRoot().ctx
 end
 
+---Posição de `child` em `children`, ou nil.
+---@param child GUI.Element
+---@return integer|nil
 function Element:indexOf(child)
     for i, c in ipairs(self.children) do
         if c == child then return i end
@@ -87,8 +166,12 @@ function Element:indexOf(child)
     return nil
 end
 
--- Adiciona `child` ao topo (ou na posição `index`). Se já tiver outro pai, é movido.
--- Erros de uso (ciclo, elemento destruído, auto-adição) lançam erro.
+--- Adiciona `child` ao topo (ou na posição `index`). Se já tiver outro pai, é movido.
+--- Erros de uso (ciclo, elemento destruído, auto-adição) lançam erro.
+---@generic T: GUI.Element
+---@param child T
+---@param index? integer  # posição (padrão: topo)
+---@return T child
 function Element:add(child, index)
     assert(type(child) == "table" and child.children, "add: child deve ser um Element")
     assert(not self._destroyed, "add: pai destruído")
@@ -107,7 +190,9 @@ function Element:add(child, index)
     return child
 end
 
--- Desanexa `child` sem destruí-lo. Retorna true se era filho.
+--- Desanexa `child` sem destruí-lo. Retorna true se era filho.
+---@param child GUI.Element
+---@return boolean removed
 function Element:remove(child)
     local i = self:indexOf(child)
     if not i then return false end
@@ -121,17 +206,22 @@ function Element:removeFromParent()
     if self.parent then self.parent:remove(self) end
 end
 
+---Move o elemento para o topo entre os irmãos.
 function Element:bringToFront()
     local p = self.parent
     if p and p.children[#p.children] ~= self then p:add(self) end
 end
 
+---Move o elemento para o fundo entre os irmãos.
 function Element:sendToBack()
     local p = self.parent
     if p and p.children[1] ~= self then p:add(self, 1) end
 end
 
--- Anima propriedades deste elemento (ver render/animation.lua). Requer contexto.
+--- Anima propriedades deste elemento (ver render/animation.lua). Requer contexto.
+---@param props table<string, number|GUI.Color>
+---@param opts? GUI.TweenOptions
+---@return GUI.Tween
 function Element:animate(props, opts)
     local ctx = self:getContext()
     assert(ctx, "animate: elemento fora de um contexto")
@@ -162,7 +252,8 @@ end
 -- Estado de interação, eventos, foco e captura
 ---------------------------------------------------------------------------
 
--- Visível (ele e todos os ancestrais) e ligado a uma árvore com contexto.
+--- Visível (ele e todos os ancestrais) e ligado a uma árvore com contexto.
+---@return boolean
 function Element:isShown()
     if self._destroyed then return false end
     local el = self
@@ -173,7 +264,8 @@ function Element:isShown()
     end
 end
 
--- Ativado de fato: ele e todos os ancestrais.
+--- Ativado de fato: ele e todos os ancestrais.
+---@return boolean
 function Element:isEnabled()
     local el = self
     while el do
@@ -183,11 +275,15 @@ function Element:isEnabled()
     return true
 end
 
+---@param enabled boolean
 function Element:setEnabled(enabled)
     self.enabled = not not enabled
 end
 
--- Registra um listener. Retorna `fn` (útil para `off`).
+--- Registra um listener. Retorna `fn` (útil para `off`).
+---@param type GUI.EventType
+---@param fn GUI.Listener
+---@return GUI.Listener fn
 function Element:on(type, fn)
     assert(not self._destroyed, "on: elemento destruído")
     local ls = self._listeners
@@ -198,6 +294,10 @@ function Element:on(type, fn)
     return fn
 end
 
+---Remove um listener registrado com `on`.
+---@param type GUI.EventType
+---@param fn GUI.Listener
+---@return boolean removed
 function Element:off(type, fn)
     local ls = self._listeners
     local list = ls and ls[type]
@@ -216,22 +316,27 @@ function Element:off(type, fn)
     return false
 end
 
+---Dá o foco de teclado ao elemento.
+---@return boolean focused
 function Element:focus()
     local ctx = self:getContext()
     return ctx ~= nil and ctx.focus:set(self)
 end
 
+---Remove o foco se for este elemento.
 function Element:blur()
     local ctx = self:getContext()
     if ctx and ctx.focus.focused == self then ctx.focus:clear() end
 end
 
+---@return boolean
 function Element:isFocused()
     local ctx = self:getContext()
     return ctx ~= nil and ctx.focus.focused == self
 end
 
--- Faz todo o mouse ir para este elemento até releaseMouse() (arraste, redimensionamento).
+--- Faz todo o mouse ir para este elemento até releaseMouse() (arraste, redimensionamento).
+---@return boolean captured
 function Element:captureMouse()
     local ctx = self:getContext()
     return ctx ~= nil and ctx.input:capture(self)
@@ -246,6 +351,9 @@ end
 -- Geometria
 ---------------------------------------------------------------------------
 
+---Define a posição local.
+---@param x number
+---@param y number
 function Element:setPosition(x, y)
     if self.x == x and self.y == y then return end
     self.x, self.y = x, y
@@ -253,8 +361,10 @@ function Element:setPosition(x, y)
     if self.parent then self.parent:invalidateLayout() end
 end
 
--- Define o tamanho pedido. Layouts podem sobrescrever w/h, mas o pedido é preservado
--- em _prefW/_prefH (use sempre setSize, não atribua `el.w` diretamente).
+--- Define o tamanho pedido. Layouts podem sobrescrever w/h, mas o pedido é preservado
+--- em _prefW/_prefH (use sempre setSize, não atribua `el.w` diretamente).
+---@param w number
+---@param h number
 function Element:setSize(w, h)
     self._prefW, self._prefH = w, h
     if self.w == w and self.h == h then return end
@@ -262,9 +372,13 @@ function Element:setSize(w, h)
     self:invalidateLayout() -- também sobe até os ancestrais
 end
 
--- Uso interno dos layouts: aplica a caixa calculada sem alterar o tamanho pedido e sem
--- invalidar os ancestrais (o pai está no meio do próprio layout). Se o tamanho mudou, o
--- elemento fica sujo para refazer o layout dos filhos na mesma passada.
+--- Uso interno dos layouts: aplica a caixa calculada sem alterar o tamanho pedido e sem
+--- invalidar os ancestrais (o pai está no meio do próprio layout). Se o tamanho mudou, o
+--- elemento fica sujo para refazer o layout dos filhos na mesma passada.
+---@param x number
+---@param y number
+---@param w number
+---@param h number
 function Element:_setBounds(x, y, w, h)
     self.x, self.y = x, y
     if self.w ~= w or self.h ~= h then
@@ -273,6 +387,7 @@ function Element:_setBounds(x, y, w, h)
     end
 end
 
+---@param visible boolean
 function Element:setVisible(visible)
     visible = not not visible
     if self.visible == visible then return end
@@ -280,8 +395,10 @@ function Element:setVisible(visible)
     if self.parent then self.parent:invalidateLayout() end
 end
 
--- Posição global (soma dos x/y dos ancestrais, menos o deslocamento de rolagem `scrollX/scrollY`
--- de cada pai: um pai rolado em (sx, sy) desenha e testa os filhos deslocados em (-sx, -sy)).
+--- Posição global (soma dos x/y dos ancestrais, menos o deslocamento de rolagem `scrollX/scrollY`
+--- de cada pai: um pai rolado em (sx, sy) desenha e testa os filhos deslocados em (-sx, -sy)).
+---@return number gx
+---@return number gy
 function Element:getGlobalPosition()
     local gx, gy = self.x, self.y
     local p = self.parent
@@ -292,16 +409,28 @@ function Element:getGlobalPosition()
     return gx, gy
 end
 
+---@return number gx
+---@return number gy
+---@return number w
+---@return number h
 function Element:getGlobalBounds()
     local gx, gy = self:getGlobalPosition()
     return gx, gy, self.w, self.h
 end
 
+---Converte uma posição global para coordenadas locais deste elemento.
+---@param gx number
+---@param gy number
+---@return number lx
+---@return number ly
 function Element:toLocal(gx, gy)
     local ox, oy = self:getGlobalPosition()
     return gx - ox, gy - oy
 end
 
+---@param gx number
+---@param gy number
+---@return boolean
 function Element:containsGlobalPoint(gx, gy)
     local x, y, w, h = self:getGlobalBounds()
     return gx >= x and gy >= y and gx < x + w and gy < y + h
@@ -325,28 +454,51 @@ local function setBox(self, key, value, parentToo)
     return self
 end
 
+---@param v GUI.Insets|nil
+---@return self
 function Element:setPadding(v) return setBox(self, "padding", v) end
+---@param v GUI.Insets|nil
+---@return self
 function Element:setBorderWidth(v) return setBox(self, "borderWidth", v) end
+---@param v GUI.Insets|nil
+---@return self
 function Element:setMargin(v) return setBox(self, "margin", v, true) end
 
--- Espaços da borda + padding: left, top, right, bottom.
+--- Espaços da borda + padding: left, top, right, bottom.
+---@return number left
+---@return number top
+---@return number right
+---@return number bottom
 function Element:getInsets()
     return Layout.boxInsets(self)
 end
 
--- Área de conteúdo em coordenadas locais: x, y, w, h (w/h nunca negativos).
+--- Área de conteúdo em coordenadas locais: x, y, w, h (w/h nunca negativos).
+---@return number x
+---@return number y
+---@return number w
+---@return number h
 function Element:getContentRect()
     local l, t, r, b = Layout.boxInsets(self)
     return l, t, math.max(self.w - l - r, 0), math.max(self.h - t - b, 0)
 end
 
+---Área de conteúdo em coordenadas globais.
+---@return number x
+---@return number y
+---@return number w
+---@return number h
 function Element:getGlobalContentRect()
     local gx, gy = self:getGlobalPosition()
     local x, y, w, h = self:getContentRect()
     return gx + x, gy + y, w, h
 end
 
--- Retângulo (local) que recorta os filhos quando `clipChildren`: dentro da borda, incluindo o padding.
+--- Retângulo (local) que recorta os filhos quando `clipChildren`: dentro da borda, incluindo o padding.
+---@return number x
+---@return number y
+---@return number w
+---@return number h
 function Element:getClipRect()
     local l, t, r, b = Layout.insets(self.borderWidth)
     return l, t, math.max(self.w - l - r, 0), math.max(self.h - t - b, 0)
@@ -356,7 +508,10 @@ end
 -- Estilo (ver render/style.lua para a precedência)
 ---------------------------------------------------------------------------
 
--- Valor resolvido da propriedade de estilo `prop` (instância > tema > `fallback`).
+--- Valor resolvido da propriedade de estilo `prop` (instância > tema > `fallback`).
+---@param prop string
+---@param fallback? any
+---@return any
 function Element:getStyle(prop, fallback)
     return Style.resolve(self, prop, fallback)
 end
@@ -383,9 +538,12 @@ local layoutNames = {
     absolute = "absolute", anchors = "anchors", flex = "flex", grid = "grid",
 }
 
--- Define o engine de layout dos filhos (layout/*.lua); nil volta ao posicionamento manual.
--- Aceita um engine pronto (`GUI.layout.Flex.new{...}`) ou o nome + opções:
--- setLayout("flex", { direction = "column", gap = 6 }).
+--- Define o engine de layout dos filhos (layout/*.lua); nil volta ao posicionamento manual.
+--- Aceita um engine pronto (`GUI.layout.Flex.new{...}`) ou o nome + opções:
+--- setLayout("flex", { direction = "column", gap = 6 }).
+---@param engine GUI.Layout|"absolute"|"anchors"|"flex"|"grid"|nil
+---@param opts? table  # opções do engine quando `engine` é um nome
+---@return self
 function Element:setLayout(engine, opts)
     if type(engine) == "string" then
         local name = layoutNames[engine]
@@ -400,13 +558,22 @@ function Element:setLayout(engine, opts)
     return self
 end
 
--- Atalhos: container:flex({ direction = "column" }) == setLayout("flex", {...}).
+--- Atalhos: container:flex({ direction = "column" }) == setLayout("flex", {...}).
+---@param opts? GUI.FlexOptions
+---@return self
 function Element:flex(opts) return self:setLayout("flex", opts) end
+---@param opts? GUI.GridOptions
+---@return self
 function Element:grid(opts) return self:setLayout("grid", opts) end
+---@param opts? table
+---@return self
 function Element:anchors(opts) return self:setLayout("anchors", opts) end
+---@param opts? table
+---@return self
 function Element:absolute(opts) return self:setLayout("absolute", opts) end
 
--- Mescla `props` em layoutProps (opções do filho para o engine do pai; nil remove a chave).
+--- Mescla `props` em layoutProps (opções do filho para o engine do pai; nil remove a chave).
+---@param props GUI.LayoutProps
 function Element:setLayoutProps(props)
     local lp = self.layoutProps
     if not lp then lp = {}; self.layoutProps = lp end
@@ -415,8 +582,10 @@ function Element:setLayoutProps(props)
     if self.parent then self.parent:invalidateLayout() end
 end
 
--- Tamanho desejado pelo layout: layoutProps.width/height (number ou "auto" = medida do
--- conteúdo via measureSelf()/engine), senão o tamanho pedido; limitado por min/max.
+--- Tamanho desejado pelo layout: layoutProps.width/height (number ou "auto" = medida do
+--- conteúdo via measureSelf()/engine), senão o tamanho pedido; limitado por min/max.
+---@return number w
+---@return number h
 function Element:getPreferredSize()
     local lp = self.layoutProps
     local w, h = self._prefW, self._prefH
@@ -442,6 +611,7 @@ function Element:applyLayout()
     if self.layoutEngine then self.layoutEngine:apply(self) end
 end
 
+---Refaz o layout deste elemento e dos descendentes sujos.
 function Element:layout()
     if not self._layoutDirty then return end
     self._layoutDirty = false
@@ -453,6 +623,7 @@ function Element:layout()
     end
 end
 
+---@param dt number
 function Element:update(dt)
     if self.updateSelf then self:updateSelf(dt) end
     -- Itera tolerando que um filho se remova durante o update.
@@ -465,17 +636,23 @@ function Element:update(dt)
     end
 end
 
--- Indicador de foco visual: contorno de 1px por dentro do elemento (estilo `focusColor`).
--- Desativável por instância com `focusRing = false` (ex.: campos de texto, que têm cursor).
+--- Indicador de foco visual: contorno de 1px por dentro do elemento (estilo `focusColor`).
+--- Desativável por instância com `focusRing = false` (ex.: campos de texto, que têm cursor).
+---@param r GUI.Renderer
+---@param x number
+---@param y number
 function Element:drawFocusRing(r, x, y)
     if self.w < 6 or self.h < 6 then return end
     local color = self:getStyle("focusColor", { 0.4, 0.6, 1, 1 })
     r:border(x + 2, y + 2, self.w - 4, self.h - 4, color, 1, 0)
 end
 
--- r: Renderer (opcional — sem ele não há clipping nem controle de estado gráfico);
--- ox, oy: origem global do pai. Guarda a posição global em self.gx/self.gy.
--- drawSelf(r, gx, gy) desenha dentro de (gx, gy, self.w, self.h).
+--- r: Renderer (opcional — sem ele não há clipping nem controle de estado gráfico);
+--- ox, oy: origem global do pai. Guarda a posição global em self.gx/self.gy.
+--- drawSelf(r, gx, gy) desenha dentro de (gx, gy, self.w, self.h).
+---@param r GUI.Renderer  # pode ser nil em testes (sem clipping nem controle de estado)
+---@param ox? number
+---@param oy? number
 function Element:draw(r, ox, oy)
     if not self.visible then return end
     local gx, gy = (ox or 0) + self.x, (oy or 0) + self.y

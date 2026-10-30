@@ -10,6 +10,24 @@ local Widget = require(prefix .. ".widget")
 
 local REPEAT_DELAY, REPEAT_INTERVAL = 0.4, 0.05
 
+---Propriedades de `GUI.Scrollbar.new`.
+---@class GUI.ScrollbarProps : GUI.ElementProps
+---@field vertical? boolean            # padrão true
+---@field total? number                # tamanho do conteúdo
+---@field page? number                 # tamanho visível
+---@field value? number                # deslocamento (0..total-page)
+---@field step? number                 # passo da roda/botões (padrão 20)
+---@field buttons? boolean             # botões de seta (padrão true)
+
+---Barra de rolagem. Evento `"change"` (`ev.value`).
+---@class GUI.Scrollbar : GUI.Widget
+---@field new fun(props?: GUI.ScrollbarProps): GUI.Scrollbar
+---@field vertical boolean
+---@field total number
+---@field page number
+---@field value number
+---@field step number
+---@field buttons boolean
 local Scrollbar = Widget:extend()
 Scrollbar.styleName = "scrollbar"
 
@@ -24,19 +42,26 @@ function Scrollbar:create(props)
     return el
 end
 
+---@return number
 function Scrollbar:getMax()
     return math.max(0, self.total - self.page)
 end
 
+---@return boolean
 function Scrollbar:isScrollable()
     return self.total > self.page and self.page > 0
 end
 
+---@param total number  # tamanho do conteúdo
+---@param page number   # tamanho visível
 function Scrollbar:setRange(total, page)
     self.total, self.page = total, page
     self:setValue(self.value, true)
 end
 
+---@param v number
+---@param silent? boolean
+---@return boolean changed
 function Scrollbar:setValue(v, silent)
     v = math.min(math.max(v, 0), self:getMax())
     if v == self.value then return false end
@@ -73,6 +98,7 @@ function Scrollbar:_stepButton(dir)
     self:setValue(self.value + dir * self.step)
 end
 
+---@param dt number
 function Scrollbar:updateSelf(dt)
     local dir = self._held
     if not dir then return end

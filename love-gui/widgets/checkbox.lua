@@ -4,6 +4,9 @@ local Checkable = require(prefix .. ".checkable")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Caixa marcável com texto. Evento `"change"` (`ev.value`).
+---@class GUI.Checkbox : GUI.Checkable
+---@field new fun(props?: GUI.CheckableProps): GUI.Checkbox
 local Checkbox = Checkable:extend()
 Checkbox.styleName = "checkbox"
 

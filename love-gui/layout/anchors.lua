@@ -6,6 +6,9 @@ local Layout = require(prefix .. ".base")
 local Absolute = require(prefix .. ".absolute")
 local C = require(prefix .. ".constraints")
 
+---Fixa a distância dos filhos às bordas do container (`layoutProps.anchors`).
+---@class GUI.Anchors : GUI.Absolute
+---@field new fun(opts?: table): GUI.Anchors
 local Anchors = Absolute:extend()
 
 -- Resolve um eixo: devolve posição e tamanho.
@@ -16,6 +19,7 @@ local function axis(start, stop, size, pos, length)
     return pos, size
 end
 
+---@param container GUI.Element
 function Anchors:apply(container)
     local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)
     local cw, ch = container.w - pl - pr, container.h - pt - pb

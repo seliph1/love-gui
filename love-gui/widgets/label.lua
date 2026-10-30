@@ -9,6 +9,20 @@ local Style = require(base .. ".render.style")
 local Text = require(base .. ".render.text")
 local Markup = require(base .. ".render.markup")
 
+---Propriedades de `GUI.Label.new`.
+---@class GUI.LabelProps : GUI.ElementProps
+---@field text? string
+---@field align? GUI.Align           # padrão "left"
+---@field wrap? boolean              # quebra de linha na largura do label
+---@field markup? boolean            # interpreta `[color=#f80]..[/color]`
+
+---Texto estático. Transparente ao mouse.
+---@class GUI.Label : GUI.Widget
+---@field new fun(props?: GUI.LabelProps): GUI.Label
+---@field text string
+---@field align GUI.Align|nil
+---@field wrap boolean|nil
+---@field markup boolean|nil
 local Label = Widget:extend()
 Label.styleName = "label"
 
@@ -19,11 +33,13 @@ function Label:create(props)
     return el
 end
 
+---@param text any  # convertido com `tostring`
 function Label:setText(text)
     text = tostring(text)
     self:_set("text", text)
 end
 
+---@param on boolean
 function Label:setMarkup(on)
     self:_set("markup", on and true or false)
 end
@@ -38,6 +54,8 @@ function Label:_plainText()
     return self._plain
 end
 
+---@return number w
+---@return number h
 function Label:measureSelf()
     local text = self:_plainText()
     if self.wrap and self.w > 0 then

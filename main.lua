@@ -1,5 +1,6 @@
 local GUI = require("love-gui")
 local Showcase = require("love-gui.examples.showcase")
+local Example = require("love-gui.examples.example")
 
 local gui, app
 
@@ -22,8 +23,9 @@ function love.load(args)
     end
 
     -- Galeria de widgets (love-gui/examples/showcase.lua).
-    gui = GUI.new({ theme = "dark" })
-    app = Showcase.build(gui)
+    gui = GUI.new({ theme = "win98" })
+    Example.build(gui)
+    --app = Showcase.build(gui)
 end
 
 function love.update(dt) if gui then gui:update(dt) end end
@@ -35,7 +37,8 @@ end
 
 local themeKeys = { f1 = "classic", f2 = "dark", f3 = "light", f4 = "win98", f5 = "flat", f6 = "cs2d" }
 function love.resize(w, h)
-    if gui then gui:resize(w, h); app:resize(w, h) end
+    if gui then gui:resize(w, h) end
+    --if app then app:resize(w, h) end
 end
 
 function love.mousemoved(...) if gui then gui:mousemoved(...) end end
@@ -43,7 +46,7 @@ function love.mousepressed(...) if gui then gui:mousepressed(...) end end
 function love.mousereleased(...) if gui then gui:mousereleased(...) end end
 function love.wheelmoved(...) if gui then gui:wheelmoved(...) end end
 function love.keypressed(key, ...)
-    if gui and themeKeys[key] then app:setTheme(themeKeys[key]) end
+    --if gui and themeKeys[key] then app:setTheme(themeKeys[key]) end
     if gui and key == "f12" then gui:setDebug(not gui:isDebug()) end -- modo de depuração
     if gui then gui:keypressed(key, ...) end
 end

@@ -4,11 +4,15 @@ local Checkable = require(prefix .. ".checkable")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Interruptor liga/desliga. Evento `"change"` (`ev.value`).
+---@class GUI.Toggle : GUI.Checkable
+---@field new fun(props?: GUI.CheckableProps): GUI.Toggle
 local Toggle = Checkable:extend()
 Toggle.styleName = "toggle"
 
--- O trilho tem o dobro da altura do indicador.
--- Com skin, a largura mantém a proporção da imagem (escala uniforme: sem bordas desiguais).
+--- O trilho tem o dobro da altura do indicador.
+--- Com skin, a largura mantém a proporção da imagem (escala uniforme: sem bordas desiguais).
+---@return number
 function Toggle:indicatorWidth()
     local size = self:indicatorSize()
     local patch = Style.skin(self)

@@ -5,9 +5,19 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local Events = require(prefix .. ".events")
 local Focus = require(prefix .. ".focus")
 
+---Tradutor dos callbacks do LÖVE em eventos da GUI.
+---@class GUI.Input
+---@field ctx GUI.Context
+---@field hovered GUI.Element|nil     # elemento sob o cursor
+---@field captured GUI.Element|nil    # elemento que recebe todo o mouse
+---@field mx number|nil               # última posição do cursor
+---@field my number|nil
+---@field pressed table<integer, GUI.Element>  # botão -> elemento sobre o qual foi pressionado
 local Input = {}
 Input.__index = Input
 
+---@param ctx GUI.Context
+---@return GUI.Input
 function Input.new(ctx)
     return setmetatable({
         ctx = ctx,
@@ -56,7 +66,10 @@ local function hit(el, px, py, ox, oy)
     return nil
 end
 
--- Elemento mais alto na ordem visual sob (x, y) em coordenadas globais, ou nil.
+--- Elemento mais alto na ordem visual sob (x, y) em coordenadas globais, ou nil.
+---@param x number
+---@param y number
+---@return GUI.Element|nil
 function Input:hitTest(x, y)
     return hit(self.ctx.root, x, y, 0, 0)
 end
@@ -65,6 +78,7 @@ end
 -- Estado
 ---------------------------------------------------------------------------
 
+---@param el GUI.Element|nil
 function Input:setHover(el)
     local old = self.hovered
     if el == old then return end
@@ -78,17 +92,20 @@ function Input:setHover(el)
     end
 end
 
+---@param el GUI.Element
+---@return boolean
 function Input:capture(el)
     if not el:isShown() then return false end
     self.captured = el
     return true
 end
 
+---@param el GUI.Element
 function Input:release(el)
     if el == nil or self.captured == el then self.captured = nil end
 end
 
--- Descarta referências a elementos removidos, escondidos ou destruídos.
+--- Descarta referências a elementos removidos, escondidos ou destruídos.
 function Input:validate()
     local h = self.hovered
     if h and not h:isShown() then self:setHover(nil) end
@@ -100,7 +117,8 @@ function Input:validate()
     self.ctx.focus:validate()
 end
 
--- Chamado por Element:destroy antes de o elemento ser marcado como destruído.
+--- Chamado por Element:destroy antes de o elemento ser marcado como destruído.
+---@param el GUI.Element
 function Input:forget(el)
     if self.hovered == el then self:setHover(nil) end
     if self.captured == el then self.captured = nil end
@@ -110,7 +128,7 @@ function Input:forget(el)
     if self.ctx.focus.focused == el then self.ctx.focus:clear() end
 end
 
--- Por quadro: mantém o hover correto mesmo se a interface mudou sob o cursor parado.
+--- Por quadro: mantém o hover correto mesmo se a interface mudou sob o cursor parado.
 function Input:update()
     self:validate()
     if self.mx then self:setHover(self:hitTest(self.mx, self.my)) end
@@ -123,6 +141,12 @@ end
 -- Todos os handlers de mouse retornam true se havia um elemento da GUI sob o cursor
 -- (útil para o jogo decidir se deve ignorar o clique).
 
+---@param x number
+---@param y number
+---@param dx number
+---@param dy number
+---@param istouch? boolean
+---@return boolean consumed
 function Input:mousemoved(x, y, dx, dy, istouch)
     self:validate()
     self.mx, self.my = x, y
@@ -133,6 +157,12 @@ function Input:mousemoved(x, y, dx, dy, istouch)
     return h ~= nil
 end
 
+---@param x number
+---@param y number
+---@param button integer
+---@param istouch? boolean
+---@param presses? integer
+---@return boolean consumed
 function Input:mousepressed(x, y, button, istouch, presses)
     self:validate()
     self.mx, self.my = x, y
@@ -155,6 +185,12 @@ function Input:mousepressed(x, y, button, istouch, presses)
     return h ~= nil
 end
 
+---@param x number
+---@param y number
+---@param button integer
+---@param istouch? boolean
+---@param presses? integer
+---@return boolean consumed
 function Input:mousereleased(x, y, button, istouch, presses)
     self:validate()
     self.mx, self.my = x, y
@@ -175,6 +211,9 @@ function Input:mousereleased(x, y, button, istouch, presses)
     return h ~= nil
 end
 
+---@param dx number
+---@param dy number
+---@return boolean consumed
 function Input:wheelmoved(dx, dy)
     self:validate()
     local x, y = self.mx, self.my
@@ -190,11 +229,16 @@ end
 -- Teclado (vai para o elemento focado; sem foco, para a raiz)
 ---------------------------------------------------------------------------
 
+---@return GUI.Element
 function Input:keyTarget()
     return self.ctx.focus.focused or self.ctx.root
 end
 
--- Retorna true se algum handler consumiu o evento (stopPropagation/preventDefault).
+--- Retorna true se algum handler consumiu o evento (stopPropagation/preventDefault).
+---@param key love.KeyConstant
+---@param scancode? love.Scancode
+---@param isrepeat? boolean
+---@return boolean consumed
 function Input:keypressed(key, scancode, isrepeat)
     self:validate()
     self.ctx.focus.visible = true -- teclado em uso: mostra o indicador de foco
@@ -204,12 +248,17 @@ function Input:keypressed(key, scancode, isrepeat)
     return self.ctx.keyboard:handleDefault(ev)
 end
 
+---@param key love.KeyConstant
+---@param scancode? love.Scancode
+---@return boolean consumed
 function Input:keyreleased(key, scancode)
     self:validate()
     local ev = Events.emit("keyup", self:keyTarget(), { key = key, scancode = scancode })
     return ev.stopped or ev.defaultPrevented or false
 end
 
+---@param text string
+---@return boolean consumed
 function Input:textinput(text)
     self:validate()
     local ev = Events.emit("textinput", self:keyTarget(), { text = text })

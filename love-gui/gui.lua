@@ -9,7 +9,14 @@ local NinePatch = require(base .. ".render.ninepatch")
 local Animation = require(base .. ".render.animation")
 local Debug = require(base .. ".render.debug")
 
--- Engines de layout: container:setLayout(GUI.layout.Flex.new({ ... })).
+--- Engines de layout: container:setLayout(GUI.layout.Flex.new({ ... })).
+---Engines de layout: `container:setLayout(GUI.layout.Flex.new({ ... }))`.
+---@class GUI.LayoutModule
+---@field Layout GUI.Layout
+---@field Absolute GUI.Absolute
+---@field Anchors GUI.Anchors
+---@field Flex GUI.Flex
+---@field Grid GUI.Grid
 local layout = {
     Layout = require(base .. ".layout.base"),
     Absolute = require(base .. ".layout.absolute"),
@@ -18,6 +25,46 @@ local layout = {
     Grid = require(base .. ".layout.grid"),
 }
 
+---Ponto de entrada da biblioteca: `local GUI = require("love-gui")`.
+---@class GUI
+---@field _VERSION string
+---@field layout GUI.LayoutModule
+---@field Element GUI.Element
+---@field Widget GUI.Widget
+---@field Container GUI.Container
+---@field Label GUI.Label
+---@field Separator GUI.Separator
+---@field Button GUI.Button
+---@field Checkbox GUI.Checkbox
+---@field Radio GUI.Radio
+---@field Toggle GUI.Toggle
+---@field Image GUI.Image
+---@field ProgressBar GUI.ProgressBar
+---@field Slider GUI.Slider
+---@field Tooltip GUI.Tooltip
+---@field Toast GUI.Toast
+---@field TextInput GUI.TextInput
+---@field SpinBox GUI.SpinBox
+---@field TextArea GUI.TextArea
+---@field Scrollbar GUI.Scrollbar
+---@field RowView GUI.RowView
+---@field List GUI.List
+---@field ListView GUI.ListView
+---@field Tree GUI.Tree
+---@field Table GUI.Table
+---@field Menu GUI.Menu
+---@field Dropdown GUI.Dropdown
+---@field Tabs GUI.Tabs
+---@field Window GUI.Window
+---@field WindowManager GUI.WindowManager
+---@field Keyboard GUI.Keyboard
+---@field Navigation table
+---@field Theme GUI.Theme
+---@field Style table
+---@field NinePatch GUI.NinePatch
+---@field Animation GUI.Animation
+---@field Debug table
+---@field registerTheme fun(name: string, def: GUI.ThemeDefinition|GUI.Theme)
 local GUI = {
     layout = layout,
     _VERSION = "0.0.1",
@@ -66,7 +113,10 @@ local GUI = {
 -- Registra um tema por nome para uso em GUI.new({ theme = nome }) / gui:setTheme(nome).
 GUI.registerTheme = Theme.register
 
--- Cria uma instância (contexto) da GUI.
+--- Cria uma instância (contexto) da GUI.
+---Cria uma instância (contexto) da GUI.
+---@param opts? GUI.ContextOptions
+---@return GUI.Context
 function GUI.new(opts)
     return Context.new(opts)
 end

@@ -21,10 +21,31 @@ local Scrollbar = require(prefix .. ".scrollbar")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de List/Tree/Table.
+---@class GUI.RowViewProps : GUI.ElementProps
+---@field multiple? boolean            # seleção múltipla (Ctrl alterna, Shift intervalo)
+---@field rowHeight? number
+---@field hscroll? boolean             # false = sem rolagem horizontal
+
+---Base de widgets de linhas roláveis e virtualizadas. Eventos `"change"` (`ev.index`,
+---`ev.indices`) e `"activate"` (`ev.index`).
+---@class GUI.RowView : GUI.Widget
+---@field new fun(props?: GUI.RowViewProps): GUI.RowView
+---@field multiple boolean
+---@field rowHeight number|nil
+---@field scroll number                # deslocamento vertical (px)
+---@field scrollX number               # deslocamento horizontal (px)
+---@field scrollbar GUI.Scrollbar
+---@field hscrollbar GUI.Scrollbar
+---@field onHeaderClick? fun(self: GUI.RowView, lx: number, ev: GUI.Event)
+---@field onRowMouseDown? fun(self: GUI.RowView, i: integer, ev: GUI.Event): boolean?
+---@field onKey? fun(self: GUI.RowView, ev: GUI.Event, i: integer|nil): boolean?
 local RowView = Widget:extend()
 RowView.styleName = "list"
 
--- Teclas modificadoras; substituível em testes.
+--- Teclas modificadoras; substituível em testes.
+---@param ... string  # nomes de teclas do LÖVE
+---@return boolean
 function RowView.isDown(...)
     return love and love.keyboard and love.keyboard.isDown(...) or false
 end
@@ -59,22 +80,45 @@ end
 -- Hooks padrão
 ---------------------------------------------------------------------------
 
+---Hook: número de linhas.
+---@return integer
 function RowView:rowCount() return 0 end
+---Hook: chave estável da linha `i` (padrão: o índice).
+---@param i integer
+---@return any
 function RowView:rowKey(i) return i end
+---Hook: índice atual da linha com a chave `key`, ou nil.
+---@param key any
+---@return integer|nil
 function RowView:rowIndex(key)
     if type(key) == "number" and key >= 1 and key <= self:rowCount() then return key end
     return nil
 end
+---Hook: a linha `i` pode ser selecionada?
+---@param i integer
+---@return boolean
 function RowView:rowEnabled(i) return true end
+---Hook: altura do cabeçalho (0 = sem).
+---@return number
 function RowView:headerHeight() return 0 end
--- Largura total do conteúdo em px (para rolagem horizontal), ou nil se sempre cabe.
+--- Largura total do conteúdo em px (para rolagem horizontal), ou nil se sempre cabe.
+---@return number|nil
 function RowView:getContentFullWidth() return nil end
+---Hook: desenha a linha `i`.
+---@param r GUI.Renderer
+---@param i integer
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param fg GUI.Color
 function RowView:drawRow(r, i, x, y, w, h, fg) end
 
 ---------------------------------------------------------------------------
 -- Geometria e rolagem
 ---------------------------------------------------------------------------
 
+---@return number
 function RowView:getRowHeight()
     local rh = self.rowHeight or self:getStyle("rowHeight")
     if rh then return rh end
@@ -82,18 +126,21 @@ function RowView:getRowHeight()
     return (font and font:getHeight() or 14) + 4
 end
 
--- Altura da área de linhas (sem o cabeçalho).
+--- Altura da área de linhas (sem o cabeçalho).
+---@return number
 function RowView:getViewHeight()
     local hb = self.hscrollbar
     return math.max(0, self.h - self:headerHeight() - (hb.visible and hb.h or 0))
 end
 
--- Largura disponível para as linhas (desconta a barra de rolagem, se visível).
+--- Largura disponível para as linhas (desconta a barra de rolagem, se visível).
+---@return number
 function RowView:getContentWidth()
     local sb = self.scrollbar
     return self.w - (sb.visible and sb.w or 0)
 end
 
+---@return number
 function RowView:getContentHeight()
     return self:rowCount() * self:getRowHeight()
 end
@@ -137,8 +184,8 @@ function RowView:layoutSelf()
     self:_syncScroll()
 end
 
--- Deve ser chamado quando as linhas mudam (as subclasses já o fazem em seus setters).
--- Descarta da seleção o que não existe mais.
+--- Deve ser chamado quando as linhas mudam (as subclasses já o fazem em seus setters).
+--- Descarta da seleção o que não existe mais.
 function RowView:refresh()
     self:invalidateLayout()
     self:_syncScroll()
@@ -151,18 +198,22 @@ function RowView:refresh()
     if changed then self:_emitChange() end
 end
 
+---@param v number
 function RowView:setScroll(v)
     self:_syncScroll()
     self.scrollbar:setValue(v, true)
     self.scroll = self.scrollbar.value
 end
 
+---@param v number
 function RowView:setScrollX(v)
     self:_syncScroll()
     self.hscrollbar:setValue(v, true)
     self.scrollX = self.hscrollbar.value
 end
 
+---Rola o mínimo para deixar a linha `i` visível.
+---@param i integer
 function RowView:ensureVisible(i)
     self:_syncScroll()
     local rh, viewH = self:getRowHeight(), self:getViewHeight()
@@ -174,7 +225,9 @@ function RowView:ensureVisible(i)
     end
 end
 
--- Índice da linha na posição local `ly` (relativa ao topo do widget), ou nil.
+--- Índice da linha na posição local `ly` (relativa ao topo do widget), ou nil.
+---@param ly number
+---@return integer|nil
 function RowView:rowAt(ly)
     local hh = self:headerHeight()
     if ly < hh then return nil end
@@ -187,17 +240,21 @@ end
 -- Seleção
 ---------------------------------------------------------------------------
 
+---@param i integer
+---@return boolean
 function RowView:isSelected(i)
     return self.sel[self:rowKey(i)] == true
 end
 
--- Índice da linha atual (cursor), ou nil.
+--- Índice da linha atual (cursor), ou nil.
+---@return integer|nil
 function RowView:getSelectedIndex()
     local c = self.cursor
     return c ~= nil and self.sel[c] and self:rowIndex(c) or nil
 end
 
--- Índices selecionados em ordem crescente.
+--- Índices selecionados em ordem crescente.
+---@return integer[]
 function RowView:getSelectedIndices()
     local list = {}
     for key in pairs(self.sel) do
@@ -218,8 +275,11 @@ local function sameSet(a, b)
     return true
 end
 
--- Seleciona a linha `i`. mode: nil/"set" (só ela), "toggle" (alterna, só `multiple`),
--- "range" (da âncora até ela, só `multiple`). Ignora linhas inválidas ou desativadas.
+--- Seleciona a linha `i`. mode: nil/"set" (só ela), "toggle" (alterna, só `multiple`),
+--- "range" (da âncora até ela, só `multiple`). Ignora linhas inválidas ou desativadas.
+---@param i integer
+---@param mode? "set"|"toggle"|"range"
+---@return boolean
 function RowView:select(i, mode)
     if not i or i < 1 or i > self:rowCount() or not self:rowEnabled(i) then return false end
     local key = self:rowKey(i)
@@ -266,6 +326,7 @@ function RowView:selectAll()
     end
 end
 
+---@param i integer|nil
 function RowView:activate(i)
     if i and self:rowEnabled(i) then self:emit("activate", { index = i }) end
 end

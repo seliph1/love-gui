@@ -6,6 +6,14 @@ local Checkable = require(prefix .. ".checkable")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de `GUI.Radio.new`.
+---@class GUI.RadioProps : GUI.CheckableProps
+---@field group? string              # rádios do mesmo pai e grupo se excluem
+
+---Botão de rádio. Evento `"change"` (`ev.value`) em cada rádio afetado.
+---@class GUI.Radio : GUI.Checkable
+---@field new fun(props?: GUI.RadioProps): GUI.Radio
+---@field group string|nil
 local Radio = Checkable:extend()
 Radio.styleName = "radio"
 Radio.isRadio = true

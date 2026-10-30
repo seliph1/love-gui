@@ -7,6 +7,18 @@ local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de `GUI.Tooltip.new`.
+---@class GUI.TooltipProps : GUI.ElementProps
+---@field text? string
+---@field delay? number               # segundos até aparecer (padrão 0.5)
+---@field target? GUI.Element
+
+---Dica flutuante. Normalmente criada com `Tooltip.attach`.
+---@class GUI.Tooltip : GUI.Widget
+---@field new fun(props?: GUI.TooltipProps): GUI.Tooltip
+---@field text string
+---@field delay number
+---@field target GUI.Element|nil
 local Tooltip = Widget:extend()
 Tooltip.styleName = "tooltip"
 
@@ -28,7 +40,9 @@ function Tooltip:_fit()
     self:setSize(tw + 2 * pad, th + pad)
 end
 
--- Agenda a exibição junto à posição global (x, y) do cursor.
+--- Agenda a exibição junto à posição global (x, y) do cursor.
+---@param x number
+---@param y number
 function Tooltip:schedule(x, y)
     self._mx, self._my = x, y
     self._timer = self.delay
@@ -52,6 +66,7 @@ function Tooltip:_show()
     self:setVisible(true)
 end
 
+---@param dt number
 function Tooltip:updateSelf(dt)
     local target = self.target
     if target then
@@ -77,7 +92,11 @@ function Tooltip:drawSelf(r, x, y)
         self:getStyle("fg"), Style.font(self, r))
 end
 
--- Associa um tooltip a `target`. Retorna o Tooltip (para mudar `text`/`delay` depois).
+--- Associa um tooltip a `target`. Retorna o Tooltip (para mudar `text`/`delay` depois).
+---@param target GUI.Element
+---@param text string
+---@param opts? { delay?: number }
+---@return GUI.Tooltip
 function Tooltip.attach(target, text, opts)
     local tip = Tooltip.new({ text = text, target = target, delay = opts and opts.delay })
     target:on("mouseenter", function(ev)

@@ -19,6 +19,30 @@ local Style = require(base .. ".render.style")
 local InputField = require(base .. ".third-party.input")
 local utf8 = require("utf8")
 
+---Propriedades de `GUI.TextInput.new`.
+---@class GUI.TextInputProps : GUI.ElementProps
+---@field text? string
+---@field placeholder? string
+---@field readOnly? boolean
+---@field password? boolean
+---@field maxLength? integer            # em caracteres
+---@field filter? fun(text: string): string
+---@field scrollbars? boolean           # false desativa as barras
+---@field scrollbarButtons? boolean
+---@field wrap? boolean                 # TextArea: false = sem quebra
+
+---Campo de texto sobre `third-party/input.lua`. Eventos `"change"` (`ev.text`) e `"submit"`.
+---@class GUI.TextInput : GUI.Widget
+---@field new fun(props?: GUI.TextInputProps): GUI.TextInput
+---@field field table                   # InputField (third-party/input.lua)
+---@field placeholder string|nil
+---@field readOnly boolean|nil
+---@field password boolean|nil
+---@field maxLength integer|nil
+---@field multiline boolean
+---@field rows integer                  # linhas visíveis usadas como altura preferida
+---@field hbar GUI.Scrollbar|nil
+---@field vbar GUI.Scrollbar|nil
 local TextInput = Widget:extend()
 TextInput.styleName = "input"
 TextInput.multiline = false
@@ -58,6 +82,7 @@ function TextInput:create(props)
     return el
 end
 
+---@return boolean
 function TextInput:isMultiline()
     return self.field:isMultiline()
 end
@@ -66,14 +91,19 @@ end
 -- API
 ---------------------------------------------------------------------------
 
+---@return string
 function TextInput:getText() return self.field:getText() end
 
+---@param text string
+---@param silent? boolean  # true = sem evento "change"
 function TextInput:setText(text, silent)
     self.field:setText(text)
     self.field:setSelection(self.field:getTextLength(), self.field:getTextLength())
     self:_notify(silent)
 end
 
+---Insere texto na posição do cursor (ignorado se desativado ou somente leitura).
+---@param text string
 function TextInput:insert(text)
     if not self:isEnabled() or self.readOnly then return end
     self.field:insert(text)
@@ -81,13 +111,16 @@ function TextInput:insert(text)
 end
 
 function TextInput:selectAll() self.field:selectAll() end
+---@return string
 function TextInput:getSelectedText() return self.field:getSelectedText() end
 
+---@param on boolean
 function TextInput:setReadOnly(on)
     self.readOnly = on and true or false
     self.field:setEditable(not self.readOnly)
 end
 
+---@param text string|nil
 function TextInput:setPlaceholder(text) self.placeholder = text end
 
 -- Dispara "change" se o texto mudou desde a última notificação.
@@ -174,6 +207,8 @@ function TextInput:_sync()
     return font, pad, oy, cw, ch
 end
 
+---@return number w
+---@return number h
 function TextInput:measureSelf()
     local pad = self:_padding()
     local _, h = self:measureText("Mg")
@@ -184,6 +219,7 @@ end
 -- Eventos
 ---------------------------------------------------------------------------
 
+---@param enabled boolean
 function TextInput:setEnabled(enabled)
     Widget.setEnabled(self, enabled)
     if not self.enabled then
@@ -192,6 +228,7 @@ function TextInput:setEnabled(enabled)
     end
 end
 
+---@param dt number
 function TextInput:updateSelf(dt)
     self.field:update(dt)
 end

@@ -11,6 +11,19 @@ local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de `GUI.Dropdown.new`.
+---@class GUI.DropdownProps : GUI.ElementProps
+---@field options? (string|{ text?: string, value?: any, enabled?: boolean })[]
+---@field selected? integer
+---@field placeholder? string
+---@field maxHeight? number
+
+---Campo de seleção que abre um Menu. Evento `"change"` (`ev.index`, `ev.item`, `ev.value`).
+---@class GUI.Dropdown : GUI.Widget
+---@field new fun(props?: GUI.DropdownProps): GUI.Dropdown
+---@field options (string|table)[]
+---@field selected integer|nil
+---@field placeholder string
 local Dropdown = Widget:extend()
 Dropdown.styleName = "dropdown"
 
@@ -32,6 +45,7 @@ local function optionEnabled(opt)
     return not (type(opt) == "table" and opt.enabled == false)
 end
 
+---@param options (string|table)[]|nil
 function Dropdown:setOptions(options)
     self:close()
     self.options = options or {}
@@ -39,12 +53,15 @@ function Dropdown:setOptions(options)
     self:invalidateLayout()
 end
 
+---@return integer|nil
 function Dropdown:getSelected() return self.selected end
 
+---@return string|table|nil
 function Dropdown:getSelectedItem()
     return self.selected and self.options[self.selected] or nil
 end
 
+---@return any
 function Dropdown:getValue()
     local opt = self:getSelectedItem()
     if type(opt) == "table" then
@@ -54,6 +71,9 @@ function Dropdown:getValue()
     return opt
 end
 
+---@param i integer|nil
+---@param silent? boolean
+---@return boolean changed
 function Dropdown:setSelected(i, silent)
     if i ~= nil and (not self.options[i] or not optionEnabled(self.options[i])) then return false end
     if i == self.selected then return false end
@@ -64,6 +84,8 @@ function Dropdown:setSelected(i, silent)
     return true
 end
 
+---@return number w
+---@return number h
 function Dropdown:measureSelf()
     local pad = self:getStyle("padding", 6)
     local w, h = 0, 0
@@ -75,6 +97,7 @@ function Dropdown:measureSelf()
     return w + 2 * pad + self:getStyle("arrowWidth", 20), h + pad
 end
 
+---@return boolean
 function Dropdown:isOpen()
     return self.menu ~= nil and self.menu.isOpen
 end
@@ -111,6 +134,7 @@ function Dropdown:onDestroy()
     self:close()
 end
 
+---@param enabled boolean
 function Dropdown:setEnabled(enabled)
     Widget.setEnabled(self, enabled)
     if not self.enabled then self:close() end

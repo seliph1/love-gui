@@ -6,6 +6,21 @@ local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de `GUI.Slider.new`.
+---@class GUI.SliderProps : GUI.ElementProps
+---@field value? number
+---@field min? number                 # padrão 0
+---@field max? number                 # padrão 1
+---@field step? number                # arredonda o valor
+
+---Controle deslizante horizontal. Evento `"change"` (`ev.value`).
+---@class GUI.Slider : GUI.Widget
+---@field new fun(props?: GUI.SliderProps): GUI.Slider
+---@field value number
+---@field min number
+---@field max number
+---@field step number|nil
+---@field dragging boolean
 local Slider = Widget:extend()
 Slider.styleName = "slider"
 
@@ -24,6 +39,9 @@ function Slider:_clamp(v)
     return math.min(math.max(v, self.min), self.max)
 end
 
+---@param v number
+---@param silent? boolean
+---@return boolean changed
 function Slider:setValue(v, silent)
     v = self:_clamp(v)
     if v == self.value then return false end
@@ -32,6 +50,7 @@ function Slider:setValue(v, silent)
     return true
 end
 
+---@return number fraction  # 0..1
 function Slider:getFraction()
     local range = self.max - self.min
     return range > 0 and (self.value - self.min) / range or 0
@@ -50,10 +69,13 @@ function Slider:_valueAt(lx)
     return self.min + f * (self.max - self.min)
 end
 
+---@return number w
+---@return number h
 function Slider:measureSelf()
     return 0, self:getStyle("thumbHeight", 18)
 end
 
+---@param enabled boolean
 function Slider:setEnabled(enabled)
     Widget.setEnabled(self, enabled)
     if not self.enabled then

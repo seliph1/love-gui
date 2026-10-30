@@ -13,6 +13,18 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local Layout = require(prefix .. ".base")
 local C = require(prefix .. ".constraints")
 
+---Opções do engine Grid. Trilha: número (px), `"auto"` ou `"Nfr"`.
+---@class GUI.GridOptions
+---@field columns? (number|string)[]      # padrão `{ "1fr" }`
+---@field rows? (number|string)[]
+---@field gap? number
+---@field colGap? number
+---@field rowGap? number
+---@field padding? GUI.Insets
+
+---Grid simples em linhas e colunas.
+---@class GUI.Grid : GUI.Layout, GUI.GridOptions
+---@field new fun(opts?: GUI.GridOptions): GUI.Grid
 local Grid = Layout:extend()
 local EMPTY = Layout.EMPTY
 
@@ -139,6 +151,7 @@ local function resolveAlign(a, size, cell, fixedSize)
     return 0, size
 end
 
+---@param container GUI.Element
 function Grid:apply(container)
     local items, ncols, nrows, colPref, rowPref = collect(self, container)
     if #items == 0 then return end
@@ -162,6 +175,9 @@ function Grid:apply(container)
     end
 end
 
+---@param container GUI.Element
+---@return number w
+---@return number h
 function Grid:measure(container)
     local _, ncols, nrows, colPref, rowPref = collect(self, container)
     local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)

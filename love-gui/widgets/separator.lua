@@ -3,6 +3,16 @@
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 
+---Propriedades de `GUI.Separator.new`.
+---@class GUI.SeparatorProps : GUI.ElementProps
+---@field vertical? boolean
+---@field thickness? number          # padrão 1
+
+---Linha fina horizontal (padrão) ou vertical.
+---@class GUI.Separator : GUI.Widget
+---@field new fun(props?: GUI.SeparatorProps): GUI.Separator
+---@field vertical boolean|nil
+---@field thickness number
 local Separator = Widget:extend()
 Separator.styleName = "separator"
 

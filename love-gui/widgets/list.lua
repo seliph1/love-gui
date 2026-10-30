@@ -8,6 +8,18 @@ local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de `GUI.List.new`.
+---@class GUI.ListProps : GUI.RowViewProps
+---@field items? (string|table)[]       # strings ou `{ text = "...", enabled = false, ... }`
+---@field getText? fun(item: any): any
+---@field renderItem? fun(r: GUI.Renderer, item: any, i: integer, x: number, y: number, w: number, h: number, fg: GUI.Color)
+
+---Lista rolável (virtualizada) com seleção única ou múltipla.
+---@class GUI.List : GUI.RowView
+---@field new fun(props?: GUI.ListProps): GUI.List
+---@field items (string|table)[]
+---@field getText fun(item: any): any|nil
+---@field renderItem fun(r: GUI.Renderer, item: any, i: integer, x: number, y: number, w: number, h: number, fg: GUI.Color)|nil
 local List = RowView:extend()
 List.styleName = "list"
 
@@ -17,24 +29,32 @@ function List:create(props)
     return el
 end
 
+---@param items (string|table)[]|nil
 function List:setItems(items)
     self.items = items or {}
     self:refresh()
 end
 
+---@param item string|table
+---@param index? integer
 function List:addItem(item, index)
     table.insert(self.items, index or (#self.items + 1), item)
     self:refresh()
 end
 
+---@param index integer
+---@return string|table item
 function List:removeItem(index)
     local item = table.remove(self.items, index)
     self:refresh()
     return item
 end
 
+---@param i integer
+---@return string|table|nil
 function List:getItem(i) return self.items[i] end
 
+---@return string|table|nil
 function List:getSelectedItem()
     local i = self:getSelectedIndex()
     return i and self.items[i] or nil
@@ -47,6 +67,8 @@ function List:rowEnabled(i)
     return not (type(item) == "table" and item.enabled == false)
 end
 
+---@param item string|table
+---@return string
 function List:getItemText(item)
     if self.getText then return tostring(self.getText(item)) end
     if type(item) == "table" then return tostring(item.text or "") end

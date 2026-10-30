@@ -20,6 +20,21 @@ local Style = require(base .. ".render.style")
 
 local REPEAT_DELAY, REPEAT_INTERVAL = 0.4, 0.05
 
+---Propriedades de `GUI.SpinBox.new`.
+---@class GUI.SpinBoxProps : GUI.TextInputProps
+---@field value? number
+---@field min? number                   # padrão 0
+---@field max? number                   # padrão 100
+---@field step? number                  # padrão 1
+---@field decimals? integer
+
+---Campo numérico com botões de incremento. Evento `"change"` (`ev.value`).
+---@class GUI.SpinBox : GUI.TextInput
+---@field new fun(props?: GUI.SpinBoxProps): GUI.SpinBox
+---@field value number
+---@field min number
+---@field max number
+---@field step number
 local SpinBox = TextInput:extend()
 SpinBox.styleName = "spinbox"
 
@@ -64,8 +79,11 @@ function SpinBox:_showValue()
     TextInput.setText(self, self:_format(self.value), true)
 end
 
+---@return number
 function SpinBox:getValue() return self.value end
 
+---@param v number
+---@param silent? boolean
 function SpinBox:setValue(v, silent)
     v = self:_clamp(v)
     local changed = v ~= self.value
@@ -75,17 +93,22 @@ function SpinBox:setValue(v, silent)
     return changed
 end
 
+---@param min number
+---@param max number
 function SpinBox:setRange(min, max)
     self.min, self.max = min, math.max(min, max)
     self:setValue(self.value)
 end
 
--- Converte o texto digitado em valor (ou volta ao valor atual se não for um número).
+--- Converte o texto digitado em valor (ou volta ao valor atual se não for um número).
+---Confirma o texto digitado como valor.
 function SpinBox:commit()
     local n = tonumber((self.field:getText():gsub(",", ".")))
     if n then self:setValue(n) else self:_showValue() end
 end
 
+---Soma `n` passos ao valor.
+---@param n number
 function SpinBox:stepBy(n)
     if not self:isEnabled() then return end
     self:commit()
@@ -125,6 +148,7 @@ end
 -- Eventos
 ---------------------------------------------------------------------------
 
+---@param dt number
 function SpinBox:updateSelf(dt)
     TextInput.updateSelf(self, dt)
     local dir = self._held
@@ -144,6 +168,7 @@ function SpinBox:_release()
     return true
 end
 
+---@param enabled boolean
 function SpinBox:setEnabled(enabled)
     TextInput.setEnabled(self, enabled)
     if not self.enabled then self:_release() end

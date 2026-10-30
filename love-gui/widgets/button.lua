@@ -7,6 +7,18 @@ local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de `GUI.Button.new`.
+---@class GUI.ButtonProps : GUI.ElementProps
+---@field text? string
+---@field align? GUI.Align           # padrão "center"
+
+---Botão. Evento `"action"` ao clicar (botão esquerdo) ou com Enter/Espaço quando focado.
+---@class GUI.Button : GUI.Widget
+---@field new fun(props?: GUI.ButtonProps): GUI.Button
+---@field text string
+---@field align GUI.Align|nil
+---@field pressed boolean|nil         # enquanto o mouse está pressionado
+---@field glow number|nil             # 0..1, brilho do estilo `glowSkin`
 local Button = Widget:extend()
 Button.styleName = "button"
 
@@ -17,10 +29,12 @@ function Button:create(props)
     return el
 end
 
+---@param text any
 function Button:setText(text)
     self:_set("text", tostring(text))
 end
 
+---@param enabled boolean
 function Button:setEnabled(enabled)
     Widget.setEnabled(self, enabled)
     if not self.enabled then self:_cancelPress() end
@@ -31,7 +45,7 @@ function Button:_cancelPress()
     self:releaseMouse()
 end
 
--- Dispara a ação (também útil para acionar o botão por código). Ignorado se desativado.
+--- Dispara a ação (também útil para acionar o botão por código). Ignorado se desativado.
 function Button:activate()
     if self:isEnabled() then self:emit("action") end
 end
@@ -39,6 +53,7 @@ end
 local WHITE = { 1, 1, 1 }
 local glowColor = { 1, 1, 1, 1 } -- reaproveitada em todo desenho (evita alocar por quadro)
 
+---@param dt number
 function Button:updateSelf(dt)
     local ctx = self:getContext()
     local want = 0
@@ -49,6 +64,9 @@ function Button:updateSelf(dt)
     self.glow = want > glow and math.min(want, glow + step) or math.max(want, glow - step)
 end
 
+---@param r GUI.Renderer
+---@param x number
+---@param y number
 function Button:drawGlow(r, x, y)
     local glow = self.glow
     if not glow or glow <= 0 then return end
@@ -60,6 +78,8 @@ function Button:drawGlow(r, x, y)
     r:ninePatch(patch, x, y, self.w, self.h, glowColor)
 end
 
+---@return number w
+---@return number h
 function Button:measureSelf()
     local pad = self:getStyle("padding", 6)
     local w, h = self:measureText(self.text)

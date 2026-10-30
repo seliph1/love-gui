@@ -7,6 +7,21 @@ local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de `GUI.ProgressBar.new`.
+---@class GUI.ProgressBarProps : GUI.ElementProps
+---@field value? number
+---@field min? number                 # padrão 0
+---@field max? number                 # padrão 1
+---@field lerp? number|boolean        # suaviza o preenchimento (true = 8)
+
+---Barra de progresso (não interativa).
+---@class GUI.ProgressBar : GUI.Widget
+---@field new fun(props?: GUI.ProgressBarProps): GUI.ProgressBar
+---@field value number
+---@field min number
+---@field max number
+---@field shown number                # valor desenhado (difere de `value` com `lerp`)
+---@field lerp number|boolean|nil
 local ProgressBar = Widget:extend()
 ProgressBar.styleName = "progress"
 
@@ -19,11 +34,13 @@ function ProgressBar:create(props)
     return el
 end
 
+---@param speed number|boolean|nil
 function ProgressBar:setLerp(speed)
     self.lerp = speed
     if not speed then self.shown = self.value end
 end
 
+---@param dt number
 function ProgressBar:updateSelf(dt)
     local speed = self.lerp
     if not speed or self.shown == self.value then return end
@@ -32,17 +49,21 @@ function ProgressBar:updateSelf(dt)
     if math.abs(self.value - self.shown) < (self.max - self.min) * 1e-3 then self.shown = self.value end
 end
 
+---@param v number
 function ProgressBar:setValue(v)
     self.value = math.min(math.max(v, self.min), self.max)
 end
 
--- Fração preenchida, de 0 a 1.
+--- Fração preenchida, de 0 a 1.
+---@return number fraction  # 0..1
 function ProgressBar:getFraction()
     local range = self.max - self.min
     if range <= 0 then return 0 end
     return ((self.lerp and self.shown or self.value) - self.min) / range
 end
 
+---@return number w
+---@return number h
 function ProgressBar:measureSelf()
     return 0, self:getStyle("indicatorSize", 14)
 end

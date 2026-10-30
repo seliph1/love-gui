@@ -16,6 +16,18 @@ local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de `GUI.Table.new`.
+---@class GUI.TableProps : GUI.RowViewProps
+---@field columns? GUI.TableColumn[]
+---@field rows? table[]                 # linhas indexadas pela `key` de cada coluna
+---@field headerHeight? number
+
+---Tabela rolável (virtualizada) com cabeçalho, colunas e ordenação. Eventos `"change"`,
+---`"activate"` e `"sort"` (`ev.column`, `ev.desc`).
+---@class GUI.Table : GUI.RowView
+---@field new fun(props?: GUI.TableProps): GUI.Table
+---@field columns GUI.TableColumn[]
+---@field rows table[]
 local Table = RowView:extend()
 Table.styleName = "table"
 
@@ -59,22 +71,28 @@ function Table:refresh()
     RowView.refresh(self)
 end
 
+---@param rows table[]|nil
 function Table:setRows(rows)
     self.rows = rows or {}
     self:refresh()
 end
 
+---@param row table
+---@param index? integer
 function Table:addRow(row, index)
     table.insert(self.rows, index or (#self.rows + 1), row)
     self:refresh()
 end
 
+---@param index integer
+---@return table|nil row
 function Table:removeRow(index)
     local row = table.remove(self.rows, index)
     self:refresh()
     return row
 end
 
+---@param columns GUI.TableColumn[]
 function Table:setColumns(columns)
     self.columns = columns or {}
     if self.sortColumn then
@@ -85,18 +103,24 @@ function Table:setColumns(columns)
     self:refresh()
 end
 
--- Linha exibida na posição `i` (após a ordenação).
+--- Linha exibida na posição `i` (após a ordenação).
+---Linha exibida na posição `i` (respeita a ordenação).
+---@param i integer
+---@return table|nil
 function Table:getRow(i)
     local ri = self._order[i]
     return ri and self.rows[ri] or nil
 end
 
+---@return table|nil
 function Table:getSelectedRow()
     local i = self:getSelectedIndex()
     return i and self:getRow(i) or nil
 end
 
--- Ordena por `column` (tabela de self.columns) ou limpa a ordenação com nil.
+--- Ordena por `column` (tabela de self.columns) ou limpa a ordenação com nil.
+---@param column GUI.TableColumn|nil  # coluna de `columns`; nil remove a ordenação
+---@param desc? boolean
 function Table:sortBy(column, desc)
     self.sortColumn, self.sortDesc = column, column ~= nil and desc == true
     self:refresh()
@@ -111,7 +135,8 @@ function Table:headerHeight()
     return self.headerH or self:getStyle("headerHeight") or (self:getRowHeight() + 4)
 end
 
--- Larguras das colunas (px) para a largura de conteúdo atual.
+--- Larguras das colunas (px) para a largura de conteúdo atual.
+---@return number[]
 function Table:getColumnWidths()
     local cw = self:getContentWidth()
     local widths, fixed, flex = {}, 0, 0

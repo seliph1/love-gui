@@ -17,7 +17,10 @@ local function collect(el, list)
     for _, child in ipairs(el.children) do collect(child, list) end
 end
 
--- Raiz do escopo de navegação para o foco atual `from` (pode ser nil).
+--- Raiz do escopo de navegação para o foco atual `from` (pode ser nil).
+---@param ctx GUI.Context
+---@param from GUI.Element|nil
+---@return GUI.Element
 function Navigation.scope(ctx, from)
     local el = from
     while el do
@@ -32,14 +35,19 @@ function Navigation.scope(ctx, from)
     return ctx.root
 end
 
--- Elementos navegáveis por Tab dentro de `scope`, na ordem.
+--- Elementos navegáveis por Tab dentro de `scope`, na ordem.
+---@param scope GUI.Element
+---@return GUI.Element[]
 function Navigation.order(scope)
     local list = {}
     collect(scope, list)
     return list
 end
 
--- Move o foco para o próximo (ou anterior, se `backwards`). Retorna o elemento focado ou nil.
+--- Move o foco para o próximo (ou anterior, se `backwards`). Retorna o elemento focado ou nil.
+---@param ctx GUI.Context
+---@param backwards? boolean
+---@return GUI.Element|nil focused
 function Navigation.move(ctx, backwards)
     local focus = ctx.focus
     local list = Navigation.order(Navigation.scope(ctx, focus.focused))

@@ -14,10 +14,21 @@
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Navigation = require(prefix .. ".navigation")
 
+---Opções de `Keyboard:bind`.
+---@class GUI.KeyBindOptions
+---@field scope? GUI.Element       # só dispara com o foco neste elemento ou num descendente
+---@field repeatable? boolean      # também dispara em repetição de tecla
+
+---Atalhos de teclado do contexto (`ctx.keyboard`) e ação padrão de Tab.
+---@class GUI.Keyboard
+---@field ctx GUI.Context
+---@field bindings table[]
 local Keyboard = {}
 Keyboard.__index = Keyboard
 
--- Substituível em testes: isDown(...) como love.keyboard.isDown.
+--- Substituível em testes: isDown(...) como love.keyboard.isDown.
+---@param ... string  # nomes de teclas do LÖVE
+---@return boolean
 function Keyboard.isDown(...)
     return love and love.keyboard and love.keyboard.isDown(...) or false
 end
@@ -28,7 +39,9 @@ local MODIFIERS = {
 }
 local MOD_ORDER = { "ctrl", "shift", "alt", "gui" }
 
--- "Ctrl+Shift+N" -> { key = "n", ctrl = true, shift = true }. Erro se não houver tecla.
+--- "Ctrl+Shift+N" -> { key = "n", ctrl = true, shift = true }. Erro se não houver tecla.
+---@param combo string
+---@return { key: string, ctrl?: boolean, shift?: boolean, alt?: boolean, gui?: boolean }
 function Keyboard.parse(combo)
     local spec = {}
     for part in tostring(combo):lower():gmatch("[^%+%s]+") do
@@ -41,10 +54,17 @@ function Keyboard.parse(combo)
     return spec
 end
 
+---@param ctx GUI.Context
+---@return GUI.Keyboard
 function Keyboard.new(ctx)
     return setmetatable({ ctx = ctx, bindings = {}, nextId = 0 }, Keyboard)
 end
 
+---Registra um atalho (`"ctrl+s"`). Um callback que retorna `false` deixa a tecla seguir.
+---@param combo string
+---@param fn fun(ev: GUI.Event): boolean?
+---@param opts? GUI.KeyBindOptions
+---@return integer id
 function Keyboard:bind(combo, fn, opts)
     self.nextId = self.nextId + 1
     local b = { id = self.nextId, spec = Keyboard.parse(combo), fn = fn }
@@ -53,6 +73,8 @@ function Keyboard:bind(combo, fn, opts)
     return b.id
 end
 
+---@param id integer
+---@return boolean removed
 function Keyboard:unbind(id)
     for i, b in ipairs(self.bindings) do
         if b.id == id then table.remove(self.bindings, i) return true end
@@ -84,7 +106,9 @@ local function inScope(scope, focused)
     return false
 end
 
--- Tenta os atalhos para `ev` (evento keydown já despachado). Retorna true se algum tratou.
+--- Tenta os atalhos para `ev` (evento keydown já despachado). Retorna true se algum tratou.
+---@param ev GUI.Event
+---@return boolean handled
 function Keyboard:trigger(ev)
     local list = self.bindings
     local focused = self.ctx.focus.focused
@@ -101,8 +125,9 @@ function Keyboard:trigger(ev)
     return false
 end
 
--- Ação padrão de teclas não consumidas: atalhos e navegação por Tab.
--- Retorna true se a tecla foi tratada.
+--- Ação padrão de teclas não consumidas: atalhos e navegação por Tab.
+--- Retorna true se a tecla foi tratada.
+---@param ev GUI.Event
 function Keyboard:handleDefault(ev)
     if self:trigger(ev) then return true end
     if ev.key == "tab" and not Keyboard.isDown("lctrl", "rctrl", "lalt", "ralt", "lgui", "rgui") then

@@ -8,10 +8,12 @@
 -- x/y passam por setPosition e w/h por setSize (invalidam o layout). Cores são escritas em
 -- uma tabela nova do alvo (nunca muda tabelas compartilhadas, como as do tema).
 --
--- Ciclo de vida: tween ativo -> completo (onComplete) | cancelado (sem onComplete, valores
--- ficam como estão) | finalizado por :finish() (pula para o fim e chama onComplete).
--- Alvos destruídos são descartados sem callbacks. Uma nova animação da mesma propriedade
--- do mesmo alvo substitui a anterior apenas naquela propriedade.
+--- Ciclo de vida: tween ativo -> completo (onComplete) | cancelado (sem onComplete, valores
+--- ficam como estão) | finalizado por :finish() (pula para o fim e chama onComplete).
+--- Alvos destruídos são descartados sem callbacks. Uma nova animação da mesma propriedade
+--- do mesmo alvo substitui a anterior apenas naquela propriedade.
+---@class GUI.Animation
+---@field easings table<GUI.EasingName, fun(t: number): number>
 local Animation = {}
 
 ---------------------------------------------------------------------------
@@ -39,21 +41,40 @@ Animation.easings = easings
 -- Tween
 ---------------------------------------------------------------------------
 
+---Opções de uma animação.
+---@class GUI.TweenOptions
+---@field duration? number            # segundos (padrão 0.25)
+---@field easing? GUI.EasingName|fun(t: number): number   # padrão "quadOut"
+---@field delay? number               # segundos
+---@field onComplete? fun(target: table)
+
+---Animação em andamento.
+---@class GUI.Tween
+---@field target table
+---@field animator GUI.Animator
+---@field props table
+---@field duration number
+---@field delay number
+---@field elapsed number
+---@field easing fun(t: number): number
+---@field onComplete? fun(target: table)
+---@field state "active"|"done"|"cancelled"
 local Tween = {}
 Tween.__index = Tween
 
--- Cancela: para onde está, sem onComplete.
+--- Cancela: para onde está, sem onComplete.
 function Tween:cancel()
     if self.state == "active" then self.state = "cancelled" end
 end
 
--- Pula para o valor final e chama onComplete (no máximo uma vez).
+--- Pula para o valor final e chama onComplete (no máximo uma vez).
 function Tween:finish()
     if self.state ~= "active" then return end
     self.elapsed = self.duration + self.delay
     self.animator:_step(self, 0)
 end
 
+---@return boolean
 function Tween:isActive() return self.state == "active" end
 
 local function copyColor(c)
@@ -88,9 +109,13 @@ end
 -- Animator
 ---------------------------------------------------------------------------
 
+---Gerenciador de tweens do contexto (`ctx.animator`).
+---@class GUI.Animator
+---@field tweens GUI.Tween[]
 local Animator = {}
 Animator.__index = Animator
 
+---@return GUI.Animator
 function Animation.new()
     return setmetatable({ tweens = {} }, Animator)
 end
@@ -101,9 +126,13 @@ local function readValue(target, key)
     return v
 end
 
--- Cria uma animação de `target` para os valores finais em `props`.
--- opts: duration (s, padrão 0.25), easing (nome ou função, padrão "quadOut"),
--- delay (s), onComplete(target).
+--- Cria uma animação de `target` para os valores finais em `props`.
+--- opts: duration (s, padrão 0.25), easing (nome ou função, padrão "quadOut"),
+--- delay (s), onComplete(target).
+---@param target table
+---@param props table<string, number|GUI.Color>
+---@param opts? GUI.TweenOptions
+---@return GUI.Tween
 function Animator:to(target, props, opts)
     assert(type(target) == "table", "animate: alvo inválido")
     opts = opts or {}
@@ -161,6 +190,7 @@ function Animator:_step(tw, dt)
     end
 end
 
+---@param dt number
 function Animator:update(dt)
     local list = self.tweens
     -- Callbacks podem criar animações (anexadas ao fim); `n` fixa o que roda neste quadro.
@@ -180,7 +210,8 @@ function Animator:update(dt)
     for i = #list, j + 1, -1 do list[i] = nil end
 end
 
--- Cancela (sem callbacks) todas as animações de `target`; usado ao destruir elementos.
+--- Cancela (sem callbacks) todas as animações de `target`; usado ao destruir elementos.
+---@param target table
 function Animator:cancelTarget(target)
     for _, tw in ipairs(self.tweens) do
         if tw.target == target and tw.state == "active" then tw.state = "cancelled" end
@@ -193,6 +224,7 @@ function Animator:cancelAll()
     end
 end
 
+---@return integer
 function Animator:count()
     local c = 0
     for _, tw in ipairs(self.tweens) do

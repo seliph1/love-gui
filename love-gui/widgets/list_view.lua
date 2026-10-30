@@ -12,6 +12,17 @@ local base = prefix:gsub("%.widgets$", "")
 local Flex = require(base .. ".layout.flex")
 local Style = require(base .. ".render.style")
 
+---Propriedades de `GUI.ListView.new`.
+---@class GUI.ListViewProps : GUI.ElementProps
+---@field gap? number                  # padrão 4
+---@field padding? GUI.Insets
+
+---Contêiner com rolagem vertical para widgets arbitrários (filhos em `view.content`).
+---@class GUI.ListView : GUI.Widget
+---@field new fun(props?: GUI.ListViewProps): GUI.ListView
+---@field content GUI.Container
+---@field scrollbar GUI.Scrollbar
+---@field scroll number
 local ListView = Widget:extend()
 ListView.styleName = "list"
 
@@ -30,10 +41,15 @@ function ListView:create(props)
     return el
 end
 
+---@generic T: GUI.Element
+---@param child T
+---@param index? integer
+---@return T
 function ListView:addItem(child, index)
     return self.content:add(child, index)
 end
 
+---@return number
 function ListView:getContentHeight()
     local content = self.content
     if content.layoutEngine then
@@ -47,6 +63,8 @@ function ListView:getContentHeight()
     return bottom
 end
 
+---@param y number
+---@param fromBar? boolean
 function ListView:scrollTo(y, fromBar)
     local max = math.max(0, self:getContentHeight() - self.h)
     y = math.min(math.max(y, 0), max)
@@ -56,6 +74,7 @@ function ListView:scrollTo(y, fromBar)
     self.content.y = -y
 end
 
+---@param child GUI.Element
 function ListView:scrollIntoView(child)
     local top = child.y
     if top < self.scroll then

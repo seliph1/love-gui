@@ -6,8 +6,9 @@
 --   Debug.dump(gui)           -- árvore em texto (para logs e testes)
 --   Debug.describe(el)        -- uma linha com tipo, nome, posição local/global, tamanho e flags
 --
--- Cores: cinza = limites; laranja = área de clipping efetiva do elemento sob o cursor;
--- amarelo = elemento sob o cursor; verde = foco de teclado; magenta = captura do mouse.
+--- Cores: cinza = limites; laranja = área de clipping efetiva do elemento sob o cursor;
+--- amarelo = elemento sob o cursor; verde = foco de teclado; magenta = captura do mouse.
+---Modo de depuração (overlay e descrição da árvore).
 local Debug = {}
 
 local COLORS = {
@@ -23,7 +24,9 @@ Debug.COLORS = COLORS
 
 local DEFAULTS = { bounds = true, clip = true, info = true, labels = false, stats = true }
 
--- true -> opções padrão; tabela -> padrão + sobrescritas; false/nil -> desligado.
+--- true -> opções padrão; tabela -> padrão + sobrescritas; false/nil -> desligado.
+---@param v boolean|table|nil
+---@return table|nil
 function Debug.options(v)
     if not v then return nil end
     local o = {}
@@ -48,9 +51,14 @@ local function label(el)
 end
 Debug.label = label
 
--- Recorte efetivo do elemento em coordenadas globais: interseção dos retângulos dos
--- ancestrais com `clipChildren` (o próprio elemento não conta: seu recorte vale
--- para os filhos). Retorna x, y, w, h ou nil se não há recorte.
+--- Recorte efetivo do elemento em coordenadas globais: interseção dos retângulos dos
+--- ancestrais com `clipChildren` (o próprio elemento não conta: seu recorte vale
+--- para os filhos). Retorna x, y, w, h ou nil se não há recorte.
+---@param el GUI.Element
+---@return number x  # nil se não há recorte
+---@return number y
+---@return number w
+---@return number h
 function Debug.effectiveClip(el)
     local x1, y1, x2, y2
     local p = el.parent
@@ -68,10 +76,13 @@ function Debug.effectiveClip(el)
         end
         p = p.parent
     end
-    if not x1 then return nil end
+    ---@diagnostic disable-next-line: return-type-mismatch
+    if not x1 then return nil, nil, nil, nil end
     return x1, y1, math.max(0, x2 - x1), math.max(0, y2 - y1)
 end
 
+---@param el GUI.Element
+---@return string
 function Debug.describe(el)
     local gx, gy = el:getGlobalPosition()
     local flags = {}
@@ -86,7 +97,10 @@ function Debug.describe(el)
     return s
 end
 
--- Árvore indentada, uma linha por elemento. Marca foco (*), hover (>) e captura (#).
+--- Árvore indentada, uma linha por elemento. Marca foco (*), hover (>) e captura (#).
+---Árvore em texto (para logs e testes).
+---@param ctx GUI.Context
+---@return string
 function Debug.dump(ctx)
     local lines = {}
     local focused, hovered, captured = ctx.focus.focused, ctx.input.hovered, ctx.input.captured
@@ -99,7 +113,9 @@ function Debug.dump(ctx)
     return table.concat(lines, "\n")
 end
 
--- Cadeia raiz > ... > el.
+--- Cadeia raiz > ... > el.
+---@param el GUI.Element
+---@return string
 function Debug.path(el)
     local parts = {}
     while el do
@@ -143,7 +159,10 @@ local function outline(r, el, ox, oy, o)
     if clipped then r:popClip() end
 end
 
--- Desenha o overlay usando `r` (já dentro de begin/finish). Não altera a árvore.
+--- Desenha o overlay usando `r` (já dentro de begin/finish). Não altera a árvore.
+---@param ctx GUI.Context
+---@param r GUI.Renderer
+---@param o table
 function Debug.draw(ctx, r, o)
     o = o or Debug.options(true)
     local root = ctx.root

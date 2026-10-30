@@ -2,9 +2,16 @@
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Events = require(prefix .. ".events")
 
+---Foco de teclado do contexto.
+---@class GUI.Focus
+---@field ctx GUI.Context
+---@field focused GUI.Element|nil
+---@field visible boolean   # o indicador de foco só aparece após uso do teclado
 local Focus = {}
 Focus.__index = Focus
 
+---@param ctx GUI.Context
+---@return GUI.Focus
 function Focus.new(ctx)
     -- `visible`: o indicador de foco só é desenhado após uso do teclado (como :focus-visible).
     return setmetatable({ ctx = ctx, focused = nil, visible = false }, Focus)
@@ -15,7 +22,9 @@ local function canFocus(el)
 end
 Focus.canFocus = canFocus
 
--- Retorna true se `el` ficou focado (ou já estava); false se não pode receber foco.
+--- Retorna true se `el` ficou focado (ou já estava); false se não pode receber foco.
+---@param el GUI.Element|nil
+---@return boolean
 function Focus:set(el)
     if el == self.focused then return true end
     if el and not canFocus(el) then return false end
@@ -26,11 +35,12 @@ function Focus:set(el)
     return true
 end
 
+---@return boolean
 function Focus:clear()
     return self:set(nil)
 end
 
--- Remove o foco se o elemento focado foi removido, escondido, desativado ou destruído.
+--- Remove o foco se o elemento focado foi removido, escondido, desativado ou destruído.
 function Focus:validate()
     local el = self.focused
     if el and not canFocus(el) then self:clear() end

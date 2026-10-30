@@ -21,6 +21,18 @@ local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+---Propriedades de `GUI.Menu.new`.
+---@class GUI.MenuProps : GUI.ElementProps
+---@field items? GUI.MenuItem[]
+---@field minWidth? number
+---@field maxHeight? number            # padrão: altura da tela
+---@field itemHeight? number
+
+---Menu suspenso / de contexto com submenus. Eventos `"select"` (`ev.item`, `ev.index`) e `"close"`.
+---@class GUI.Menu : GUI.Widget
+---@field new fun(props?: GUI.MenuProps): GUI.Menu
+---@field items GUI.MenuItem[]
+---@field isOpen boolean
 local Menu = Widget:extend()
 Menu.styleName = "menu"
 
@@ -101,8 +113,12 @@ end
 -- Abrir / fechar
 ---------------------------------------------------------------------------
 
--- Abre o menu em (x, y) globais, mantendo-o dentro da tela (vira para cima se faltar espaço).
--- `gui` é o contexto da GUI (ou qualquer elemento já numa árvore).
+--- Abre o menu em (x, y) globais, mantendo-o dentro da tela (vira para cima se faltar espaço).
+--- `gui` é o contexto da GUI (ou qualquer elemento já numa árvore).
+---Abre o menu na posição global (x, y).
+---@param gui GUI.Context|GUI.Element  # contexto ou qualquer elemento da árvore
+---@param x number
+---@param y number
 function Menu:popup(gui, x, y)
     local ctx = gui.root and gui or gui:getContext()
     assert(ctx, "Menu:popup: contexto da GUI necessário")
@@ -124,7 +140,14 @@ function Menu:popup(gui, x, y)
     return self
 end
 
--- Cria e abre um menu de contexto. `props` opcional (minWidth, maxHeight, ...).
+--- Cria e abre um menu de contexto. `props` opcional (minWidth, maxHeight, ...).
+---Cria e abre um menu (atalho para menus de contexto).
+---@param gui GUI.Context|GUI.Element
+---@param items GUI.MenuItem[]
+---@param x number
+---@param y number
+---@param props? GUI.MenuProps
+---@return GUI.Menu
 function Menu.show(gui, items, x, y, props)
     local p = { items = items }
     for k, v in pairs(props or {}) do p[k] = v end

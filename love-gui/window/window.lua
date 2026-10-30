@@ -25,6 +25,33 @@ local Style = require(base .. ".render.style")
 local Titlebar = require(prefix .. ".titlebar")
 local Controls = require(prefix .. ".controls")
 
+---Propriedades de `GUI.Window.new` / `ctx:createWindow`.
+---@class GUI.WindowProps : GUI.ElementProps
+---@field title? string
+---@field minW? number                # padrão 100
+---@field minH? number
+---@field maxW? number
+---@field maxH? number
+---@field resizable? boolean          # padrão true
+---@field closable? boolean           # padrão true
+---@field minimizable? boolean        # padrão true
+---@field maximizable? boolean        # padrão true
+---@field modal? boolean              # só em `createWindow`
+
+---@alias GUI.WindowState "normal"|"maximized"|"minimized"
+
+---Janela com barra de título e área de conteúdo. Eventos (não sobem): `"activate"`,
+---`"deactivate"`, `"close"` (preventDefault cancela), `"statechange"` (`ev.state`), `"outsideclick"`.
+---@class GUI.Window : GUI.Widget
+---@field new fun(props?: GUI.WindowProps): GUI.Window
+---@field title string
+---@field state GUI.WindowState
+---@field active boolean
+---@field titlebar GUI.Widget
+---@field content GUI.Container       # `win:add(child)` adiciona aqui
+---@field minButton GUI.Button
+---@field maxButton GUI.Button
+---@field closeButton GUI.Button
 local Window = Widget:extend()
 Window.styleName = "window"
 
@@ -68,43 +95,55 @@ function Window:create(props)
     return el
 end
 
+---Adiciona ao conteúdo da janela.
+---@generic T: GUI.Element
+---@param child T
+---@param index? integer
+---@return T
 function Window:add(child, index)
     return self.content:add(child, index)
 end
 
+---@param title any
 function Window:setTitle(title)
     self.title = tostring(title)
     self:invalidateLayout()
 end
 
--- Barra flutuante (estilo `titlebar.floatOffset`, em px): só no estado normal, a barra vira um
--- banner centralizado que avança `floatOffset` px para fora do topo da janela e os botões ficam
--- soltos no canto superior direito. Retorna o avanço (0 = barra comum).
+--- Barra flutuante (estilo `titlebar.floatOffset`, em px): só no estado normal, a barra vira um
+--- banner centralizado que avança `floatOffset` px para fora do topo da janela e os botões ficam
+--- soltos no canto superior direito. Retorna o avanço (0 = barra comum).
+---@return number
 function Window:getFloatOffset()
     if self.state ~= "normal" then return 0 end
     return self.titlebar:getStyle("floatOffset", 0) or 0
 end
 
+---@return GUI.WindowManager|nil
 function Window:getManager()
     local p = self.parent
-    return p and p.isWindowManager and p or nil
+    return p and p.isWindowManager and p --[[@as GUI.WindowManager]] or nil
 end
 
+---@return boolean
 function Window:isActive()
     return self.active
 end
 
--- Torna esta janela a ativa e a traz para a frente.
+--- Torna esta janela a ativa e a traz para a frente.
 function Window:activate()
     local m = self:getManager()
     if m then m:activate(self) end
 end
 
+---@return boolean
 function Window:isModal()
     return self.modalEntry ~= nil
 end
 
--- Liga/desliga o modo modal (exige estar num WindowManager).
+--- Liga/desliga o modo modal (exige estar num WindowManager).
+---@param on boolean
+---@return boolean
 function Window:setModal(on)
     local m = self:getManager()
     if not m then return false end
@@ -112,7 +151,8 @@ function Window:setModal(on)
     return m:hideModal(self)
 end
 
--- Fecha a janela (destruindo-a), a menos que um listener de "close" chame preventDefault().
+--- Fecha a janela (destruindo-a), a menos que um listener de "close" chame preventDefault().
+---@return boolean closed
 function Window:close()
     if self._destroyed then return false end
     local ev = self:emit("close")
@@ -125,11 +165,16 @@ end
 -- Tamanho, posição e estado
 ---------------------------------------------------------------------------
 
+---@return number
 function Window:getBarHeight()
     return self.titlebar:getStyle("height", 22)
 end
 
--- Limites efetivos: minW, minH, maxW, maxH (os máximos podem ser nil).
+--- Limites efetivos: minW, minH, maxW, maxH (os máximos podem ser nil).
+---@return number minW
+---@return number minH
+---@return number? maxW
+---@return number? maxH
 function Window:getLimits()
     local minW = self.minW or 100
     local minH = self.minH or (self:getBarHeight() + 2 * self:getStyle("borderWidth", 0) + 20)
@@ -143,17 +188,22 @@ function Window:_clampSize(w, h)
     return math.max(w, minW), math.max(h, minH)
 end
 
--- Como Element:setSize, mas respeita os limites no estado normal.
+--- Como Element:setSize, mas respeita os limites no estado normal.
+---@param w number
+---@param h number
 function Window:setSize(w, h)
     if self.state == "normal" then w, h = self:_clampSize(w, h) end
     Element.setSize(self, w, h)
 end
 
+---@return boolean
 function Window:canMaximize()
     return self.maximizable and self.resizable
 end
 
--- Posição global desejada do canto superior esquerdo; mantém parte da barra de título visível.
+--- Posição global desejada do canto superior esquerdo; mantém parte da barra de título visível.
+---@param gx number
+---@param gy number
 function Window:moveToGlobal(gx, gy)
     local p = self.parent
     if not p then return end
@@ -167,8 +217,9 @@ function Window:moveToGlobal(gx, gy)
     self:setPosition(x, y)
 end
 
--- Muda o estado. Maximizar ocupa toda a área do gerenciador; minimizar recolhe a janela à barra
--- de título; "normal" restaura o retângulo anterior (de uma minimizada, só o tamanho).
+--- Muda o estado. Maximizar ocupa toda a área do gerenciador; minimizar recolhe a janela à barra
+--- de título; "normal" restaura o retângulo anterior (de uma minimizada, só o tamanho).
+---@param state GUI.WindowState
 function Window:setState(state)
     if state == self.state then return end
     if state == "maximized" and not (self:canMaximize() and self.parent) then return end
@@ -196,7 +247,9 @@ function Window:setState(state)
 end
 
 function Window:maximize() self:setState("maximized") end
+
 function Window:minimize() self:setState("minimized") end
+
 function Window:restore() self:setState("normal") end
 
 function Window:toggleMaximize()

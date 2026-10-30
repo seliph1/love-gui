@@ -18,6 +18,23 @@ local Style = require(base .. ".render.style")
 local Scrollbar = require(prefix .. ".scrollbar")
 local Spatial = require(base .. ".core.spatial")
 
+---Propriedades de `GUI.Container.new`.
+---@class GUI.ContainerProps : GUI.ElementProps
+---@field transparent? boolean         # sem fundo/borda
+---@field overflow? GUI.Overflow       # rolagem nos dois eixos (padrão "visible")
+---@field overflowX? GUI.Overflow
+---@field overflowY? GUI.Overflow
+
+---@alias GUI.Overflow "visible"|"hidden"|"auto"|"scroll"
+
+---Caixa com fundo opcional que agrupa filhos. Com `overflow`, rola o conteúdo (evento `"scroll"`).
+---@class GUI.Container : GUI.Widget
+---@field new fun(props?: GUI.ContainerProps): GUI.Container
+---@field transparent boolean|nil
+---@field overflow GUI.Overflow|nil
+---@field overflowX GUI.Overflow|nil
+---@field overflowY GUI.Overflow|nil
+---@field indexThreshold integer       # nº de filhos a partir do qual um container rolável indexa os filhos
 local Container = Widget:extend()
 Container.styleName = "panel"
 
@@ -26,7 +43,9 @@ local WHEEL_STEP = 40
 -- desenhar e testar o mouse só nos que cruzam a área visível.
 Container.indexThreshold = 64
 
--- Substituível em testes (como RowView.isDown).
+--- Substituível em testes (como RowView.isDown).
+---@param ... string  # nomes de teclas do LÖVE
+---@return boolean
 function Container.isDown(...)
     return love and love.keyboard and love.keyboard.isDown(...) or false
 end
@@ -41,7 +60,10 @@ function Container:create(props)
     return el
 end
 
--- Modos efetivos (x, y). Sem argumentos, só reaplica as props atuais.
+--- Modos efetivos (x, y). Sem argumentos, só reaplica as props atuais.
+---@param x? GUI.Overflow  # nil só reaplica as props atuais
+---@param y? GUI.Overflow  # padrão: igual a `x`
+---@return self
 function Container:setOverflow(x, y)
     if x ~= nil then
         self.overflow = nil
@@ -53,6 +75,8 @@ function Container:setOverflow(x, y)
     return self
 end
 
+---@return GUI.Overflow x
+---@return GUI.Overflow y
 function Container:getOverflow()
     local o = self.overflow or "visible"
     return self.overflowX or o, self.overflowY or o
@@ -62,13 +86,18 @@ end
 -- Rolagem
 ---------------------------------------------------------------------------
 
+---@return number maxX
+---@return number maxY
 function Container:getScrollRange()
     return math.max(0, self._contentW - self._viewW), math.max(0, self._contentH - self._viewH)
 end
 
 local function clamp(v, lo, hi) return math.min(math.max(v, lo), hi) end
 
--- Rola para (x, y) (nil mantém o eixo). Retorna true se algo mudou.
+--- Rola para (x, y) (nil mantém o eixo). Retorna true se algo mudou.
+---@param x? number  # nil mantém o eixo
+---@param y? number
+---@return boolean changed
 function Container:scrollTo(x, y)
     local maxX, maxY = self:getScrollRange()
     local mx, my = self:getOverflow()
@@ -81,11 +110,16 @@ function Container:scrollTo(x, y)
     return true
 end
 
+---@param dx? number
+---@param dy? number
+---@return boolean changed
 function Container:scrollBy(dx, dy)
     return self:scrollTo((self.scrollX or 0) + (dx or 0), (self.scrollY or 0) + (dy or 0))
 end
 
--- Rola o mínimo para deixar `el` (descendente) inteiro à vista, se couber.
+--- Rola o mínimo para deixar `el` (descendente) inteiro à vista, se couber.
+---@param el GUI.Element  # descendente
+---@return boolean changed
 function Container:scrollIntoView(el)
     local x, y, p = el.x, el.y, el.parent
     while p and p ~= self do
@@ -144,7 +178,11 @@ function Container:_placeBars()
     h:setRange(self._contentW, self._viewW); h:setValue(sx, true)
 end
 
--- Filhos acrescentados depois das barras ficariam por cima delas.
+--- Filhos acrescentados depois das barras ficariam por cima delas.
+---@generic T: GUI.Element
+---@param child T
+---@param index? integer
+---@return T child
 function Container:add(child, index)
     Widget.add(self, child, index)
     local v, h = self._barV, self._barH

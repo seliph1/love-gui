@@ -3,8 +3,12 @@
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Layout = require(prefix .. ".base")
 
+---Cada filho mantém a posição (x, y) que tem.
+---@class GUI.Absolute : GUI.Layout
+---@field new fun(opts?: table): GUI.Absolute
 local Absolute = Layout:extend()
 
+---@param container GUI.Element
 function Absolute:apply(container)
     for _, el in ipairs(Layout.items(container)) do
         if el.layoutProps then
@@ -14,7 +18,10 @@ function Absolute:apply(container)
     end
 end
 
--- Caixa que envolve todos os filhos visíveis (a partir da origem do container).
+--- Caixa que envolve todos os filhos visíveis (a partir da origem do container).
+---@param container GUI.Element
+---@return number w
+---@return number h
 function Absolute:measure(container)
     local w, h = 0, 0
     for _, el in ipairs(Layout.items(container)) do

@@ -16,11 +16,23 @@
 -- por metrics[nome]. Assim um tema derivado só troca `colors` e os estilos herdados
 -- se adaptam.
 --
--- Estilos: cada entrada de `styles` é um conjunto de propriedades (bg, fg, borderColor,
--- borderWidth, radius, padding, fontSize, fontPath, ...; o vocabulário é livre) mais
--- sub-tabelas de estado (`hover`, `pressed`, `checked`, `focused`, `disabled`).
--- `extends = "outro"` num estilo herda de outro estilo; sem ele, herda de `default`.
--- A resolução para um elemento (instância > tema, estados) está em render/style.lua.
+--- Estilos: cada entrada de `styles` é um conjunto de propriedades (bg, fg, borderColor,
+--- borderWidth, radius, padding, fontSize, fontPath, ...; o vocabulário é livre) mais
+--- sub-tabelas de estado (`hover`, `pressed`, `checked`, `focused`, `disabled`).
+--- `extends = "outro"` num estilo herda de outro estilo; sem ele, herda de `default`.
+--- A resolução para um elemento (instância > tema, estados) está em render/style.lua.
+---Tema: cores, métricas e estilos por componente, com herança entre temas.
+---@class GUI.Theme
+---@field name string
+---@field def GUI.ThemeDefinition
+---@field colors table<string, GUI.Color>
+---@field metrics table<string, number>
+---@field styles table<string, GUI.StyleTable>
+---@field skins table<string, table>
+---@field _patches table
+---@field _images table
+---@field _chains table<string, GUI.StyleTable[]>
+---@field STATES string[]
 local Theme = {}
 Theme.__index = Theme
 
@@ -49,14 +61,18 @@ end
 -- Registro
 ---------------------------------------------------------------------------
 
--- Registra um tema por nome (definição ou Theme). Substitui um registro anterior.
+--- Registra um tema por nome (definição ou Theme). Substitui um registro anterior.
+---@param name string
+---@param def GUI.ThemeDefinition|GUI.Theme
 function Theme.register(name, def)
     assert(type(name) == "string", "register: nome deve ser string")
     assert(type(def) == "table", "register: definição deve ser tabela")
     registry[name] = def
 end
 
--- Retorna o Theme registrado (ou nil) (os embutidos classic/dark/light são carregados sob demanda).
+--- Retorna o Theme registrado (ou nil) (os embutidos classic/dark/light são carregados sob demanda).
+---@param name string
+---@return GUI.Theme|nil
 function Theme.find(name)
     local entry = registry[name]
     if entry == nil then
@@ -71,14 +87,16 @@ function Theme.find(name)
     return entry
 end
 
--- Aceita nome, definição ou Theme. Erro de uso (nome desconhecido) lança erro.
+--- Aceita nome, definição ou Theme. Erro de uso (nome desconhecido) lança erro.
+---@param t string|GUI.ThemeDefinition|GUI.Theme
+---@return GUI.Theme
 function Theme.resolve(t)
-    if getmetatable(t) == Theme then return t end
+    if getmetatable(t) == Theme then return t --[[@as GUI.Theme]] end
     if type(t) == "string" then
         return assert(Theme.find(t), "tema desconhecido: " .. t)
     end
     assert(type(t) == "table", "tema deve ser nome, definição ou Theme")
-    return Theme.new(t)
+    return Theme.new(t --[[@as GUI.ThemeDefinition]])
 end
 
 ---------------------------------------------------------------------------
@@ -120,6 +138,8 @@ local function flatten(def, depth)
     return merged
 end
 
+---@param def GUI.ThemeDefinition
+---@return GUI.Theme
 function Theme.new(def)
     assert(type(def) == "table", "Theme.new: definição deve ser tabela")
     local flat = flatten(def, 0)
@@ -140,17 +160,25 @@ end
 -- Consulta
 ---------------------------------------------------------------------------
 
--- Valor de um token (sem o "@"): cor ou métrica. nil se não existe.
+--- Valor de um token (sem o "@"): cor ou métrica. nil se não existe.
+---@param name string
+---@return GUI.Color|number|nil
 function Theme:token(name)
-    local v = self.colors[name]
+    local v = self.colors[name] --[[@as GUI.Color|number|nil]]
     if v == nil then v = self.metrics[name] end
     return v
 end
 
+---@param name string
+---@return GUI.Color|nil
 function Theme:color(name) return self.colors[name] end
+---@param name string
+---@return number|nil
 function Theme:metric(name) return self.metrics[name] end
 
--- Resolve "@token" para o valor do tema; outros valores passam como estão.
+--- Resolve "@token" para o valor do tema; outros valores passam como estão.
+---@param v any
+---@return any
 function Theme:resolveValue(v)
     if type(v) == "string" and v:byte(1) == 64 then -- "@"
         local t = self:token(v:sub(2))
@@ -160,7 +188,9 @@ function Theme:resolveValue(v)
     return v
 end
 
--- Lista de estilos a consultar para `name`: o próprio, seus `extends`, e por fim `default`.
+--- Lista de estilos a consultar para `name`: o próprio, seus `extends`, e por fim `default`.
+---@param name string
+---@return GUI.StyleTable[]
 function Theme:chain(name)
     name = name or "default"
     local chain = self._chains[name]
@@ -178,10 +208,14 @@ function Theme:chain(name)
     return chain
 end
 
--- Propriedade `prop` do estilo `name` para o conjunto de estados ativos `states`
--- (lista ordenada por prioridade, ver Style.states). Em cada estilo da cadeia, as
--- variantes de estado vencem o valor base; o estilo mais específico vence o geral.
--- Retorna o valor já com tokens resolvidos, ou nil.
+--- Propriedade `prop` do estilo `name` para o conjunto de estados ativos `states`
+--- (lista ordenada por prioridade, ver Style.states). Em cada estilo da cadeia, as
+--- variantes de estado vencem o valor base; o estilo mais específico vence o geral.
+--- Retorna o valor já com tokens resolvidos, ou nil.
+---@param name string
+---@param prop string
+---@param states string[]
+---@return any
 function Theme:get(name, prop, states)
     for _, style in ipairs(self:chain(name)) do
         if states then
@@ -197,10 +231,13 @@ function Theme:get(name, prop, states)
     return nil
 end
 
--- Skin `name` para os estados ativos `states`: um NinePatch ou nil.
--- `skins[name]` mapeia estado -> { image, margins, region }; vale o primeiro estado ativo
--- (por prioridade) que tiver especificação, senão `normal`. Imagens são carregadas na
--- primeira vez e ficam em cache no tema (`clearSkinCache` as descarta).
+--- Skin `name` para os estados ativos `states`: um NinePatch ou nil.
+--- `skins[name]` mapeia estado -> { image, margins, region }; vale o primeiro estado ativo
+--- (por prioridade) que tiver especificação, senão `normal`. Imagens são carregadas na
+--- primeira vez e ficam em cache no tema (`clearSkinCache` as descarta).
+---@param name string
+---@param states string[]
+---@return GUI.NinePatch|nil
 function Theme:getSkin(name, states)
     local skin = name and self.skins[name]
     if not skin then return nil end
@@ -239,9 +276,12 @@ function Theme:clearSkinCache()
     self._images = {}
 end
 
--- Carregador de imagens das skins (substituível, p.ex. em testes). Com `mask`, a imagem é
--- tratada como máscara: a luminância de cada pixel vira o alfa (fundo preto = transparente) e
--- o RGB é mantido (artes em tons de cinza sobre preto, como as do CS2D).
+--- Carregador de imagens das skins (substituível, p.ex. em testes). Com `mask`, a imagem é
+--- tratada como máscara: a luminância de cada pixel vira o alfa (fundo preto = transparente) e
+--- o RGB é mantido (artes em tons de cinza sobre preto, como as do CS2D).
+---@param path string
+---@param mask? boolean
+---@return love.Image
 function Theme.loadImage(path, mask)
     local img
     if mask then
