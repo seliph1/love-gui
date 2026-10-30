@@ -388,6 +388,14 @@ function Element:update(dt)
     end
 end
 
+-- Indicador de foco visual: contorno de 1px por dentro do elemento (estilo `focusColor`).
+-- Desativável por instância com `focusRing = false` (ex.: campos de texto, que têm cursor).
+function Element:drawFocusRing(r, x, y)
+    if self.w < 6 or self.h < 6 then return end
+    local color = self:getStyle("focusColor", { 0.4, 0.6, 1, 1 })
+    r:border(x + 2, y + 2, self.w - 4, self.h - 4, color, 1, 0)
+end
+
 -- r: Renderer (opcional — sem ele não há clipping nem controle de estado gráfico);
 -- ox, oy: origem global do pai. Guarda a posição global em self.gx/self.gy.
 -- drawSelf(r, gx, gy) desenha dentro de (gx, gy, self.w, self.h).
@@ -408,6 +416,9 @@ function Element:draw(r, ox, oy)
     if self.drawSelf and (not r or r:isVisible(gx, gy, self.w, self.h)) then
         if r then r:resetState() end
         self:drawSelf(r, gx, gy)
+        if r and r.focusEl == self and self.focusRing ~= false then
+            self:drawFocusRing(r, gx, gy)
+        end
     end
 
     local clipped = r and self.clipChildren

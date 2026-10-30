@@ -32,6 +32,7 @@ return {
             bg = "@surface",
             fg = "@text",
             borderColor = "@border",
+            focusColor = "@focus",
             borderWidth = 0,
             radius = "@radius",
             padding = "@padding",

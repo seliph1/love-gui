@@ -31,6 +31,7 @@ function Window:create(props)
     local el = Widget.create(self, props)
     el.title = el.title ~= nil and tostring(el.title) or ""
     el.clipChildren = true
+    el.focusScope = true -- Tab/Shift+Tab circulam dentro da janela
     el.active = false
     el.state = "normal"
     for _, k in ipairs({ "resizable", "closable", "minimizable", "maximizable" }) do

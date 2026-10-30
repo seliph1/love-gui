@@ -7,6 +7,7 @@ local base = prefix:gsub("%.core$", "")
 local Renderer = require(base .. ".render.renderer")
 local Theme = require(base .. ".render.theme")
 local Animation = require(base .. ".render.animation")
+local Keyboard = require(base .. ".accessibility.keyboard")
 
 local Context = {}
 Context.__index = Context
@@ -29,6 +30,7 @@ function Context.new(opts)
     self.animator = Animation.new()
     self.focus = Focus.new(self)
     self.input = Input.new(self)
+    self.keyboard = Keyboard.new(self)
     return self
 end
 
@@ -121,7 +123,10 @@ end
 function Context:draw()
     local r = self:getRenderer()
     r:begin()
+    local focus = self.focus
+    r.focusEl = focus.visible and focus.focused or nil -- ver Element:draw
     self.root:draw(r, 0, 0)
+    r.focusEl = nil
     r:finish()
 end
 

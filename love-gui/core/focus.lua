@@ -6,7 +6,8 @@ local Focus = {}
 Focus.__index = Focus
 
 function Focus.new(ctx)
-    return setmetatable({ ctx = ctx, focused = nil }, Focus)
+    -- `visible`: o indicador de foco só é desenhado após uso do teclado (como :focus-visible).
+    return setmetatable({ ctx = ctx, focused = nil, visible = false }, Focus)
 end
 
 local function canFocus(el)

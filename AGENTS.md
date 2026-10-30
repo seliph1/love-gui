@@ -22,6 +22,7 @@ Você está construindo uma biblioteca GUI de uso geral para LÖVE2D, com aparê
 12. **Atualize a documentação e os exemplos junto com a API.**
 13. Se houver uma decisão arquitetural importante em aberto, registre as opções, escolha a alternativa mais simples e coerente com os requisitos, e documente a decisão.
 14. Não declare a biblioteca pronta enquanto os critérios de aceitação da etapa correspondente não forem atendidos.
+15. **Não faça commits automaticamente.** Deixe as alterações no working tree e só crie commits quando o usuário pedir explicitamente.
 
 ### Processo recomendado para cada tarefa
 
@@ -803,7 +804,7 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 - [x] Tooltip, Separator e Image.
 
 ### Qualidade e entrega
-- [ ] Navegação por teclado.
+- [x] Navegação por teclado.
 - [x] Animações básicas.
 - [ ] Testes unitários (parcial: árvore, contexto, entrada, renderização, temas, layouts, widgets, janelas, texto, widgets avançados).
 - [ ] Testes de integração.
@@ -866,3 +867,5 @@ Ao terminar, informe:
 **Fase 9 (widgets avançados):** concluída — `widgets/{scrollbar,rows,list,list_view,tree,table,menu,dropdown,tabs}.lua`, exportados em `GUI.*` (`GUI.RowView` é a base de List/Tree/Table); estilos `scrollbar/list/tree/table/menu/dropdown/tabs` em `themes/classic.lua`; documentação em `docs/widgets.md`; janela "Componentes" no `main.lua`; `tests/helpers.lua` (love.graphics falso compartilhado) e `tests/test_widgets_adv.lua`. 189 testes passando (`love . --test`): virtualização (só as linhas visíveis são desenhadas), seleção única/múltipla (Ctrl/Shift/Ctrl+A), teclado, ordenação de tabela, expansão de árvore com seleção por nó, menus com submenu, captura/foco devolvidos ao fechar, clique fora engolido, dropdown, abas com conteúdo independente, integração em janela e desenho em classic/dark/light. Conferido visualmente por captura de tela em dark, win98 e flat. Decisões: linhas de altura fixa (necessário para virtualizar); `ListView` = contêiner rolável de widgets arbitrários, `List` = orientada a dados; Menu captura mouse+teclado enquanto aberto (modelo de popup modal). Limitações: Table sem rolagem horizontal nem redimensionar colunas; Tabs sem rolagem do cabeçalho; sem `MenuBar`, mnemônicos nem ícones; sem seleção por arraste; a roda do mouse é tratada, mas não há foco por Tab (Fase 11). Próxima tarefa: Fase 10 (animações) — ou consolidar testes de integração/modo de depuração (Fase 13) antes.
 
 **Fase 10 (animações):** concluída — `render/animation.lua` (Animator/Tween, easings, delay, `onComplete`, cancelar/finalizar), `ctx:animate`/`el:animate`, `GUI.Animation`; `Element.opacity` via `Renderer.alpha`; animações de elementos destruídos são canceladas; ordem do quadro: entrada → update → animações → layout → draw; documentação em `docs/animation.md`. 201 testes passando (`love . --test`, `tests/test_animation.lua`). Limitações: sem sequências, sem transições automáticas nos widgets, layout automático sobrescreve x/y/w/h animados. Não conferido visualmente. Próxima tarefa: Fase 11 (teclado e acessibilidade: Tab/Shift+Tab, atalhos, foco visual).
+
+**Fase 11 (teclado e acessibilidade):** concluída — `accessibility/keyboard.lua` (atalhos `ctx.keyboard:bind("ctrl+s", fn, { scope, repeatable })` + ação padrão de Tab) e `accessibility/navigation.lua` (ordem de foco em árvore, circular, escopo por `focusScope`, `tabStop=false`); `Window` é escopo de Tab; `Input:keypressed` roda atalhos/Tab só se a tecla não foi consumida; indicador de foco (`Element:drawFocusRing`, estilo `focusColor`, visível só após uso do teclado via `focus.visible`, `focusRing=false` em TextInput/TextArea); `GUI.Keyboard/Navigation`; documentação em `docs/keyboard.md`. 221 testes passando (`love . --test`, `tests/test_keyboard.lua`). Limitações: botões da barra de título são só do mouse; sem mnemônicos, `tabIndex` numérico nem leitor de tela; indicador de foco não conferido visualmente por captura de tela; demo `main.lua` não ganhou atalhos. Próxima tarefa: Fase 12 (benchmark) ou Fase 13 (testes de integração/modo de depuração).

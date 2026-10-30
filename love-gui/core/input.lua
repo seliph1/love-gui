@@ -120,6 +120,7 @@ function Input:mousepressed(x, y, button, istouch, presses)
     local h = self:hitTest(x, y)
     self:setHover(h)
     self.pressed[button] = h
+    self.ctx.focus.visible = false -- foco por mouse não exibe o indicador
 
     local target = self.captured or h or self.ctx.root
     local ev = Events.emit("mousedown", target, {
@@ -177,8 +178,11 @@ end
 -- Retorna true se algum handler consumiu o evento (stopPropagation/preventDefault).
 function Input:keypressed(key, scancode, isrepeat)
     self:validate()
+    self.ctx.focus.visible = true -- teclado em uso: mostra o indicador de foco
     local ev = Events.emit("keydown", self:keyTarget(), { key = key, scancode = scancode, isrepeat = isrepeat })
-    return ev.stopped or ev.defaultPrevented or false
+    if ev.stopped or ev.defaultPrevented then return true end
+    -- Ação padrão: atalhos registrados e Tab/Shift+Tab (accessibility/keyboard.lua).
+    return self.ctx.keyboard:handleDefault(ev)
 end
 
 function Input:keyreleased(key, scancode)

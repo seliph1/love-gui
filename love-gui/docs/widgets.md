@@ -79,7 +79,7 @@ function MyWidget:handleEvent(ev) end    -- mouse/teclado; use self:emit("change
 - Slider só horizontal.
 - Tooltip é filho da raiz: se a raiz tiver um engine de layout que reposiciona filhos, o tooltip também é afetado.
 - Skins dos temas com sprites (`win98`, `flat`) só existem para `button`; os demais usam `bg`/borda do estilo.
-- Foco visual: só pela cor da borda (`focused`); indicador dedicado fica para a Fase 11.
+- Foco visual: cor da borda (`focused`) e, após uso do teclado, um contorno (`focusColor`). Ver `docs/keyboard.md`.
 
 ## Janelas (Fase 7)
 

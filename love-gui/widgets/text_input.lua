@@ -37,6 +37,7 @@ function TextInput:create(props)
     if el.maxLength then el.field:setCharacterLimit(el.maxLength) end
     if el.filter then el.field:setFilter(el.filter) end
     el.focusable = true
+    if el.focusRing == nil then el.focusRing = false end -- o cursor já indica o foco
     el._lastText = el.field:getText()
     return el
 end

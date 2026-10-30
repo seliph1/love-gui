@@ -50,6 +50,9 @@ local GUI = {
     -- Janelas (Fase 7): gui:createWindow({ title = "Editor", x = 40, y = 40, w = 300, h = 200 }).
     Window = require(base .. ".window.window"),
     WindowManager = require(base .. ".window.manager"),
+    -- Teclado (Fase 11): gui.keyboard:bind("ctrl+s", fn); Tab/Shift+Tab automáticos.
+    Keyboard = require(base .. ".accessibility.keyboard"),
+    Navigation = require(base .. ".accessibility.navigation"),
     Theme = Theme,
     Style = Style,
     NinePatch = NinePatch,
