@@ -92,7 +92,7 @@ function love.load(args)
 
     -- Formulário de configurações com os widgets da Fase 6 (layout Flex em coluna).
     local form = GUI.Container.new({ x = 60, y = 290, w = 300, h = 290 })
-    form:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
+    form:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
     local auto = { height = "auto" }
     form:add(GUI.Label.new({ text = "Configurações", layoutProps = auto }))
     form:add(GUI.Separator.new())
@@ -101,17 +101,23 @@ function love.load(args)
     form:add(GUI.Radio.new({ text = "Qualidade alta", group = "q", checked = true, layoutProps = auto }))
     form:add(GUI.Toggle.new({ text = "Tela cheia", layoutProps = auto }))
     local volume = form:add(GUI.Slider.new({ min = 0, max = 100, step = 1, value = 40, layoutProps = auto }))
-    local bar = form:add(GUI.ProgressBar.new({ max = 100, value = 40, layoutProps = auto }))
+    local bar = form:add(GUI.ProgressBar.new({ max = 100, value = 40, layoutProps = auto , lerp = true}))
     local apply = form:add(GUI.Button.new({ text = "Aplicar", layoutProps = auto }))
     volume:on("change", function(ev) bar:setValue(ev.value) end)
-    apply:on("action", function() apply:setText("Aplicado!") end)
-    sound:on("change", function(ev) volume:setEnabled(ev.value) end)
+    apply:on("action", function()
+        apply:setText("Aplicado!")
+        GUI.Toast.show(gui, "Configurações salvas (volume " .. math.floor(volume.value) .. ")", { kind = "success" })
+    end)
+    sound:on("change", function(ev)
+        volume:setEnabled(ev.value)
+        GUI.Toast.show(gui, ev.value and "Som ligado" or "Som desligado", { kind = ev.value and "info" or "warning", duration = 2 })
+    end)
     GUI.Tooltip.attach(apply, "Salva as configurações")
     gui:add(form)
-
+    
     -- Janelas (Fase 7): arraste pela barra de título; clique para trazer para a frente.
     local w1 = gui:createWindow({ title = "Propriedades", x = 420, y = 300, w = 260, h = 170 })
-    w1.content:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
+    w1.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
     w1:add(GUI.Label.new({ text = "Janela arrastável", layoutProps = auto }))
     w1:add(GUI.Slider.new({ min = 0, max = 100, value = 30, layoutProps = auto }))
     local closeBtn = w1:add(GUI.Button.new({ text = "Fechar", layoutProps = auto }))
@@ -121,7 +127,7 @@ function love.load(args)
 
     -- Demonstração do MVP (Fase 8): campo de texto, área multilinha e botão numa janela.
     local ed = gui:createWindow({ title = "Editor", x = 760, y = 40, w = 300, h = 260 })
-    ed.content:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
+    ed.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
     local greeting = ed:add(GUI.Label.new({ text = "Digite seu nome:", layoutProps = auto }))
     local name = ed:add(GUI.TextInput.new({ placeholder = "Nome", layoutProps = auto }))
     local notes = ed:add(GUI.TextArea.new({ placeholder = "Anotações (Ctrl+C/V funciona)", rows = 4,
@@ -134,7 +140,7 @@ function love.load(args)
 
     -- Widgets avançados (Fase 9): abas com lista, árvore e tabela; dropdown; menu de contexto.
     local adv = gui:createWindow({ title = "Componentes", x = 120, y = 40, w = 440, h = 330 })
-    adv.content:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
+    adv.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
     local status = adv:add(GUI.Label.new({ text = "Selecione algo", layoutProps = auto }))
     local tabs = adv:add(GUI.Tabs.new({ layoutProps = { grow = 1 } }))
 
@@ -170,7 +176,7 @@ function love.load(args)
     }))
 
     local misc = tabs:addTab("Misto", GUI.Container.new({ transparent = true }))
-    misc:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
+    misc:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
     local dd = misc:add(GUI.Dropdown.new({ options = { "Claro", "Escuro", "Clássico" }, selected = 2,
         layoutProps = auto }))
     dd:on("change", function(ev) status:setText("Tema: " .. ev.item) end)

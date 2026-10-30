@@ -13,6 +13,11 @@ panel:add(content); content:setLayoutProps({ grow = 1 })
 panel:add(footer)
 ```
 
+Atalhos equivalentes (o engine é criado com `Engine.new(opts)`; `setLayout` devolve o próprio
+elemento): `panel:setLayout("flex", { ... })` ou `panel:flex({ ... })`. Os nomes aceitos são
+`"flex"`, `"grid"`, `"anchors"` e `"absolute"` (também `panel:grid{}`, `panel:anchors{}`,
+`panel:absolute{}`); engines próprios continuam sendo passados como objeto.
+
 Configuração do **container** fica no engine; configuração de cada **filho** fica em
 `child.layoutProps` (ou `child:setLayoutProps{...}`, que invalida o layout). Depois de mudar
 campos do engine, chame `container:invalidateLayout()`.

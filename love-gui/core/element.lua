@@ -8,6 +8,7 @@
 local styleModule = (...):gsub("core%.element$", "render.style")
 local Style = require(styleModule)
 local Constraints = require((((...):gsub("core%.element$", "layout.constraints"))))
+local layoutPrefix = (...):gsub("core%.element$", "layout")
 
 local Element = {}
 Element.__index = Element
@@ -328,11 +329,33 @@ function Element:invalidateLayout()
     if ctx then ctx.needsLayout = true end
 end
 
+-- Engines acessíveis pelo nome em setLayout("flex", opts) (carregados sob demanda).
+local layoutNames = {
+    absolute = "absolute", anchors = "anchors", flex = "flex", grid = "grid",
+}
+
 -- Define o engine de layout dos filhos (layout/*.lua); nil volta ao posicionamento manual.
-function Element:setLayout(engine)
+-- Aceita um engine pronto (`GUI.layout.Flex.new{...}`) ou o nome + opções:
+-- setLayout("flex", { direction = "column", gap = 6 }).
+function Element:setLayout(engine, opts)
+    if type(engine) == "string" then
+        local name = layoutNames[engine]
+        if not name then
+            error("engine de layout desconhecido: '" .. engine .. "'", 2)
+        end
+        local cls = require(layoutPrefix .. "." .. name)
+        engine = cls.new(opts)
+    end
     self.layoutEngine = engine
     self:invalidateLayout()
+    return self
 end
+
+-- Atalhos: container:flex({ direction = "column" }) == setLayout("flex", {...}).
+function Element:flex(opts) return self:setLayout("flex", opts) end
+function Element:grid(opts) return self:setLayout("grid", opts) end
+function Element:anchors(opts) return self:setLayout("anchors", opts) end
+function Element:absolute(opts) return self:setLayout("absolute", opts) end
 
 -- Mescla `props` em layoutProps (opções do filho para o engine do pai; nil remove a chave).
 function Element:setLayoutProps(props)

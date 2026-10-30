@@ -34,6 +34,7 @@ Todos aceitam as props de `Element` (`x, y, w, h, visible, enabled, style, layou
 | `ProgressBar` | `value`, `min` (0), `max` (1), `lerp` (velocidade da suavização; `true` = 8, `nil` = sem suavização) | `setValue`, `setLerp`, `getFraction()` (usa o valor suavizado `shown`). Não interativa |
 | `Slider` | `value`, `min` (0), `max` (1), `step` | `"change"`, `setValue(v, silent)`. Arraste com captura do mouse |
 | `Tooltip` | `text`, `delay` (0.5 s) | `Tooltip.attach(alvo, texto, { delay })` |
+| `Toast` | `text`, `kind` (`info`/`success`/`warning`/`error`), `duration` (3 s; 0 = até clicar), `position` (`bottom-right`, `top-left`, `top`…), `maxWidth` (320) | `Toast.show(ctx, texto, opts)`, `dismiss()`, `"dismiss"`. Fade, empilha por posição, pausa sob o cursor, some ao clicar. Estilo `toast` (cores por `kind`) |
 | `TextInput` | `text`, `placeholder`, `readOnly`, `password`, `maxLength`, `filter` | `"change"` (`ev.text`), `"submit"` (Enter), `getText`, `setText(t, silent)`, `insert`, `selectAll`, `getSelectedText` |
 | `TextArea` | Como TextInput + `rows` (4), `wrap` (true) | Enter insere quebra de linha (sem `"submit"`); rolagem vertical (roda do mouse) |
 | `SpinBox` | `value`, `min` (0), `max` (100), `step` (1), `decimals` (do `step`) | `"change"` (`ev.value`); `getValue`, `setValue(v, silent)`, `setRange`, `commit` |

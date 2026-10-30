@@ -326,6 +326,31 @@ T["tooltip: aparece após o atraso, some ao sair e é destruído com o alvo"] = 
     A.truthy(tip:isDestroyed())
 end
 
+-- Toast ----------------------------------------------------------------------------
+
+T["toast: aparece, empilha, expira com fade e some ao clicar"] = function()
+    local ctx = newCtx()
+    local a = GUI.Toast.show(ctx, "um", { duration = 1, position = "top-left" })
+    local b = GUI.Toast.show(ctx, "dois", { duration = 0, position = "top-left" })
+    A.eq(a.x, 12); A.eq(a.y, 12)
+    A.eq(b.y, a.y + a.h + b.gap)
+    A.eq(ctx.root.children[#ctx.root.children], b)
+    ctx:update(0.3)
+    A.eq(a.opacity, 1)
+    local dismissed = false
+    a:on("dismiss", function() dismissed = true end)
+    ctx:update(1)
+    A.truthy(dismissed)
+    ctx:update(0.5) -- fim do fade
+    A.truthy(a:isDestroyed())
+    ctx:update(0.1)
+    A.eq(b.y, 12) -- reacomoda
+    click(ctx, b.x + 5, b.y + 5)
+    ctx:update(0.5)
+    A.truthy(b:isDestroyed())
+    A.eq(#ctx._toasts, 0)
+end
+
 -- Temas e desenho ------------------------------------------------------------------
 
 local function buildForm(ctx)

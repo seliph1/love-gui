@@ -35,6 +35,7 @@ local GUI = {
     ProgressBar = require(base .. ".widgets.progress_bar"),
     Slider = require(base .. ".widgets.slider"),
     Tooltip = require(base .. ".widgets.tooltip"),
+    Toast = require(base .. ".widgets.toast"),
     -- Texto (Fase 8).
     TextInput = require(base .. ".widgets.text_input"),
     SpinBox = require(base .. ".widgets.spinbox"),

@@ -302,4 +302,20 @@ T["mudar filho invalida o pai e dispara novo layout"] = function()
     eqb(b, 0, 25, 100, 10)
 end
 
+T["atalhos: setLayout por nome e container:flex/grid/anchors/absolute"] = function()
+    local el = Element.new({ w = 100, h = 100 })
+    A.eq(el:setLayout("flex", { direction = "column", gap = 6 }), el, "encadeável")
+    A.truthy(getmetatable(el.layoutEngine) == Flex, "engine Flex")
+    A.eq(el.layoutEngine.gap, 6, "opções repassadas")
+    el:grid({ columns = 2 })
+    A.truthy(getmetatable(el.layoutEngine) == Grid, "engine Grid")
+    el:anchors()
+    A.truthy(getmetatable(el.layoutEngine) == Anchors, "engine Anchors")
+    el:absolute()
+    A.truthy(getmetatable(el.layoutEngine) == Absolute, "engine Absolute")
+    el:flex({ direction = "row" })
+    A.eq(el.layoutEngine.direction, "row")
+    A.errors(function() el:setLayout("nope") end, "desconhecido")
+end
+
 return T

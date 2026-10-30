@@ -147,6 +147,11 @@ return {
         },
         separator = { fg = "@border" },
         tooltip = { bg = "@surfaceAlt", borderWidth = "@borderWidth" },
+        toast = {
+            bg = "@surfaceAlt", borderWidth = "@borderWidth",
+            info = { 0.25, 0.55, 0.95 }, success = { 0.3, 0.75, 0.4 },
+            warning = { 0.95, 0.7, 0.2 }, error = { 0.9, 0.3, 0.3 },
+        },
         window = { bg = "@window", borderWidth = "@borderWidth", resizeGrip = 5 },
         titlebarButton = { extends = "button", padding = 0 },
         titlebar = {
