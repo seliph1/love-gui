@@ -229,4 +229,22 @@ T["text_input: dentro de uma janela segue a janela ao mover"] = function()
     A.truthy(#printed(g) >= 1)
 end
 
+T["text_input: texto do sistema só fica ligado enquanto há foco"] = function()
+    local calls = {}
+    local orig = love.keyboard.setTextInput
+    love.keyboard.setTextInput = function(on, ...) calls[#calls + 1] = on end
+    local ok, err = pcall(function()
+        local ctx, el = setup(GUI.TextInput)
+        A.eq(calls[#calls], true)
+        local other = ctx:add(GUI.Button.new({ x = 200, y = 200, w = 50, h = 20 }))
+        ctx:mousemoved(210, 210, 0, 0)
+        ctx:mousepressed(210, 210, 1, false, 1)
+        ctx:mousereleased(210, 210, 1, false, 1)
+        A.eq(ctx.focus.focused, other)
+        A.eq(calls[#calls], false)
+    end)
+    love.keyboard.setTextInput = orig
+    if not ok then error(err, 0) end
+end
+
 return T

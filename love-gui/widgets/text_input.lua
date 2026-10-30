@@ -158,8 +158,31 @@ function TextInput:handleEvent(ev)
         field:textinput(ev.text)
         ev:preventDefault()
         self:_notify()
+    elseif t == "focus" then
+        self:_setSystemTextInput(true)
     elseif t == "blur" then
         field:releaseMouse()
+        self:_setSystemTextInput(false)
+    end
+end
+
+-- O LÖVE só entrega love.textinput quando o texto está habilitado (em dispositivos móveis,
+-- isso também abre o teclado virtual): liga ao receber foco e desliga ao perdê-lo. O retângulo
+-- do campo informa ao SO onde posicionar a janela de candidatos do IME.
+function TextInput:_setSystemTextInput(on)
+    local kb = love and love.keyboard
+    if not (kb and kb.setTextInput) then return end
+    if on then
+        local gx, gy = self:getGlobalPosition()
+        kb.setTextInput(true, gx, gy, self.w, self.h)
+    else
+        kb.setTextInput(false)
+    end
+end
+
+function TextInput:onDestroy()
+    if self:getContext() and self:getContext().focus.focused == self then
+        self:_setSystemTextInput(false)
     end
 end
 

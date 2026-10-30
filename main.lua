@@ -131,6 +131,9 @@ function love.draw()
     if not gui then return end
     love.graphics.clear(gui.theme:color("window"))
     gui:draw()
+
+    local fps = love.timer.getFPS()
+    love.graphics.print(fps, 20, 20)
 end
 
 local themeKeys = { f1 = "classic", f2 = "dark", f3 = "light", f4 = "win98", f5 = "flat" }

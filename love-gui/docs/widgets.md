@@ -49,9 +49,11 @@ sistema**. O widget cuida do estilo (estilo `input`: `bg`, `fg`, `selection`, `p
 - Unicode: o texto é UTF-8 e o cursor/Backspace/`maxLength` operam por caractere (code point).
   Combinações de vários code points (emoji com modificadores, acentos combinantes) contam como
   vários caracteres. Não há desenho de texto bidirecional.
-- IME/composição: o campo usa só `love.textinput`; `love.keyboard.setTextInput` e
-  `setTextInputRect` (posição da janela de candidatos) **não** são chamados. A composição pré-edição
-  depende do SO/LÖVE e não foi testada.
+- Entrada de texto do sistema: o campo chama `love.keyboard.setTextInput(true, x, y, w, h)` ao
+  receber foco e `setTextInput(false)` ao perdê-lo (necessário no LÖVE 12 e abre o teclado virtual
+  em dispositivos móveis). O retângulo informa ao SO onde posicionar a janela do IME; ele é enviado
+  só ao ganhar foco, então não acompanha o campo se a janela for movida com o foco mantido.
+  A composição (pré-edição) em si depende do SO/LÖVE e não foi testada.
 - Mouse: só o botão esquerdo seleciona. Sem menu de contexto.
 
 ## Estilos do tema usados

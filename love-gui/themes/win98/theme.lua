@@ -17,7 +17,9 @@ return {
         accentText = { 1, 1, 1 },
     },
 
-    metrics = { fontSize = 11, padding = 6, titlebarHeight = 28 },
+    -- A barra azul da textura `window` ocupa y = 4..21 (18 px) e começa em x = 4: por isso a
+    -- barra de título tem 18 px e a borda da janela (deslocamento do conteúdo) 4 px.
+    metrics = { fontSize = 11, padding = 6, titlebarHeight = 18 },
 
     skins = {
         button = {
@@ -41,7 +43,8 @@ return {
         panel = { skin = "panel", padding = 6 },
         button = { skin = "button", padding = 8, hover = { fg = { 0.22, 0.22, 0.22 } } },
         input = { skin = "input", padding = 6 },
-        window = { skin = "window", padding = 6 },
-        titlebar = { bg = false, fg = "@accentText" },
+        window = { skin = "window", padding = 6, borderWidth = 4 },
+        -- `checked` (janela ativa) vem do classic com bg sólido; aqui a barra é só a da textura
+        titlebar = { bg = false, fg = "@accentText", checked = { bg = false } },
     },
 }

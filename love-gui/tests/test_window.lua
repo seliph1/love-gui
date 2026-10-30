@@ -448,4 +448,18 @@ T["window: desenha estados e botões em todos os temas"] = function()
     end
 end
 
+T["win98: barra de título tem o mesmo desenho ativa e inativa (só a textura)"] = function()
+    local ctx = newCtx("win98")
+    local a = ctx:createWindow({ title = "A", x = 10, y = 10, w = 200, h = 100 })
+    local b = ctx:createWindow({ title = "B", x = 50, y = 50, w = 200, h = 100 })
+    ctx:update(0)
+    A.truthy(b:isActive())
+    A.falsy(a:isActive())
+    for _, win in ipairs({ a, b }) do
+        A.eq(win.titlebar:getStyle("bg"), false, "sem retângulo sólido por cima da textura")
+        A.eq(win.titlebar.h, 18)
+        A.eq(win.titlebar.y, 4) -- alinhada à barra azul da textura (y = 4..21)
+    end
+end
+
 return T
