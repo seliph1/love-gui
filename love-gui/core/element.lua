@@ -60,6 +60,8 @@ local Layout = require(layoutPrefix .. ".base")
 ---@field scrollX number|nil              # deslocamento de rolagem dos filhos (Container)
 ---@field scrollY number|nil
 ---@field childIndex table|nil            # índice espacial (core/spatial.lua)
+---@field defaultW? number                # tamanho padrão da classe quando `w` não é informado
+---@field defaultH? number                # idem para `h`
 ---@field layoutEngine GUI.Layout|nil
 ---@field ctx GUI.Context|nil             # só na raiz da árvore
 ---@field super table                     # classe pai (em classes derivadas via `extend`)
@@ -113,9 +115,15 @@ function Element:create(props)
         _destroyed = false,
         _layoutDirty = true,
     }, self)
+    -- Tamanho padrão da classe (`defaultW/defaultH`) quando `w`/`h` não são informados.
+    if self.defaultW and not (props and props.w) then el.w = self.defaultW end
+    if self.defaultH and not (props and props.h) then el.h = self.defaultH end
     if props then
         for k, v in pairs(props) do el[k] = v end
     end
+    -- Dimensão não informada em widget que sabe se medir: usa o tamanho do conteúdo.
+    el._autoW = not (props and props.w) and self.measureSelf ~= nil and self.defaultW == nil
+    el._autoH = not (props and props.h) and self.measureSelf ~= nil and self.defaultH == nil
     -- Tamanho pedido (não afetado pelo layout); base do tamanho preferido.
     el._prefW, el._prefH = el.w, el.h
     return el
@@ -592,6 +600,11 @@ end
 function Element:getPreferredSize()
     local lp = self.layoutProps
     local w, h = self._prefW, self._prefH
+    if (self._autoW and w == 0) or (self._autoH and h == 0) then
+        local cw, ch = self:measureSelf()
+        if self._autoW and w == 0 then w = cw end
+        if self._autoH and h == 0 then h = ch end
+    end
     if lp then
         local aw, ah = lp.width, lp.height
         if type(aw) == "number" then w = aw end
@@ -611,7 +624,17 @@ end
 
 -- Aplica o engine de layout aos filhos. Container sobrescreve para `overflow`.
 function Element:applyLayout()
-    if self.layoutEngine then self.layoutEngine:apply(self) end
+    if self.layoutEngine then
+        self.layoutEngine:apply(self)
+        return
+    end
+    -- Sem engine: filhos sem tamanho informado ganham o tamanho do conteúdo.
+    for _, child in ipairs(self.children) do
+        if (child._autoW or child._autoH) and child.visible and not child.layoutIgnore then
+            local w, h = child:getPreferredSize()
+            child:_setBounds(child.x, child.y, w, h)
+        end
+    end
 end
 
 ---Refaz o layout deste elemento e dos descendentes sujos.

@@ -30,6 +30,7 @@ local Style = require(base .. ".render.style")
 ---@field rows table[]
 local Table = RowView:extend()
 Table.styleName = "table"
+Table.defaultW, Table.defaultH = 300, 160
 
 function Table:create(props)
     local el = RowView.create(self, props)

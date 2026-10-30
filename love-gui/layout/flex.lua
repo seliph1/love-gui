@@ -1,7 +1,8 @@
--- Flex básico (linha única, sem wrap), inspirado no CSS.
+-- Flex básico (com wrap opcional), inspirado no CSS.
 --
 -- Opções do engine: direction "row"|"column", gap, padding, justify
--- ("start"|"center"|"end"|"between"|"around"), align ("start"|"center"|"end"|"stretch").
+-- ("start"|"center"|"end"|"between"|"around"), align ("start"|"center"|"end"|"stretch"),
+-- wrap (true|"wrap"), crossGap e alignContent ("start"|"center"|"end"|"stretch", só com wrap).
 -- layoutProps dos filhos: grow, shrink (padrão 1), alignSelf, margin, width/height
 -- (number|"auto"), minW/maxW/minH/maxH.
 --
@@ -20,8 +21,11 @@ local C = require(prefix .. ".constraints")
 ---@field padding? GUI.Insets
 ---@field justify? "start"|"center"|"end"|"between"|"around"
 ---@field align? "start"|"center"|"end"|"stretch"
+---@field wrap? boolean|"nowrap"|"wrap" quebra em novas linhas (ou colunas) quando não couber
+---@field crossGap? number espaço entre linhas com wrap (padrão: `gap`)
+---@field alignContent? "start"|"center"|"end"|"stretch" posição das linhas no eixo cruzado (wrap)
 
----Flex básico (linha única, sem wrap), inspirado no CSS.
+---Flex básico (com wrap opcional), inspirado no CSS.
 ---@class GUI.Flex : GUI.Layout, GUI.FlexOptions
 ---@field new fun(opts?: GUI.FlexOptions): GUI.Flex
 local Flex = Layout:extend()
@@ -59,19 +63,62 @@ local function distribute(items, remaining, growing)
     end
 end
 
----@param container GUI.Element
-function Flex:apply(container)
-    local els = Layout.items(container)
-    local n = #els
-    if n == 0 then return end
-
-    local row = self.direction ~= "column"
-    local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)
+-- Posiciona uma linha (itens já medidos) no eixo principal e cruzado.
+-- `cstart`/`csize`: início e tamanho da linha no eixo cruzado.
+function Flex:placeLine(line, row, mainStart, avail, cstart, csize)
+    local n = #line
     local gap = self.gap or 0
-    local avail = row and (container.w - pl - pr) or (container.h - pt - pb)
-    local crossAvail = row and (container.h - pt - pb) or (container.w - pl - pr)
+    local used = gap * (n - 1)
+    for _, it in ipairs(line) do used = used + it.basis + it.mStart + it.mEnd end
 
-    local items, used = {}, gap * (n - 1)
+    local free = avail - used
+    if free > 0 then distribute(line, free, true)
+    elseif free < 0 then distribute(line, free, false) end
+
+    -- Sobra após crescer (ou nenhuma, se houve overflow): alimenta o justify.
+    local left = avail - gap * (n - 1)
+    for _, it in ipairs(line) do left = left - it.size - it.mStart - it.mEnd end
+    left = math.max(left, 0)
+
+    local justify = self.justify or "start"
+    local offset, step = 0, gap
+    if justify == "center" then offset = left / 2
+    elseif justify == "end" then offset = left
+    elseif justify == "between" then if n > 1 then step = gap + left / (n - 1) end
+    elseif justify == "around" then
+        local s = left / n
+        offset, step = s / 2, gap + s
+    end
+
+    local pos = mainStart + offset
+    for _, it in ipairs(line) do
+        local lp = it.lp
+        local align = lp.alignSelf or self.align or "stretch"
+        local crossProp = pick(row, lp.height, lp.width)
+        local cmin, cmax = pick(row, lp.minH, lp.minW), pick(row, lp.maxH, lp.maxW)
+        local s = it.cross
+        if align == "stretch" and crossProp == nil then
+            s = csize - it.cStart - it.cEnd
+        end
+        s = math.max(C.clamp(s, cmin, cmax), 0)
+
+        local cpos = cstart + it.cStart
+        if align == "center" then
+            cpos = cstart + (csize - s - it.cStart - it.cEnd) / 2 + it.cStart
+        elseif align == "end" then
+            cpos = cstart + csize - s - it.cEnd
+        end
+
+        pos = pos + it.mStart
+        if row then Layout.place(it.el, pos, cpos, it.size, s)
+        else Layout.place(it.el, cpos, pos, s, it.size) end
+        pos = pos + it.size + it.mEnd + step
+    end
+end
+
+-- Mede os filhos (base no eixo principal, tamanho no cruzado, margens).
+local function buildItems(els, row)
+    local items = {}
     for i, el in ipairs(els) do
         local lp = el.layoutProps or EMPTY
         local ml, mt, mr, mb = Layout.margins(el, lp)
@@ -89,51 +136,72 @@ function Flex:apply(container)
         }
         it.size = it.basis
         items[i] = it
-        used = used + it.basis + it.mStart + it.mEnd
     end
+    return items
+end
 
-    local free = avail - used
-    if free > 0 then distribute(items, free, true)
-    elseif free < 0 then distribute(items, free, false) end
-
-    -- Sobra após crescer (ou nenhuma, se houve overflow): alimenta o justify.
-    local left = avail - gap * (n - 1)
-    for _, it in ipairs(items) do left = left - it.size - it.mStart - it.mEnd end
-    left = math.max(left, 0)
-
-    local justify = self.justify or "start"
-    local offset, step = 0, gap
-    if justify == "center" then offset = left / 2
-    elseif justify == "end" then offset = left
-    elseif justify == "between" then if n > 1 then step = gap + left / (n - 1) end
-    elseif justify == "around" then
-        local s = left / n
-        offset, step = s / 2, gap + s
-    end
-
-    local pos = (row and pl or pt) + offset
+-- Divide os itens em linhas. Sem wrap (ou avail desconhecido) há uma única linha.
+-- Um item que não cabe sozinho fica numa linha própria.
+local function splitLines(items, avail, gap, wrap)
+    if not wrap then return { items } end
+    local lines, line, used = {}, {}, 0
     for _, it in ipairs(items) do
-        local lp = it.lp
-        local align = lp.alignSelf or self.align or "stretch"
-        local crossProp = pick(row, lp.height, lp.width)
-        local cmin, cmax = pick(row, lp.minH, lp.minW), pick(row, lp.maxH, lp.maxW)
-        local csize = it.cross
-        if align == "stretch" and crossProp == nil then
-            csize = crossAvail - it.cStart - it.cEnd
+        local size = it.basis + it.mStart + it.mEnd
+        if #line > 0 and used + gap + size > avail then
+            lines[#lines + 1] = line
+            line, used = {}, 0
         end
-        csize = math.max(C.clamp(csize, cmin, cmax), 0)
+        used = used + (#line > 0 and gap or 0) + size
+        line[#line + 1] = it
+    end
+    if #line > 0 then lines[#lines + 1] = line end
+    return lines
+end
 
-        local cpos = (row and pt or pl) + it.cStart
-        if align == "center" then
-            cpos = (row and pt or pl) + (crossAvail - csize - it.cStart - it.cEnd) / 2 + it.cStart
-        elseif align == "end" then
-            cpos = (row and pt or pl) + crossAvail - csize - it.cEnd
-        end
+local function lineCross(line)
+    local c = 0
+    for _, it in ipairs(line) do c = math.max(c, it.cross + it.cStart + it.cEnd) end
+    return c
+end
 
-        pos = pos + it.mStart
-        if row then Layout.place(it.el, pos, cpos, it.size, csize)
-        else Layout.place(it.el, cpos, pos, csize, it.size) end
-        pos = pos + it.size + it.mEnd + step
+---@param container GUI.Element
+function Flex:apply(container)
+    local els = Layout.items(container)
+    if #els == 0 then return end
+
+    local row = self.direction ~= "column"
+    local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)
+    local gap = self.gap or 0
+    local avail = row and (container.w - pl - pr) or (container.h - pt - pb)
+    local crossAvail = row and (container.h - pt - pb) or (container.w - pl - pr)
+    local mainStart, crossStart = row and pl or pt, row and pt or pl
+
+    local items = buildItems(els, row)
+    local wrap = self.wrap == true or self.wrap == "wrap"
+    if not wrap then
+        self:placeLine(items, row, mainStart, avail, crossStart, crossAvail)
+        return
+    end
+
+    local lines = splitLines(items, avail, gap, true)
+    local crossGap = self.crossGap or gap
+    local sizes, total = {}, crossGap * (#lines - 1)
+    for i, line in ipairs(lines) do
+        sizes[i] = lineCross(line)
+        total = total + sizes[i]
+    end
+
+    local extra = math.max(crossAvail - total, 0)
+    local content = self.alignContent or "start"
+    local pos, add = crossStart, 0
+    if content == "center" then pos = pos + extra / 2
+    elseif content == "end" then pos = pos + extra
+    elseif content == "stretch" then add = extra / #lines end
+
+    for i, line in ipairs(lines) do
+        local size = sizes[i] + add
+        self:placeLine(line, row, mainStart, avail, pos, size)
+        pos = pos + size + crossGap
     end
 end
 
@@ -144,20 +212,23 @@ function Flex:measure(container)
     local els = Layout.items(container)
     local row = self.direction ~= "column"
     local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)
+    local gap = self.gap or 0
+    local items = buildItems(els, row)
+
+    local wrap = self.wrap == true or self.wrap == "wrap"
+    -- Com wrap, o espaço principal é o tamanho atual do container (se já conhecido).
+    local avail = row and (container.w - pl - pr) or (container.h - pt - pb)
+    if wrap and avail <= 0 then wrap = false end
+
+    local lines = splitLines(items, avail, gap, wrap)
     local main, cross = 0, 0
-    for _, el in ipairs(els) do
-        local lp = el.layoutProps or EMPTY
-        local ml, mt, mr, mb = Layout.margins(el, lp)
-        local pw, ph = el:getPreferredSize()
-        if row then
-            main = main + pw + ml + mr
-            cross = math.max(cross, ph + mt + mb)
-        else
-            main = main + ph + mt + mb
-            cross = math.max(cross, pw + ml + mr)
-        end
+    for _, line in ipairs(lines) do
+        local m = gap * math.max(#line - 1, 0)
+        for _, it in ipairs(line) do m = m + it.basis + it.mStart + it.mEnd end
+        main = math.max(main, m)
+        cross = cross + lineCross(line)
     end
-    if #els > 1 then main = main + (self.gap or 0) * (#els - 1) end
+    if #lines > 1 then cross = cross + (self.crossGap or gap) * (#lines - 1) end
     if row then return main + pl + pr, cross + pt + pb end
     return cross + pl + pr, main + pt + pb
 end

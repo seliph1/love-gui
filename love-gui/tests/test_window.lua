@@ -568,4 +568,38 @@ T["modal: empilhadas, a de cima é a ativa e ao fechar volta a anterior"] = func
     A.truthy(d1.parent == m, "continua aberta")
 end
 
+T["padrões: janela, botão e lista sem tamanho informado"] = function()
+    local ctx = newCtx()
+    local w = ctx:createWindow({ title = "X" })
+    A.eq(w.w, 300)
+    A.eq(w.h, 200)
+    local small = ctx:createWindow({ w = 120 })
+    A.eq(small.w, 120)
+    A.eq(small.h, 200)
+
+    local btn = w:add(GUI.Button.new({ text = "Texto" }))
+    local list = w:add(GUI.List.new({ x = 0, y = 40 }))
+    local fixed = w:add(GUI.Button.new({ text = "Texto", w = 90, h = 30 }))
+    ctx:update(0)
+    A.truthy(btn.w > 0 and btn.h > 0, "botão usa o tamanho do conteúdo")
+    A.eq(list.w, 150)
+    A.eq(list.h, 120)
+    A.eq(fixed.w, 90)
+    A.eq(fixed.h, 30)
+end
+
+T["window: setLayout organiza os filhos do conteúdo"] = function()
+    local ctx = newCtx()
+    local w = ctx:createWindow({ x = 10, y = 10, w = 300, h = 200 })
+    A.eq(w:setLayout("flex", { direction = "row", gap = 6, padding = 8 }), w)
+    A.falsy(w.layoutEngine, "a janela em si não ganha engine")
+    A.truthy(w.content.layoutEngine)
+    local a = w:add(GUI.Button.new({ text = "A", w = 50, h = 20 }))
+    local b = w:add(GUI.Button.new({ text = "B", w = 50, h = 20 }))
+    ctx:update(0)
+    A.eq(a.x, 8)
+    A.eq(b.x, 8 + 50 + 6)
+    A.eq(a.y, b.y)
+end
+
 return T

@@ -40,7 +40,7 @@ campos do engine, chame `container:invalidateLayout()`.
 |---|---|
 | `Absolute` | Mantém `x, y`; só ajusta tamanho de quem tem `layoutProps`. Mede o envelope dos filhos. |
 | `Anchors` | `layoutProps.anchors = {left, top, right, bottom}` (px até a borda). Duas âncoras opostas esticam; uma mantém o tamanho; nenhuma mantém a posição. Opção `padding`. |
-| `Flex` | Linha única (sem wrap). Opções: `direction` (`"row"`/`"column"`), `gap`, `padding`, `justify` (`start/center/end/between/around`), `align` (`start/center/end/stretch`, padrão `stretch`). Filho: `grow`, `shrink` (padrão 1), `alignSelf`, `margin`. |
+| `Flex` | Opções: `direction` (`"row"`/`"column"`), `gap`, `padding`, `justify` (`start/center/end/between/around`), `align` (`start/center/end/stretch`, padrão `stretch`), `wrap` (`true`/`"wrap"`: quebra em novas linhas, ou colunas em `column`, quando o filho não cabe; padrão sem quebra), `crossGap` (espaço entre linhas, padrão `gap`) e `alignContent` (`start/center/end/stretch`, posição das linhas no eixo cruzado, padrão `start`). Com `wrap`, `grow`/`shrink`/`justify` valem por linha e `align` age dentro da altura da linha; um filho maior que a linha fica sozinho e encolhe. Com altura automática, o container mede as linhas usando a largura atual. Filho: `grow`, `shrink` (padrão 1), `alignSelf`, `margin`. |
 | `Grid` | Opções: `columns`, `rows`, `gap`/`colGap`/`rowGap`, `padding`. Trilhas: número, `"auto"`, `"Nfr"`. Filho: `col`, `row`, `colSpan`, `rowSpan`, `halign`/`valign`, `margin`. |
 
 `padding` e `margin` aceitam número ou `{left, top, right, bottom}`.
@@ -119,4 +119,4 @@ perpétuo. `setSize`, `add/remove`, `setVisible`, `setLayout` e `setLayoutProps`
 
 ## Pendências
 
-Flex com `wrap`, spans em trilhas `auto`, âncoras relativas (frações), margens negativas.
+spans em trilhas `auto`, âncoras relativas (frações), margens negativas.

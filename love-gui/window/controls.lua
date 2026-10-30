@@ -16,6 +16,7 @@ local Controls = {}
 
 -- kind: "close" | "minimize" | "maximize" | "restore"
 local ControlButton = Button:extend()
+ControlButton.defaultW, ControlButton.defaultH = 16, 14 -- a barra de título os posiciona e dimensiona
 ControlButton.styleName = "titlebarButton"
 
 function ControlButton:create(props)

@@ -28,6 +28,7 @@ local Style = require(base .. ".render.style")
 ---@field selected integer|nil
 local Tabs = Widget:extend()
 Tabs.styleName = "tabs"
+Tabs.defaultW, Tabs.defaultH = 300, 200
 
 function Tabs:create(props)
     local el = Widget.create(self, props)

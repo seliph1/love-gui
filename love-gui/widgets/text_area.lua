@@ -10,6 +10,7 @@ local TextInput = require(prefix .. ".text_input")
 ---@field new fun(props?: GUI.TextInputProps): GUI.TextArea
 local TextArea = TextInput:extend()
 TextArea.styleName = "textarea" -- estilo próprio (herda de `input` no classic)
+TextArea.defaultW, TextArea.defaultH = 200, 80
 TextArea.multiline = true
 TextArea.rows = 4
 

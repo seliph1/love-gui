@@ -25,6 +25,7 @@ local Style = require(base .. ".render.style")
 ---@field scroll number
 local ListView = Widget:extend()
 ListView.styleName = "list"
+ListView.defaultW, ListView.defaultH = 150, 120
 
 function ListView:create(props)
     local el = Widget.create(self, props)

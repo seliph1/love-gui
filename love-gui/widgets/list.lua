@@ -22,6 +22,7 @@ local Style = require(base .. ".render.style")
 ---@field renderItem fun(r: GUI.Renderer, item: any, i: integer, x: number, y: number, w: number, h: number, fg: GUI.Color)|nil
 local List = RowView:extend()
 List.styleName = "list"
+List.defaultW, List.defaultH = 150, 120
 
 function List:create(props)
     local el = RowView.create(self, props)

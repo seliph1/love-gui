@@ -21,6 +21,7 @@ local Style = require(base .. ".render.style")
 ---@field nodes GUI.TreeNode[]
 local Tree = RowView:extend()
 Tree.styleName = "tree"
+Tree.defaultW, Tree.defaultH = 150, 160
 
 function Tree:create(props)
     local el = RowView.create(self, props)

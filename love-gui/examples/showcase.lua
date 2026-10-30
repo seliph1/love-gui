@@ -356,6 +356,55 @@ function Showcase.build(gui)
             c:add(strip)
         end
 
+        c = card(p, "Flex — wrap", "Com wrap = true os itens que não cabem descem para a linha seguinte. "
+            .. "Mude a largura do container, o gap entre linhas e o alignContent.")
+        local tags = GUI.Container.new({ layoutProps = { width = 420, height = 130 } })
+        tags:setLayout("flex", { wrap = true, gap = 6, padding = 8, align = "start" })
+        local tagWords = { "lua", "love2d", "layout", "flex", "wrap", "grid", "janelas", "temas", "texto", "árvore", "tabela", "menu" }
+        local function addTag()
+            local n = #tags.children + 1
+            local word = tagWords[(n - 1) % #tagWords + 1]
+            tags:add(tile(word, { layoutProps = { width = 40 + #word * 8, height = 24 } }))
+        end
+        for _ = 1, 9 do addTag() end
+
+        local wrapRow = row(c, 8)
+        wrapRow:add(GUI.Label.new({ text = "largura", layoutProps = { width = 70, height = "auto" } }))
+        local wLabel = GUI.Label.new({ text = "420", layoutProps = { width = 36, height = "auto" } })
+        local wSlider = wrapRow:add(GUI.Slider.new({ min = 100, max = 700, step = 10, value = 420,
+            layoutProps = { grow = 1, height = "auto" } }))
+        wrapRow:add(wLabel)
+        wSlider:on("change", function(ev)
+            local v = math.floor(ev.value + 0.5)
+            wLabel:setText(tostring(v))
+            tags:setLayoutProps({ width = v, height = 130 })
+        end)
+
+        local gapRow = row(c, 8)
+        gapRow:add(GUI.Label.new({ text = "crossGap", layoutProps = { width = 70, height = "auto" } }))
+        local gLabel = GUI.Label.new({ text = "6", layoutProps = { width = 36, height = "auto" } })
+        local gSlider = gapRow:add(GUI.Slider.new({ min = 0, max = 30, step = 1, value = 6,
+            layoutProps = { grow = 1, height = "auto" } }))
+        gapRow:add(gLabel)
+        gSlider:on("change", function(ev)
+            local v = math.floor(ev.value + 0.5)
+            gLabel:setText(tostring(v))
+            tags.layoutEngine.crossGap = v
+            tags:invalidateLayout()
+        end)
+
+        local optRow = row(c, 8)
+        local acDD = optRow:add(GUI.Dropdown.new({ options = { "start", "center", "end", "stretch" }, selected = 1,
+            layoutProps = { width = 120, height = "auto" } }))
+        acDD:on("change", function(ev)
+            tags.layoutEngine.alignContent = ev.item
+            tags:invalidateLayout()
+        end)
+        optRow:add(GUI.Label.new({ text = "alignContent", layoutProps = { width = "auto", height = "auto" } }))
+        local addBtn = optRow:add(GUI.Button.new({ text = "Adicionar tag", layoutProps = { width = "auto", height = "auto" } }))
+        addBtn:on("click", function() addTag(); say("Tags: " .. #tags.children) end)
+        c:add(tags)
+
         c = card(p, "Grid", "Colunas fixas e fr; células ocupam várias colunas (colSpan).")
         local g = GUI.Container.new({ layoutProps = { height = 150 } })
         g:setLayout("grid", { columns = { 90, "1fr", "1fr" }, rows = { "1fr", "1fr", "1fr" }, gap = 6, padding = 8 })

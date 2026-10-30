@@ -302,6 +302,84 @@ T["mudar filho invalida o pai e dispara novo layout"] = function()
     eqb(b, 0, 25, 100, 10)
 end
 
+T["flex wrap: quebra em linhas com gap e altura por linha"] = function()
+    local c = box(100, 200)
+    c:setLayout(Flex.new({ wrap = true, gap = 10, align = "start" }))
+    local a, b, d, e = box(40, 10), box(40, 20), box(40, 15), box(40, 5)
+    c:add(a); c:add(b); c:add(d); c:add(e)
+    c:layout()
+    -- 40 + 10 + 40 = 90 cabe; o terceiro quebra
+    eqb(a, 0, 0, 40, 10)
+    eqb(b, 50, 0, 40, 20)
+    eqb(d, 0, 30, 40, 15)
+    eqb(e, 50, 30, 40, 5)
+end
+
+T["flex wrap: sem wrap nada muda e com crossGap separado"] = function()
+    local c = box(100, 200)
+    c:setLayout(Flex.new({ wrap = "wrap", gap = 5, crossGap = 20, align = "start" }))
+    local a, b = box(60, 10), box(60, 10)
+    c:add(a); c:add(b)
+    c:layout()
+    eqb(b, 0, 30, 60, 10)
+
+    local n = box(100, 50)
+    n:setLayout(Flex.new({ align = "start" }))
+    local x, y = box(80, 10), box(80, 10)
+    n:add(x); n:add(y)
+    n:layout()
+    eqb(y, 50, 0, 50, 10) -- encolhe em vez de quebrar
+end
+
+T["flex wrap: item maior que a linha fica sozinho e encolhe"] = function()
+    local c = box(100, 100)
+    c:setLayout(Flex.new({ wrap = true, align = "start" }))
+    local a, b = box(150, 10), box(30, 10)
+    c:add(a); c:add(b)
+    c:layout()
+    eqb(a, 0, 0, 100, 10)
+    eqb(b, 0, 10, 30, 10)
+end
+
+T["flex wrap: grow por linha, stretch na linha e column"] = function()
+    local c = box(100, 100)
+    c:setLayout(Flex.new({ wrap = true }))
+    local a, b, d = box(60, 10, { grow = 1 }), box(30, 20), box(30, 10, { grow = 1 })
+    c:add(a); c:add(b); c:add(d)
+    c:layout()
+    -- linha 1: a(60) + b(30) = 90; a cresce 10. d quebra e ocupa a linha 2 inteira
+    eqb(a, 0, 0, 70, 20) -- stretch até a altura da linha (20)
+    eqb(b, 70, 0, 30, 20)
+    eqb(d, 0, 20, 100, 10)
+
+    local col = box(100, 50)
+    col:setLayout(Flex.new({ direction = "column", wrap = true, align = "start" }))
+    local p, q, r = box(10, 30), box(20, 30), box(15, 10)
+    col:add(p); col:add(q); col:add(r)
+    col:layout()
+    eqb(p, 0, 0, 10, 30)
+    eqb(q, 10, 0, 20, 30) -- não cabe sob p (60 > 50): nova coluna
+    eqb(r, 10, 30, 15, 10)
+end
+
+T["flex wrap: alignContent, container vazio e altura automática"] = function()
+    local c = box(100, 100)
+    c:setLayout(Flex.new({ wrap = true, align = "start", alignContent = "end" }))
+    c:layout() -- vazio não quebra
+    local a, b = box(60, 10), box(60, 10)
+    c:add(a); c:add(b)
+    c:layout()
+    eqb(a, 0, 80, 60, 10)
+    eqb(b, 0, 90, 60, 10)
+
+    local m = box(100, 0)
+    m:setLayout(Flex.new({ wrap = true, gap = 4, padding = 2 }))
+    m:add(box(60, 10)); m:add(box(60, 10)); m:add(box(30, 10))
+    local w, h = m.layoutEngine:measure(m)
+    A.eq(w, 98, "largura medida")
+    A.eq(h, 2 + 10 + 4 + 10 + 2, "altura: duas linhas") -- 60 | 60+4+30
+end
+
 T["atalhos: setLayout por nome e container:flex/grid/anchors/absolute"] = function()
     local el = Element.new({ w = 100, h = 100 })
     A.eq(el:setLayout("flex", { direction = "column", gap = 6 }), el, "encadeável")

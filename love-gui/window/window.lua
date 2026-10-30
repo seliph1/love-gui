@@ -54,6 +54,7 @@ local Controls = require(prefix .. ".controls")
 ---@field closeButton GUI.Button
 local Window = Widget:extend()
 Window.styleName = "window"
+Window.defaultW, Window.defaultH = 300, 200
 
 local MIN_VISIBLE = 40 -- largura mínima da barra de título que permanece na área do gerenciador
 
@@ -102,6 +103,19 @@ end
 ---@return T
 function Window:add(child, index)
     return self.content:add(child, index)
+end
+
+---Define o engine de layout do conteúdo (a janela em si não usa engine).
+---@overload fun(self: GUI.Window, engine: "flex", opts?: GUI.FlexOptions): self
+---@overload fun(self: GUI.Window, engine: "grid", opts?: GUI.GridOptions): self
+---@overload fun(self: GUI.Window, engine: "anchors"|"absolute", opts?: table): self
+---@overload fun(self: GUI.Window, engine: GUI.Layout|nil): self
+---@param engine GUI.Layout|"absolute"|"anchors"|"flex"|"grid"|nil
+---@param opts? GUI.FlexOptions|GUI.GridOptions|table  # opções do engine quando `engine` é um nome
+---@return self
+function Window:setLayout(engine, opts)
+    self.content:setLayout(engine, opts)
+    return self
 end
 
 ---@param title any
