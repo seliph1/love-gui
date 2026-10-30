@@ -142,6 +142,9 @@ end
 -- Largura (px) reservada à direita da área de edição por widgets derivados (ex.: SpinBox).
 function TextInput:_rightInset() return 0 end
 
+-- Largura (px) reservada à esquerda da área de edição por widgets derivados (ex.: CodeEditor).
+function TextInput:_leftInset() return 0 end
+
 -- Sincroniza fonte e área de edição do InputField com o estilo e o tamanho atuais.
 -- Retorna a fonte, o deslocamento do conteúdo (ox, oy) e sua largura/altura.
 function TextInput:_sync()
@@ -150,7 +153,8 @@ function TextInput:_sync()
     local pad = self:_padding()
     local field = self.field
     field:setFont(font)
-    local baseCw = math.max(self.w - 2 * pad - self:_rightInset(), 0)
+    local left = self:_leftInset()
+    local baseCw = math.max(self.w - 2 * pad - left - self:_rightInset(), 0)
     local baseCh = math.max(self.h - 2 * pad, 0)
     local oy = pad
     local multi = self:isMultiline()
@@ -162,7 +166,7 @@ function TextInput:_sync()
     local hbar, vbar = self.hbar, self.vbar
     if not hbar then
         field:setDimensions(cw, ch)
-        return font, pad, oy, cw, ch
+        return font, pad + left, oy, cw, ch
     end
 
     -- Decide quais barras são necessárias (converge em até 3 passos). A vertical toma largura
@@ -204,7 +208,7 @@ function TextInput:_sync()
         hbar:setRange(tw, cw)
         hbar:setValue(field:getScrollX(), true)
     end
-    return font, pad, oy, cw, ch
+    return font, pad + left, oy, cw, ch
 end
 
 ---@return number w
@@ -337,6 +341,17 @@ local function visibleSlice(font, line, lx, cw)
     return line:sub(first, last), px
 end
 
+-- Ganchos de desenho para widgets derivados. Coordenadas globais da área de edição (cx, cy, cw, ch).
+-- `_drawUnder` roda dentro do clipping, antes da seleção; `_drawOver`, depois do clipping, com o
+-- retângulo do widget; `_drawLine` imprime uma linha visível (`lx`/`ly` relativos à área de edição).
+function TextInput:_drawUnder(r, font, cx, cy, cw, ch) end
+function TextInput:_drawOver(r, font, x, y, cy, ch) end
+
+function TextInput:_drawLine(r, font, index, line, lx, ly, cx, cy, cw, fg)
+    local part, px = visibleSlice(font, line, lx, cw)
+    if part ~= "" then r:print(part, cx + px, cy + ly, fg, font) end
+end
+
 function TextInput:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
     local font, ox, oy, cw, ch = self:_sync()
@@ -348,6 +363,7 @@ function TextInput:drawSelf(r, x, y)
     local cx, cy = x + ox, y + oy
     local visible = r:pushClip(cx, cy, cw, ch)
     if visible then
+        self:_drawUnder(r, font, cx, cy, cw, ch)
         if focused and self:isEnabled() then
             local sel = self:getStyle("selection") or self:getStyle("fg")
             selColor[1], selColor[2], selColor[3] = sel[1], sel[2], sel[3]
@@ -362,9 +378,8 @@ function TextInput:drawSelf(r, x, y)
                 r:print(ph, cx, cy, self:getStyle("placeholder") or self:getStyle("fg"), font)
             end
         else
-            for _, line, lx, ly in field:eachVisibleLine() do
-                local part, px = visibleSlice(font, line, lx, cw)
-                if part ~= "" then r:print(part, cx + px, cy + ly, fg, font) end
+            for i, line, lx, ly in field:eachVisibleLine() do
+                self:_drawLine(r, font, i, line, lx, ly, cx, cy, cw, fg)
             end
         end
 
@@ -375,6 +390,7 @@ function TextInput:drawSelf(r, x, y)
         end
     end
     r:popClip()
+    self:_drawOver(r, font, x, y, cy, ch)
 end
 
 return TextInput

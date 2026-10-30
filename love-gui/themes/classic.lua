@@ -1,5 +1,7 @@
 -- Tema clássico: cinza de desktop, cantos retos. É também a base dos temas dark e light,
 -- que só trocam cores/métricas: os estilos abaixo referenciam tokens ("@nome").
+local root = (...):gsub("%.themes%.classic$", ""):gsub("%.", "/") -- ex.: "love-gui"
+
 return {
     name = "classic",
 
@@ -58,6 +60,7 @@ return {
             disabled = { bg = "@surface" },
         },
         textarea = { extends = "input" },
+        code = { extends = "textarea", fontPath = root .. "/assets/fonts/NotoSansMono-Regular.ttf", padding = 4 },
         spinbox = {
             extends = "input",
             spinWidth = 16, spinInset = 1,

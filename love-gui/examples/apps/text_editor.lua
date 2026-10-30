@@ -1,6 +1,8 @@
 -- Editor de texto: barra de menus, TextArea, localizar/substituir, abrir/salvar (love.filesystem),
 -- zoom, quebra de linha, tema e barra de status (linha, coluna, palavras).
 -- Uso: local app = require("love-gui.examples.apps.text_editor").build(gui); app:resize(w, h)
+-- Como janela: build(gui, { window = { x = 80, y = 60 } }) cria uma `GUI.Window` (atalhos valem só
+-- com o foco dentro dela; fechar com alterações pergunta antes) e devolve a janela.
 -- Atalhos: Ctrl+N/O/S, Ctrl+Shift+S, Ctrl+F (localizar), Ctrl+H (substituir), F3 / Shift+F3,
 -- Ctrl+= / Ctrl+- / Ctrl+0 (zoom), Esc fecha a barra de busca.
 local GUI = require("love-gui")
@@ -121,15 +123,25 @@ end
 ---------------------------------------------------------------------------
 
 ---@param gui GUI.Context
----@param opts? { fs?: table }   # `fs` substitui love.filesystem (testes)
+---@param opts? { fs?: table, window?: table|boolean }  # `fs` substitui love.filesystem (testes); `window`: props da janela
 function Editor.build(gui, opts)
     local fs = (opts and opts.fs) or love.filesystem
     fs.createDirectory(DIR)
     if #fs.getDirectoryItems(DIR) == 0 then fs.write(DIR .. "/" .. WELCOME, WELCOME_TEXT) end
 
+    local win
     local app = GUI.Container.new({ transparent = true, w = gui.root.w, h = gui.root.h })
     app:setLayout("flex", { direction = "column" })
-    gui:add(app)
+    if opts and opts.window then
+        local props = type(opts.window) == "table" and opts.window or {}
+        win = gui:createWindow({ title = props.title or "Editor de texto", x = props.x or 80, y = props.y or 60,
+            w = props.w or 680, h = props.h or 460, minW = 360, minH = 240 })
+        win.content:setLayout("flex", { direction = "column" })
+        app.layoutProps = { grow = 1 }
+        win:add(app)
+    else
+        gui:add(app)
+    end
 
     local doc = { name = nil, dirty = false } -- name: nil = sem título
     local fontSize = 14
@@ -140,7 +152,8 @@ function Editor.build(gui, opts)
 
     local function refreshTitle()
         local label = (doc.name or "sem título") .. (doc.dirty and " •" or "")
-        if love.window and love.window.setTitle then love.window.setTitle(label .. " — Editor") end
+        if win then win:setTitle(label .. " — Editor")
+        elseif love.window and love.window.setTitle then love.window.setTitle(label .. " — Editor") end
         if status then status:setText(label) end
     end
 
@@ -319,6 +332,13 @@ function Editor.build(gui, opts)
     -- Barra de menus
     local THEMES = { "dark", "light", "classic", "win98", "flat", "cs2d" }
 
+    -- Atalhos: numa janela, só valem com o foco dentro dela.
+    local function bind(combo, fn, o)
+        o = o or {}
+        o.scope = win
+        gui.keyboard:bind(combo, fn, o)
+    end
+
     local menus = {}
     local function menu(text, mnemonic, items) menus[#menus + 1] = { text = text, mnemonic = mnemonic, items = items } end
 
@@ -330,7 +350,7 @@ function Editor.build(gui, opts)
             { text = "Salvar", shortcut = "Ctrl+S", action = function() saveCurrent() end },
             { text = "Salvar como...", shortcut = "Ctrl+Shift+S", action = function() saveAs() end },
             { separator = true },
-            { text = "Sair", action = function() guard(function() love.event.quit() end) end },
+            { text = "Sair", action = function() guard(function() if win then win:close() else love.event.quit() end end) end },
         }
     end)
     menu("Editar", "e", function()
@@ -364,14 +384,14 @@ function Editor.build(gui, opts)
 
     local menubar = app:add(GUI.MenuBar.new({ menus = menus, layoutProps = { height = "auto" } }))
     for _, m in ipairs(menus) do
-        gui.keyboard:bind("alt+" .. m.mnemonic, function() menubar:openByMnemonic(m.mnemonic) end)
+        bind("alt+" .. m.mnemonic, function() menubar:openByMnemonic(m.mnemonic) end)
     end
 
     -- Barra de busca (oculta até Ctrl+F / Ctrl+H)
     findBar = app:add(GUI.Container.new({ visible = false, layoutProps = { height = "auto" } }))
     findBar:setLayout("flex", { direction = "column", gap = 4, padding = 6 })
     local row1 = findBar:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
-    row1:setLayout("flex", { direction = "row", gap = 6, align = "stretch" })
+    row1:setLayout("flex", { direction = "row", gap = 6, align = "center" })
     row1:add(GUI.Label.new({ text = "Localizar", layoutProps = { width = 70, height = "auto" } }))
     findInput = row1:add(GUI.TextInput.new({ placeholder = "texto", layoutProps = { grow = 1 } }))
     local prev = row1:add(GUI.Button.new({ text = "Anterior", layoutProps = { width = 80 } }))
@@ -381,7 +401,7 @@ function Editor.build(gui, opts)
     local closeB = row1:add(GUI.Button.new({ text = "×", layoutProps = { width = 26 } }))
 
     local row2 = findBar:add(GUI.Container.new({ transparent = true, visible = false, layoutProps = { height = 26 } }))
-    row2:setLayout("flex", { direction = "row", gap = 6, align = "stretch" })
+    row2:setLayout("flex", { direction = "row", gap = 6, align = "center" })
     findBar.replaceRow = row2
     row2:add(GUI.Label.new({ text = "Substituir", layoutProps = { width = 70, height = "auto" } }))
     replInput = row2:add(GUI.TextInput.new({ placeholder = "por", layoutProps = { grow = 1 } }))
@@ -425,24 +445,33 @@ function Editor.build(gui, opts)
     end
 
     -- Atalhos
-    local kb = gui.keyboard
-    kb:bind("ctrl+n", newDoc)
-    kb:bind("ctrl+o", openDoc)
-    kb:bind("ctrl+s", function() saveCurrent() end)
-    kb:bind("ctrl+shift+s", function() saveAs() end)
-    kb:bind("ctrl+f", function() showFind(false) end)
-    kb:bind("ctrl+h", function() showFind(true) end)
-    kb:bind("f3", function() findNext() end, { repeatable = true })
-    kb:bind("shift+f3", function() findNext(true) end, { repeatable = true })
-    kb:bind("ctrl+=", function() setZoom(fontSize + 2) end, { repeatable = true })
-    kb:bind("ctrl+-", function() setZoom(fontSize - 2) end, { repeatable = true })
-    kb:bind("ctrl+0", function() setZoom(14) end)
-    kb:bind("escape", function() if findBar.visible then hideFind() else return false end end)
+    bind("ctrl+n", newDoc)
+    bind("ctrl+o", openDoc)
+    bind("ctrl+s", function() saveCurrent() end)
+    bind("ctrl+shift+s", function() saveAs() end)
+    bind("ctrl+f", function() showFind(false) end)
+    bind("ctrl+h", function() showFind(true) end)
+    bind("f3", function() findNext() end, { repeatable = true })
+    bind("shift+f3", function() findNext(true) end, { repeatable = true })
+    bind("ctrl+=", function() setZoom(fontSize + 2) end, { repeatable = true })
+    bind("ctrl+-", function() setZoom(fontSize - 2) end, { repeatable = true })
+    bind("ctrl+0", function() setZoom(14) end)
+    bind("escape", function() if findBar.visible then hideFind() else return false end end)
 
     load(WELCOME)
     app.editor = { textarea = ta, doc = doc, findInput = findInput, replaceInput = replInput,
         findBar = findBar, load = load, save = save, saveAs = saveAs, newDoc = newDoc,
         findNext = findNext, replaceAll = replaceAll, openDoc = openDoc, showFind = showFind, setZoom = setZoom }
+    if win then
+        -- fechar com alterações não salvas: pergunta primeiro
+        win:on("close", function(ev)
+            if not doc.dirty then return end
+            ev:preventDefault()
+            guard(function() doc.dirty = false; win:close() end)
+        end)
+        win.editor = app.editor
+        return win
+    end
     function app:resize(w, h) self:setSize(w, h) end
     function app:setTheme(name) gui:setTheme(name) end
     return app

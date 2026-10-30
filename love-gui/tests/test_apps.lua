@@ -161,4 +161,22 @@ T["picker: paleta guarda sem duplicar e harmonia gera amostras"] = function()
     A.eq(#p.ui.harmonyBox.children, 2) -- base + complementar
 end
 
+T["editor e seletor abrem como janelas; atalhos só valem com o foco nelas"] = function()
+    local ctx = H.newCtx({ width = 800, height = 600 })
+    local ew = Editor.build(ctx, { fs = memfs(), window = { x = 10, y = 10 } })
+    local pw = Picker.build(ctx, { window = true })
+    ctx:update(0)
+    A.eq(ew.title:find("bem%-vindo") ~= nil, true)
+    A.truthy(ew.editor.textarea:getText():find("Bem-vindo", 1, true))
+    A.truthy(pw.picker)
+    A.truthy(ew.w > 0 and pw.w > 0)
+    -- fechar o editor sujo pergunta antes e a janela continua aberta
+    ew.editor.textarea:setText("alterado")
+    ew:close()
+    A.truthy(not ew:isDestroyed())
+    -- janela limpa fecha direto
+    pw:close()
+    A.truthy(pw:isDestroyed())
+end
+
 return T

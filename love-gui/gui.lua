@@ -46,6 +46,8 @@ local layout = {
 ---@field TextInput GUI.TextInput
 ---@field SpinBox GUI.SpinBox
 ---@field TextArea GUI.TextArea
+---@field CodeEditor GUI.CodeEditor
+---@field Syntax GUI.Syntax
 ---@field Scrollbar GUI.Scrollbar
 ---@field RowView GUI.RowView
 ---@field List GUI.List
@@ -89,6 +91,8 @@ local GUI = {
     TextInput = require(base .. ".widgets.text_input"),
     SpinBox = require(base .. ".widgets.spinbox"),
     TextArea = require(base .. ".widgets.text_area"),
+    CodeEditor = require(base .. ".widgets.code_editor"),
+    Syntax = require(base .. ".syntax"),
     -- Widgets avançados (Fase 9).
     Scrollbar = require(base .. ".widgets.scrollbar"),
     RowView = require(base .. ".widgets.rows"),

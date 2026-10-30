@@ -1,3 +1,4 @@
+---@diagnostic disable: need-check-nil, missing-parameter, assign-type-mismatch, param-type-mismatch
 local GUI = require("love-gui")
 local Theme = require("love-gui.render.theme")
 local Style = require("love-gui.render.style")

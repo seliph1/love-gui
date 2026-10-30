@@ -215,6 +215,26 @@ function Showcase.build(gui)
         local ta = c:add(GUI.TextArea.new({ rows = 5, placeholder = "Anotações...", layoutProps = AUTO }))
         ta:setText("Primeira linha\nSegunda linha com texto longo o bastante para forçar a quebra automática dentro da área.\nTerceira linha")
 
+        c = card(p, "CodeEditor", "Realce de sintaxe (Lua, JavaScript, JSON, XML/HTML, BBCode), números de linha, Tab/Shift+Tab, Enter com recuo e Ctrl+/ para comentar.")
+        local SAMPLES = {
+            Lua = { "lua", 'local function fib(n)\n    if n < 2 then return n end -- caso base\n    return fib(n - 1) + fib(n - 2)\nend\n\n--[[ bloco\n   de comentário ]]\nprint("fib(10) =", fib(10), 0xFF)' },
+            JavaScript = { "js", 'const soma = (a, b) => a + b;\nconst re = /ab+c/gi;\n\n/* comentário\n   de bloco */\nclass Ponto {\n    constructor(x, y) { this.x = x; this.y = y; }\n}\nconsole.log(`soma: ${soma(1, 2)}`, new Ponto(1, 2));' },
+            JSON = { "json", '{\n    "nome": "love-gui",\n    "versao": 1.5,\n    "ativo": true,\n    "tags": ["gui", "love2d"],\n    "licenca": null\n}' },
+            XML = { "xml", '<?xml version="1.0"?>\n<!-- lista -->\n<itens total="2">\n    <item id="1">Caf&eacute;</item>\n    <item id="2"><![CDATA[a < b]]></item>\n</itens>' },
+            BBCode = { "bbcode", '[b]Negrito[/b] e [i]itálico[/i]\n[color=#ff8800]laranja[/color] [url=https://love2d.org]link[/url]\n[img w=32 h=32]res://icone.png[/img]' },
+        }
+        local ORDER = { "Lua", "JavaScript", "JSON", "XML", "BBCode" }
+        local code = GUI.CodeEditor.new({ language = "lua", rows = 10, layoutProps = AUTO })
+        local langDD = c:add(GUI.Dropdown.new({ options = ORDER, selected = 1, layoutProps = { width = 140, height = "auto" } }))
+        c:add(code)
+        code:setText(SAMPLES.Lua[2], true)
+        langDD:on("change", function(ev)
+            local sample = SAMPLES[ev.item]
+            code:setLanguage(sample[1])
+            code:setText(sample[2], true)
+            say("Linguagem: " .. ev.item)
+        end)
+
         c = card(p, "SpinBox e Slider", "Valores numéricos com limites e passo.")
         local r = row(c, 12)
         r:add(GUI.Label.new(autoW({ text = "Inteiro" })))
@@ -617,6 +637,20 @@ function Showcase.build(gui)
             hello:on("action", greet)
             name:on("submit", greet)
         end)
+
+        c = card(p, "Aplicativos", "Programas completos feitos só com widgets da biblioteca (examples/apps/): cada clique abre uma janela nova.")
+        local apps = 0
+        local function openApp(module)
+            apps = apps + 1
+            local off = (apps - 1) % 6 * 28
+            require("love-gui.examples.apps." .. module).build(gui, { window = { x = 90 + off, y = 40 + off } })
+        end
+        local ab = c:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
+        ab:setLayout("flex", { direction = "row", gap = 8 })
+        local editorBtn = ab:add(GUI.Button.new(autoW({ text = "Editor de texto" })))
+        editorBtn:on("action", function() openApp("text_editor") end)
+        local pickerBtn = ab:add(GUI.Button.new(autoW({ text = "Seletor de cores" })))
+        pickerBtn:on("action", function() openApp("color_picker") end)
 
         c = card(p, "Janela modal", "Um véu bloqueia o resto; Esc/clique fora ou OK fecham.")
         local mb = c:add(GUI.Button.new(autoW({ text = "Abrir modal" })))

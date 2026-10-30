@@ -23,4 +23,5 @@ return {
     "love-gui.tests.test_stats",
     "love-gui.tests.test_apps",
     "love-gui.tests.test_menubar",
+    "love-gui.tests.test_code_editor",
 }

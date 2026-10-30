@@ -2,6 +2,7 @@
 -- com shader), sliders RGB/HSV, campo hexadecimal, formatos copiáveis, harmonias, contraste WCAG
 -- e uma paleta de cores guardadas.
 -- Uso: local app = require("love-gui.examples.apps.color_picker").build(gui); app:resize(w, h)
+-- Como janela: build(gui, { window = { x = 80, y = 60 } }) cria uma `GUI.Window` e a devolve.
 local GUI = require("love-gui")
 
 local Picker = {}
@@ -165,6 +166,16 @@ end
 local MARK_DARK, MARK_LIGHT = { 0, 0, 0, 0.9 }, { 1, 1, 1, 1 }
 
 -- Base de um controle por arraste: captura o mouse e chama `self:pick(lx, ly)`.
+---Campos extras dos eventos "action" (Swatch) e "change" (SVPlane) deste arquivo.
+---@class Picker.Event : GUI.Event
+---@field color number[]
+---@field s number
+---@field v number
+
+---@class Picker.Drag : GUI.Widget
+---@field dragging boolean
+---@field pick fun(self: Picker.Drag, lx: number, ly: number)
+---@field nudge? fun(self: Picker.Drag, dx: number, dy: number)
 local Drag = Widget:extend()
 function Drag:create(props)
     local el = Widget.create(self, props)
@@ -199,6 +210,12 @@ end
 local function clamp01(x) return math.min(math.max(x, 0), 1) end
 
 ---Plano saturação × valor. Props: hue (0..1), s, v. Evento "change" (`ev.s`, `ev.v`).
+---@class Picker.SVPlane : Picker.Drag
+---@field new fun(props?: table): Picker.SVPlane
+---@field hue number
+---@field s number
+---@field v number
+---@field set fun(self: Picker.SVPlane, s: number, v: number, silent?: boolean)
 local SVPlane = Drag:extend()
 SVPlane.styleName = "container"
 SVPlane.defaultW, SVPlane.defaultH = 240, 240
@@ -229,6 +246,12 @@ function SVPlane:drawSelf(r, x, y)
 end
 
 ---Barra horizontal de matiz (value 0..1) ou de alfa (kind = "alpha", com `rgb`).
+---@class Picker.Bar : Picker.Drag
+---@field new fun(props?: table): Picker.Bar
+---@field value number
+---@field kind? "hue"|"alpha"
+---@field rgb number[]
+---@field set fun(self: Picker.Bar, v: number, silent?: boolean)
 local Bar = Drag:extend()
 Bar.styleName = "container"
 function Bar:create(props)
@@ -262,6 +285,9 @@ function Bar:drawSelf(r, x, y)
 end
 
 ---Amostra de cor. Props: color {r,g,b,a}, selectable. Evento "action" ao clicar.
+---@class Picker.Swatch : GUI.Widget
+---@field new fun(props?: table): Picker.Swatch
+---@field color number[]
 local Swatch = Widget:extend()
 Swatch.styleName = "container"
 function Swatch:create(props)
@@ -297,10 +323,21 @@ end
 local AUTO = { width = "auto", height = "auto" }
 
 ---@param gui GUI.Context
-function Picker.build(gui)
+---@param opts? { window?: table|boolean }  # `window`: props da janela
+function Picker.build(gui, opts)
+    local win
     local app = GUI.Container.new({ transparent = true, w = gui.root.w, h = gui.root.h })
     app:setLayout("flex", { direction = "row", gap = 12, padding = 12 })
-    gui:add(app)
+    if opts and opts.window then
+        local props = type(opts.window) == "table" and opts.window or {}
+        win = gui:createWindow({ title = props.title or "Seletor de cores", x = props.x or 100, y = props.y or 40,
+            w = props.w or 800, h = props.h or 520, minW = 560, minH = 420 })
+        win.content:setLayout("flex", { direction = "column" })
+        app.layoutProps = { grow = 1 }
+        win:add(app)
+    else
+        gui:add(app)
+    end
 
     -- Estado: HSV + alfa são a fonte da verdade (preserva o matiz quando s = 0 ou v = 0).
     local c = { h = 0.58, s = 0.65, v = 0.9, a = 1 }
@@ -324,6 +361,7 @@ function Picker.build(gui)
     ui.newSwatch = cmp:add(Swatch.new({ layoutProps = { grow = 1 } }))
     ui.oldSwatch = cmp:add(Swatch.new({ layoutProps = { grow = 1 } }))
     ui.oldSwatch:on("action", function(ev)
+        ---@cast ev Picker.Event
         local h, s, v = Picker.rgbToHsv(ev.color[1], ev.color[2], ev.color[3])
         ui.set(h, s, v, ev.color[4])
     end)
@@ -363,7 +401,7 @@ function Picker.build(gui)
 
     -- Hexadecimal
     local hexRow = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
-    hexRow:setLayout("flex", { direction = "row", gap = 6, align = "stretch" })
+    hexRow:setLayout("flex", { direction = "row", gap = 6, align = "center" })
     hexRow:add(GUI.Label.new({ text = "Hex", layoutProps = { width = 30, height = "auto" } }))
     ui.hex = hexRow:add(GUI.TextInput.new({ maxLength = 9, layoutProps = { grow = 1 } }))
     local function applyHex()
@@ -380,7 +418,7 @@ function Picker.build(gui)
     ui.formats = {}
     local function formatRow(label, build)
         local row = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 24 } }))
-        row:setLayout("flex", { direction = "row", gap = 6, align = "stretch" })
+        row:setLayout("flex", { direction = "row", gap = 6, align = "center" })
         row:add(GUI.Label.new({ text = label, layoutProps = { width = 44, height = "auto" } }))
         local field = row:add(GUI.TextInput.new({ readOnly = true, layoutProps = { grow = 1 } }))
         local copy = row:add(GUI.Button.new({ text = "Copiar", layoutProps = { width = 64 } }))
@@ -409,7 +447,7 @@ function Picker.build(gui)
 
     -- Harmonias
     local harmRow = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
-    harmRow:setLayout("flex", { direction = "row", gap = 6, align = "stretch" })
+    harmRow:setLayout("flex", { direction = "row", gap = 6, align = "center" })
     harmRow:add(GUI.Label.new({ text = "Harmonia", layoutProps = { width = 64, height = "auto" } }))
     local opts = {}
     for i, hm in ipairs(Picker.harmonies) do opts[i] = hm.name end
@@ -431,6 +469,7 @@ function Picker.build(gui)
     local function paletteSwatch(color)
         local sw = Swatch.new({ color = color, w = 28, h = 28, layoutProps = { width = 28, height = 28 } })
         sw:on("action", function(ev)
+            ---@cast ev Picker.Event
             local h, s, v = Picker.rgbToHsv(ev.color[1], ev.color[2], ev.color[3])
             ui.set(h, s, v, ev.color[4])
         end)
@@ -454,12 +493,12 @@ function Picker.build(gui)
     end)
 
     -- Atalhos
-    gui.keyboard:bind("ctrl+s", ui.save)
+    gui.keyboard:bind("ctrl+s", ui.save, { scope = win })
     gui.keyboard:bind("ctrl+c", function()
         if gui.focus.focused and gui.focus.focused.field then return false end -- deixa o campo copiar
         love.system.setClipboardText(Picker.toHex(rgb()) .. (c.a < 1 and string.format("%02x", byte(c.a)) or ""))
         say("Hex copiado")
-    end)
+    end, { scope = win })
 
     ---------------------------------------------------------------- sincronização
     -- Atualiza todos os controles a partir de `c` (sem disparar eventos).
@@ -491,7 +530,7 @@ function Picker.build(gui)
         end
         local cw, cb = Picker.contrast(lum, 1), Picker.contrast(lum, 0)
         ui.contrast:setMarkup(true)
-        ui.contrast:setText(string.format("Contraste — branco: %.2f (%s) · preto: %.2f (%s)", cw, grade(cw), cb, grade(cb)))
+        ui.contrast:setText(string.format("Contraste: branco %.2f (%s) · preto %.2f (%s)", cw, grade(cw), cb, grade(cb)))
 
         -- harmonias
         local hm = Picker.harmonies[ui.harmony:getSelected() or 1]
@@ -519,7 +558,10 @@ function Picker.build(gui)
         ui.refresh()
     end
 
-    ui.plane:on("change", function(ev) if not updating then ui.set(c.h, ev.s, ev.v) end end)
+    ui.plane:on("change", function(ev)
+        ---@cast ev Picker.Event
+        if not updating then ui.set(c.h, ev.s, ev.v) end
+    end)
     ui.hue:on("change", function(ev) if not updating then ui.set(ev.value, c.s, c.v) end end)
     ui.alpha:on("change", function(ev) if not updating then ui.set(c.h, c.s, c.v, ev.value) end end)
 
@@ -529,6 +571,10 @@ function Picker.build(gui)
     ui.refresh()
 
     app.picker = { state = c, ui = ui, set = ui.set, rgb = rgb }
+    if win then
+        win.picker = app.picker
+        return win
+    end
     function app:resize(w, h) self:setSize(w, h) end
     function app:setTheme(name) gui:setTheme(name) end
     return app
