@@ -27,7 +27,15 @@ local function hit(el, px, py, ox, oy)
     if not el.visible then return nil end
     local ex, ey = ox + el.x, oy + el.y
     local inside = px >= ex and py >= ey and px < ex + el.w and py < ey + el.h
-    if el.clipChildren and not inside then return nil end
+    if el.clipChildren then
+        if not inside then return nil end
+        if el.borderWidth then -- filhos só recebem o mouse dentro da borda
+            local l, t, w, h = el:getClipRect()
+            if px < ex + l or py < ey + t or px >= ex + l + w or py >= ey + t + h then
+                return el.hittable and el or nil
+            end
+        end
+    end
     local ch = el.children
     local sx, sy = el.scrollX or 0, el.scrollY or 0
     local cx, cy = ex - sx, ey - sy

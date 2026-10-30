@@ -17,17 +17,21 @@ local function axis(start, stop, size, pos, length)
 end
 
 function Anchors:apply(container)
-    local pl, pt, pr, pb = Layout.insets(self.padding)
+    local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)
     local cw, ch = container.w - pl - pr, container.h - pt - pb
     for _, el in ipairs(Layout.items(container)) do
         local a = el.layoutProps and el.layoutProps.anchors
         local pw, ph = el:getPreferredSize()
         if a then
-            local x, w = axis(a.left, a.right, pw, el.x - pl, cw)
-            local y, h = axis(a.top, a.bottom, ph, el.y - pt, ch)
+            -- a margem do filho afasta o elemento de cada âncora declarada
+            local ml, mt, mr, mb = Layout.margins(el, el.layoutProps)
+            local al, at = a.left and a.left + ml, a.top and a.top + mt
+            local ar, ab = a.right and a.right + mr, a.bottom and a.bottom + mb
+            local x, w = axis(al, ar, pw, el.x - pl, cw)
+            local y, h = axis(at, ab, ph, el.y - pt, ch)
             w, h = C.width(el, math.max(w, 0)), C.height(el, math.max(h, 0))
-            if a.right and not a.left then x = cw - a.right - w end
-            if a.bottom and not a.top then y = ch - a.bottom - h end
+            if ar and not al then x = cw - ar - w end
+            if ab and not at then y = ch - ab - h end
             Layout.place(el, pl + x, pt + y, w, h)
         elseif el.layoutProps then
             el:_setBounds(el.x, el.y, pw, ph)

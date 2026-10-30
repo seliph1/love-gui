@@ -54,7 +54,7 @@ function Flex:apply(container)
     if n == 0 then return end
 
     local row = self.direction ~= "column"
-    local pl, pt, pr, pb = Layout.insets(self.padding)
+    local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)
     local gap = self.gap or 0
     local avail = row and (container.w - pl - pr) or (container.h - pt - pb)
     local crossAvail = row and (container.h - pt - pb) or (container.w - pl - pr)
@@ -62,7 +62,7 @@ function Flex:apply(container)
     local items, used = {}, gap * (n - 1)
     for i, el in ipairs(els) do
         local lp = el.layoutProps or EMPTY
-        local ml, mt, mr, mb = Layout.insets(lp.margin)
+        local ml, mt, mr, mb = Layout.margins(el, lp)
         local pw, ph = el:getPreferredSize()
         local it = {
             el = el, lp = lp,
@@ -128,11 +128,11 @@ end
 function Flex:measure(container)
     local els = Layout.items(container)
     local row = self.direction ~= "column"
-    local pl, pt, pr, pb = Layout.insets(self.padding)
+    local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)
     local main, cross = 0, 0
     for _, el in ipairs(els) do
         local lp = el.layoutProps or EMPTY
-        local ml, mt, mr, mb = Layout.insets(lp.margin)
+        local ml, mt, mr, mb = Layout.margins(el, lp)
         local pw, ph = el:getPreferredSize()
         if row then
             main = main + pw + ml + mr

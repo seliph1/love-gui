@@ -30,7 +30,7 @@ Todos aceitam as props de `Element` (`x, y, w, h, visible, enabled, style, layou
 | `Checkbox` | `text`, `checked` | `"change"`, `setChecked(v, silent)`, `toggle()` |
 | `Radio` | `text`, `checked`, `group` | Como Checkbox; marcar desmarca os irmãos do mesmo `group`; clicar no marcado não desmarca |
 | `Toggle` | `text`, `checked` | Como Checkbox (interruptor) |
-| `Image` | `image`, `fit` (`stretch`/`contain`/`none`), `tint` | `setImage`. Tamanho padrão = o da imagem |
+| `Image` | `image` ou `path`, `filter` (`linear`/`nearest`), `region` (`{x,y,w,h}`), `fit` (`stretch`/`contain`/`cover`/`none`), `align` (`center`/`start`/`end`), `tint` | `setImage`, `setRegion`. Tamanho padrão = o da imagem (ou da `region`); `cover` e `none` recortam o excesso. Transparente ao mouse |
 | `ProgressBar` | `value`, `min` (0), `max` (1), `lerp` (velocidade da suavização; `true` = 8, `nil` = sem suavização) | `setValue`, `setLerp`, `getFraction()` (usa o valor suavizado `shown`). Não interativa |
 | `Slider` | `value`, `min` (0), `max` (1), `step` | `"change"`, `setValue(v, silent)`. Arraste com captura do mouse |
 | `Tooltip` | `text`, `delay` (0.5 s) | `Tooltip.attach(alvo, texto, { delay })` |

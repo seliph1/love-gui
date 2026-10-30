@@ -44,6 +44,24 @@ function Layout.insets(v)
     return v.left or 0, v.top or 0, v.right or 0, v.bottom or 0
 end
 
+-- Espaço reservado dentro do container antes dos filhos: borda (`container.borderWidth`) +
+-- padding. O `padding` do elemento tem precedência sobre `fallback` (o `padding` do engine).
+-- Retorna left, top, right, bottom.
+function Layout.boxInsets(container, fallback)
+    local bl, bt, br, bb = Layout.insets(container.borderWidth)
+    local pad = container.padding
+    if pad == nil then pad = fallback end
+    local pl, pt, pr, pb = Layout.insets(pad)
+    return bl + pl, bt + pt, br + pr, bb + pb
+end
+
+-- Margem externa do filho: `el.margin` tem precedência sobre `layoutProps.margin`.
+function Layout.margins(el, lp)
+    local m = el.margin
+    if m == nil then m = lp and lp.margin end
+    return Layout.insets(m)
+end
+
 -- Filhos que participam do layout (visíveis e sem `layoutIgnore`), na ordem da árvore.
 function Layout.items(container)
     local items = {}

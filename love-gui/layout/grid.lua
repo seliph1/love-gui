@@ -115,7 +115,7 @@ local function collect(self, container)
     local items = {}
     for i, el in ipairs(Layout.items(container)) do
         local lp = el.layoutProps or EMPTY
-        local ml, mt, mr, mb = Layout.insets(lp.margin)
+        local ml, mt, mr, mb = Layout.margins(el, lp)
         local pw, ph = el:getPreferredSize()
         items[i] = { el = el, lp = lp, pw = pw + ml + mr, ph = ph + mt + mb,
                      ml = ml, mt = mt, mr = mr, mb = mb, rawW = pw, rawH = ph }
@@ -142,7 +142,7 @@ end
 function Grid:apply(container)
     local items, ncols, nrows, colPref, rowPref = collect(self, container)
     if #items == 0 then return end
-    local pl, pt, pr, pb = Layout.insets(self.padding)
+    local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)
     local cg = self.colGap or self.gap or 0
     local rg = self.rowGap or self.gap or 0
     local cols = sizeTracks(self.columns or { "1fr" }, ncols, colPref, container.w - pl - pr, cg)
@@ -164,7 +164,7 @@ end
 
 function Grid:measure(container)
     local _, ncols, nrows, colPref, rowPref = collect(self, container)
-    local pl, pt, pr, pb = Layout.insets(self.padding)
+    local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)
     local cg = self.colGap or self.gap or 0
     local rg = self.rowGap or self.gap or 0
     local cols = sizeTracks(self.columns or { "1fr" }, ncols, colPref, nil, cg)

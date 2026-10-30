@@ -11,6 +11,7 @@ local styleModule = (...):gsub("core%.element$", "render.style")
 local Style = require(styleModule)
 local Constraints = require((((...):gsub("core%.element$", "layout.constraints"))))
 local layoutPrefix = (...):gsub("core%.element$", "layout")
+local Layout = require(layoutPrefix .. ".base")
 
 local Element = {}
 Element.__index = Element
@@ -307,6 +308,51 @@ function Element:containsGlobalPoint(gx, gy)
 end
 
 ---------------------------------------------------------------------------
+-- Modelo de caixa
+--
+-- `w/h` é sempre a caixa externa (como `box-sizing: border-box`). De fora para dentro:
+-- margem (fora de w/h, aplicada pelo layout do pai), borda, padding, conteúdo.
+--   borderWidth, padding, margin: número (todos os lados) ou { left, top, right, bottom }.
+-- `borderWidth` e `padding` do elemento reduzem a área de conteúdo usada pelos engines e o
+-- recorte dos filhos; sem eles (nil) nada muda. Valores só do tema não ocupam espaço.
+---------------------------------------------------------------------------
+
+local function setBox(self, key, value, parentToo)
+    if self[key] == value then return self end
+    self[key] = value
+    self:invalidateLayout()
+    if parentToo and self.parent then self.parent:invalidateLayout() end
+    return self
+end
+
+function Element:setPadding(v) return setBox(self, "padding", v) end
+function Element:setBorderWidth(v) return setBox(self, "borderWidth", v) end
+function Element:setMargin(v) return setBox(self, "margin", v, true) end
+
+-- Espaços da borda + padding: left, top, right, bottom.
+function Element:getInsets()
+    return Layout.boxInsets(self)
+end
+
+-- Área de conteúdo em coordenadas locais: x, y, w, h (w/h nunca negativos).
+function Element:getContentRect()
+    local l, t, r, b = Layout.boxInsets(self)
+    return l, t, math.max(self.w - l - r, 0), math.max(self.h - t - b, 0)
+end
+
+function Element:getGlobalContentRect()
+    local gx, gy = self:getGlobalPosition()
+    local x, y, w, h = self:getContentRect()
+    return gx + x, gy + y, w, h
+end
+
+-- Retângulo (local) que recorta os filhos quando `clipChildren`: dentro da borda, incluindo o padding.
+function Element:getClipRect()
+    local l, t, r, b = Layout.insets(self.borderWidth)
+    return l, t, math.max(self.w - l - r, 0), math.max(self.h - t - b, 0)
+end
+
+---------------------------------------------------------------------------
 -- Estilo (ver render/style.lua para a precedência)
 ---------------------------------------------------------------------------
 
@@ -453,7 +499,16 @@ function Element:draw(r, ox, oy)
     end
 
     local clipped = r and self.clipChildren
-    if clipped and not r:pushClip(gx, gy, self.w, self.h) then
+    local pushed
+    if clipped then
+        if self.borderWidth then
+            local cx0, cy0, cw0, ch0 = self:getClipRect()
+            pushed = r:pushClip(gx + cx0, gy + cy0, cw0, ch0)
+        else
+            pushed = r:pushClip(gx, gy, self.w, self.h)
+        end
+    end
+    if clipped and not pushed then
         r:popClip() -- recorte vazio: nada dos filhos seria visível
         if prevAlpha then r.alpha = prevAlpha end
         return

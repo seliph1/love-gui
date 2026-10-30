@@ -2,6 +2,7 @@
 -- barra de status. Cada página é um Container rolável com "cartões" (um por widget/grupo).
 -- Uso: local app = require("love-gui.examples.showcase").build(gui); app:resize(w, h)
 local GUI = require("love-gui")
+local Samples = require("love-gui.examples.sample_images")
 
 local Showcase = {}
 
@@ -14,6 +15,49 @@ local function heading(text, size, props)
     props.layoutProps = props.layoutProps or AUTO
     props.style = { fg = "@accent", fontSize = size }
     return GUI.Label.new(props)
+end
+
+-- Palco do exemplo "Modelo de caixa": Container que pinta as camadas da caixa (estilo devtools).
+local BoxStage = GUI.Container:extend()
+BoxStage.colors = {
+    border = { 0.95, 0.80, 0.25 }, padding = { 0.35, 0.80, 0.40 },
+    content = { 0.30, 0.55, 0.95 }, margin = { 0.95, 0.55, 0.20 },
+}
+
+local function fill(r, x, y, w, h, c, a)
+    if w > 0 and h > 0 then r:rect(x, y, w, h, { c[1], c[2], c[3], a }) end
+end
+
+-- Moldura com espessuras l, t, rt, b por dentro do retângulo (x, y, w, h).
+local function frame(r, x, y, w, h, l, t, rt, b, c, a)
+    fill(r, x, y, w, t, c, a)
+    fill(r, x, y + h - b, w, b, c, a)
+    fill(r, x, y + t, l, h - t - b, c, a)
+    fill(r, x + w - rt, y + t, rt, h - t - b, c, a)
+end
+
+function BoxStage:drawSelf(r, x, y)
+    GUI.Container.drawSelf(self, r, x, y)
+    local C = BoxStage.colors
+    local bw, pad = self.borderWidth or 0, self.padding or 0
+    frame(r, x, y, self.w, self.h, bw, bw, bw, bw, C.border, 0.75)
+    frame(r, x + bw, y + bw, self.w - 2 * bw, self.h - 2 * bw, pad, pad, pad, pad, C.padding, 0.35)
+    local cx, cy, cw, ch = self:getContentRect()
+    fill(r, x + cx, y + cy, cw, ch, C.content, 0.18)
+    local b, m = self.itemB, self.itemB.margin or 0
+    frame(r, x + b.x - m, y + b.y - m, b.w + 2 * m, b.h + 2 * m, m, m, m, m, C.margin, 0.55)
+end
+
+-- Mostra as medidas calculadas pelo layout (atualiza só quando mudam).
+function BoxStage:updateSelf()
+    local _, _, cw, ch = self:getContentRect()
+    local b = self.itemB
+    local text = string.format("caixa %d×%d · conteúdo %d×%d · item B: x=%d y=%d %d×%d",
+        self.w, self.h, cw, ch, b.x, b.y, b.w, b.h)
+    if text ~= self._readoutText then
+        self._readoutText = text
+        self.readout:setText(text)
+    end
 end
 
 local THEMES = { "dark", "light", "classic", "win98", "flat", "cs2d" }
@@ -104,6 +148,7 @@ function Showcase.build(gui)
             "Entradas — TextInput, TextArea, SpinBox, Slider, Dropdown, ProgressBar",
             "Listas e dados — List, Tree, Table, ListView",
             "Menus e avisos — Menu, Toast, Tooltip, Tabs",
+            "Imagens — Image com stretch/contain/cover/none, align, region (atlas), filter e tint",
             "Layout — Flex, Grid, Âncoras, overflow com rolagem",
             "Janelas — arraste, redimensionamento, modal, milhares de filhos",
             "Núcleo — captura do mouse, propagação, clipping, foco",
@@ -324,12 +369,142 @@ function Showcase.build(gui)
         a:add(tile("inferior esquerdo", { layoutProps = { width = 130, height = 26, anchors = { left = 8, bottom = 8 } } }))
         c:add(a)
 
+        c = card(p, "Modelo de caixa", "Mude borda, padding, gap e a margem do item B: o layout se refaz na hora. "
+            .. "As cores mostram cada camada (borda, padding, conteúdo e margem).")
+        local boxStage = BoxStage.new({ layoutProps = { height = 200 }, borderWidth = 4, padding = 12 })
+        boxStage:setLayout("flex", { direction = "row", gap = 8 })
+        boxStage:add(tile("A", { layoutProps = { grow = 1 } }))
+        local itemB = boxStage:add(tile("B", { layoutProps = { grow = 1 }, margin = 10 }))
+        boxStage:add(tile("C", { layoutProps = { grow = 1 } }))
+        boxStage.itemB = itemB
+        boxStage.readout = GUI.Label.new({ text = "", layoutProps = AUTO, style = { fg = "@textDisabled" } })
+
+        local legend = row(c, 14)
+        for _, e in ipairs({ { "borda", BoxStage.colors.border }, { "padding", BoxStage.colors.padding },
+                { "conteúdo", BoxStage.colors.content }, { "margem do B", BoxStage.colors.margin } }) do
+            legend:add(GUI.Label.new({ text = e[1], layoutProps = { width = "auto", height = "auto" },
+                style = { fg = { e[2][1], e[2][2], e[2][3], 1 } } }))
+        end
+        c:add(boxStage)
+        c:add(boxStage.readout)
+
+        local resets = {}
+        local function control(name, min, max, value, apply)
+            local r = row(c, 8)
+            r:add(GUI.Label.new({ text = name, layoutProps = { width = 130, height = "auto" } }))
+            local valueLabel = GUI.Label.new({ text = "", layoutProps = { width = 36, height = "auto" } })
+            local sl = r:add(GUI.Slider.new({ min = min, max = max, step = 1, value = value,
+                layoutProps = { grow = 1, height = "auto" } }))
+            r:add(valueLabel)
+            sl:on("change", function(ev)
+                local v = math.floor(ev.value + 0.5)
+                valueLabel:setText(tostring(v))
+                apply(v)
+            end)
+            valueLabel:setText(tostring(value))
+            resets[#resets + 1] = function() sl:setValue(value) end
+        end
+        control("borderWidth", 0, 16, 4, function(v) boxStage:setBorderWidth(v) end)
+        control("padding", 0, 40, 12, function(v) boxStage:setPadding(v) end)
+        control("gap", 0, 30, 8, function(v) boxStage.layoutEngine.gap = v; boxStage:invalidateLayout() end)
+        control("margin do item B", 0, 30, 10, function(v) itemB:setMargin(v) end)
+
+        local r = row(c, 8)
+        local dirDD = r:add(GUI.Dropdown.new({ options = { "row", "column" }, selected = 1,
+            layoutProps = { width = 120, height = "auto" } }))
+        dirDD:on("change", function(ev)
+            boxStage.layoutEngine.direction = ev.item
+            boxStage:invalidateLayout()
+        end)
+        r:add(GUI.Label.new({ text = "direction do Flex", layoutProps = { width = "auto", height = "auto" } }))
+        local reset = r:add(GUI.Button.new({ text = "Redefinir", layoutProps = { width = "auto", height = "auto" } }))
+        reset:on("click", function()
+            for _, fn in ipairs(resets) do fn() end
+            dirDD:setSelected(1, true)
+            boxStage.layoutEngine.direction = "row"
+            boxStage:invalidateLayout()
+            say("Modelo de caixa redefinido")
+        end)
+
         c = card(p, "Overflow", "O conteúdo não é comprimido: o container ganha barras de rolagem.")
         local o = GUI.Container.new({ overflow = "auto", layoutProps = { height = 120 } })
         o:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
         for i = 1, 8 do o:add(tile("Linha " .. i .. " (largura fixa 420)", { layoutProps = { width = 420, height = 24 } })) end
         c:add(o)
         addPage(p, "Layout")
+    end
+
+    -- Página: Imagens ------------------------------------------------------------------------
+    do
+        local p = page("Imagens", "Widget Image: modos de ajuste, alinhamento, trechos de atlas, filtro e tint.")
+        local test, atlas = Samples.test(), Samples.atlas()
+        local ok, logo = pcall(love.graphics.newImage, "love-gui/examples/cs2d1024px.png")
+
+        -- Coluna rotulada: a imagem dentro de uma caixa fixa (a borda mostra os limites do widget).
+        -- Retorna o widget Image.
+        local function sample(parent, label, props, w, h)
+            local col = GUI.Container.new({ transparent = true, layoutProps = { width = w + 4, height = "auto" } })
+            col:setLayout("flex", { direction = "column", gap = 4, align = "center" })
+            local frame = GUI.Container.new({ layoutProps = { width = w + 4, height = h + 4 } })
+            frame:setLayout("anchors", {})
+            props.layoutProps = { anchors = { left = 2, right = 2, top = 2, bottom = 2 } }
+            local img = frame:add(GUI.Image.new(props))
+            col:add(frame)
+            col:add(GUI.Label.new({ text = label, align = "center", layoutProps = { width = "auto", height = "auto" },
+                style = { fg = "@textDisabled" } }))
+            parent:add(col)
+            return img
+        end
+        local function samples(parent, gap)
+            local r = GUI.Container.new({ transparent = true, layoutProps = AUTO })
+            r:setLayout("flex", { direction = "row", gap = gap, align = "start" })
+            parent:add(r)
+            return r
+        end
+
+        local c = card(p, "fit", "A mesma imagem 160×80 numa caixa 110×110. As marcas coloridas dos cantos mostram o que é recortado.")
+        local r = samples(c, 10)
+        for _, fit in ipairs({ "stretch", "contain", "cover", "none" }) do
+            sample(r, fit, { image = test, fit = fit }, 110, 110)
+        end
+
+        c = card(p, "align", "Em contain a imagem encosta numa borda; em cover escolhe qual parte do recorte permanece.")
+        r = samples(c, 10)
+        for _, a in ipairs({ "start", "center", "end" }) do
+            sample(r, "contain / " .. a, { image = test, fit = "contain", align = a }, 110, 110)
+        end
+        for _, a in ipairs({ "start", "end" }) do
+            sample(r, "cover / " .. a, { image = test, fit = "cover", align = a }, 110, 110)
+        end
+
+        c = card(p, "filter", "Pixel art 8×8 ampliada 12×: nearest preserva os pixels, linear os borra.")
+        r = samples(c, 16)
+        sample(r, "linear", { image = Samples.sprite() }, 96, 96)
+        sample(r, "nearest", { image = Samples.sprite(), filter = "nearest" }, 96, 96)
+        sample(r, "nearest, 1:1", { image = Samples.sprite(), filter = "nearest", fit = "none" }, 96, 96)
+
+        c = card(p, "region", "Cada ícone do atlas 64×16 é uma região 16×16, ampliada 4×.")
+        r = samples(c, 12)
+        atlas:setFilter("nearest", "nearest")
+        for i, name in ipairs({ "círculo", "losango", "quadrado", "triângulo" }) do
+            sample(r, name, { image = atlas, region = { (i - 1) * 16, 0, 16, 16 } }, 64, 64)
+        end
+        sample(r, "atlas inteiro", { image = atlas, fit = "contain" }, 128, 64)
+
+        c = card(p, "tint e opacidade", "tint multiplica a cor da imagem; a opacidade do elemento vem do slider.")
+        r = samples(c, 12)
+        local images = {}
+        local tints = { { nil, "original" }, { { 1, 0.5, 0.5 }, "vermelho" }, { { 0.5, 1, 0.6 }, "verde" },
+            { { 0.6, 0.7, 1 }, "azul" }, { { 0.4, 0.4, 0.4 }, "escurecida" } }
+        for _, t in ipairs(tints) do
+            images[#images + 1] = sample(r, t[2], { image = ok and logo or test, fit = "contain", tint = t[1] }, 80, 80)
+        end
+        local sl = c:add(GUI.Slider.new({ min = 0, max = 1, step = 0.05, value = 1, layoutProps = AUTO }))
+        sl:on("change", function(ev)
+            for _, im in ipairs(images) do im.opacity = ev.value end
+            say(("Opacidade: %d%%"):format(ev.value * 100))
+        end)
+        addPage(p, "Imagens")
     end
 
     -- Página: Janelas ------------------------------------------------------------------------

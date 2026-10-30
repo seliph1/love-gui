@@ -56,11 +56,13 @@ function Debug.effectiveClip(el)
     while p do
         if p.clipChildren then
             local gx, gy = p:getGlobalPosition()
+            local cx, cy, cw, ch = p:getClipRect()
+            gx, gy = gx + cx, gy + cy
             if x1 then
                 x1, y1 = math.max(x1, gx), math.max(y1, gy)
-                x2, y2 = math.min(x2, gx + p.w), math.min(y2, gy + p.h)
+                x2, y2 = math.min(x2, gx + cw), math.min(y2, gy + ch)
             else
-                x1, y1, x2, y2 = gx, gy, gx + p.w, gy + p.h
+                x1, y1, x2, y2 = gx, gy, gx + cw, gy + ch
             end
         end
         p = p.parent

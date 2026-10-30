@@ -45,6 +45,26 @@ campos do engine, chame `container:invalidateLayout()`.
 
 `padding` e `margin` aceitam número ou `{left, top, right, bottom}`.
 
+## Modelo de caixa
+
+`w`/`h` de um elemento é sempre a caixa externa (como `box-sizing: border-box`; não há `content-box`).
+De fora para dentro: **margem** (fora de `w/h`, aplicada pelo layout do pai), **borda**, **padding**, **conteúdo**.
+
+| Propriedade | Onde | Efeito |
+|---|---|---|
+| `borderWidth` | elemento | Reserva espaço dentro do container e recorta os filhos (`clipChildren`, hit-test) por dentro da borda. Também é o `borderWidth` desenhado (precedência de estilo da instância). |
+| `padding` | elemento | Espaço entre a borda e os filhos. Tem precedência sobre o `padding` do engine (que continua valendo como atalho). |
+| `margin` | elemento | Espaço externo; tem precedência sobre `layoutProps.margin`. Vale em Flex, Grid e Anchors (afasta o filho de cada âncora declarada); é ignorada no Absolute. |
+
+API: `el:setPadding(v)`, `el:setBorderWidth(v)`, `el:setMargin(v)` (invalidam o layout),
+`el:getInsets()` (borda + padding), `el:getContentRect()` / `el:getGlobalContentRect()` e `el:getClipRect()`.
+`measure`/tamanho `"auto"` dos engines incluem borda e padding.
+
+Limitações: bordas e paddings que vêm só do tema (`styles.panel.borderWidth`) continuam sem ocupar espaço
+(só os valores definidos no elemento entram no layout, para não alterar interfaces existentes); sem colapso
+de margens; em `overflow` rolável as barras ficam sobre a borda; widgets com padding interno de estilo
+(Button, Dropdown...) esperam `padding` numérico.
+
 ### Flex
 
 O tamanho base no eixo principal é o preferido. Sobra de espaço é dividida por `grow`; falta
