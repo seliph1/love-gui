@@ -54,6 +54,8 @@ local layout = {
 ---@field Table GUI.Table
 ---@field Menu GUI.Menu
 ---@field Dropdown GUI.Dropdown
+---@field MenuBar GUI.MenuBar
+---@field FileDialog GUI.FileDialogModule
 ---@field Tabs GUI.Tabs
 ---@field Window GUI.Window
 ---@field WindowManager GUI.WindowManager
@@ -96,6 +98,8 @@ local GUI = {
     Table = require(base .. ".widgets.table"),
     Menu = require(base .. ".widgets.menu"),
     Dropdown = require(base .. ".widgets.dropdown"),
+    MenuBar = require(base .. ".widgets.menubar"),
+    FileDialog = require(base .. ".widgets.file_dialog"),
     Tabs = require(base .. ".widgets.tabs"),
     -- Janelas (Fase 7): gui:createWindow({ title = "Editor", x = 40, y = 40, w = 300, h = 200 }).
     Window = require(base .. ".window.window"),

@@ -21,4 +21,6 @@ return {
     "love-gui.tests.test_integration",
     "love-gui.tests.test_debug",
     "love-gui.tests.test_stats",
+    "love-gui.tests.test_apps",
+    "love-gui.tests.test_menubar",
 }

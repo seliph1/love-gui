@@ -227,3 +227,25 @@ fica visível — todos mantêm o próprio estado. Clique no cabeçalho ou ←/�
 - Seleção por arraste (rubber band) e arrastar-e-soltar não existem.
 - Setas "v"/">" e a marca de item usam texto/quadrado, não ícones (dependem da fonte do tema; no
   tema win98 acentos como "Á" não existem na fonte e saem como quadrado).
+
+## MenuBar
+
+Barra horizontal de menus (`GUI.MenuBar`, estilo `menubar`). Cada entrada é `{ text, items, enabled, mnemonic }`;
+`items` é uma lista de `GUI.MenuItem` ou uma função que a devolve (chamada a cada abertura, útil para itens
+marcados). Clicar num título abre o `Menu` logo abaixo (clicar de novo fecha); com um menu aberto, passar o
+mouse sobre outro título ou usar Esquerda/Direita troca de menu. O foco anterior é devolvido ao fechar e o
+clique no título não tira o foco do campo que o tinha. Eventos: `open` (`ev.index`) e `close`. API: `setMenus`,
+`open(i)`, `close()`, `isOpen()`, `openByMnemonic(key)` (ligue a um atalho `alt+a`). `Menu` ganhou os ganchos
+`outsideMove` e `sideNav`, usados pela barra. Limitações: Alt sozinho não ativa a barra; títulos que não cabem
+na largura são cortados.
+
+## FileDialog
+
+`GUI.FileDialog.show(gui, opts)` abre uma janela modal para `mode = "open" | "save" | "directory"` e devolve a
+`Window`, que emite `select` (`ev.path`) ou `cancel` (uma vez). Opções: `title`, `dir`, `name`, `filters`
+(`{ name, patterns }`), `fs`, `onSelect`, `onCancel`, `confirmOverwrite`, `showHidden`, `w`, `h`. Duplo clique
+numa pasta entra nela, num arquivo confirma; em "save" a extensão do filtro (`*.ext`) é acrescentada e
+sobrescrever pede confirmação. O acesso a arquivos passa por um adaptador `{ list(dir), exists(path) }`;
+`FileDialog.loveFs(root, impl)` é o padrão (`love.filesystem`, só diretório de dados e pasta do jogo). Para
+pastas do sistema, escreva um adaptador sobre nativefs/lfs. Auxiliares puros: `join`, `parent`, `normalize`,
+`matches`, `entries`. Limitações: sem atalhos de pastas, sem seleção múltipla, sem criar pasta.

@@ -135,6 +135,15 @@ return {
             rowDisabled = "@textDisabled",
             checkColumn = 18,
         },
+        menubar = {
+            bg = "@surface",
+            selection = "@accent",
+            selectionText = "@accentText",
+            rowDisabled = "@textDisabled",
+            padding = 10,
+            borderWidth = 1,
+            borderColor = "@border",
+        },
         dropdown = { extends = "button", placeholder = "@textDisabled", arrowWidth = 20 },
         tabs = {
             bg = "@surface",

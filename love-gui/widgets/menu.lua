@@ -14,7 +14,7 @@
 -- e dispara "select" no menu (`ev.item`, `ev.index`); "close" dispara ao fechar. Teclado:
 -- Cima/Baixo/Home/End navegam, Direita abre o submenu, Esquerda volta, Enter/Espaço escolhem,
 -- Esc fecha. Props: items, minWidth, maxHeight (padrão: altura da tela; rola com a roda/teclado),
--- itemHeight. Itens com `enabled = false` e separadores não são escolhidos. Os submenus são filhos
+-- itemHeight, outsideMove(menu, x, y) e sideNav(menu, dir) (ganchos usados pela MenuBar). Itens com `enabled = false` e separadores não são escolhidos. Os submenus são filhos
 -- do menu pai.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
@@ -27,6 +27,8 @@ local Style = require(base .. ".render.style")
 ---@field minWidth? number
 ---@field maxHeight? number            # padrão: altura da tela
 ---@field itemHeight? number
+---@field outsideMove? fun(menu: GUI.Menu, x: number, y: number)  # mouse moveu fora do menu (usado pela MenuBar)
+---@field sideNav? fun(menu: GUI.Menu, dir: integer)              # Esquerda/Direita sem submenu (MenuBar)
 
 ---Menu suspenso / de contexto com submenus. Eventos `"select"` (`ev.item`, `ev.index`) e `"close"`.
 ---@class GUI.Menu : GUI.Widget
@@ -232,7 +234,8 @@ end
 -- Destaca o item `i` deste menu. Com `open` (mouse), abre o submenu do item; sempre fecha
 -- um submenu aberto de outro item.
 function Menu:_setHighlight(i, open)
-    local item = i and self.items[i]
+    ---@type GUI.MenuItem|nil
+    local item = i and self.items[i] or nil
     if item and not selectable(item) then item = nil; i = nil end
     self.highlight = i
     if item and item.items and open then self:_openSub(i) else
@@ -283,6 +286,7 @@ function Menu:handleEvent(ev)
     if t == "mousemove" then
         local m, i = self:_pick(ev.x, ev.y)
         if m and m.highlight ~= i then m:_setHighlight(i, true) end
+        if not m and self.outsideMove then self.outsideMove(self, ev.x, ev.y) end
     elseif t == "mousedown" then
         local m, i = self:_pick(ev.x, ev.y)
         self._pressedInside = m ~= nil
@@ -291,7 +295,7 @@ function Menu:handleEvent(ev)
         else
             -- clique fora: fecha e engole o clique (sem "click" no que estava embaixo)
             local ctx = self:getContext()
-            ctx.input.pressed[ev.button] = nil
+            if ctx then ctx.input.pressed[ev.button] = nil end
             self:close()
         end
         ev:preventDefault()
@@ -318,9 +322,12 @@ function Menu:handleEvent(ev)
             if i and cur.items[i].items then
                 local sub = cur:_openSub(i)
                 if sub then sub:_edge(true) end
+            elseif self.sideNav then
+                self.sideNav(self, 1)
             end
         elseif key == "left" then
-            if cur.parentMenu then cur.parentMenu:_closeSub() end
+            if cur.parentMenu then cur.parentMenu:_closeSub()
+            elseif self.sideNav then self.sideNav(self, -1) end
         elseif key == "return" or key == "kpenter" or key == "space" then
             if cur.highlight then self:_choose(cur, cur.highlight) end
         elseif key == "escape" then
