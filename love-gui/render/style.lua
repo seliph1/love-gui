@@ -19,10 +19,11 @@ local Style = {}
 
 local STATES = Theme.STATES
 
--- Lista dos estados ativos de `el`, por prioridade. Fontes: desativado (herdado),
--- `el.pressed`, `el.checked` (flags definidas pelo widget), foco e hover do contexto.
-function Style.states(el, ctx)
-    local list, n = {}, 0
+-- Preenche `list` com os estados ativos de `el` (por prioridade) e limpa as sobras de um
+-- uso anterior, de `prev` entradas. Fontes: desativado (herdado), `el.pressed`, `el.checked`
+-- (flags definidas pelo widget), foco e hover do contexto. Retorna `list`.
+local function fillStates(list, prev, el, ctx)
+    local n = 0
     ctx = ctx or el:getContext()
     if not el:isEnabled() then n = n + 1; list[n] = "disabled" end
     if el.pressed then n = n + 1; list[n] = "pressed" end
@@ -31,6 +32,22 @@ function Style.states(el, ctx)
         if ctx.focus.focused == el then n = n + 1; list[n] = "focused" end
         if ctx.input.hovered == el then n = n + 1; list[n] = "hover" end
     end
+    for i = n + 1, prev do list[i] = nil end
+    return list, n
+end
+
+-- Lista dos estados ativos de `el`, por prioridade (tabela nova, pode ser guardada).
+function Style.states(el, ctx)
+    return (fillStates({}, 0, el, ctx))
+end
+
+-- Lista reaproveitada pelos caminhos internos (resolve/skin rodam várias vezes por elemento
+-- por quadro). Só vale até a próxima chamada: nunca é guardada nem devolvida a quem chama.
+local scratch, scratchN = {}, 0
+
+local function scratchStates(el, ctx)
+    local list, n = fillStates(scratch, scratchN, el, ctx)
+    scratchN = n
     return list
 end
 
@@ -38,7 +55,7 @@ end
 function Style.resolve(el, prop, fallback)
     local ctx = el:getContext()
     local theme = ctx and ctx.theme
-    local states = Style.states(el, ctx)
+    local states = scratchStates(el, ctx)
     local own = el.style
 
     if own then
@@ -64,7 +81,7 @@ function Style.skin(el)
     local theme = ctx and ctx.theme
     local name = Style.resolve(el, "skin")
     if not (theme and name) then return nil end
-    return theme:getSkin(name, Style.states(el, ctx))
+    return theme:getSkin(name, scratchStates(el, ctx))
 end
 
 -- Fundo padrão do elemento em (x, y, w, h) (padrão: tamanho do elemento): a skin, se o

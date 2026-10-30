@@ -10,6 +10,7 @@ local newCtx = H.newCtx
 -- Executa fn com as teclas modificadoras `down` (conjunto de nomes) simuladas.
 local function withKeys(down, fn)
     local old = Keyboard.isDown
+---@diagnostic disable-next-line: duplicate-set-field
     Keyboard.isDown = function(...)
         for _, k in ipairs({ ... }) do if down[k] then return true end end
         return false

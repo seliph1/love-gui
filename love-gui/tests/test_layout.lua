@@ -190,6 +190,31 @@ T["grid: posição explícita e span"] = function()
     eqb(auto, 0, 50, 50, 50) -- primeira célula livre
 end
 
+T["grid: item sem posição preenche buraco deixado por um span"] = function()
+    local c = box(30, 20)
+    c:setLayout(Grid.new({ columns = { "1fr", "1fr", "1fr" }, rows = { 10, 10 } }))
+    local a, wide, b = box(0, 0), box(0, 0, { colSpan = 3 }), box(0, 0)
+    c:add(a); c:add(wide); c:add(b)
+    c:layout()
+    eqb(a, 0, 0, 10, 10)
+    eqb(wide, 0, 10, 30, 10) -- não cabe na linha 1 (já tem `a`)
+    eqb(b, 10, 0, 10, 10)    -- ocupa o buraco da linha 1
+end
+
+T["grid: muitas células sem posição seguem a ordem de leitura"] = function()
+    local cols = {}
+    for i = 1, 10 do cols[i] = 10 end
+    local c = box(100, 2000)
+    c:setLayout(Grid.new({ columns = cols, rows = {}, rowGap = 1 }))
+    local cells = {}
+    for i = 1, 1000 do cells[i] = box(0, 5); c:add(cells[i]) end
+    c:layout()
+    eqb(cells[1], 0, 0, 10, 5)
+    eqb(cells[10], 90, 0, 10, 5)
+    eqb(cells[11], 0, 6, 10, 5)
+    eqb(cells[1000], 90, 99 * 6, 10, 5)
+end
+
 T["grid: container vazio e alinhamento na célula"] = function()
     local c = box(100, 100)
     c:setLayout(Grid.new({ columns = { "1fr" }, rows = { "1fr" } }))

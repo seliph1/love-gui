@@ -30,6 +30,13 @@ function love.load(args)
             local ok = require("love-gui.testing.test_runner").run(require("love-gui.tests"))
             love.event.quit(ok and 0 or 1)
             return
+        elseif a == "--bench" then
+            -- `love . --bench [filtro]` mede layout/update/hit-test/draw (ver docs/performance.md).
+            local filter
+            for i, v in ipairs(args) do if v == "--bench" then filter = args[i + 1] end end
+            require("love-gui.testing.benchmark").run({ filter = filter })
+            love.event.quit(0)
+            return
         end
     end
 

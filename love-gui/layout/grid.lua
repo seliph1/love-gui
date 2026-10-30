@@ -27,6 +27,10 @@ end
 -- Posiciona cada item em (row, col, rowSpan, colSpan). Retorna o número de linhas.
 local function place(items, ncols)
     local occ, nrows = {}, 0
+    -- Linhas totalmente ocupadas nunca recebem outro item: `used[r]` conta as células
+    -- ocupadas e `firstOpen` é a primeira linha com vaga. Sem isso, cada item sem linha
+    -- fixa reexaminaria a grade desde o início (custo quadrático).
+    local used, firstOpen = {}, 1
     local function free(r, c, rs, cs)
         for rr = r, r + rs - 1 do
             local line = occ[rr]
@@ -42,7 +46,7 @@ local function place(items, ncols)
         it.rs = math.max(1, lp.rowSpan or 1)
         local r, c
         local lastCol = ncols - it.cs + 1
-        local r0 = lp.row or 1
+        local r0 = lp.row or firstOpen
         local rEnd = lp.row or math.huge
         local c0 = lp.col and math.min(lp.col, lastCol) or 1
         local cEnd = lp.col and c0 or lastCol
@@ -57,9 +61,15 @@ local function place(items, ncols)
         c = c or c0
         it.row, it.col = r, c
         for y = r, r + it.rs - 1 do
-            occ[y] = occ[y] or {}
-            for x = c, c + it.cs - 1 do occ[y][x] = true end
+            local line = occ[y]
+            if not line then line = {}; occ[y] = line end
+            local n = used[y] or 0
+            for x = c, c + it.cs - 1 do
+                if not line[x] then line[x] = true; n = n + 1 end
+            end
+            used[y] = n
         end
+        while (used[firstOpen] or 0) >= ncols do firstOpen = firstOpen + 1 end
         nrows = math.max(nrows, r + it.rs - 1)
     end
     return nrows
@@ -91,10 +101,14 @@ local function span(sizes, from, count, gap)
     return s
 end
 
-local function offset(sizes, index, gap)
-    local o = 0
-    for i = 1, index - 1 do o = o + sizes[i] + gap end
-    return o
+-- Posição inicial de cada trilha (acumulada uma vez; evita somar desde a primeira por item).
+local function offsets(sizes, count, gap)
+    local out, o = {}, 0
+    for i = 1, count do
+        out[i] = o
+        o = o + sizes[i] + gap
+    end
+    return out
 end
 
 local function collect(self, container)
@@ -134,10 +148,11 @@ function Grid:apply(container)
     local cols = sizeTracks(self.columns or { "1fr" }, ncols, colPref, container.w - pl - pr, cg)
     local rows = sizeTracks(self.rows or EMPTY, nrows, rowPref, container.h - pt - pb, rg)
 
+    local colOff, rowOff = offsets(cols, ncols, cg), offsets(rows, nrows, rg)
     for _, it in ipairs(items) do
         local lp = it.lp
-        local cx = pl + offset(cols, it.col, cg)
-        local cy = pt + offset(rows, it.row, rg)
+        local cx = pl + colOff[it.col]
+        local cy = pt + rowOff[it.row]
         local cw = span(cols, it.col, it.cs, cg) - it.ml - it.mr
         local ch = span(rows, it.row, it.rs, rg) - it.mt - it.mb
         local ox, w = resolveAlign(lp.halign or "stretch", it.rawW, cw, lp.width ~= nil)
