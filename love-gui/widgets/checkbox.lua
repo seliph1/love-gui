@@ -9,8 +9,11 @@ Checkbox.styleName = "checkbox"
 
 function Checkbox:drawIndicator(r, x, y, size)
     Style.drawBackground(self, r, x, y, size, size)
-    -- com skin, a marca faz parte da imagem do estado `checked`
-    if self.checked and not Style.skin(self) then
+    -- a marca é a skin `markSkin` por cima; sem ela, com skin de caixa ela faz parte da imagem
+    -- do estado `checked` e sem skin é um quadrado `mark`
+    if not self.checked then return end
+    if Style.drawIcon(self, r, "markSkin", x, y, size, size) then return end
+    if not Style.skin(self) then
         local m = math.max(2, math.floor(size / 4))
         r:rect(x + m, y + m, size - 2 * m, size - 2 * m, self:getStyle("mark"))
     end

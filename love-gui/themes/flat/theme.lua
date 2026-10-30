@@ -48,8 +48,8 @@ return {
         input = { normal = sprite("InputField01a", { 4, 4, 4, 5 }) },
         panel = { normal = sprite("Frame01a", 6) },
         window = { normal = sprite("Frame02a", 6) },
-        -- banner com as pontas dobradas; a ativa é a mais clara
-        titlebar = { normal = sprite("Banner02a", { 8, 5, 8, 5 }), checked = sprite("Banner01a", { 8, 5, 8, 5 }) },
+        -- banner; o mesmo sprite com a janela ativa ou não
+        titlebar = { normal = sprite("Banner03a", { 8, 5, 8, 5 }) },
         textarea = { normal = sprite("InputField02a", { 4, 4, 4, 5 }) },
         spinDec = { normal = sprite("ButtonMinus01a", 0) },
         spinInc = { normal = sprite("ButtonPlus01a", 0) },
@@ -58,19 +58,18 @@ return {
         tab = { normal = animated("Button01a_3", BUTTON_MARGINS) },
 
         -- caixas 10x10 (indicatorSize 20 = escala 2x, pixels inteiros); a marca faz parte da imagem
+        -- caixa: botão vazio por baixo e, marcada, o ícone `markSkin` por cima
         checkbox = {
-            normal = sprite("ToggleOff01a", 0),
-            checked = sprite("ToggleOn01a", 0),
-            disabled = sprite("ToggleOff02a", 0),
-            disabledChecked = sprite("ToggleOn01a", 0),
+            normal = animated("Button01a_1", BUTTON_MARGINS),
+            disabled = animated("Button01a_1", BUTTON_MARGINS),
         },
+        checkMark = { normal = sprite("IconCheck01b", 0) },
+        -- rádio: botão redondo vazio; o círculo da marca é desenhado pelo widget
         radio = {
-            normal = sprite("ToggleLeftOff01a", 0),
-            checked = sprite("ToggleLeftOn01a", 0),
-            disabled = sprite("ToggleOff02a", 0),
-            disabledChecked = sprite("ToggleLeftOn01a", 0),
+            normal = animated("Button02a_1", BUTTON_MARGINS),
+            disabled = animated("Button02a_1", BUTTON_MARGINS),
         },
-        toggle = { -- 16x9: indicatorSize 18 -> 36x18
+        toggle = { -- 16x9: indicatorSize 18 -> 32x18 (escala 2x, largura pela proporção)
             normal = sprite("ToggleOff03a", 0),
             checked = sprite("ToggleOn03a", 0),
         },
@@ -88,12 +87,13 @@ return {
         button = { skin = "button", padding = 10 },
         input = { skin = "input" },
         window = { skin = "window", padding = 6, borderWidth = 6 },
-        titlebar = { skin = "titlebar", bg = false, fg = "@text", height = 24, padding = 16 },
+        titlebar = { skin = "titlebar", bg = false, fg = "@text", height = 24, padding = 16,
+                    floatOffset = 10, floatMinWidth = 96 },
         textarea = { skin = "textarea" },
         spinbox = { skin = "input", spinSplit = true, spinDecSkin = "spinDec", spinIncSkin = "spinInc",
                     spinWidth = 12, spinInset = 4, padding = 20 },
-        checkbox = { skin = "checkbox", indicatorSize = 20 },
-        radio = { skin = "radio", indicatorSize = 20 },
+        checkbox = { skin = "checkbox", markSkin = "checkMark", indicatorSize = 20 },
+        radio = { skin = "radio", markCircle = true, indicatorSize = 20 },
         toggle = { skin = "toggle", indicatorSize = 18 },
         slider = { trackSkin = "sliderTrack", thumbSkin = "sliderThumb", trackHeight = 8, fillSkin = "sliderFill", fillInset = 2, thumbWidth = 14, thumbHeight = 22 },
         progress = { skin = "progress", fillSkin = "progressFill", fillInset = 4, indicatorSize = 18 },

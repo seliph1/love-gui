@@ -27,7 +27,14 @@ function Radio:toggle()
 end
 
 function Radio:drawIndicator(r, x, y, size)
-    if Style.drawSkin(self, r, "skin", x, y, size, size) then return end
+    if Style.drawSkin(self, r, "skin", x, y, size, size) then
+        -- com skin, a marca é um círculo (cor `mark`) por cima, a menos que a imagem já a traga
+        if self.checked and self:getStyle("markCircle", false) then
+            local m = math.max(2, math.floor(size / 4))
+            r:rect(x + m, y + m, size - 2 * m, size - 2 * m, self:getStyle("mark"), size / 2 - m)
+        end
+        return
+    end
     local half = size / 2
     r:rect(x, y, size, size, self:getStyle("bg"), half)
     local bw = self:getStyle("borderWidth", 0)

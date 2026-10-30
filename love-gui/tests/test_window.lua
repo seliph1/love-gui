@@ -462,4 +462,31 @@ T["win98: barra de título tem o mesmo desenho ativa e inativa (só a textura)"]
     end
 end
 
+T["flat: barra flutuante é um banner centralizado que avança para fora do topo"] = function()
+    local ctx = newCtx("flat")
+    local win = ctx:createWindow({ title = "Janela", x = 50, y = 60, w = 240, h = 160 })
+    ctx:update(0)
+    local tb, off = win.titlebar, win:getFloatOffset()
+    A.truthy(off > 0)
+    A.eq(tb.y, -off)
+    A.eq(tb.x, math.floor((win.w - tb.w) / 2), "centralizada")
+    A.falsy(win.clipChildren, "janela não recorta o banner")
+    A.truthy(win.content.clipChildren, "o conteúdo recorta a si mesmo")
+    -- clicar no banner (acima do topo da janela) o encontra e arrasta a janela
+    local gx, gy = 50 + tb.x + tb.w / 2, 60 - off + 4
+    A.eq(ctx.input:hitTest(gx, gy), tb)
+    press(ctx, gx, gy)
+    ctx:mousemoved(gx + 30, gy + 20, 30, 20)
+    release(ctx, gx + 30, gy + 20)
+    A.eq(win.x, 80); A.eq(win.y, 80)
+    -- o banner não sai da área: y mínimo = avanço
+    win:moveToGlobal(10, -50)
+    A.eq(win.y, off)
+    -- maximizada/minimizada: barra comum, sem avanço
+    win:maximize(); ctx:update(0)
+    A.eq(win:getFloatOffset(), 0)
+    A.eq(win.titlebar.y, win:getStyle("borderWidth", 0))
+    A.truthy(win.clipChildren)
+end
+
 return T

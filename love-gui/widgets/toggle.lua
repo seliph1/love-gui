@@ -8,13 +8,17 @@ local Toggle = Checkable:extend()
 Toggle.styleName = "toggle"
 
 -- O trilho tem o dobro da altura do indicador.
+-- Com skin, a largura mantém a proporção da imagem (escala uniforme: sem bordas desiguais).
 function Toggle:indicatorWidth()
-    return self:indicatorSize() * 2
+    local size = self:indicatorSize()
+    local patch = Style.skin(self)
+    if patch then return math.floor(size * patch.sourceWidth / patch.sourceHeight + 0.5) end
+    return size * 2
 end
 
 function Toggle:drawIndicator(r, x, y, size)
     -- com skin, trilho e botão fazem parte da imagem (estados normal/checked/disabled)
-    if Style.drawSkin(self, r, "skin", x, y, size * 2, size) then return end
+    if Style.drawSkin(self, r, "skin", x, y, self:indicatorWidth(), size) then return end
     local half = size / 2
     r:rect(x, y, size * 2, size, self:getStyle("bg"), half)
     local bw = self:getStyle("borderWidth", 0)

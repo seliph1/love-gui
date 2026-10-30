@@ -77,7 +77,7 @@ Cantos com tamanho fixo; bordas e centro esticados. Margem 0 omite as células c
 
 ## Pacotes de tema com sprites (skins)
 
-Um pacote é uma pasta em `themes/<nome>/` com um manifesto `theme.lua` (um tema comum, normalmente `extends = "classic"`) e os assets. Embutidos: `win98` (texturas do Godot; margens tiradas do `theme.tres`) e `flat` (sprites `UI_Flat_*`). Use como qualquer tema: `GUI.new({ theme = "win98" })`.
+Um pacote é uma pasta em `themes/<nome>/` com um manifesto `theme.lua` (um tema comum, normalmente `extends = "classic"`) e os assets. Embutidos: `win98` (texturas do Godot; margens tiradas do `theme.tres`), `flat` (sprites `UI_Flat_*`) e `cs2d` (janelas cinza translúcidas e arredondadas; BMPs do CS2D). Use como qualquer tema: `GUI.new({ theme = "win98" })`.
 
 O manifesto é a única parte específica de cada pacote. Ele traduz a organização própria da arte para o vocabulário comum, com uma tabela `skins`:
 
@@ -107,8 +107,8 @@ return {
 
 | Estilo | Propriedades |
 |---|---|
-| `toggle` | `skin` (estados `normal`, `checked`; trilho e botão fazem parte da imagem, proporção 2:1 com `indicatorSize`) |
-| `checkbox`, `radio` | `skin` (estados `normal`, `checked`, `disabled`, `disabledChecked`; a marca faz parte da imagem), `indicatorSize` |
+| `toggle` | `skin` (estados `normal`, `checked`; trilho e botão fazem parte da imagem; a altura é `indicatorSize` e a largura segue a proporção da imagem) |
+| `checkbox`, `radio` | `skin` (estados `normal`, `checked`, `disabled`, `disabledChecked`; a marca pode fazer parte da imagem), `indicatorSize`; `markSkin` (checkbox: ícone desenhado por cima quando marcada, com ou sem `skin` da caixa), `markCircle` (radio: com skin, desenha um círculo `mark` por cima quando marcado) |
 | `slider` | `trackSkin`, `thumbSkin` (+ `thumbWidth`/`thumbHeight`), `fillSkin` + `fillInset` (preenchimento sobre a trilha) |
 | `progress` | `skin` (fundo), `fillSkin`, `fillInset` (recuo do preenchimento), `fillTile` (ladrilha a imagem em vez de esticar) |
 | `scrollbar` | `parts = { vertical = {...}, horizontal = {...} }` com `track`, `thumb`, `dec`, `inc` (nomes de skins) |
@@ -118,6 +118,11 @@ return {
 | `menu`, `list` | `skin` |
 | `spinbox` | `skin` (campo, herdado de `input`), `spinSkin` (os dois botões empilhados, tamanho original), `spinWidth`, `spinInset`; `spinSplit = true` põe um botão em cada ponta (`spinDecSkin` à esquerda, `spinIncSkin` à direita; use `padding` ≥ `spinWidth + spinInset`) |
 | `textarea` | estilo da `TextArea` (herda de `input` no classic; pode ter `skin` própria) |
+| `titlebar` | `skin` (estados `normal`/`checked` = ativa), `height`, `padding`; barra flutuante: `floatOffset` (px que o banner avança acima da janela; só no estado normal) e `floatMinWidth` — o banner é centralizado, com a largura do título, e os botões ficam soltos no canto superior direito; a janela deixa de recortar os filhos (o conteúdo recorta a si mesmo) e `moveToGlobal` mantém o banner visível |
+| `button` | `glowSkin` (+ `glowColor`, `glowAlpha`, `glowSpeed`): degradê desenhado sobre o fundo, com opacidade `glow` (0..1) que sobe e desce gradualmente com o hover (`glowSpeed` = unidades por segundo; `glowSkin = false` desliga, como no `dropdown` e no `titlebarButton`) |
+| `dropdown` (texto) | `arrowText`, `arrowTextOpen`: glifo da seta quando não há `arrowSkin` (ex.: `"+"` / `"-"`) |
 | `titlebarButton` | `closeSkin` (o botão fechar inteiro; estados `normal`/`hover`/`pressed`) |
+
+Máscara: uma skin com `mask = true` trata a imagem como máscara, com a luminância virando alfa e o RGB mantido (arte em tons de cinza sobre preto, sem canal alfa; é o caso dos `.bmp` do `cs2d`). `Theme.loadImage(path, mask)` recebe o flag; a textura mascarada é guardada separada da normal. O `cs2d` usa `gui_shade.bmp` (degradê) como `glowSkin` e um ícone de `gui_icons.bmp` (grade 16x16, via `region`) como botão fechar e como marca do checkbox; janela translúcida/arredondada é só `bg` com alfa e `radius` no estilo `window` (o conteúdo ainda recorta em retângulo, por isso `padding`).
 
 Limites atuais: o 9-patch só estica (o ladrilhamento existe só no `fillTile` da barra de progresso); as margens de conteúdo (`content_margin_*`) não são modelados (use `padding` no estilo); no `win98`, sprites sem widget correspondente ficam sem uso (`hslider_tick`, `vslider_slider`, `vslider_grabber`, `vslider_tick`: não há marcas de slider nem slider vertical); o `flat` mapeia button, input, panel, window, titlebar, checkbox, radio, toggle, slider, progresso, dropdown (seta), list, menu, tabs e botão fechar (sem scrollbar, tree e spinbox: não há arte equivalente; o preenchimento do slider não aparece porque a trilha é uma imagem só; os sprites de caixa/rádio são quadrados 10x10, usados em escala 2x); no `flat` a atribuição dos 4 sprites `Button01a_*` aos estados é uma suposição (ver o comentário no manifesto).

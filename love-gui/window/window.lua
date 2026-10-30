@@ -71,6 +71,15 @@ end
 
 function Window:setTitle(title)
     self.title = tostring(title)
+    self:invalidateLayout()
+end
+
+-- Barra flutuante (estilo `titlebar.floatOffset`, em px): só no estado normal, a barra vira um
+-- banner centralizado que avança `floatOffset` px para fora do topo da janela e os botões ficam
+-- soltos no canto superior direito. Retorna o avanço (0 = barra comum).
+function Window:getFloatOffset()
+    if self.state ~= "normal" then return 0 end
+    return self.titlebar:getStyle("floatOffset", 0) or 0
 end
 
 function Window:getManager()
@@ -138,7 +147,7 @@ function Window:moveToGlobal(gx, gy)
     if p.w > 0 and p.h > 0 then
         local minVisible = math.min(MIN_VISIBLE, self.w)
         x = math.max(minVisible - self.w, math.min(x, p.w - minVisible))
-        y = math.max(0, math.min(y, p.h - self.titlebar.h))
+        y = math.max(self:getFloatOffset(), math.min(y, p.h - self.titlebar.h))
     end
     self:setPosition(x, y)
 end
@@ -248,18 +257,38 @@ function Window:layoutSelf()
     local th = self:getBarHeight()
     local w, h = self.w, self.h
     local iw = math.max(0, w - 2 * bw)
-    self.titlebar:_setBounds(bw, bw, iw, th)
-    self.content:_setBounds(bw, bw + th, iw, math.max(0, h - 2 * bw - th))
-
-    -- botões da barra, da direita para a esquerda: fechar, maximizar, minimizar
+    local float = self:getFloatOffset()
+    -- clipping: com banner flutuante a janela deixa os filhos saírem do topo (o conteúdo recorta a si mesmo)
+    self.clipChildren = float == 0
+    local bx = iw - 2 -- botões da barra, da direita para a esquerda: fechar, maximizar, minimizar
     local gap = 2
     local bs = math.max(0, th - 2 * gap)
-    local bx = iw - gap
-    for _, b in ipairs({ self.closeButton, self.maxButton, self.minButton }) do
-        if b.visible then
-            bx = bx - bs
-            b:_setBounds(bx, gap, bs, bs)
-            bx = bx - gap
+    if float > 0 then
+        local pad = self.titlebar:getStyle("padding", 6)
+        local tw = self.titlebar:measureText(self.title)
+        local minW = self.titlebar:getStyle("floatMinWidth", 0)
+        local bw2 = math.min(iw, math.max(minW, tw + 2 * pad))
+        local tx, ty = math.floor((w - bw2) / 2), -float
+        self.titlebar:_setBounds(tx, ty, bw2, th)
+        self.content:_setBounds(bw, bw + math.max(0, th - float), iw, math.max(0, h - 2 * bw - math.max(0, th - float)))
+        -- botões em coordenadas da janela (y = -float), convertidos para a barra
+        local wx = w - bw - 2
+        for _, b in ipairs({ self.closeButton, self.maxButton, self.minButton }) do
+            if b.visible then
+                wx = wx - bs
+                b:_setBounds(wx - tx, gap, bs, bs)
+                wx = wx - gap
+            end
+        end
+    else
+        self.titlebar:_setBounds(bw, bw, iw, th)
+        self.content:_setBounds(bw, bw + th, iw, math.max(0, h - 2 * bw - th))
+        for _, b in ipairs({ self.closeButton, self.maxButton, self.minButton }) do
+            if b.visible then
+                bx = bx - bs
+                b:_setBounds(bx, gap, bs, bs)
+                bx = bx - gap
+            end
         end
     end
 

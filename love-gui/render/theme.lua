@@ -38,7 +38,7 @@ local registry = {}  -- nome -> definição (tabela) ou Theme já construído
 -- Temas embutidos: nome -> módulo (relativo à biblioteca). Pacotes com assets têm pasta própria.
 local builtin = {
     classic = "themes.classic", dark = "themes.dark", light = "themes.light",
-    win98 = "themes.win98.theme", flat = "themes.flat.theme",
+    win98 = "themes.win98.theme", flat = "themes.flat.theme", cs2d = "themes.cs2d.theme",
 }
 
 local function loadBuiltin(name)
@@ -222,10 +222,11 @@ function Theme:getSkin(name, states)
     if not spec then return nil end
     local patch = self._patches[spec]
     if not patch then
-        local image = self._images[spec.image]
+        local key = spec.mask and (spec.image .. "#mask") or spec.image
+        local image = self._images[key]
         if not image then
-            image = Theme.loadImage(spec.image)
-            self._images[spec.image] = image
+            image = Theme.loadImage(spec.image, spec.mask)
+            self._images[key] = image
         end
         patch = NinePatch.new(image, spec.margins or 0, { region = spec.region })
         self._patches[spec] = patch
@@ -238,9 +239,20 @@ function Theme:clearSkinCache()
     self._images = {}
 end
 
--- Carregador de imagens das skins (substituível, p.ex. em testes).
-function Theme.loadImage(path)
-    local img = love.graphics.newImage(path)
+-- Carregador de imagens das skins (substituível, p.ex. em testes). Com `mask`, a imagem é
+-- tratada como máscara: a luminância de cada pixel vira o alfa (fundo preto = transparente) e
+-- o RGB é mantido (artes em tons de cinza sobre preto, como as do CS2D).
+function Theme.loadImage(path, mask)
+    local img
+    if mask then
+        local data = love.image.newImageData(path)
+        data:mapPixel(function(_, _, r, g, b)
+            return r, g, b, math.max(r, g, b)
+        end)
+        img = love.graphics.newImage(data)
+    else
+        img = love.graphics.newImage(path)
+    end
     img:setFilter("nearest", "nearest")
     return img
 end

@@ -1,5 +1,7 @@
 -- Button: dispara "action" ao clicar (botão esquerdo) ou com Enter/Espaço quando focado.
 -- Props: text, align. Estado `pressed` enquanto o mouse está pressionado (com captura).
+-- Estilo opcional `glowSkin` (+ `glowColor`, `glowAlpha`, `glowSpeed`): brilho em degradê que
+-- sobe e desce gradualmente (`self.glow`, 0..1) conforme o mouse entra e sai do botão.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
@@ -34,6 +36,30 @@ function Button:activate()
     if self:isEnabled() then self:emit("action") end
 end
 
+local WHITE = { 1, 1, 1 }
+local glowColor = { 1, 1, 1, 1 } -- reaproveitada em todo desenho (evita alocar por quadro)
+
+function Button:updateSelf(dt)
+    local ctx = self:getContext()
+    local want = 0
+    if ctx and self:isEnabled() and (self.pressed or ctx.input.hovered == self) then want = 1 end
+    local glow = self.glow or 0
+    if glow == want or not self:getStyle("glowSkin") then return end
+    local step = dt * self:getStyle("glowSpeed", 6)
+    self.glow = want > glow and math.min(want, glow + step) or math.max(want, glow - step)
+end
+
+function Button:drawGlow(r, x, y)
+    local glow = self.glow
+    if not glow or glow <= 0 then return end
+    local patch = Style.skin(self, "glowSkin")
+    if not patch then return end
+    local c = self:getStyle("glowColor", WHITE)
+    glowColor[1], glowColor[2], glowColor[3] = c[1], c[2], c[3]
+    glowColor[4] = (c[4] or 1) * self:getStyle("glowAlpha", 0.4) * glow
+    r:ninePatch(patch, x, y, self.w, self.h, glowColor)
+end
+
 function Button:measureSelf()
     local pad = self:getStyle("padding", 6)
     local w, h = self:measureText(self.text)
@@ -61,6 +87,7 @@ end
 
 function Button:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
+    self:drawGlow(r, x, y)
     local pad = self:getStyle("padding", 6)
     r:printIn(self.text, x + pad, y, self.w - 2 * pad, self.h, self.align or "center",
         self:getStyle("fg"), Style.font(self, r))

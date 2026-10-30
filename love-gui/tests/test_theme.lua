@@ -293,7 +293,7 @@ T["Toggle: com skin desenha trilho+botão como imagem do estado; sem skin, retâ
         local t = Toggle.new({ text = "x" })
         gui:add(t)
         t:drawIndicator(r, 0, 0, 18)
-        A.eq(#calls, 1); A.eq(calls[1][1], "skin"); A.eq(calls[1][3], 36); A.eq(calls[1][4], 18)
+        A.eq(#calls, 1); A.eq(calls[1][1], "skin"); A.eq(calls[1][3], t:indicatorWidth(), "largura segue a proporção da imagem (20x20 falsa)"); A.eq(calls[1][3], 18); A.eq(calls[1][4], 18)
         local off = calls[1][2]
         t:setChecked(true)
         calls = {}
@@ -348,6 +348,65 @@ T["pacotes win98 e flat: carregam, caminhos corretos e todas as skins válidas"]
             A.truthy(love.filesystem.getInfo(th.styles.default.fontPath), "fonte existe")
         end
     end
+end
+
+T["cs2d: pacote carrega, skins com máscara e arquivos existem"] = function()
+    local th = Theme.find("cs2d")
+    A.truthy(th, "cs2d")
+    A.truthy(th.styles.label, "herdou os estilos do classic")
+    A.truthy(th:metric("radius") == 0 and th.styles.window.radius > 0, "janela arredondada")
+    A.truthy(th:color("window")[4] < 1, "janela translúcida")
+    local masks, orig = {}, Theme.loadImage
+    Theme.loadImage = function(path, mask) masks[#masks + 1] = mask and path or false; return orig(path, mask) end
+    local ok, err = pcall(function()
+        for skinName, skin in pairs(th.skins) do
+            for state, spec in pairs(skin) do
+                A.truthy(spec.image:find("^love%-gui/themes/cs2d/"), "caminho do pacote: " .. spec.image)
+                A.truthy(love.filesystem.getInfo(spec.image), "arquivo existe: " .. spec.image)
+                A.truthy(spec.mask, skinName .. ": BMPs em cinza sobre preto usam máscara")
+                A.truthy(th:getSkin(skinName, { state ~= "normal" and state or nil }), skinName)
+            end
+        end
+        A.truthy(#masks > 0, "o carregador recebeu mask")
+    end)
+    Theme.loadImage = orig
+    if not ok then error(err, 0) end
+end
+
+T["cs2d: brilho do botão sobe e desce gradualmente com o mouse"] = function()
+    local gui = newGui("cs2d")
+    local b = gui:add(GUI.Button.new({ text = "ok", x = 10, y = 10, w = 60, h = 20 }))
+    gui:update(0)
+    A.eq(b.glow, nil, "sem hover não há brilho")
+    gui:mousemoved(20, 20, 0, 0)
+    gui:update(0.05)
+    A.truthy(b.glow > 0 and b.glow < 1, "sobe aos poucos, glow=" .. tostring(b.glow))
+    local partial = b.glow
+    gui:update(0.05)
+    A.truthy(b.glow > partial, "continua subindo")
+    gui:update(5)
+    A.eq(b.glow, 1, "satura em 1")
+    gui:mousemoved(150, 150, 0, 0)
+    gui:update(0.05)
+    A.truthy(b.glow > 0 and b.glow < 1, "desce aos poucos")
+    gui:update(5)
+    A.eq(b.glow, 0)
+    -- desativado não acende; tema sem `glowSkin` (classic) nunca anima
+    b:setEnabled(false)
+    gui:mousemoved(20, 20, 0, 0)
+    gui:update(1)
+    A.eq(b.glow, 0, "desativado não acende")
+    local plain = newGui("classic")
+    local pb = plain:add(GUI.Button.new({ text = "ok", x = 10, y = 10, w = 60, h = 20 }))
+    plain:mousemoved(20, 20, 0, 0)
+    plain:update(1)
+    A.eq(pb.glow, nil, "classic não tem brilho")
+    -- o desenho do brilho não falha com a imagem real
+    gui:mousemoved(150, 150, 0, 0)
+    b:setEnabled(true)
+    gui:mousemoved(20, 20, 0, 0)
+    gui:update(1)
+    gui:draw()
 end
 
 return T

@@ -3,7 +3,7 @@ local GUI = require("love-gui.gui")
 local gui
 
 -- Caixa de demonstração: toda a aparência vem do tema (estilo "button" + estados).
--- F1..F5 trocam entre classic, dark, light, win98 e flat sem tocar no código dos elementos.
+-- F1..F5 trocam entre classic, dark, light, win98, flat e cs2d (F6) sem tocar no código dos elementos.
 local Box = GUI.Element:extend()
 Box.styleName = "button"
 
@@ -207,7 +207,7 @@ function love.draw()
     love.graphics.print(fps, 20, 20)
 end
 
-local themeKeys = { f1 = "classic", f2 = "dark", f3 = "light", f4 = "win98", f5 = "flat" }
+local themeKeys = { f1 = "classic", f2 = "dark", f3 = "light", f4 = "win98", f5 = "flat", f6 = "cs2d" }
 function love.resize(w, h) if gui then gui:resize(w, h) end end
 
 function love.mousemoved(...) if gui then gui:mousemoved(...) end end
