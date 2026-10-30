@@ -11,8 +11,11 @@
 --     barra de tarefas). setState/maximize/minimize/restore/toggleMaximize.
 --   * Tamanho: minW (padrão 100), minH (barra + 20), maxW/maxH (sem limite) valem para
 --     redimensionamento e para setSize no estado normal.
+--   * Modal: prop `modal = true` em createWindow, ou win:setModal(true/false). Um véu (Backdrop)
+--     bloqueia o mouse nas janelas de trás; só a modal pode ser ativada e ela recebe o foco.
+--     Modais empilham (a última criada fica por cima). Fechar/destruir devolve o foco anterior.
 --   * Eventos (não sobem): "activate", "deactivate", "close" (preventDefault cancela),
---     "statechange" (ev.state).
+--     "statechange" (ev.state), "outsideclick" (clique no véu de uma janela modal).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local base = prefix:gsub("%.window$", "")
 local Widget = require(base .. ".widgets.widget")
@@ -95,6 +98,18 @@ end
 function Window:activate()
     local m = self:getManager()
     if m then m:activate(self) end
+end
+
+function Window:isModal()
+    return self.modalEntry ~= nil
+end
+
+-- Liga/desliga o modo modal (exige estar num WindowManager).
+function Window:setModal(on)
+    local m = self:getManager()
+    if not m then return false end
+    if on then return m:showModal(self) end
+    return m:hideModal(self)
 end
 
 -- Fecha a janela (destruindo-a), a menos que um listener de "close" chame preventDefault().

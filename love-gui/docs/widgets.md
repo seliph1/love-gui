@@ -117,10 +117,23 @@ adicionado à raiz depois, como tooltips, fica acima das janelas).
   `closable`, `minimizable`, `maximizable`, `resizable` (padrão `true`; maximizar exige `resizable`).
 - `win:close()` dispara `close` (cancelável com `preventDefault()`) e destrói a janela; a mais à
   frente que restar (visível) é ativada. `win:destroy()` direto faz o mesmo sem o evento.
+- **Modal:** `createWindow({ ..., modal = true })` ou `win:setModal(true|false)` /
+  `manager:showModal(win)` / `hideModal(win)`; `win:isModal()`, `manager:getModal()`. Um `Backdrop`
+  (véu `{0,0,0,0.45}`, filho do gerenciador logo abaixo da janela) cobre a área e bloqueia
+  hover/cliques/roda nas janelas de trás; só a modal pode ser ativada e janelas criadas depois ficam
+  atrás do véu. Modais empilham (a mais nova fica por cima; ao fechá-la, a anterior volta a ser a
+  ativa). Ao abrir, o foco vai para o primeiro focável da modal; ao fechar, volta ao foco anterior.
+  Clique no véu dispara `outsideclick` na janela (não muda o foco), útil para fechar com clique fora.
+  Tab já fica dentro da janela (escopo). Popups (Menu, Dropdown, Tooltip) abertos de dentro da modal
+  funcionam, pois ficam acima do gerenciador. Elementos fora do gerenciador (ex.: o `form` do demo,
+  filho direto da raiz) **não** são bloqueados.
+  O teclado também não é bloqueado globalmente: atalhos de `ctx.keyboard:bind` sem `scope` disparam
+  mesmo com a modal aberta (use `scope = modal` ou teste `manager:getModal()` no callback). Não há
+  helper de diálogo de confirmação; monte-o com `createWindow({ modal = true })` como no demo.
 - Estilos: `window` (`resizeGrip`), `titlebar` (a barra ativa usa o estado `checked`) e `titlebarButton`.
 
 Limitações: nos temas com sprites (`win98`, `flat`) a barra ativa e a inativa têm a mesma skin
-(só há skin `normal` para `titlebar`); janelas modais, sempre-no-topo, barra de tarefas interna e
+(só há skin `normal` para `titlebar`); sempre-no-topo, barra de tarefas interna e
 persistência de posição/tamanho ficam como extensões futuras; operação por teclado é da Fase 11.
 
 
