@@ -260,6 +260,15 @@ function Window:layoutSelf()
     local float = self:getFloatOffset()
     -- clipping: com banner flutuante a janela deixa os filhos saírem do topo (o conteúdo recorta a si mesmo)
     self.clipChildren = float == 0
+    -- com banner, a barra fica acima das alças para que elas não cubram o título (ordem sem invalidar)
+    local ch, tb = self.children, self.titlebar
+    if float > 0 and ch[#ch] ~= tb then
+        table.remove(ch, self:indexOf(tb))
+        ch[#ch + 1] = tb
+    elseif float == 0 and ch[#ch] == tb then
+        table.remove(ch)
+        table.insert(ch, 1, tb)
+    end
     local bx = iw - 2 -- botões da barra, da direita para a esquerda: fechar, maximizar, minimizar
     local gap = 2
     local bs = math.max(0, th - 2 * gap)

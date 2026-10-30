@@ -487,6 +487,18 @@ T["flat: barra flutuante é um banner centralizado que avança para fora do topo
     A.eq(win:getFloatOffset(), 0)
     A.eq(win.titlebar.y, win:getStyle("borderWidth", 0))
     A.truthy(win.clipChildren)
+    A.eq(win.children[#win.children], win.grips.se, "maximizada: alças voltam acima da barra")
+end
+
+T["flat: alças do topo não cobrem o banner flutuante"] = function()
+    local ctx = newCtx("flat")
+    local win = ctx:createWindow({ title = "Janela", x = 50, y = 60, w = 240, h = 160 })
+    ctx:update(0)
+    local tb = win.titlebar
+    A.eq(win.children[#win.children], tb, "barra acima das alças")
+    local gx, gy = 50 + tb.x + tb.w / 2, 60 + 1 -- dentro do banner e da faixa da alça "n"
+    A.eq(ctx.input:hitTest(gx, gy), tb)
+    A.eq(ctx.input:hitTest(50 + 2, 60 + 80), win.grips.w, "demais alças continuam ativas")
 end
 
 return T

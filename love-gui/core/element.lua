@@ -431,6 +431,11 @@ function Element:draw(r, ox, oy)
         child:draw(r, gx, gy)
     end
     if clipped then r:popClip() end
+    -- `drawOver(r, gx, gy)` (opcional): desenha por cima dos filhos (ex.: borda coberta por eles)
+    if self.drawOver and (not r or r:isVisible(gx, gy, self.w, self.h)) then
+        if r then r:resetState() end
+        self:drawOver(r, gx, gy)
+    end
     if prevAlpha then r.alpha = prevAlpha end
 end
 

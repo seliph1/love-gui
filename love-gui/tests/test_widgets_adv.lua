@@ -777,8 +777,49 @@ T["table: barras vertical e horizontal convivem sem se sobrepor"] = function()
     ctx:update(0)
     ctx:draw()
     A.truthy(tb.scrollbar.visible and tb.hscrollbar.visible)
-    A.eq(tb.hscrollbar.w, 200 - tb.scrollbar.w)
-    A.eq(tb.scrollbar.h, tb:getViewHeight())
+    local bw = GUI.Style.inset(tb)
+    A.truthy(bw > 0, "a tabela tem moldura")
+    A.eq(tb.hscrollbar.w, 200 - tb.scrollbar.w - 2 * bw)
+    A.eq(tb.scrollbar.y + tb.scrollbar.h, tb.hscrollbar.y, "a vertical termina onde a horizontal começa")
+    -- as barras ficam dentro da moldura: não cobrem a borda do pai
+    A.eq(tb.scrollbar.x + tb.scrollbar.w, tb.w - bw)
+    A.eq(tb.hscrollbar.y + tb.hscrollbar.h, tb.h - bw)
+end
+
+T["table: o cabeçalho é recortado pela moldura e não cobre a borda"] = function()
+    local ctx = newCtx()
+    local tb = ctx:add(GUI.Table.new({ x = 10, y = 10, w = 200, h = 120, rows = { { a = 1 } },
+        columns = { { title = "A", key = "a" } } }))
+    ctx:update(0)
+    local bw = GUI.Style.inset(tb)
+    A.truthy(bw > 0)
+    local clips, r = {}, ctx:getRenderer()
+    local orig = r.pushClip
+    r.pushClip = function(self, x, y, w, h) clips[#clips + 1] = { x, y, w, h }; return orig(self, x, y, w, h) end
+    local ok, err = pcall(function() ctx:draw() end)
+    r.pushClip = orig
+    if not ok then error(err, 0) end
+    local found
+    for _, c in ipairs(clips) do
+        if c[1] == 10 + bw and c[2] == 10 + bw then found = c; break end
+    end
+    A.truthy(found, "recorte do cabeçalho começa dentro da moldura")
+    A.eq(found[3], tb.w - 2 * bw, "o cabeçalho vai até a borda direita")
+end
+
+T["list: a barra de rolagem não cobre a borda"] = function()
+    local ctx = newCtx()
+    local items = {}
+    for n = 1, 50 do items[n] = "item " .. n end
+    local l = ctx:add(GUI.List.new({ x = 0, y = 0, w = 120, h = 80, items = items }))
+    ctx:update(0)
+    local bw = GUI.Style.inset(l)
+    A.truthy(bw > 0)
+    local sb = l.scrollbar
+    A.truthy(sb.visible)
+    A.eq(sb.x + sb.w, l.w - bw)
+    A.eq(sb.y, bw)
+    A.eq(sb.y + sb.h, l.h - bw)
 end
 
 return T

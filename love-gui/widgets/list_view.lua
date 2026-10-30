@@ -70,13 +70,14 @@ function ListView:layoutSelf()
     local scrollable = contentH > self.h and self.h > 0
     local size = self:getStyle("scrollbarSize", 14)
     local sb = self.scrollbar
+    local bw = Style.inset(self)
     sb.visible = scrollable
     sb.step = 40
-    sb:_setBounds(self.w - size, 0, size, self.h)
+    sb:_setBounds(self.w - size - bw, bw, size, math.max(0, self.h - 2 * bw))
     sb:setRange(contentH, self.h)
     self.scroll = math.min(self.scroll, math.max(0, contentH - self.h))
     sb:setValue(self.scroll, true)
-    local cw = self.w - (scrollable and size or 0)
+    local cw = self.w - (scrollable and size + bw or 0)
     self.content:_setBounds(0, -self.scroll, cw, math.max(contentH, self.h))
 end
 
@@ -85,6 +86,11 @@ function ListView:handleEvent(ev)
         self:scrollTo(self.scroll - ev.dy * self.scrollbar.step)
         ev:stopPropagation()
     end
+end
+
+-- Os itens ocupam a área inteira e cobririam a borda: ela é redesenhada por cima deles.
+function ListView:drawOver(r, x, y)
+    Style.drawBorder(self, r, x, y)
 end
 
 function ListView:drawSelf(r, x, y)

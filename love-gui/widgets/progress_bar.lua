@@ -1,4 +1,6 @@
 -- ProgressBar: barra de progresso. Props: value, min (0), max (1). Não interativa.
+-- `lerp` (opcional): velocidade da suavização do preenchimento até `value` (true = 8; maior = mais
+-- rápido). Sem `lerp` o preenchimento acompanha `value` na hora. `shown` é o valor desenhado.
 -- Sem tamanho pedido usa a altura `indicatorSize` do estilo; a largura vem do layout.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
@@ -13,7 +15,21 @@ function ProgressBar:create(props)
     el.hittable = false
     el.min, el.max = el.min or 0, el.max or 1
     el.value = math.min(math.max(el.value or el.min, el.min), el.max)
+    el.shown = el.value
     return el
+end
+
+function ProgressBar:setLerp(speed)
+    self.lerp = speed
+    if not speed then self.shown = self.value end
+end
+
+function ProgressBar:updateSelf(dt)
+    local speed = self.lerp
+    if not speed or self.shown == self.value then return end
+    if speed == true then speed = 8 end
+    self.shown = self.shown + (self.value - self.shown) * (1 - math.exp(-speed * dt))
+    if math.abs(self.value - self.shown) < (self.max - self.min) * 1e-3 then self.shown = self.value end
 end
 
 function ProgressBar:setValue(v)
@@ -24,7 +40,7 @@ end
 function ProgressBar:getFraction()
     local range = self.max - self.min
     if range <= 0 then return 0 end
-    return (self.value - self.min) / range
+    return ((self.lerp and self.shown or self.value) - self.min) / range
 end
 
 function ProgressBar:measureSelf()

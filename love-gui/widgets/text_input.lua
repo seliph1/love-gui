@@ -134,7 +134,8 @@ function TextInput:_sync()
     -- Decide quais barras são necessárias (só crescem; converge em até 3 passos). A vertical
     -- toma largura do conteúdo e a horizontal toma altura (em linha única fica sobreposta).
     local size = self:getStyle("scrollbarSize", 12)
-    local cut = math.max(size - pad, 0) + 2
+    local bw = Style.inset(self)
+    local cut = math.max(size + bw - pad, 0) + 2
     local wraps = field.type == "multiwrap"
     local showV, showH = false, false
     local tw, th = 0, 0
@@ -153,13 +154,14 @@ function TextInput:_sync()
     local w, h = self.w, self.h
     vbar.visible, hbar.visible = showV, showH
     if showV then
-        vbar:_setBounds(w - size, 0, size, h - (showH and multi and size or 0))
+        -- dentro da moldura: as barras não cobrem a borda do campo
+        vbar:_setBounds(w - size - bw, bw, size, math.max(0, h - 2 * bw - (showH and multi and size or 0)))
         vbar.step = font:getHeight() * 3
         vbar:setRange(th, ch)
         vbar:setValue(field:getScrollY(), true)
     end
     if showH then
-        hbar:_setBounds(0, h - size, w - (showV and size or 0), size)
+        hbar:_setBounds(bw, h - size - bw, math.max(0, w - 2 * bw - (showV and size or 0)), size)
         hbar.step = font:getHeight() * 2
         hbar:setRange(tw, cw)
         hbar:setValue(field:getScrollX(), true)

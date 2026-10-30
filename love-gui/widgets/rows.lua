@@ -103,6 +103,7 @@ end
 function RowView:_syncScroll()
     local sb, hb = self.scrollbar, self.hscrollbar
     local size = self:getStyle("scrollbarSize", 14)
+    local bw = Style.inset(self)
     local hh = self:headerHeight()
     local contentH = self:getContentHeight()
     local fullW = self.hscroll ~= false and self:getContentFullWidth() or 0
@@ -118,12 +119,15 @@ function RowView:_syncScroll()
     end
     sb.visible, hb.visible = showV, showH
     sb.step = self:getRowHeight() * 3
-    sb:_setBounds(self.w - size, hh, size, viewH)
+    -- as barras ficam dentro da moldura (não cobrem a borda do pai)
+    local top = math.max(hh, bw)
+    local bottom = self.h - bw - (showH and size or 0)
+    sb:_setBounds(self.w - size - bw, top, size, math.max(0, bottom - top))
     sb:setRange(contentH, viewH)
     sb:setValue(self.scroll, true)
     self.scroll = sb.value
     hb.step = 40
-    hb:_setBounds(0, self.h - size, viewW, size)
+    hb:_setBounds(bw, self.h - size - bw, math.max(0, self.w - bw - (showV and size or 0) - bw), size)
     hb:setRange(fullW, viewW)
     hb:setValue(self.scrollX, true)
     self.scrollX = hb.value
@@ -373,15 +377,20 @@ function RowView:drawSelf(r, x, y)
     local cw = self:getContentWidth()
     local ox = x - self.scrollX
     local rowW = math.max(cw, self:getContentFullWidth() or 0)
+    local bw = Style.inset(self)
     if hh > 0 then
-        if r:pushClip(x, y, cw, hh) then self:drawHeader(r, ox, y, rowW, hh) end
+        -- recortado pela moldura (não cobre a borda) e estendido até a borda direita, por cima
+        -- da área da barra de rolagem vertical, que começa abaixo dele
+        local extra = self.w - cw
+        if r:pushClip(x + bw, y + bw, self.w - 2 * bw, hh - bw) then
+            self:drawHeader(r, ox, y, rowW + extra, hh)
+        end
         r:popClip()
     end
 
     local rh, n = self:getRowHeight(), self:rowCount()
     local viewH = self:getViewHeight()
     local vy = y + hh
-    local bw = self:getStyle("borderWidth", 0)
     if r:pushClip(x + bw, vy, cw - 2 * bw, viewH - bw) then
         local first = math.floor(self.scroll / rh) + 1
         local last = math.min(n, math.ceil((self.scroll + viewH) / rh))

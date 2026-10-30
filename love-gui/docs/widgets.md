@@ -31,7 +31,7 @@ Todos aceitam as props de `Element` (`x, y, w, h, visible, enabled, style, layou
 | `Radio` | `text`, `checked`, `group` | Como Checkbox; marcar desmarca os irmãos do mesmo `group`; clicar no marcado não desmarca |
 | `Toggle` | `text`, `checked` | Como Checkbox (interruptor) |
 | `Image` | `image`, `fit` (`stretch`/`contain`/`none`), `tint` | `setImage`. Tamanho padrão = o da imagem |
-| `ProgressBar` | `value`, `min` (0), `max` (1) | `setValue`, `getFraction()`. Não interativa |
+| `ProgressBar` | `value`, `min` (0), `max` (1), `lerp` (velocidade da suavização; `true` = 8, `nil` = sem suavização) | `setValue`, `setLerp`, `getFraction()` (usa o valor suavizado `shown`). Não interativa |
 | `Slider` | `value`, `min` (0), `max` (1), `step` | `"change"`, `setValue(v, silent)`. Arraste com captura do mouse |
 | `Tooltip` | `text`, `delay` (0.5 s) | `Tooltip.attach(alvo, texto, { delay })` |
 | `TextInput` | `text`, `placeholder`, `readOnly`, `password`, `maxLength`, `filter` | `"change"` (`ev.text`), `"submit"` (Enter), `getText`, `setText(t, silent)`, `insert`, `selectAll`, `getSelectedText` |

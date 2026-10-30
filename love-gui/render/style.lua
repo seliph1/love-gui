@@ -121,6 +121,23 @@ function Style.drawBackground(el, r, x, y, w, h)
     if bw > 0 then r:border(x, y, w, h, Style.resolve(el, "borderColor"), bw, radius) end
 end
 
+-- Espessura da moldura do elemento: a maior margem da skin (se houver) ou `borderWidth`.
+-- Filhos que ficam junto à borda (barras de rolagem) devem se recuar por esse valor.
+function Style.inset(el)
+    local patch = Style.skin(el)
+    if patch then return math.max(patch.left, patch.top, patch.right, patch.bottom) end
+    return Style.resolve(el, "borderWidth", 0)
+end
+
+-- Só a borda (sem skin): usada por quem precisa redesenhá-la por cima dos filhos.
+function Style.drawBorder(el, r, x, y, w, h)
+    if Style.skin(el) then return end
+    local bw = Style.resolve(el, "borderWidth", 0)
+    if bw > 0 then
+        r:border(x, y, w or el.w, h or el.h, Style.resolve(el, "borderColor"), bw, Style.resolve(el, "radius", 0))
+    end
+end
+
 -- Fonte do elemento (`fontSize`/`fontPath` do estilo) a partir do cache do renderer.
 function Style.font(el, r)
     return r:getFont(Style.resolve(el, "fontSize", 14), Style.resolve(el, "fontPath"))
