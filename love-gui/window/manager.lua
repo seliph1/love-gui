@@ -154,7 +154,7 @@ end
 function Manager:getTopWindow(except)
     local ch = self.children
     for i = #ch, 1, -1 do
-        if ch[i] ~= except and ch[i].visible and not ch[i].isBackdrop then return ch[i] end
+        if ch[i] ~= except and ch[i].visible and not ch[i].isBackdrop then return ch[i] --[[@as GUI.Window]] end
     end
     return nil
 end

@@ -1,3 +1,4 @@
+---@diagnostic disable
 local A = {}
 
 local function fmt(v) return type(v) == "string" and ("%q"):format(v) or tostring(v) end

@@ -120,3 +120,5 @@
 ---@field sortable? boolean
 ---@field minWidth? number               # padrão 40 (só colunas sem `width`)
 ---@field format? fun(value: any, row: table): string
+---@field headerIcon? string                # ícone ao lado do título do cabeçalho
+---@field icon? fun(row: table): string|nil  # ícone de cada célula da coluna

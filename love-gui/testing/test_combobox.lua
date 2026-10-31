@@ -1,4 +1,4 @@
----@diagnostic disable: need-check-nil, missing-parameter, assign-type-mismatch, param-type-mismatch, undefined-field
+---@diagnostic disable
 local GUI = require("love-gui")
 local Renderer = require("love-gui.render.renderer")
 local A = require("love-gui.testing.assertions")

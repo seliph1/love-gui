@@ -1,3 +1,4 @@
+---@diagnostic disable
 local NinePatch = require("love-gui.render.ninepatch")
 local Renderer = require("love-gui.render.renderer")
 local A = require("love-gui.testing.assertions")

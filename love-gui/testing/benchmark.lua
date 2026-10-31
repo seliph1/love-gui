@@ -1,3 +1,4 @@
+---@diagnostic disable
 -- Benchmark reproduzível: `love . --bench` (ver docs/performance.md).
 --
 -- Mede, por cenário, o custo médio (ms) e a memória alocada (KB) de cada etapa do quadro:

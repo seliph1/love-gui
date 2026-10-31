@@ -103,6 +103,8 @@ end
 function Icons.drawable(cache, gfx, ref)
     local set, pos, key = Icons.resolve(ref)
     if not set then return nil end
+    ---@cast pos -nil
+    ---@cast key -nil
     local img = cache[set.name]
     if not img then
         img = gfx.newImage(set.image)

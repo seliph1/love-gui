@@ -1,4 +1,4 @@
----@diagnostic disable: need-check-nil, missing-parameter, assign-type-mismatch, param-type-mismatch, undefined-field
+---@diagnostic disable
 -- GraphEditor: modelo (nós/ligações), regras de conexão, seleção, vista e interação com o mouse.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")

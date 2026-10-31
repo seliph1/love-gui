@@ -1,4 +1,4 @@
----@diagnostic disable: need-check-nil, missing-parameter, assign-type-mismatch, param-type-mismatch
+---@diagnostic disable
 -- Tema win98css (desenhado só com código): `Style.paint` (painters do tema), primitivas neutras do
 -- renderer (pixel art, degradê) e desenho dos widgets, inclusive o dropdown e a janela inativa.
 local GUI = require("love-gui")

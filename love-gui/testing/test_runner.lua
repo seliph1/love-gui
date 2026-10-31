@@ -1,3 +1,4 @@
+---@diagnostic disable
 -- Executor mínimo. Cada módulo de teste retorna { ["nome do teste"] = function() ... end }.
 local runner = {}
 

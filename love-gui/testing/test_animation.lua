@@ -1,3 +1,4 @@
+---@diagnostic disable
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")

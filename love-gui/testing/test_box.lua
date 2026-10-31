@@ -1,3 +1,4 @@
+---@diagnostic disable
 -- Modelo de caixa: borderWidth, padding e margin no elemento.
 local Element = require("love-gui.core.element")
 local GUI = require("love-gui")

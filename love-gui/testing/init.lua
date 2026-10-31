@@ -1,3 +1,4 @@
+---@diagnostic disable
 -- Lista de suítes executadas por `love . --test`.
 return {
     "love-gui.testing.test_element",

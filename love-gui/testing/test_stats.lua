@@ -1,3 +1,4 @@
+---@diagnostic disable
 -- render/stats.lua: FPS, tempo de quadro, memória e alocação.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")

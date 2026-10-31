@@ -1,3 +1,4 @@
+---@diagnostic disable
 -- Aplicativos de exemplo (examples/apps): lógica pura e interação básica.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")

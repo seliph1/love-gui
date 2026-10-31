@@ -61,8 +61,10 @@ end
 -- Coloca o toast no canto, abaixo/acima dos anteriores da mesma posição.
 function Toast:_place()
     local ctx = self:getContext()
+    ---@cast ctx -nil
     local root = ctx.root
     local pos, m = self.position, self.margin
+    ---@cast m number # `margin` do toast é a distância ao canto, não a margem de layout
     local offset = 0
     for _, other in ipairs(ctx._toasts) do
         if other == self then break end

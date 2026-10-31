@@ -45,6 +45,7 @@ end
 function Widget:measureText(str)
     local font = str and str ~= "" and self:getFont()
     if not font then return 0, 0 end
+    ---@cast str string
     return font:getWidth(str), font:getHeight()
 end
 

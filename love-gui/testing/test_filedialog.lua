@@ -1,3 +1,4 @@
+---@diagnostic disable
 -- FileDialog.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")

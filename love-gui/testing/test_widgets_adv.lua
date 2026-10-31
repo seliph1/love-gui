@@ -1,4 +1,4 @@
----@diagnostic disable: need-check-nil, missing-parameter, assign-type-mismatch, param-type-mismatch
+---@diagnostic disable
 -- Fase 9: Scrollbar, List, ListView, Tree, Table, Menu, Dropdown e Tabs.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")

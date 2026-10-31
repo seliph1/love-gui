@@ -130,6 +130,8 @@ function Console.parse(line)
             i = (close or n) + 1
         else
             local s, e = line:find("^%S+", i)
+            ---@cast s integer
+            ---@cast e integer
             args[#args + 1] = line:sub(s, e)
             i = e + 1
         end

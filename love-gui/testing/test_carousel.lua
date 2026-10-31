@@ -1,4 +1,4 @@
----@diagnostic disable: need-check-nil, missing-parameter, assign-type-mismatch, param-type-mismatch, undefined-field
+---@diagnostic disable
 -- Carousel: slides arrastáveis, indicadores, autoplay e teclado.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")

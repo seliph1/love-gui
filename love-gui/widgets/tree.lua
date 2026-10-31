@@ -91,7 +91,9 @@ end
 ---@param node GUI.TreeNode
 ---@return boolean
 function Tree:selectNode(node)
-    local chain, p = {}, node
+    local chain = {}
+    ---@type GUI.TreeNode|nil
+    local p = node
     while true do
         -- ancestrais do nó, mesmo recolhidos: busca na estrutura
         p = self:_findParent(p)

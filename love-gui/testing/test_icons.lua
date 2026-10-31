@@ -1,3 +1,4 @@
+---@diagnostic disable
 -- Ícones: resolução por nome, atlas/quads em cache, Renderer:icon, Button e Menu com ícone.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")

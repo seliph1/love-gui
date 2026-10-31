@@ -1,3 +1,4 @@
+---@diagnostic disable
 -- Widget Image: modos de ajuste, alinhamento, region (atlas), filtro e recorte.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")

@@ -1,4 +1,4 @@
----@diagnostic disable: need-check-nil, missing-parameter, assign-type-mismatch, param-type-mismatch
+---@diagnostic disable
 local Element = require("love-gui.core.element")
 local A = require("love-gui.testing.assertions")
 

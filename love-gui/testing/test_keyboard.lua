@@ -1,3 +1,4 @@
+---@diagnostic disable
 -- Fase 11: navegação por Tab, atalhos e indicador de foco.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")

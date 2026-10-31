@@ -1,4 +1,4 @@
----@diagnostic disable: need-check-nil, undefined-field
+---@diagnostic disable
 -- Container com `overflow`: rolagem, barras, layout sem compressão, hit-test e clipping.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")

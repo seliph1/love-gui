@@ -15,6 +15,7 @@
 ---@field frameMs number
 ---@field memKB number
 ---@field allocKBs number
+---@field interval number   # segundos de cada janela de média
 local Stats = {}
 Stats.__index = Stats
 
