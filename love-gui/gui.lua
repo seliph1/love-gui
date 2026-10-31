@@ -60,6 +60,8 @@ local layout = {
 ---@field MenuBar GUI.MenuBar
 ---@field FileDialog GUI.FileDialogModule
 ---@field Tabs GUI.Tabs
+---@field Carousel GUI.Carousel
+---@field Accordion GUI.Accordion
 ---@field LogView GUI.LogView
 ---@field Console GUI.Console
 ---@field Window GUI.Window
@@ -109,6 +111,8 @@ local GUI = {
     MenuBar = require(base .. ".widgets.menubar"),
     FileDialog = require(base .. ".widgets.file_dialog"),
     Tabs = require(base .. ".widgets.tabs"),
+    Carousel = require(base .. ".widgets.carousel"),
+    Accordion = require(base .. ".widgets.accordion"),
     LogView = require(base .. ".widgets.log_view"),
     Console = require(base .. ".widgets.console"),
     -- Janelas (Fase 7): gui:createWindow({ title = "Editor", x = 40, y = 40, w = 300, h = 200 }).

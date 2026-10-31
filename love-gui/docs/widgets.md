@@ -229,6 +229,37 @@ fica visível — todos mantêm o próprio estado. Clique no cabeçalho ou ←/�
 `getContent(i)`, `setTitle`, `setTabEnabled`. Evento `change` (`ev.index`). Estilo `tabs`
 (`tabBg`, `tabHoverBg`, `activeBg`, `tabHeight`).
 
+### Carousel
+`GUI.Carousel.new({ autoplay = false, interval = 4, loop = true, pauseOnHover = true, indicators = true, arrows = false, duration = 0.35 })`:
+apresentação de slides. Cada `addSlide(el [, index])` é um elemento do tamanho da área visível; as
+bolinhas (uma por slide, embaixo no centro) mostram a posição e levam ao slide ao clicar, e os
+slides se arrastam para o lado (com resistência nas pontas; passou da metade ou um arremesso rápido
+troca de slide, no máximo um por gesto). Com `autoplay` avança a cada `interval` segundos e, no
+fim, volta ao primeiro (`loop`) ou para; pausa com o mouse em cima, durante o arraste e com
+`pause()`, e qualquer troca manual reinicia a contagem. `select(i [, animated])`, `next()`, `prev()`,
+`getIndex()`, `getCount()`, `getSlide(i)`, `removeSlide(i [, destroy])`, `play()`, `pause()`. Evento
+`change` (`ev.index`). Teclado (focado): ←/→/Home/End. O arraste não rouba o mouse de botões ou
+sliders dentro do slide. Estilo `carousel` (`barHeight`, `dotSize`, `dotGap`, `dotColor`,
+`dotActiveColor`, `arrowBg`, `arrowFg`, `bg`). Usa `scrollX` do núcleo para deslocar a faixa.
+Limitações: o autoplay volta ao início deslizando de volta (sem rotação infinita), um slide por
+página (sem "peek" do vizinho) e a transição é sempre horizontal.
+
+### Accordion
+`GUI.Accordion.new({ multiple = false, collapsible = true, duration = 0.18, gap = 0 })`: pilha de
+seções recolhíveis; com uma só seção funciona como um *collapsible*. `acc:addSection(titulo, conteudo
+[, { open, height, enabled }])` devolve o conteúdo (qualquer elemento), que fica num corpo recortado
+que abre e fecha com transição de altura. A altura do corpo é `opts.height`, senão a medida do engine
+de layout do conteúdo, senão a altura pedida do conteúdo. Sem `multiple`, abrir uma seção fecha as
+outras; sem `collapsible`, a única seção aberta não fecha. `setOpen(i, open [, animated])`,
+`toggle(i)`, `isOpen(i)`, `expandAll()` (só com `multiple`), `collapseAll()`, `getSection(i)`,
+`getCount()`, `removeSection(i [, destroy])`, `setTitle`, `setSectionEnabled`. Evento `toggle`
+(`ev.index`, `ev.open`) por seção que muda. Teclado (focado): ↑/↓/Home/End movem o cabeçalho ativo e
+Enter/Espaço alternam (desativadas são puladas). A altura acompanha as seções: num pai com engine use
+`layoutProps = { height = "auto" }`; com `h` fixo, o excedente é recortado. Estilo `accordion`
+(`headerHeight`, `headerBg`, `headerHoverBg`, `bodyBg`, `borderWidth`, `borderColor`, `focusColor`).
+Limitações: seta feita de retângulos (sem rotação animada), sem rolagem interna quando `h` é fixo e o
+corpo é medido de novo a cada layout (barato para poucas seções).
+
 ### LogView
 `GUI.LogView.new({ maxLines = 1000, autoScroll = true, showTime = false, levelColors = {...} })`: log de
 texto rolável e virtualizado (sobre `RowView`, linhas de altura fixa, fonte monoespaçada). Cada entrada é

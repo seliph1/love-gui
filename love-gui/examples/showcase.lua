@@ -349,6 +349,38 @@ function Showcase.build(gui)
         tabs:setTabEnabled(4, false)
         tabs:on("change", function(ev) say("Aba: " .. tostring(ev.index or tabs:getSelected())) end)
 
+        c = card(p, "Carousel", "Arraste os cartões para o lado, use as bolinhas ou espere: passa sozinho a cada 3 s (pausa com o mouse em cima).")
+        local show = c:add(GUI.Carousel.new({ autoplay = true, interval = 3, arrows = true, layoutProps = { height = 160 } }))
+        local slideColors = { { 0.8, 0.3, 0.3 }, { 0.3, 0.6, 0.35 }, { 0.3, 0.45, 0.8 }, { 0.75, 0.6, 0.2 } }
+        for i, col in ipairs(slideColors) do
+            local s = show:addSlide(GUI.Container.new({ style = { bg = col, borderWidth = 0 } }))
+            s:setLayout("flex", { direction = "column", gap = 6, padding = 12, align = "center", justify = "center" })
+            s:add(GUI.Label.new({ text = "Slide " .. i, layoutProps = AUTO, style = { fg = { 1, 1, 1 } } }))
+            if i == 2 then
+                s:add(GUI.Button.new({ text = "Botão no slide", layoutProps = AUTO }))
+            end
+        end
+        show:on("change", function(ev) say("Slide: " .. ev.index) end)
+
+        c = card(p, "Accordion", "Seções recolhíveis: abrir uma fecha as outras (use multiple = true para manter várias abertas). Com uma só seção vira um collapsible. Teclado: ↑/↓, Enter/Espaço.")
+        local acc = c:add(GUI.Accordion.new({ layoutProps = AUTO }))
+        local general = acc:addSection("Geral", GUI.Container.new({ transparent = true }), { open = true })
+        general:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
+        general:add(GUI.Checkbox.new({ text = "Iniciar com o sistema", layoutProps = AUTO }))
+        general:add(GUI.Toggle.new({ text = "Notificações", layoutProps = AUTO }))
+        local look = acc:addSection("Aparência", GUI.Container.new({ transparent = true }))
+        look:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
+        look:add(GUI.Label.new({ text = "Brilho", layoutProps = AUTO }))
+        look:add(GUI.Slider.new({ value = 0.6, layoutProps = AUTO }))
+        acc:addSection("Sobre", GUI.Label.new({ text = "  love-gui", h = 24 }))
+        acc:addSection("Bloqueada", GUI.Container.new({ transparent = true, h = 20 }), { enabled = false })
+        acc:on("toggle", function(ev) say("Seção " .. ev.index .. (ev.open and " aberta" or " fechada")) end)
+
+        local single = c:add(GUI.Accordion.new({ layoutProps = AUTO }))
+        local more = single:addSection("Mais detalhes (collapsible)", GUI.Container.new({ transparent = true }))
+        more:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
+        more:add(GUI.Label.new({ text = "Conteúdo que aparece e some.", layoutProps = AUTO }))
+
         c = card(p, "Tabs com muitas abas", "Quando não cabem, o cabeçalho ganha setas e rola com a roda do mouse; a aba selecionada vem para a vista.")
         local many = c:add(GUI.Tabs.new({ layoutProps = { height = 110 } }))
         local names = { "Arquivo", "Editar", "Exibir", "Inserir", "Formatar", "Ferramentas", "Janela",
