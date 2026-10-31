@@ -12,7 +12,7 @@ Primeira versão (`GUI._VERSION = "0.0.1"`). A API pública ainda pode mudar.
 - Núcleo: contexto, árvore de elementos, ciclo de vida (entrada → update → animações → layout →
   draw), eventos com propagação, foco de teclado e captura do mouse.
 - Renderização: renderer com clipping aninhado, texto com cache de fontes, 9-patch, painters.
-- Temas: `classic`, `dark`, `light`, `win98css` (só código) e pacotes com sprites `cs2d` e `sproutlands` (a arte desses pacotes não é distribuída: o tema só
+- Temas: `classic`, `dark`, `light`, `win98css` (só código) e pacotes com sprites `sproutlands` e `cs2d` (a arte não é distribuída e o `cs2d` nem é versionado: o tema só
   aparece em `Theme.list()` se os arquivos estiverem no disco; manifesto com `requires`).
 - Layouts: absoluto, Flex (com `wrap`), Grid e âncoras; modelo de caixa (borda, padding, margem);
   `overflow` com rolagem e índice espacial para muitos filhos.

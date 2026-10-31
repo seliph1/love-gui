@@ -22,7 +22,7 @@ Quem distribuir uma aplicação com esta biblioteca e esses ícones deve manter 
 - **Noto Sans Mono** (Google/Noto Project), `assets/fonts/NotoSansMono-Regular.ttf` — licença
   SIL Open Font License 1.1. Fonte do `CodeEditor`.
 - **Liberation Sans** (Red Hat), `themes/cs2d/fonts/liberationsans.ttf` — licença
-  SIL Open Font License 1.1 (versão 2.x). Fonte do tema `cs2d`.
+  SIL Open Font License 1.1 (versão 2.x). Fonte do tema `cs2d`; o pacote inteiro fica fora do repositório (ver abaixo).
 
 ## Código de terceiros (`third-party/`)
 
@@ -36,8 +36,8 @@ Quem distribuir uma aplicação com esta biblioteca e esses ícones deve manter 
 - **CS2D** (Unreal Software), `themes/cs2d/gui_*.bmp` — imagens da interface do CS2D, jogo
   freeware com copyright da Unreal Software. As páginas oficiais não declaram uma licença para
   reutilizar esses arquivos (o press kit libera material "free to use" só para conteúdo sobre o
-  CS2D). **Licença não confirmada**: por isso os `.bmp` ficam fora do repositório (`.gitignore`); só o
-  `theme.lua` é versionado. Obter permissão por escrito antes de redistribuir.
+  CS2D). **Licença não confirmada**: por isso o pacote `themes/cs2d/` inteiro (BMPs, `theme.lua`, fonte) e
+  `examples/cs2d1024px.png` ficam fora do repositório (`.gitignore`) e foram removidos do histórico. Obter permissão por escrito antes de redistribuir.
 - **Sprout Lands UI Pack (Free Basic Pack)** (Cup Nooble), `themes/sproutlands/` — arte do tema
   `sproutlands`. Licença do pack: pode ser modificado, mas **não pode ser redistribuído nem
   revendido, mesmo modificado, e só vale para projetos não comerciais**. Por isso os arquivos
