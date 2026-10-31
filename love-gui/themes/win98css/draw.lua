@@ -5,6 +5,7 @@
 -- cores. Só usa as primitivas neutras do Renderer (rect, bitmap, gradient, dotRect).
 local pkg = (...):gsub("%.draw$", "")
 local Pixmaps = require(pkg .. ".pixmaps")
+local Icons = require((pkg:gsub("%.themes%.win98css$", "")) .. ".render.icons")
 
 local floor, max, min = math.floor, math.max, math.min
 
@@ -142,7 +143,13 @@ function P.titlebar(el, r, x, y, w, h, st)
     for _, c in ipairs(el.children) do
         if c.visible and c.x < right then right = c.x end
     end
-    r:printIn(win.title, x + pad + 1, y, max(0, right - 2 * pad), h, "left", el:getStyle("fg"),
+    local tx, tw = x + pad + 1, max(0, right - 2 * pad)
+    local native = Icons.size(win.icon)
+    if native > 0 then -- o texto começa depois do ícone (como em Titlebar:drawSelf)
+        local off = (win.iconSize or native) + el:getStyle("iconGap", 4)
+        tx, tw = tx + off, max(0, tw - off)
+    end
+    r:printIn(win.title, tx, y, tw, h, "left", el:getStyle("fg"),
         r:getFont(el:getStyle("fontSize", 14), el:getStyle("fontPath")))
 end
 

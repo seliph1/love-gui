@@ -246,7 +246,7 @@ aberta o `Menu` captura o teclado, então não se digita nela nem se filtra as o
 omitido). Cada conteúdo é filho de `Tabs`, ocupa a área sob o cabeçalho e só o da aba selecionada
 fica visível — todos mantêm o próprio estado. Clique no cabeçalho ou ←/→/Home/End trocam de aba
 (desativadas são puladas). `removeTab(i [, destroy])`, `select(i)`, `getSelected()`,
-`getContent(i)`, `setTitle`, `setTabEnabled`. Evento `change` (`ev.index`). Estilo `tabs`
+`getContent(i)`, `setTitle`, `setTabEnabled`, `setTabClosable`, `closeTab`. Com `closable = true` cada aba ganha um botão × (estilo `closeSize`, `closeGap`, `closeHoverBg`; o botão do meio também fecha): evento `tabclose` (`ev.index`, cancelável com `preventDefault`; senão a aba é removida e o conteúdo destruído). Evento `change` (`ev.index`). Estilo `tabs`
 (`tabBg`, `tabHoverBg`, `activeBg`, `tabHeight`).
 
 ### Carousel
@@ -263,6 +263,36 @@ sliders dentro do slide. Estilo `carousel` (`barHeight`, `dotSize`, `dotGap`, `d
 `dotActiveColor`, `arrowBg`, `arrowFg`, `bg`). Usa `scrollX` do núcleo para deslocar a faixa.
 Limitações: o autoplay volta ao início deslizando de volta (sem rotação infinita), um slide por
 página (sem "peek" do vizinho) e a transição é sempre horizontal.
+
+### GraphEditor
+`GUI.GraphEditor.new({ gridSize = 24, snap = 0, minZoom = 0.25, maxZoom = 2, allowCycles = false, readOnly = false, types, compatible })`:
+editor de grafos de nós (estilo Blender / Shader Graph). Os nós são dados, não elementos filhos
+(rápido com muitos nós): `addNode({ id, title, x, y, w = 160, inputs, outputs, color, bodyHeight,
+draw })`, com `x/y` em coordenadas do grafo e portas como nomes ou `{ name, type, multi }`.
+`draw(r, node, x, y, w, h, zoom)` desenha o corpo extra do nó (altura `bodyHeight`), em pixels de tela.
+
+Ligações vão de uma saída a uma entrada: `connect(fromId, fromPort, toId, toPort)` devolve a ligação
+ou `nil, motivo` (`"type"`, `"cycle"`, `"exists"`, `"same"`, `"node"`, `"port"`); `canConnect` só
+verifica. Tipos iguais ou `"any"` combinam (ou use `compatible(fromType, toType)`); a cor da porta e da
+ligação vem do tipo (`types = { texture = { ... } }` troca). Uma entrada aceita uma ligação (a nova
+substitui a antiga) salvo `multi = true`; uma saída aceita várias. Ciclos são recusados por padrão.
+
+Mouse: arrastar de uma porta cria a ligação (de uma entrada ligada, pega a ponta e a move); arrastar
+o fundo seleciona em caixa (Shift soma); botão do meio ou direito move a vista; a roda dá zoom no
+cursor; clicar numa ligação a seleciona; clicar num nó o traz para a frente e arrastá-lo move toda a
+seleção (`snap` arredonda a posição). Teclado (focado): Delete/Backspace remove a seleção, Ctrl+A
+seleciona tudo, Home enquadra o grafo. `readOnly = true` mantém só a navegação (pan, zoom, seleção).
+
+API: `removeNode`, `getNode`, `getNodes`, `getLinks`, `moveNode`, `disconnect(link)`, `select(id [, additive])`,
+`selectAll`, `clearSelection`, `getSelection`, `deleteSelection`, `clear`, `setView(panX, panY, zoom)`,
+`zoomAt(lx, ly, zoom)`, `fit([padding])`, `screenToGraph`, `graphToScreen`, `nodeHeight(node)`.
+Eventos (não sobem): `connect`/`disconnect` (`ev.link`), `nodeadd`/`noderemove` (`ev.node`), `nodemove`
+(ao soltar), `select` (`ev.selection`) e `linkrelease` (ligação solta no vazio: `ev.node`, `ev.port`,
+`ev.output`, `ev.x`, `ev.y` no grafo — use para abrir um menu de criação de nó). Estilo `graph` (`bg`,
+`gridColor`, `gridMajorColor`, `nodeBg`, `nodeBorder`, `nodeRadius`, `headerBg`, `headerFg`,
+`selectedColor`, `boxFill`). Limitações: sem agrupamento/comentários nem reroute, sem minimapa, sem
+desfazer, sem campos editáveis dentro do nó (o corpo é só desenho), seleção de ligação única, e o
+texto some com zoom abaixo de 0,45.
 
 ### Accordion
 `GUI.Accordion.new({ multiple = false, collapsible = true, duration = 0.18, gap = 0 })`: pilha de

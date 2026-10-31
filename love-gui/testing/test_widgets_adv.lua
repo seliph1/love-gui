@@ -699,6 +699,29 @@ T["tabs: teclado, aba desativada e remoção"] = function()
     A.eq(tabs:getSelected(), nil, "só restou uma aba desativada")
 end
 
+T["tabs: botão × fecha a aba (cancelável) e o botão do meio também"] = function()
+    local ctx = newCtx()
+    local tabs = ctx:add(GUI.Tabs.new({ x = 0, y = 0, w = 300, h = 200, closable = true }))
+    tabs:addTab("A"); tabs:addTab("B"); tabs:addTab("C")
+    ctx:update(0)
+    local cx, size = tabs:_closeRect(2)
+    A.truthy(cx)
+    local cy = tabs:getHeaderHeight() / 2
+    local ev = counter(tabs, "tabclose")
+    click(ctx, cx + size / 2, cy)
+    A.eq(ev.n, 1)
+    A.eq(ev.last.index, 2)
+    A.eq(#tabs.tabs, 2, "aba removida")
+    A.eq(tabs:getSelected(), 1, "o × não seleciona a aba")
+
+    tabs:on("tabclose", function(e) e:preventDefault() end)
+    A.falsy(tabs:closeTab(1))
+    A.eq(#tabs.tabs, 2, "cancelado")
+
+    tabs:setTabClosable(1, false)
+    A.eq(tabs:_closeRect(1), nil, "sem botão nessa aba")
+end
+
 T["tabs: muitas abas rolam o cabeçalho (setas, roda e aba selecionada)"] = function()
     local ctx = newCtx()
     local tabs = ctx:add(GUI.Tabs.new({ x = 0, y = 0, w = 200, h = 100 }))

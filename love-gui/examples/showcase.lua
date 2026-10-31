@@ -199,12 +199,25 @@ function Showcase.build(gui)
         r:add(GUI.Toggle.new(autoW({ text = "Ligado", checked = true })))
         r:add(GUI.Toggle.new(autoW({ text = "Desativado", enabled = false })))
 
-        c = card(p, "Radio", "Itens do mesmo group são exclusivos.")
+        c = card(p, "Radio", "Itens do mesmo group são exclusivos; grupos diferentes não se afetam.")
         r = row(c, 16)
         for i, q in ipairs({ "Baixa", "Média", "Alta" }) do
             local rd = r:add(GUI.Radio.new(autoW({ text = q, group = "quality", checked = i == 2 })))
             rd:on("change", function(ev) if ev.value then say("Qualidade: " .. q) end end)
         end
+        -- Segundo grupo, independente do primeiro
+        r = row(c, 16)
+        for i, d in ipairs({ "Fácil", "Normal", "Difícil", "Pesadelo" }) do
+            local rd = r:add(GUI.Radio.new(autoW({ text = d, group = "difficulty", checked = i == 1 })))
+            rd:on("change", function(ev) if ev.value then say("Dificuldade: " .. d) end end)
+        end
+        -- Terceiro grupo, com uma opção desativada e sem seleção inicial
+        r = row(c, 16)
+        for _, s in ipairs({ "Pequeno", "Médio", "Grande" }) do
+            local rd = r:add(GUI.Radio.new(autoW({ text = s, group = "size" })))
+            rd:on("change", function(ev) if ev.value then say("Tamanho: " .. s) end end)
+        end
+        r:add(GUI.Radio.new(autoW({ text = "Gigante (indisponível)", group = "size", enabled = false })))
         addPage(p, "Botões e seleção")
     end
 
@@ -390,7 +403,24 @@ function Showcase.build(gui)
         more:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
         more:add(GUI.Label.new({ text = "Conteúdo que aparece e some.", layoutProps = AUTO }))
 
-        c = card(p, "Tabs com muitas abas", "Quando não cabem, o cabeçalho ganha setas e rola com a roda do mouse; a aba selecionada vem para a vista.")
+        c = card(p, "Tabs fecháveis", "closable = true põe um × em cada aba (ou o botão do meio). O evento tabclose pode ser cancelado; a aba \"Fixa\" não tem o botão.")
+        local closable = c:add(GUI.Tabs.new({ closable = true, layoutProps = { height = 110 } }))
+        local docCount = 0
+        local function newDoc()
+            docCount = docCount + 1
+            local body = closable:addTab("Documento " .. docCount, GUI.Container.new({ transparent = true }))
+            body:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
+            body:add(GUI.Label.new({ text = "Conteúdo do documento " .. docCount, layoutProps = AUTO }))
+            closable:select(#closable.tabs)
+        end
+        newDoc(); newDoc(); newDoc()
+        closable:addTab("Fixa", GUI.Label.new({ text = "  Esta aba não pode ser fechada.", x = 0, y = 0, w = 240, h = 24 }))
+        closable:setTabClosable(#closable.tabs, false)
+        closable:on("tabclose", function(ev) say("Fechando a aba " .. ev.index) end)
+        local newBtn = c:add(GUI.Button.new({ text = "Nova aba", icon = "add", layoutProps = AUTO }))
+        newBtn:on("action", newDoc)
+
+        c = card(p, "Tabs com muitas abas","Quando não cabem, o cabeçalho ganha setas e rola com a roda do mouse; a aba selecionada vem para a vista.")
         local many = c:add(GUI.Tabs.new({ layoutProps = { height = 110 } }))
         local names = { "Arquivo", "Editar", "Exibir", "Inserir", "Formatar", "Ferramentas", "Janela",
             "Ajuda", "Projeto", "Depurar", "Compilar", "Extensões", "Terminal", "Saída" }
@@ -791,6 +821,48 @@ function Showcase.build(gui)
             win:add(GUI.Label.new({ text = "O ícone fica na barra de título.", icon = "information", layoutProps = AUTO }))
         end)
         addPage(p, "Ícones")
+    end
+
+    -- Página: Grafos --------------------------------------------------------------------------
+    do
+        local p = page("Grafos de nós", "GraphEditor: nós com portas, ligações em curva, pan e zoom (estilo Blender / Shader Graph).")
+        local c = card(p, "GraphEditor", "Arraste de uma porta a outra para ligar (só tipos compatíveis; sem ciclos). Arraste o fundo para selecionar em caixa (Shift soma); botão do meio ou direito move a vista; a roda dá zoom. Delete remove; Ctrl+A seleciona tudo; Home enquadra. Soltar uma ligação no vazio cria um nó.")
+        local ge = c:add(GUI.GraphEditor.new({ snap = 4, layoutProps = { height = 360 } }))
+
+        -- Corpo de um nó que mostra uma amostra de cor.
+        local function swatch(col)
+            return function(r, _, x, y, w, h, z)
+                r:rect(x + 8 * z, y + 2 * z, w - 16 * z, h - 4 * z, col, 3 * z)
+            end
+        end
+        ge:addNode({ id = "color", title = "Cor", x = 30, y = 40, color = { 0.65, 0.5, 0.1 },
+            outputs = { { name = "RGB", type = "color" } }, bodyHeight = 26, draw = swatch({ 0.95, 0.55, 0.2 }) })
+        ge:addNode({ id = "tex", title = "Textura", x = 30, y = 190, color = { 0.7, 0.4, 0.15 },
+            outputs = { { name = "RGB", type = "color" }, { name = "Alfa", type = "float" } } })
+        ge:addNode({ id = "mix", title = "Misturar", x = 270, y = 80, color = { 0.2, 0.5, 0.35 },
+            inputs = { { name = "A", type = "color" }, { name = "B", type = "color" }, { name = "Fator", type = "float" } },
+            outputs = { { name = "Resultado", type = "color" } } })
+        ge:addNode({ id = "out", title = "Saída", x = 520, y = 110, color = { 0.6, 0.2, 0.25 },
+            inputs = { { name = "Cor", type = "color" }, { name = "Opacidade", type = "float" } } })
+        ge:connect("color", 1, "mix", 1)
+        ge:connect("tex", 1, "mix", 2)
+        ge:connect("tex", 2, "mix", 3)
+        ge:connect("mix", 1, "out", 1)
+
+        local count = 0
+        ge:on("connect", function(ev) say("Ligou " .. ev.link.fromNode .. " → " .. ev.link.toNode) end)
+        ge:on("disconnect", function(ev) say("Desligou " .. ev.link.fromNode .. " → " .. ev.link.toNode) end)
+        ge:on("select", function(ev) say(#ev.selection .. " nó(s) selecionado(s)") end)
+        ge:on("linkrelease", function(ev)
+            count = count + 1
+            local node = ge:addNode({ title = "Nó " .. count, x = ev.x, y = ev.y,
+                inputs = { { name = "Entrada", type = "any" } }, outputs = { { name = "Saída", type = "any" } } })
+            local ok = false
+            if ev.output then ok = ge:connect(ev.node.id, ev.port, node.id, 1) ~= nil
+            else ok = ge:connect(node.id, 1, ev.node.id, ev.port) ~= nil end
+            say(ok and "Nó criado e ligado" or "Nó criado")
+        end)
+        addPage(p, "Grafos")
     end
 
     -- Página: Janelas ------------------------------------------------------------------------

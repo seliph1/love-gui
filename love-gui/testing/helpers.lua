@@ -18,6 +18,8 @@ function H.fakeGfx()
     function g.getScissor() if g.scissor then return unpack(g.scissor) end end
     function g.setScissor(x, y, w, h) g.scissor = x and { x, y, w, h } or nil end
     function g.rectangle(...) log("rectangle", ...) end
+    function g.line(...) log("line", ...) end
+    function g.circle(...) log("circle", ...) end
     function g.print(...) log("print", ...) end
     function g.printf(...) log("printf", ...) end
     function g.draw(...) log("draw", ...) end

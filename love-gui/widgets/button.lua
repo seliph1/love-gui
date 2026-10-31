@@ -95,7 +95,9 @@ function Button:drawGlow(r, x, y)
     local c = self:getStyle("glowColor", WHITE)
     glowColor[1], glowColor[2], glowColor[3] = c[1], c[2], c[3]
     glowColor[4] = (c[4] or 1) * self:getStyle("glowAlpha", 0.4) * glow
-    r:ninePatch(patch, x, y, self.w, self.h, glowColor)
+    -- com cantos arredondados o brilho entra 1px para não vazar pelas pontas
+    local inset = (self:getStyle("radius", 0) or 0) > 0 and 1 or 0
+    r:ninePatch(patch, x + inset, y + inset, self.w - 2 * inset, self.h - 2 * inset, glowColor)
 end
 
 ---@return number w

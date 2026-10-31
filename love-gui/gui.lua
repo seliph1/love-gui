@@ -62,6 +62,7 @@ local layout = {
 ---@field FileDialog GUI.FileDialogModule
 ---@field Tabs GUI.Tabs
 ---@field Carousel GUI.Carousel
+---@field GraphEditor GUI.GraphEditor
 ---@field Accordion GUI.Accordion
 ---@field LogView GUI.LogView
 ---@field Console GUI.Console
@@ -114,6 +115,7 @@ local GUI = {
     FileDialog = require(base .. ".widgets.file_dialog"),
     Tabs = require(base .. ".widgets.tabs"),
     Carousel = require(base .. ".widgets.carousel"),
+    GraphEditor = require(base .. ".widgets.graph_editor"),
     Accordion = require(base .. ".widgets.accordion"),
     LogView = require(base .. ".widgets.log_view"),
     Console = require(base .. ".widgets.console"),

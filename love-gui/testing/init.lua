@@ -18,6 +18,7 @@ return {
     "love-gui.testing.test_spinbox",
     "love-gui.testing.test_combobox",
     "love-gui.testing.test_carousel",
+    "love-gui.testing.test_graph_editor",
     "love-gui.testing.test_accordion",
     "love-gui.testing.test_widgets_adv",
     "love-gui.testing.test_animation",

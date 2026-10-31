@@ -7,9 +7,13 @@
 --   tabs:addTab("Avançado")                -- sem conteúdo: cria um Container transparente
 --   general:add(GUI.Label.new({ ... }))
 --
--- Props: tabHeight (a 1ª aba adicionada fica selecionada). Evento "change" com `ev.index`.
+-- Props: tabHeight (a 1ª aba adicionada fica selecionada), closable (botão × em todas as abas;
+-- por aba: setTabClosable). Eventos: "change" com `ev.index`; "tabclose" com `ev.index`, disparado
+-- ao clicar no × (ou com o botão do meio) — cancelável com preventDefault; se não for cancelado a
+-- aba é removida e o conteúdo destruído.
 -- API: addTab(title, content, index, icon) -> content, removeTab(i [, destroy]) -> content,
---      select(i), getSelected(), getContent(i), setTitle(i, title), setTabIcon(i, icon), setTabEnabled(i, enabled).
+--      select(i), getSelected(), getContent(i), setTitle(i, title), setTabIcon(i, icon), setTabEnabled(i, enabled),
+--      setTabClosable(i, closable|nil), closeTab(i) -> boolean.
 --      scrollHeader(delta).
 -- Teclado (focado): Esquerda/Direita/Home/End trocam de aba. Quando as abas não cabem na largura,
 -- surgem setas nas pontas do cabeçalho; a roda do mouse sobre ele também rola, e a aba
@@ -24,6 +28,7 @@ local Icons = require(base .. ".render.icons")
 ---Propriedades de `GUI.Tabs.new`.
 ---@class GUI.TabsProps : GUI.ElementProps
 ---@field tabHeight? number
+---@field closable? boolean  # mostra um botão × em cada aba (padrão false)
 
 ---Abas com conteúdo independente. Evento `"change"` (`ev.index`).
 ---@class GUI.Tabs : GUI.Widget
@@ -32,6 +37,7 @@ local Icons = require(base .. ".render.icons")
 local Tabs = Widget:extend()
 Tabs.styleName = "tabs"
 Tabs.defaultW, Tabs.defaultH = 300, 200
+local CLOSE_SIZE = 14 -- lado do botão ×, em px (estilo `closeSize`)
 local ARROW_STEP = 80 -- px rolados por clique numa seta do cabeçalho
 
 function Tabs:create(props)
@@ -105,6 +111,32 @@ function Tabs:removeTab(i, destroy)
 end
 
 ---@param i integer
+---@param closable boolean|nil  # nil volta a seguir a prop `closable` do Tabs
+function Tabs:setTabClosable(i, closable)
+    if self.tabs[i] then
+        self.tabs[i].closable = closable
+        self:invalidateLayout()
+    end
+end
+
+---Pede o fechamento da aba: emite "tabclose" (cancelável) e, se não cancelado, remove a aba
+---destruindo o conteúdo.
+---@param i integer
+---@return boolean closed
+function Tabs:closeTab(i)
+    if not self.tabs[i] then return false end
+    local ev = self:emit("tabclose", { index = i })
+    if ev.defaultPrevented or not self.tabs[i] then return false end
+    self:removeTab(i, true)
+    return true
+end
+
+function Tabs:_isClosable(t)
+    if t.closable ~= nil then return t.closable end
+    return self.closable == true
+end
+
+---@param i integer
 ---@param icon string|nil  # ícone de render/icons.lua
 function Tabs:setTabIcon(i, icon)
     if self.tabs[i] then
@@ -170,12 +202,15 @@ function Tabs:_tabRects()
     local n, total = #self.tabs, 0
     for i = 1, n do
         local t = self.tabs[i]
-        if t.tw == nil or t.twTitle ~= t.title or t.twFont ~= font or t.twPad ~= pad or t.twIcon ~= t.icon then
+        local cw = self:_isClosable(t) and (self:getStyle("closeSize", CLOSE_SIZE) + self:getStyle("closeGap", 4)) or 0
+        if t.tw == nil or t.twTitle ~= t.title or t.twFont ~= font or t.twPad ~= pad or t.twIcon ~= t.icon
+            or t.twClose ~= cw then
             local tw = self:measureText(t.title)
             local is = Icons.size(t.icon)
             if is > 0 then tw = tw + is + (tw > 0 and self:getStyle("iconGap", 4) or 0) end
-            t.tw = tw + 2 * pad
-            t.twTitle, t.twFont, t.twPad, t.twIcon = t.title, font, pad, t.icon
+            t.tw = tw + 2 * pad + cw
+            t.cw = cw
+            t.twTitle, t.twFont, t.twPad, t.twIcon, t.twClose = t.title, font, pad, t.icon, cw
         end
         local rc = rects[i]
         if not rc then rc = {} rects[i] = rc end
@@ -223,6 +258,23 @@ function Tabs:_tabAt(lx)
     return nil
 end
 
+-- Retângulo local (x, w) do botão × da aba `i`, ou nil se a aba não tem botão.
+function Tabs:_closeRect(i)
+    local rects = self:_tabRects()
+    local rc, t = rects[i], self.tabs[i]
+    if not (rc and t and t.cw and t.cw > 0) then return nil end
+    local size = self:getStyle("closeSize", CLOSE_SIZE)
+    return rc.x + rc.w - self:getStyle("padding", 6) / 2 - size, size
+end
+
+function Tabs:_closeAt(lx, ly, i)
+    local cx, size = self:_closeRect(i)
+    if not cx then return false end
+    local hh = self:getHeaderHeight()
+    local cy = (hh - size) / 2 + 1
+    return lx >= cx and lx < cx + size and ly >= cy and ly < cy + size
+end
+
 function Tabs:layoutSelf()
     if self._revealPending and self.selected then
         self._revealPending = false
@@ -257,9 +309,16 @@ function Tabs:handleEvent(ev)
                 self:scrollHeader(ARROW_STEP)
             else
                 local i = self:_tabAt(ev.lx)
-                if i then self:select(i) end
+                if i and self:_closeAt(ev.lx, ev.ly, i) then
+                    self:closeTab(i)
+                elseif i then
+                    self:select(i)
+                end
             end
         end
+    elseif t == "mousedown" and ev.button == 3 then
+        local i = ev.ly < self:getHeaderHeight() and self:_tabAt(ev.lx)
+        if i and self:_isClosable(self.tabs[i]) then self:closeTab(i) end
     elseif t == "keydown" then
         local key, n, sel = ev.key, #self.tabs, self.selected
         if not sel then return end
@@ -308,10 +367,11 @@ function Tabs:drawSelf(r, x, y)
         if bw > 0 then r:border(x, y + hh - bw, self.w, self.h - hh + bw, border, bw, radius) end
     end
 
-    local hover
+    local hover, hoverClose
     local ctx = self:getContext()
     if ctx and ctx.input.hovered == self and self.gy and ctx.input.my - self.gy < hh then
         hover = self:_tabAt(ctx.input.mx - self.gx)
+        hoverClose = hover and self:_closeAt(ctx.input.mx - self.gx, ctx.input.my - self.gy, hover)
     end
     local rects, m = self:_tabRects()
     local clipped = true
@@ -341,10 +401,18 @@ function Tabs:drawSelf(r, x, y)
             end
             local color = self.tabs[i].enabled and fg or disabledFg
             if r:pushClip(tx, ty, math.min(rc.w, self.w - rc.x), th) then
-                r:iconText(self.tabs[i].icon, self.tabs[i].title, tx, ty, rc.w, th, "center", color, font,
-                    nil, self:getStyle("iconGap", 4), not self.tabs[i].enabled and DISABLED_ICON or nil)
+                r:iconText(self.tabs[i].icon, self.tabs[i].title, tx, ty, rc.w - (self.tabs[i].cw or 0), th, "center",
+                    color, font, nil, self:getStyle("iconGap", 4), not self.tabs[i].enabled and DISABLED_ICON or nil)
             end
             r:popClip()
+            local cx, csize = self:_closeRect(i)
+            if cx and csize then
+                local cy = y + (hh - csize) / 2 + 1
+                if i == hoverClose and self.tabs[i].enabled then
+                    r:rect(x + cx, cy, csize, csize, self:getStyle("closeHoverBg", { 1, 1, 1, 0.18 }), 2)
+                end
+                r:printIn("×", x + cx, cy, csize, csize, "center", color, font)
+            end
         end
     end
     if m.over then

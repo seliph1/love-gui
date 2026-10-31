@@ -37,6 +37,10 @@ local Events = {}
 ---@field node? table                    # "toggle" de Tree
 ---@field expanded? boolean              # "toggle" de Tree
 ---@field open? boolean                  # "toggle" de Accordion
+---@field link? table                    # "connect"/"disconnect" de GraphEditor (`GUI.GraphLink`)
+---@field selection? table[]             # "select" de GraphEditor (nós selecionados)
+---@field port? integer                  # "linkrelease" de GraphEditor: porta de origem
+---@field output? boolean                # "linkrelease" de GraphEditor: a origem é uma saída
 ---@field column? table                  # "sort" de Table
 ---@field desc? boolean                  # "sort" de Table
 ---@field state? string                  # "statechange" de Window

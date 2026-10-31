@@ -319,10 +319,16 @@ function Accordion:_bodyHeight(section)
     if section.height then return section.height end
     local c = section.content
     if c.layoutEngine then
+        -- medir aloca; durante a transição o layout roda a cada quadro, então a medida fica em cache
+        -- enquanto a largura e o conteúdo não mudam (qualquer mudança suja o conteúdo)
+        if section._bodyH and section._bodyW == self.w and not c._layoutDirty then
+            return section._bodyH
+        end
         local ow = c.w
         c.w = self.w
         local _, h = c.layoutEngine:measure(c)
         c.w = ow
+        section._bodyH, section._bodyW = h, self.w
         return h
     end
     local _, h = c:getPreferredSize() -- tamanho pedido (não o atual, que a seção fechada zera)

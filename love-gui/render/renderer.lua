@@ -191,6 +191,35 @@ function Renderer:border(x, y, w, h, color, width, radius)
     gfx.rectangle("line", x + half, y + half, w - width, h - width, radius, radius)
 end
 
+--- Polilinha pelos pontos `{ x1, y1, x2, y2, ... }` (ao menos dois pontos) com espessura `width`.
+---@param points number[]
+---@param color? GUI.Color
+---@param width? number
+function Renderer:line(points, color, width)
+    if #points < 4 then return end
+    local gfx = self.gfx
+    setColor(gfx, color, self.alpha)
+    gfx.setLineWidth(width or 1)
+    gfx.line(points)
+end
+
+--- Círculo preenchido de raio `radius` centrado em (cx, cy); com `lineWidth`, só o contorno.
+---@param cx number
+---@param cy number
+---@param radius number
+---@param color? GUI.Color
+---@param lineWidth? number
+function Renderer:circle(cx, cy, radius, color, lineWidth)
+    local gfx = self.gfx
+    setColor(gfx, color, self.alpha)
+    if lineWidth then
+        gfx.setLineWidth(lineWidth)
+        gfx.circle("line", cx, cy, radius)
+    else
+        gfx.circle("fill", cx, cy, radius)
+    end
+end
+
 ---------------------------------------------------------------------------
 -- Pixel art, degradê e contornos tracejados (primitivas neutras, usadas pelos temas)
 ---------------------------------------------------------------------------
@@ -420,6 +449,7 @@ end
 function Renderer:iconText(ref, str, x, y, w, h, align, color, font, size, gap, iconColor)
     local native = Icons.size(ref)
     if native == 0 then return self:printIn(str, x, y, w, h, align, color, font) end
+    ---@cast ref string # `native ~= 0` só ocorre com um ícone resolvido
     local is = size or native
     font = font or self.gfx.getFont()
     local tw = str ~= "" and font:getWidth(str) or 0
