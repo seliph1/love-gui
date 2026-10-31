@@ -1,8 +1,8 @@
 local GUI = require ("love-gui")
 
 local window = GUI.Window.new({
-    name = "Exemplo",
-    title = "Exemplo",
+    name = "Example",
+    title = "Example",
     w = 600, h = 500,
     --opacity = 0.5,
     --resizable = false

@@ -110,16 +110,16 @@ local HELPER_ORDER = { "hash", "hash2", "noise", "fbm", "voronoi", "rotate", "hs
 --   ctx.gen = generic type, ctx.use("helper"), ctx.needTime(), ctx.texture(index) -> uniform.
 
 local CATEGORY_COLORS = {
-    ["Entrada"] = { 0.55, 0.38, 0.12 },
-    ["Matemática"] = { 0.18, 0.45, 0.32 },
-    ["Vetor"] = { 0.2, 0.4, 0.62 },
-    ["Padrões"] = { 0.45, 0.28, 0.58 },
-    ["Cor"] = { 0.62, 0.38, 0.18 },
-    ["Saída"] = { 0.6, 0.2, 0.25 },
+    ["Input"] = { 0.55, 0.38, 0.12 },
+    ["Math"] = { 0.18, 0.45, 0.32 },
+    ["Vector"] = { 0.2, 0.4, 0.62 },
+    ["Patterns"] = { 0.45, 0.28, 0.58 },
+    ["Color"] = { 0.62, 0.38, 0.18 },
+    ["Output"] = { 0.6, 0.2, 0.25 },
 }
-SG.categories = { "Entrada", "Matemática", "Vetor", "Padrões", "Cor", "Saída" }
+SG.categories = { "Input", "Math", "Vector", "Patterns", "Color", "Output" }
 
-SG.textures = { "Teste", "Sprite", "Atlas" } -- names; the images are created by the editor
+SG.textures = { "Test", "Sprite", "Atlas" } -- names; the images are created by the editor
 
 local function F(name, default, min, max) return { name = name, type = "float", default = default, min = min or -10, max = max or 10 } end
 local function G(name, default, min, max) return { name = name, type = "any", default = default, min = min or -10, max = max or 10 } end
@@ -136,82 +136,82 @@ end
 local N = {}
 SG.nodes = N
 
--- Entrada
-N.uv = { title = "UV", category = "Entrada", outputs = { { name = "UV", type = "vec2" } },
+-- Input
+N.uv = { title = "UV", category = "Input", outputs = { { name = "UV", type = "vec2" } },
     emit = function() return "uv" end }
-N.time = { title = "Tempo", category = "Entrada", outputs = { { name = "Segundos", type = "float" } },
+N.time = { title = "Time", category = "Input", outputs = { { name = "Seconds", type = "float" } },
     emit = function(_, _, ctx) ctx.needTime() return "time" end }
-N.number = { title = "Número", category = "Entrada", outputs = { { name = "Valor", type = "float" } },
-    params = { { key = "value", label = "Valor", kind = "float", default = 1, min = -10, max = 10 } },
+N.number = { title = "Number", category = "Input", outputs = { { name = "Value", type = "float" } },
+    params = { { key = "value", label = "Value", kind = "float", default = 1, min = -10, max = 10 } },
     emit = function(_, p, ctx) return ctx.num(p.value) end }
-N.color = { title = "Cor", category = "Entrada", outputs = { { name = "RGB", type = "color" } },
-    params = { { key = "rgb", label = "Cor", kind = "color", default = { 0.95, 0.55, 0.2 } } },
+N.color = { title = "Color", category = "Input", outputs = { { name = "RGB", type = "color" } },
+    params = { { key = "rgb", label = "Color", kind = "color", default = { 0.95, 0.55, 0.2 } } },
     emit = function(_, p, ctx) return ctx.vec3(p.rgb) end }
-N.texture = { title = "Textura", category = "Entrada",
+N.texture = { title = "Texture", category = "Input",
     inputs = { UV },
-    outputs = { { name = "RGB", type = "color" }, { name = "Alfa", type = "float" } },
-    params = { { key = "image", label = "Imagem", kind = "choice", default = 1, options = SG.textures } },
+    outputs = { { name = "RGB", type = "color" }, { name = "Alpha", type = "float" } },
+    params = { { key = "image", label = "Image", kind = "choice", default = 1, options = SG.textures } },
     emit = function(a, p, ctx)
         local u = ctx.texture(p.image)
         return { "Texel(" .. u .. ", " .. a[1] .. ").rgb", "Texel(" .. u .. ", " .. a[1] .. ").a" }
     end }
 
 -- Math
-N.add = { title = "Somar", category = "Matemática", inputs = { G("A", 0), G("B", 0) },
-    outputs = { { name = "Resultado", type = "any" } }, emit = binary("+") }
-N.sub = { title = "Subtrair", category = "Matemática", inputs = { G("A", 0), G("B", 0) },
-    outputs = { { name = "Resultado", type = "any" } }, emit = binary("-") }
-N.mul = { title = "Multiplicar", category = "Matemática", inputs = { G("A", 1), G("B", 1) },
-    outputs = { { name = "Resultado", type = "any" } }, emit = binary("*") }
-N.div = { title = "Dividir", category = "Matemática", inputs = { G("A", 1), G("B", 2) },
-    outputs = { { name = "Resultado", type = "any" } }, emit = binary("/") }
-N.mix = { title = "Misturar", category = "Matemática",
-    inputs = { G("A", 0, 0, 1), G("B", 1, 0, 1), F("Fator", 0.5, 0, 1) },
-    outputs = { { name = "Resultado", type = "any" } }, emit = call("mix") }
-N.sin = { title = "Seno", category = "Matemática", inputs = { G("X", 0, -10, 10) },
-    outputs = { { name = "Resultado", type = "any" } }, emit = call("sin") }
-N.cos = { title = "Cosseno", category = "Matemática", inputs = { G("X", 0, -10, 10) },
-    outputs = { { name = "Resultado", type = "any" } }, emit = call("cos") }
-N.abs = { title = "Absoluto", category = "Matemática", inputs = { G("X", 0) },
-    outputs = { { name = "Resultado", type = "any" } }, emit = call("abs") }
-N.fract = { title = "Fração", category = "Matemática", inputs = { G("X", 0) },
-    outputs = { { name = "Resultado", type = "any" } }, emit = call("fract") }
-N.floor = { title = "Arredondar", category = "Matemática", inputs = { G("X", 0) },
-    outputs = { { name = "Resultado", type = "any" } }, emit = call("floor") }
-N.pow = { title = "Potência", category = "Matemática", inputs = { G("Base", 0.5, 0, 1), F("Expoente", 2, 0, 8) },
-    outputs = { { name = "Resultado", type = "any" } },
+N.add = { title = "Add", category = "Math", inputs = { G("A", 0), G("B", 0) },
+    outputs = { { name = "Result", type = "any" } }, emit = binary("+") }
+N.sub = { title = "Subtract", category = "Math", inputs = { G("A", 0), G("B", 0) },
+    outputs = { { name = "Result", type = "any" } }, emit = binary("-") }
+N.mul = { title = "Multiply", category = "Math", inputs = { G("A", 1), G("B", 1) },
+    outputs = { { name = "Result", type = "any" } }, emit = binary("*") }
+N.div = { title = "Divide", category = "Math", inputs = { G("A", 1), G("B", 2) },
+    outputs = { { name = "Result", type = "any" } }, emit = binary("/") }
+N.mix = { title = "Mix", category = "Math",
+    inputs = { G("A", 0, 0, 1), G("B", 1, 0, 1), F("Factor", 0.5, 0, 1) },
+    outputs = { { name = "Result", type = "any" } }, emit = call("mix") }
+N.sin = { title = "Sine", category = "Math", inputs = { G("X", 0, -10, 10) },
+    outputs = { { name = "Result", type = "any" } }, emit = call("sin") }
+N.cos = { title = "Cosine", category = "Math", inputs = { G("X", 0, -10, 10) },
+    outputs = { { name = "Result", type = "any" } }, emit = call("cos") }
+N.abs = { title = "Absolute", category = "Math", inputs = { G("X", 0) },
+    outputs = { { name = "Result", type = "any" } }, emit = call("abs") }
+N.fract = { title = "Fraction", category = "Math", inputs = { G("X", 0) },
+    outputs = { { name = "Result", type = "any" } }, emit = call("fract") }
+N.floor = { title = "Floor", category = "Math", inputs = { G("X", 0) },
+    outputs = { { name = "Result", type = "any" } }, emit = call("floor") }
+N.pow = { title = "Power", category = "Math", inputs = { G("Base", 0.5, 0, 1), F("Exponent", 2, 0, 8) },
+    outputs = { { name = "Result", type = "any" } },
     emit = function(a) return "pow(max(" .. a[1] .. ", 0.0), " .. a[2] .. ")" end }
-N.smoothstep = { title = "Suavizar", category = "Matemática",
-    inputs = { F("De", 0, 0, 1), F("Até", 1, 0, 1), G("X", 0.5, 0, 1) },
-    outputs = { { name = "Resultado", type = "any" } }, emit = call("smoothstep") }
-N.step = { title = "Degrau", category = "Matemática", inputs = { F("Limite", 0.5, 0, 1), G("X", 0.5, 0, 1) },
-    outputs = { { name = "Resultado", type = "any" } }, emit = call("step") }
+N.smoothstep = { title = "Smoothstep", category = "Math",
+    inputs = { F("From", 0, 0, 1), F("To", 1, 0, 1), G("X", 0.5, 0, 1) },
+    outputs = { { name = "Result", type = "any" } }, emit = call("smoothstep") }
+N.step = { title = "Step", category = "Math", inputs = { F("Edge", 0.5, 0, 1), G("X", 0.5, 0, 1) },
+    outputs = { { name = "Result", type = "any" } }, emit = call("step") }
 
--- Vetor
-N.combine2 = { title = "Combinar XY", category = "Vetor", inputs = { F("X", 0), F("Y", 0) },
-    outputs = { { name = "Vetor", type = "vec2" } }, emit = call("vec2") }
-N.combine3 = { title = "Combinar RGB", category = "Vetor", inputs = { F("R", 0, 0, 1), F("G", 0, 0, 1), F("B", 0, 0, 1) },
-    outputs = { { name = "Cor", type = "color" } }, emit = call("vec3") }
-N.split = { title = "Separar", category = "Vetor", inputs = { G("Vetor", 0) },
+-- Vector
+N.combine2 = { title = "Combine XY", category = "Vector", inputs = { F("X", 0), F("Y", 0) },
+    outputs = { { name = "Vector", type = "vec2" } }, emit = call("vec2") }
+N.combine3 = { title = "Combine RGB", category = "Vector", inputs = { F("R", 0, 0, 1), F("G", 0, 0, 1), F("B", 0, 0, 1) },
+    outputs = { { name = "Color", type = "color" } }, emit = call("vec3") }
+N.split = { title = "Split", category = "Vector", inputs = { G("Vector", 0) },
     outputs = { { name = "X", type = "float" }, { name = "Y", type = "float" }, { name = "Z", type = "float" } },
     emit = function(a, _, ctx)
         local rank = RANK[ctx.gen]
         if rank == 1 then return { a[1], "0.0", "0.0" } end
         return { a[1] .. ".x", a[1] .. ".y", rank >= 3 and (a[1] .. ".z") or "0.0" }
     end }
-N.length = { title = "Comprimento", category = "Vetor", inputs = { G("Vetor", 0) },
-    outputs = { { name = "Valor", type = "float" } }, emit = call("length") }
-N.distance = { title = "Distância", category = "Vetor", inputs = { G("A", 0, 0, 1), G("B", 0.5, 0, 1) },
-    outputs = { { name = "Valor", type = "float" } }, emit = call("distance") }
-N.rotate = { title = "Rotacionar", category = "Vetor",
-    inputs = { UV, F("Ângulo", 0, -6.2832, 6.2832), { name = "Centro", type = "vec2", default = { 0.5, 0.5 }, min = 0, max = 1 } },
+N.length = { title = "Length", category = "Vector", inputs = { G("Vector", 0) },
+    outputs = { { name = "Value", type = "float" } }, emit = call("length") }
+N.distance = { title = "Distance", category = "Vector", inputs = { G("A", 0, 0, 1), G("B", 0.5, 0, 1) },
+    outputs = { { name = "Value", type = "float" } }, emit = call("distance") }
+N.rotate = { title = "Rotate", category = "Vector",
+    inputs = { UV, F("Angle", 0, -6.2832, 6.2832), { name = "Center", type = "vec2", default = { 0.5, 0.5 }, min = 0, max = 1 } },
     outputs = { { name = "UV", type = "vec2" } },
     emit = function(a, _, ctx) ctx.use("rotate") return "sg_rotate(" .. a[1] .. ", " .. a[2] .. ", " .. a[3] .. ")" end }
 
 -- Patterns
-N.noise = { title = "Ruído", category = "Padrões", inputs = { UV, F("Escala", 5, 0.1, 50) },
-    outputs = { { name = "Valor", type = "float" } },
-    params = { { key = "octaves", label = "Oitavas", kind = "int", default = 4, min = 1, max = 8 } },
+N.noise = { title = "Noise", category = "Patterns", inputs = { UV, F("Scale", 5, 0.1, 50) },
+    outputs = { { name = "Value", type = "float" } },
+    params = { { key = "octaves", label = "Octaves", kind = "int", default = 4, min = 1, max = 8 } },
     emit = function(a, p, ctx)
         local oct = math.floor(p.octaves or 4)
         if oct <= 1 then
@@ -221,29 +221,29 @@ N.noise = { title = "Ruído", category = "Padrões", inputs = { UV, F("Escala", 
         ctx.use("fbm")
         return "sg_fbm(" .. a[1] .. " * " .. a[2] .. ", " .. oct .. ")"
     end }
-N.voronoi = { title = "Voronoi", category = "Padrões", inputs = { UV, F("Escala", 6, 0.1, 50) },
-    outputs = { { name = "Distância", type = "float" } },
+N.voronoi = { title = "Voronoi", category = "Patterns", inputs = { UV, F("Scale", 6, 0.1, 50) },
+    outputs = { { name = "Distance", type = "float" } },
     emit = function(a, _, ctx) ctx.use("voronoi") return "sg_voronoi(" .. a[1] .. " * " .. a[2] .. ")" end }
-N.checker = { title = "Xadrez", category = "Padrões", inputs = { UV, F("Escala", 8, 1, 64) },
-    outputs = { { name = "Valor", type = "float" } },
+N.checker = { title = "Checker", category = "Patterns", inputs = { UV, F("Scale", 8, 1, 64) },
+    outputs = { { name = "Value", type = "float" } },
     emit = function(a)
         return "mod(floor(" .. a[1] .. ".x * " .. a[2] .. ") + floor(" .. a[1] .. ".y * " .. a[2] .. "), 2.0)"
     end }
 
 -- Color
-N.hsv = { title = "HSV", category = "Cor", inputs = { F("Matiz", 0.6, 0, 1), F("Saturação", 0.7, 0, 1), F("Valor", 1, 0, 1) },
-    outputs = { { name = "Cor", type = "color" } },
+N.hsv = { title = "HSV", category = "Color", inputs = { F("Hue", 0.6, 0, 1), F("Saturation", 0.7, 0, 1), F("Value", 1, 0, 1) },
+    outputs = { { name = "Color", type = "color" } },
     emit = function(a, _, ctx) ctx.use("hsv") return "sg_hsv(" .. a[1] .. ", " .. a[2] .. ", " .. a[3] .. ")" end }
-N.luma = { title = "Cinza", category = "Cor", inputs = { { name = "Cor", type = "color", default = { 1, 1, 1 }, min = 0, max = 1 } },
-    outputs = { { name = "Valor", type = "float" } },
+N.luma = { title = "Grayscale", category = "Color", inputs = { { name = "Color", type = "color", default = { 1, 1, 1 }, min = 0, max = 1 } },
+    outputs = { { name = "Value", type = "float" } },
     emit = function(a) return "dot(" .. a[1] .. ", vec3(0.299, 0.587, 0.114))" end }
-N.invert = { title = "Inverter", category = "Cor", inputs = { { name = "Cor", type = "color", default = { 0, 0, 0 }, min = 0, max = 1 } },
-    outputs = { { name = "Cor", type = "color" } },
+N.invert = { title = "Invert", category = "Color", inputs = { { name = "Color", type = "color", default = { 0, 0, 0 }, min = 0, max = 1 } },
+    outputs = { { name = "Color", type = "color" } },
     emit = function(a) return "(vec3(1.0) - " .. a[1] .. ")" end }
 
 -- Output
-N.output = { title = "Saída", category = "Saída",
-    inputs = { { name = "Cor", type = "color", default = { 0, 0, 0 }, min = 0, max = 1 }, F("Alfa", 1, 0, 1) },
+N.output = { title = "Output", category = "Output",
+    inputs = { { name = "Color", type = "color", default = { 0, 0, 0 }, min = 0, max = 1 }, F("Alpha", 1, 0, 1) },
     unique = true }
 
 for kind, def in pairs(N) do
@@ -280,7 +280,7 @@ SG.copy = copy
 ---@param kind string
 ---@return { kind: string, params: table, values: table }
 function SG.newData(kind)
-    local def = assert(N[kind], "nó desconhecido: " .. tostring(kind))
+    local def = assert(N[kind], "unknown node: " .. tostring(kind))
     local params = {}
     for _, p in ipairs(def.params) do params[p.key] = copy(p.default) end
     return { kind = kind, params = params, values = {} }
@@ -291,7 +291,7 @@ end
 ---@param extra? table  # fields that override (id, x, y...)
 ---@return table
 function SG.nodeDef(kind, extra)
-    local def = assert(N[kind], "nó desconhecido: " .. tostring(kind))
+    local def = assert(N[kind], "unknown node: " .. tostring(kind))
     local inputs, outputs = {}, {}
     for i, p in ipairs(def.inputs) do inputs[i] = { name = p.name, type = p.type } end
     for i, p in ipairs(def.outputs) do outputs[i] = { name = p.name, type = p.type } end
@@ -377,7 +377,7 @@ function SG.compile(nodes, links)
         if n.data and n.data.kind == "output" then out = out or n end
     end
     if not out then
-        fail(nil, "Falta o nó Saída")
+        fail(nil, "Missing Output node")
         return res
     end
 
@@ -409,11 +409,11 @@ function SG.compile(nodes, links)
     local visit
     function visit(node)
         if state[node.id] == "done" then return true end
-        if state[node.id] == "busy" then fail(node, "Ciclo no grafo em " .. nodeLabel(node)) return false end
+        if state[node.id] == "busy" then fail(node, "Cycle in the graph at " .. nodeLabel(node)) return false end
         state[node.id] = "busy"
         local def = N[node.data.kind]
         if not def then
-            fail(node, "Tipo de nó desconhecido: " .. tostring(node.data.kind))
+            fail(node, "Unknown node type: " .. tostring(node.data.kind))
             return false
         end
 
@@ -429,7 +429,7 @@ function SG.compile(nodes, links)
                 if sdef.outputs[l.fromPort] and stype then
                     ins[i] = { expr = varName(orderOf[src.id], l.fromPort), type = stype, linked = true }
                 else
-                    fail(node, nodeLabel(node) .. ": ligação para uma porta inexistente")
+                    fail(node, nodeLabel(node) .. ": link to a nonexistent port")
                     ok = false
                 end
             elseif src then
@@ -460,7 +460,7 @@ function SG.compile(nodes, links)
             if x then
                 local e = convert(x.expr, x.type, target)
                 if not e then
-                    fail(node, string.format("%s, entrada %s: %s não converte em %s", nodeLabel(node), port.name, x.type, target))
+                    fail(node, string.format("%s, input %s: %s does not convert to %s", nodeLabel(node), port.name, x.type, target))
                     ok = false
                     e = x.expr
                 end
@@ -523,12 +523,12 @@ function SG.compile(nodes, links)
 end
 
 ---------------------------------------------------------------------------
--- Exemplos
+-- Examples
 ---------------------------------------------------------------------------
 -- { name, nodes = { { id, kind, x, y, params?, values? } }, links = { { from, port, to, port } } }
 
 SG.presets = {
-    { name = "Degradê",
+    { name = "Gradient",
       nodes = {
           { id = "uv", kind = "uv", x = 0, y = 40 },
           { id = "split", kind = "split", x = 190, y = 40 },
@@ -538,7 +538,7 @@ SG.presets = {
           { id = "out", kind = "output", x = 610, y = 120 },
       },
       links = { { "uv", 1, "split", 1 }, { "split", 2, "mix", 3 }, { "a", 1, "mix", 1 }, { "b", 1, "mix", 2 }, { "mix", 1, "out", 1 } } },
-    { name = "Anéis pulsantes",
+    { name = "Pulsing rings",
       nodes = {
           { id = "uv", kind = "uv", x = 0, y = 20 },
           { id = "dist", kind = "distance", x = 190, y = 20 },
@@ -556,7 +556,7 @@ SG.presets = {
       links = { { "uv", 1, "dist", 1 }, { "dist", 1, "scale", 1 }, { "t", 1, "tm", 1 }, { "scale", 1, "sub", 1 },
           { "tm", 1, "sub", 2 }, { "sub", 1, "sin", 1 }, { "sin", 1, "ss", 3 }, { "ss", 1, "mix", 3 },
           { "a", 1, "mix", 1 }, { "b", 1, "mix", 2 }, { "mix", 1, "out", 1 } } },
-    { name = "Nuvens",
+    { name = "Clouds",
       nodes = {
           { id = "uv", kind = "uv", x = 0, y = 20 },
           { id = "t", kind = "time", x = 0, y = 190 },
@@ -572,7 +572,7 @@ SG.presets = {
       links = { { "t", 1, "tm", 1 }, { "tm", 1, "move", 1 }, { "uv", 1, "add", 1 }, { "move", 1, "add", 2 },
           { "add", 1, "noise", 1 }, { "noise", 1, "mix", 3 }, { "a", 1, "mix", 1 }, { "b", 1, "mix", 2 },
           { "mix", 1, "out", 1 } } },
-    { name = "Células",
+    { name = "Cells",
       nodes = {
           { id = "uv", kind = "uv", x = 0, y = 40 },
           { id = "vor", kind = "voronoi", x = 190, y = 40, values = { nil, 7 } },
@@ -581,7 +581,7 @@ SG.presets = {
           { id = "out", kind = "output", x = 780, y = 40 },
       },
       links = { { "uv", 1, "vor", 1 }, { "vor", 1, "hsv", 1 }, { "hsv", 1, "mul", 1 }, { "vor", 1, "mul", 2 }, { "mul", 1, "out", 1 } } },
-    { name = "Textura girando",
+    { name = "Spinning texture",
       nodes = {
           { id = "uv", kind = "uv", x = 0, y = 40 },
           { id = "t", kind = "time", x = 0, y = 230 },
@@ -594,7 +594,7 @@ SG.presets = {
 }
 
 ---------------------------------------------------------------------------
--- Salvar / abrir
+-- Save / open
 ---------------------------------------------------------------------------
 
 local function encodeValue(v, indent)
@@ -617,7 +617,7 @@ local function encodeValue(v, indent)
         if #parts == 0 then return "{}" end
         return "{\n" .. table.concat(parts, ",\n") .. "\n" .. indent .. "}"
     end
-    error("valor não serializável: " .. t)
+    error("unserializable value: " .. t)
 end
 
 ---Lua text (loadable with `SG.decode`) of the graph: positions, parameters, values and links.
@@ -640,14 +640,14 @@ end
 ---@return { nodes: table[], links: table[] }|nil graph
 ---@return string|nil err
 function SG.decode(text)
-    local chunk, err = load(text, "grafo", "t", {})
+    local chunk, err = load(text, "graph", "t", {})
     if not chunk then return nil, err end
     local ok, g = pcall(chunk)
     if not ok or type(g) ~= "table" or type(g.nodes) ~= "table" or type(g.links) ~= "table" then
-        return nil, "arquivo de grafo inválido"
+        return nil, "invalid graph file"
     end
     for _, n in ipairs(g.nodes) do
-        if type(n) ~= "table" or not N[n.kind] then return nil, "nó desconhecido: " .. tostring(type(n) == "table" and n.kind or n) end
+        if type(n) ~= "table" or not N[n.kind] then return nil, "unknown node: " .. tostring(type(n) == "table" and n.kind or n) end
     end
     return g
 end

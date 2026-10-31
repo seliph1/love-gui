@@ -86,11 +86,11 @@ end
 
 ---Harmony schemes: list of hue offsets in degrees.
 Picker.harmonies = {
-    { name = "Complementar", offsets = { 180 } },
-    { name = "Análoga", offsets = { -30, 30 } },
-    { name = "Tríade", offsets = { 120, 240 } },
-    { name = "Complementar dividida", offsets = { 150, 210 } },
-    { name = "Tétrade", offsets = { 90, 180, 270 } },
+    { name = "Complementary", offsets = { 180 } },
+    { name = "Analogous", offsets = { -30, 30 } },
+    { name = "Triad", offsets = { 120, 240 } },
+    { name = "Split complementary", offsets = { 150, 210 } },
+    { name = "Tetrad", offsets = { 90, 180, 270 } },
 }
 
 ---------------------------------------------------------------------------
@@ -321,7 +321,7 @@ function Swatch:drawSelf(r, x, y)
 end
 
 ---------------------------------------------------------------------------
--- Aplicativo
+-- Application
 ---------------------------------------------------------------------------
 
 local AUTO = { width = "auto", height = "auto" }
@@ -334,7 +334,7 @@ function Picker.build(gui, opts)
     app:setLayout("flex", { direction = "row", gap = 12, padding = 12 })
     if opts and opts.window then
         local props = type(opts.window) == "table" and opts.window or {}
-        win = gui:createWindow({ title = props.title or "Seletor de cores", x = props.x or 100, y = props.y or 40,
+        win = gui:createWindow({ title = props.title or "Color picker", x = props.x or 100, y = props.y or 40,
             w = props.w or 800, h = props.h or 520, minW = 560, minH = 420 })
         win.content:setLayout("flex", { direction = "column" })
         app.layoutProps = { grow = 1 }
@@ -410,7 +410,7 @@ function Picker.build(gui, opts)
     ui.hex = hexRow:add(GUI.TextInput.new({ maxLength = 9, layoutProps = { grow = 1 } }))
     local function applyHex()
         local r, g, b, a = Picker.parseHex(ui.hex:getText())
-        if not r then say("Hex inválido", "error") ui.refresh() return end
+        if not r then say("Invalid hex", "error") ui.refresh() return end
         local h, s, v = Picker.rgbToHsv(r, g, b)
         if s == 0 or v == 0 then h = c.h end
         ui.set(h, s, v, a)
@@ -425,10 +425,10 @@ function Picker.build(gui, opts)
         row:setLayout("flex", { direction = "row", gap = 6, align = "center" })
         row:add(GUI.Label.new({ text = label, layoutProps = { width = 44, height = "auto" } }))
         local field = row:add(GUI.TextInput.new({ readOnly = true, layoutProps = { grow = 1 } }))
-        local copy = row:add(GUI.Button.new({ text = "Copiar", layoutProps = { width = 64 } }))
+        local copy = row:add(GUI.Button.new({ text = "Copy", layoutProps = { width = 64 } }))
         copy:on("action", function()
             love.system.setClipboardText(field:getText())
-            say("Copiado: " .. field:getText())
+            say("Copied: " .. field:getText())
         end)
         ui.formats[#ui.formats + 1] = { field = field, build = build }
     end
@@ -446,13 +446,13 @@ function Picker.build(gui, opts)
         return string.format("{ %.3f, %.3f, %.3f, %.2f }", r, g, b, c.a)
     end)
 
-    -- Contraste
+    -- Contrast
     ui.contrast = right:add(GUI.Label.new({ text = "", wrap = true, markup = true, layoutProps = { height = "auto" } }))
 
-    -- Harmonias
+    -- Harmonies
     local harmRow = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
     harmRow:setLayout("flex", { direction = "row", gap = 6, align = "center" })
-    harmRow:add(GUI.Label.new({ text = "Harmonia", layoutProps = { width = 64, height = "auto" } }))
+    harmRow:add(GUI.Label.new({ text = "Harmony", layoutProps = { width = 64, height = "auto" } }))
     local opts = {}
     for i, hm in ipairs(Picker.harmonies) do opts[i] = hm.name end
     ui.harmony = harmRow:add(GUI.Dropdown.new({ options = opts, selected = 1, layoutProps = { grow = 1 } }))
@@ -460,12 +460,12 @@ function Picker.build(gui, opts)
     ui.harmonyBox = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 30 } }))
     ui.harmonyBox:setLayout("flex", { direction = "row", gap = 4, align = "stretch" })
 
-    -- Paleta
+    -- Palette
     local palHead = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
     palHead:setLayout("flex", { direction = "row", gap = 6, align = "stretch" })
-    palHead:add(GUI.Label.new({ text = "Paleta", layoutProps = { grow = 1, height = "auto" } }))
-    local add = palHead:add(GUI.Button.new({ text = "+ Guardar", layoutProps = { width = 90 } }))
-    local clear = palHead:add(GUI.Button.new({ text = "Limpar", layoutProps = { width = 70 } }))
+    palHead:add(GUI.Label.new({ text = "Palette", layoutProps = { grow = 1, height = "auto" } }))
+    local add = palHead:add(GUI.Button.new({ text = "+ Save", layoutProps = { width = 90 } }))
+    local clear = palHead:add(GUI.Button.new({ text = "Clear", layoutProps = { width = 70 } }))
     ui.palette = right:add(GUI.Container.new({ transparent = true, layoutProps = { grow = 1 } }))
     ui.palette:setLayout("flex", { direction = "row", wrap = true, gap = 4, crossGap = 4, align = "start" })
     ui.saved = {}
@@ -484,7 +484,7 @@ function Picker.build(gui, opts)
         local color = { r, g, b, c.a }
         for _, s in ipairs(ui.saved) do
             if math.abs(s[1] - r) + math.abs(s[2] - g) + math.abs(s[3] - b) + math.abs(s[4] - c.a) < 1e-6 then
-                say("Já está na paleta") return
+                say("Already in the palette") return
             end
         end
         ui.saved[#ui.saved + 1] = color
@@ -496,12 +496,12 @@ function Picker.build(gui, opts)
         for i = #ui.palette.children, 1, -1 do ui.palette.children[i]:destroy() end
     end)
 
-    -- Atalhos
+    -- Shortcuts
     gui.keyboard:bind("ctrl+s", ui.save, { scope = win })
     gui.keyboard:bind("ctrl+c", function()
         if gui.focus.focused and gui.focus.focused.field then return false end -- lets the field copy
         love.system.setClipboardText(Picker.toHex(rgb()) .. (c.a < 1 and string.format("%02x", byte(c.a)) or ""))
-        say("Hex copiado")
+        say("Hex copied")
     end, { scope = win })
 
     ---------------------------------------------------------------- synchronization
@@ -530,11 +530,11 @@ function Picker.build(gui, opts)
         -- contrast with white and black
         local lum = Picker.luminance(r, g, b)
         local function grade(ratio)
-            return ratio >= 7 and "AAA" or ratio >= 4.5 and "AA" or ratio >= 3 and "AA grande" or "falha"
+            return ratio >= 7 and "AAA" or ratio >= 4.5 and "AA" or ratio >= 3 and "AA large" or "fail"
         end
         local cw, cb = Picker.contrast(lum, 1), Picker.contrast(lum, 0)
         ui.contrast:setMarkup(true)
-        ui.contrast:setText(string.format("Contraste: branco %.2f (%s) · preto %.2f (%s)", cw, grade(cw), cb, grade(cb)))
+        ui.contrast:setText(string.format("Contrast: white %.2f (%s) · black %.2f (%s)", cw, grade(cw), cb, grade(cb)))
 
         -- harmonias
         local hm = Picker.harmonies[ui.harmony:getSelected() or 1]

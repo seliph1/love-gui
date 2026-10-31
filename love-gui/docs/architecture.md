@@ -45,7 +45,7 @@ the open questions in its section 4). Update it whenever a new decision is made.
 | 36 | Animations | `render/animation.lua` (`Animator`/`Tween`) inside the frame cycle (input → update → animations → layout → draw). Animations of destroyed elements are cancelled. A layout engine overwrites animated `x/y/w/h`. See `docs/animation.md`. |
 | 37 | Version, license and distribution | SemVer; while `0.x`, the public API may change and each incompatible change goes into `CHANGELOG.md`. `GUI._VERSION` = `0.0.1`. MIT license for the code; fonts, icons and art have their own credits (`CREDITS.md`). The `love-gui/` folder is copied into the consuming project (`require("love-gui")` via `init.lua`); tested in an external project. |
 | 38 | Executable documentation | The tutorial examples live in `examples/tutorial/*.lua` and the code shown in `docs/tutorial.md` is copied from them; `testing/test_tutorial.lua` builds each example, simulates input and checks that the tutorial's text is identical to the files. Every ```lua snippet in the documentation must at least compile. |
-| 39 | Language | Code comments, type annotations and documentation are in English. The original project plan and progress log (`archive/AGENTS.md`) are kept in their original language (Portuguese) as a historical record. |
+| 39 | Language | Code comments, type annotations, documentation, runtime strings (errors, dialogs, debug overlay) and the UI text of the gallery and example apps are in English. The original project plan and progress log (`archive/AGENTS.md`) are kept in their original language (Portuguese) as a historical record. |
 
 ## Pending
 

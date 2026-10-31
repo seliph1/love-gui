@@ -31,6 +31,7 @@ First version (`GUI._VERSION = "0.0.1"`). The public API may still change.
   the API reference in the README and decisions 32 to 39 in `docs/architecture.md`.
 
 ### Changed
+- The user-facing text of the gallery, the example apps and the library's runtime strings (errors, FileDialog, Console, debug overlay) is in English too.
 - Code comments, type annotations and all documentation are in English. The original project plan
   and progress log were archived, in their original language (Portuguese), as `archive/AGENTS.md`.
 - Documentation without phase labels; `docs/widgets.md` and `docs/architecture.md` updated (MenuBar, closable

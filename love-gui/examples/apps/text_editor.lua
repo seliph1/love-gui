@@ -10,18 +10,18 @@ local utf8 = require("utf8")
 
 local Editor = {}
 
-local DIR = "documentos"
-local WELCOME = "bem-vindo.txt"
-local WELCOME_TEXT = [[Bem-vindo ao editor do love-gui!
+local DIR = "documents"
+local WELCOME = "welcome.txt"
+local WELCOME_TEXT = [[Welcome to the love-gui editor!
 
-Este editor é feito só com widgets da biblioteca: Menu, TextArea, TextInput,
-Checkbox, Button, List e janelas modais.
+This editor is built only with the library's widgets: Menu, TextArea, TextInput,
+Checkbox, Button, List and modal windows.
 
-Experimente:
-  • Ctrl+F para localizar e Ctrl+H para substituir
-  • Ctrl+S para salvar (os arquivos ficam na pasta de dados do LÖVE)
-  • Exibir > Quebra de linha, e Ctrl+= / Ctrl+- para o zoom
-  • Cortar/copiar/colar e Ctrl+Z / Ctrl+Y funcionam no campo
+Try:
+  • Ctrl+F to find and Ctrl+H to replace
+  • Ctrl+S to save (files live in LÖVE's save directory)
+  • View > Word wrap, and Ctrl+= / Ctrl+- to zoom
+  • Cut/copy/paste and Ctrl+Z / Ctrl+Y work in the field
 ]]
 
 local AUTO = { width = "auto", height = "auto" }
@@ -119,7 +119,7 @@ function Editor.countWords(text)
 end
 
 ---------------------------------------------------------------------------
--- Aplicativo
+-- Application
 ---------------------------------------------------------------------------
 
 ---@param gui GUI.Context
@@ -134,7 +134,7 @@ function Editor.build(gui, opts)
     app:setLayout("flex", { direction = "column" })
     if opts and opts.window then
         local props = type(opts.window) == "table" and opts.window or {}
-        win = gui:createWindow({ title = props.title or "Editor de texto", x = props.x or 80, y = props.y or 60,
+        win = gui:createWindow({ title = props.title or "Text editor", x = props.x or 80, y = props.y or 60,
             w = props.w or 680, h = props.h or 460, minW = 360, minH = 240 })
         win.content:setLayout("flex", { direction = "column" })
         app.layoutProps = { grow = 1 }
@@ -151,7 +151,7 @@ function Editor.build(gui, opts)
     local function say(text, kind) GUI.Toast.show(gui, text, { kind = kind or "info", duration = 2 }) end
 
     local function refreshTitle()
-        local label = (doc.name or "sem título") .. (doc.dirty and " •" or "")
+        local label = (doc.name or "untitled") .. (doc.dirty and " •" or "")
         if win then win:setTitle(label .. " — Editor")
         elseif love.window and love.window.setTitle then love.window.setTitle(label .. " — Editor") end
         if status then status:setText(label) end
@@ -168,7 +168,7 @@ function Editor.build(gui, opts)
 
     local function load(name)
         local data, err = fs.read(path(name))
-        if not data then say("Não foi possível abrir: " .. tostring(err), "error") return end
+        if not data then say("Could not open: " .. tostring(err), "error") return end
         data = data:gsub("\r\n", "\n")
         ta:setText(data, true)
         ta.field:setSelection(0, 0)
@@ -180,11 +180,11 @@ function Editor.build(gui, opts)
 
     local function save(name)
         local ok, err = fs.write(path(name), ta:getText())
-        if not ok then say("Falha ao salvar: " .. tostring(err), "error") return false end
+        if not ok then say("Failed to save: " .. tostring(err), "error") return false end
         doc.name = name
         setDirty(false)
         refreshTitle()
-        say("Salvo: " .. name, "success")
+        say("Saved: " .. name, "success")
         return true
     end
 
@@ -209,8 +209,8 @@ function Editor.build(gui, opts)
     end
 
     local FILTERS = {
-        { name = "Texto (*.txt, *.md)", patterns = { "*.txt", "*.md" } },
-        { name = "Todos os arquivos", patterns = { "*" } },
+        { name = "Text (*.txt, *.md)", patterns = { "*.txt", "*.md" } },
+        { name = "All files", patterns = { "*" } },
     }
     local dialogFs = GUI.FileDialog.loveFs(DIR, fs)
 
@@ -231,13 +231,13 @@ function Editor.build(gui, opts)
     -- Runs `go` after resolving unsaved changes.
     local function guard(go)
         if not doc.dirty then go() return end
-        local win = dialog("Alterações não salvas", 340, 130)
-        win:add(GUI.Label.new({ text = "Salvar as alterações de " .. (doc.name or "sem título") .. "?",
+        local win = dialog("Unsaved changes", 340, 130)
+        win:add(GUI.Label.new({ text = "Save changes to " .. (doc.name or "untitled") .. "?",
             wrap = true, layoutProps = { grow = 1 } }))
         buttonRow(win, {
-            { text = "Cancelar", action = function() win:close() end },
-            { text = "Descartar", action = function() win:close() go() end },
-            { text = "Salvar", action = function() win:close() saveCurrent(go) end },
+            { text = "Cancel", action = function() win:close() end },
+            { text = "Discard", action = function() win:close() go() end },
+            { text = "Save", action = function() win:close() saveCurrent(go) end },
         })
     end
 
@@ -272,7 +272,7 @@ function Editor.build(gui, opts)
         if needle == "" then findInput:focus() return false end
         local a, b = cursorPos()
         local s, e = Editor.find(ta:getText(), needle, backward and a or b, backward, matchCase)
-        if not s then info:setText("Não encontrado") return false end
+        if not s then info:setText("Not found") return false end
         ta.field:setSelection(s, e, "left")
         info:setText("")
         ta:focus()
@@ -295,9 +295,9 @@ function Editor.build(gui, opts)
         local text, n = Editor.replaceAll(ta:getText(), findInput:getText(), replInput:getText(), matchCase)
         if n > 0 then
             ta:setText(text)
-            info:setText(n .. " substituição(ões)")
+            info:setText(n .. " replacement(s)")
         else
-            info:setText("Não encontrado")
+            info:setText("Not found")
         end
     end
 
@@ -342,43 +342,43 @@ function Editor.build(gui, opts)
     local menus = {}
     local function menu(text, mnemonic, items) menus[#menus + 1] = { text = text, mnemonic = mnemonic, items = items } end
 
-    menu("Arquivo", "a", function()
+    menu("File", "a", function()
         return {
-            { text = "Novo", shortcut = "Ctrl+N", action = newDoc },
-            { text = "Abrir...", shortcut = "Ctrl+O", action = openDoc },
+            { text = "New", shortcut = "Ctrl+N", action = newDoc },
+            { text = "Open...", shortcut = "Ctrl+O", action = openDoc },
             { separator = true },
-            { text = "Salvar", shortcut = "Ctrl+S", action = function() saveCurrent() end },
-            { text = "Salvar como...", shortcut = "Ctrl+Shift+S", action = function() saveAs() end },
+            { text = "Save", shortcut = "Ctrl+S", action = function() saveCurrent() end },
+            { text = "Save as...", shortcut = "Ctrl+Shift+S", action = function() saveAs() end },
             { separator = true },
-            { text = "Sair", action = function() guard(function() if win then win:close() else love.event.quit() end end) end },
+            { text = "Quit", action = function() guard(function() if win then win:close() else love.event.quit() end end) end },
         }
     end)
-    menu("Editar", "e", function()
+    menu("Edit", "e", function()
         return {
-            { text = "Selecionar tudo", shortcut = "Ctrl+A", action = function() ta:focus() ta:selectAll() end },
+            { text = "Select all", shortcut = "Ctrl+A", action = function() ta:focus() ta:selectAll() end },
             { separator = true },
-            { text = "Localizar...", shortcut = "Ctrl+F", action = function() showFind(false) end },
-            { text = "Substituir...", shortcut = "Ctrl+H", action = function() showFind(true) end },
-            { text = "Localizar próximo", shortcut = "F3", action = function() findNext() end },
-            { text = "Localizar anterior", shortcut = "Shift+F3", action = function() findNext(true) end },
+            { text = "Find...", shortcut = "Ctrl+F", action = function() showFind(false) end },
+            { text = "Replace...", shortcut = "Ctrl+H", action = function() showFind(true) end },
+            { text = "Find next", shortcut = "F3", action = function() findNext() end },
+            { text = "Find previous", shortcut = "Shift+F3", action = function() findNext(true) end },
         }
     end)
-    menu("Exibir", "x", function()
+    menu("View", "x", function()
         local items = {
-            { text = "Quebra de linha", checked = ta.field:getType() == "multiwrap", action = function()
+            { text = "Word wrap", checked = ta.field:getType() == "multiwrap", action = function()
                 ta.field:setType(ta.field:getType() == "multiwrap" and "multinowrap" or "multiwrap")
                 ta:invalidateLayout()
             end },
-            { text = "Aumentar zoom", shortcut = "Ctrl+=", action = function() setZoom(fontSize + 2) end },
-            { text = "Diminuir zoom", shortcut = "Ctrl+-", action = function() setZoom(fontSize - 2) end },
-            { text = "Zoom padrão", shortcut = "Ctrl+0", action = function() setZoom(14) end },
+            { text = "Zoom in", shortcut = "Ctrl+=", action = function() setZoom(fontSize + 2) end },
+            { text = "Zoom out", shortcut = "Ctrl+-", action = function() setZoom(fontSize - 2) end },
+            { text = "Reset zoom", shortcut = "Ctrl+0", action = function() setZoom(14) end },
             { separator = true },
         }
         local sub = {}
         for _, name in ipairs(THEMES) do
             sub[#sub + 1] = { text = name, checked = gui.theme.name == name, action = function() gui:setTheme(name) end }
         end
-        items[#items + 1] = { text = "Tema", items = sub }
+        items[#items + 1] = { text = "Theme", items = sub }
         return items
     end)
 
@@ -392,10 +392,10 @@ function Editor.build(gui, opts)
     findBar:setLayout("flex", { direction = "column", gap = 4, padding = 6 })
     local row1 = findBar:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
     row1:setLayout("flex", { direction = "row", gap = 6, align = "center" })
-    row1:add(GUI.Label.new({ text = "Localizar", layoutProps = { width = 70, height = "auto" } }))
-    findInput = row1:add(GUI.TextInput.new({ placeholder = "texto", layoutProps = { grow = 1 } }))
-    local prev = row1:add(GUI.Button.new({ text = "Anterior", layoutProps = { width = 80 } }))
-    local nextB = row1:add(GUI.Button.new({ text = "Próximo", layoutProps = { width = 80 } }))
+    row1:add(GUI.Label.new({ text = "Find", layoutProps = { width = 70, height = "auto" } }))
+    findInput = row1:add(GUI.TextInput.new({ placeholder = "text", layoutProps = { grow = 1 } }))
+    local prev = row1:add(GUI.Button.new({ text = "Previous", layoutProps = { width = 80 } }))
+    local nextB = row1:add(GUI.Button.new({ text = "Next", layoutProps = { width = 80 } }))
     matchBox = row1:add(GUI.Checkbox.new({ text = "Aa", layoutProps = { width = 50, height = "auto" } }))
     info = row1:add(GUI.Label.new({ text = "", layoutProps = { width = 150, height = "auto" }, style = { fg = "@textDisabled" } }))
     local closeB = row1:add(GUI.Button.new({ text = "×", layoutProps = { width = 26 } }))
@@ -403,10 +403,10 @@ function Editor.build(gui, opts)
     local row2 = findBar:add(GUI.Container.new({ transparent = true, visible = false, layoutProps = { height = 26 } }))
     row2:setLayout("flex", { direction = "row", gap = 6, align = "center" })
     findBar.replaceRow = row2
-    row2:add(GUI.Label.new({ text = "Substituir", layoutProps = { width = 70, height = "auto" } }))
-    replInput = row2:add(GUI.TextInput.new({ placeholder = "por", layoutProps = { grow = 1 } }))
-    local rep1 = row2:add(GUI.Button.new({ text = "Substituir", layoutProps = { width = 80 } }))
-    local repAll = row2:add(GUI.Button.new({ text = "Todos", layoutProps = { width = 80 } }))
+    row2:add(GUI.Label.new({ text = "Replace", layoutProps = { width = 70, height = "auto" } }))
+    replInput = row2:add(GUI.TextInput.new({ placeholder = "with", layoutProps = { grow = 1 } }))
+    local rep1 = row2:add(GUI.Button.new({ text = "Replace", layoutProps = { width = 80 } }))
+    local repAll = row2:add(GUI.Button.new({ text = "All", layoutProps = { width = 80 } }))
 
     prev:on("action", function() findNext(true) end)
     nextB:on("action", function() findNext() end)
@@ -418,7 +418,7 @@ function Editor.build(gui, opts)
     repAll:on("action", replaceAll)
 
     -- Editing area
-    ta = app:add(GUI.TextArea.new({ placeholder = "Comece a digitar...", layoutProps = { grow = 1 },
+    ta = app:add(GUI.TextArea.new({ placeholder = "Start typing...", layoutProps = { grow = 1 },
         style = { fontSize = fontSize } }))
     ta:on("change", function() setDirty(true) end)
 
@@ -439,12 +439,12 @@ function Editor.build(gui, opts)
         lastText, lastCursor, self._lastEnd = text, a, cursor
         local line, col, lines = Editor.lineCol(text, ta.field.cursorPosition or cursor)
         local sel = cursor - a
-        self.text = string.format("Ln %d, Col %d · %d linhas · %d palavras · %d car.%s",
+        self.text = string.format("Ln %d, Col %d · %d lines · %d words · %d chars%s",
             line, col, lines, Editor.countWords(text), utf8.len(text) or #text,
             sel > 0 and (" · " .. sel .. " sel.") or "")
     end
 
-    -- Atalhos
+    -- Shortcuts
     bind("ctrl+n", newDoc)
     bind("ctrl+o", openDoc)
     bind("ctrl+s", function() saveCurrent() end)

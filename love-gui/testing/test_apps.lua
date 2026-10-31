@@ -66,12 +66,12 @@ T["editor: abre o texto de boas-vindas, edita e salva"] = function()
     local app = Editor.build(ctx, { fs = fs })
     ctx:update(0)
     local ed = app.editor
-    A.truthy(ed.textarea:getText():find("Bem-vindo", 1, true))
-    A.eq(ed.doc.name, "bem-vindo.txt"); A.eq(ed.doc.dirty, false)
+    A.truthy(ed.textarea:getText():find("Welcome", 1, true))
+    A.eq(ed.doc.name, "welcome.txt"); A.eq(ed.doc.dirty, false)
     ed.textarea:setText("novo texto")
     A.eq(ed.doc.dirty, true)
     A.truthy(ed.save("a.txt"))
-    A.eq(fs.files["documentos/a.txt"], "novo texto")
+    A.eq(fs.files["documents/a.txt"], "novo texto")
     A.eq(ed.doc.dirty, false)
 end
 
@@ -167,8 +167,8 @@ T["editor e seletor abrem como janelas; atalhos só valem com o foco nelas"] = f
     local ew = Editor.build(ctx, { fs = memfs(), window = { x = 10, y = 10 } })
     local pw = Picker.build(ctx, { window = true })
     ctx:update(0)
-    A.eq(ew.title:find("bem%-vindo") ~= nil, true)
-    A.truthy(ew.editor.textarea:getText():find("Bem-vindo", 1, true))
+    A.eq(ew.title:find("welcome") ~= nil, true)
+    A.truthy(ew.editor.textarea:getText():find("Welcome", 1, true))
     A.truthy(pw.picker)
     A.truthy(ew.w > 0 and pw.w > 0)
     -- closing a dirty editor asks first and the window stays open

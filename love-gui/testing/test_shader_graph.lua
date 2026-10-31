@@ -32,7 +32,7 @@ end
 T["shader: sem nó de saída é erro"] = function()
     local res = compile({ nodes = { { id = "a", kind = "uv" } } })
     A.eq(res.ok, false)
-    A.truthy(res.errors[1].message:find("Saída", 1, true))
+    A.truthy(res.errors[1].message:find("Output", 1, true))
 end
 
 T["shader: saída sem ligações usa os valores padrão"] = function()
@@ -110,7 +110,7 @@ T["shader: ciclo é detectado"] = function()
         links = { { "a", 1, "b", 1 }, { "b", 1, "a", 1 }, { "b", 1, "o", 2 } },
     })
     A.eq(res.ok, false)
-    A.truthy(res.errors[1].message:find("Ciclo", 1, true), res.errors[1].message)
+    A.truthy(res.errors[1].message:find("Cycle", 1, true), res.errors[1].message)
 end
 
 T["shader: só o que alimenta a saída é emitido"] = function()
@@ -264,7 +264,7 @@ T["editor: abre o primeiro exemplo já compilado e com a pré-visualização"] =
     A.truthy(ed.preview.shader, "sem shader na pré-visualização")
     A.truthy(ed.code():find("vec4 effect", 1, true))
     A.truthy(ed.ui.code:getText():find("vec4 effect", 1, true))
-    A.truthy(ed.ui.status.text:find("compilado", 1, true))
+    A.truthy(ed.ui.status.text:find("compiled", 1, true))
 end
 
 T["editor: cada exemplo abre e compila"] = function()
@@ -279,7 +279,7 @@ end
 
 T["editor: o inspetor lista os parâmetros e mexer neles muda o GLSL"] = function()
     local ctx, _, ed = newApp()
-    ed.graph:select("a") -- Blue color of the "Degradê" example
+    ed.graph:select("a") -- Blue color of the "Gradient" example
     local list = sliders(ed.ui.inspector)
     A.eq(#list, 3) -- R, G, B
     local before = ed.code()
@@ -317,7 +317,7 @@ T["editor: tipos incompatíveis não ligam; o inferido pinta a porta"] = functio
     ctx:update(0)
     A.eq(ed.graph:getNode("add").outputs[1].type, "vec2")
     A.eq(ed.result().ok, false)
-    A.truthy(ed.ui.status.text:find("Erro", 1, true))
+    A.truthy(ed.ui.status.text:find("Error", 1, true))
 end
 
 T["editor: sem nó Saída mostra o erro e mantém o último shader"] = function()
@@ -326,7 +326,7 @@ T["editor: sem nó Saída mostra o erro e mantém o último shader"] = function(
     ed.graph:removeNode("out")
     ctx:update(0)
     A.eq(ed.result().ok, false)
-    A.truthy(ed.ui.status.text:find("Saída", 1, true))
+    A.truthy(ed.ui.status.text:find("Output", 1, true))
     A.truthy(ed.preview.shader == shader)
 end
 
@@ -381,11 +381,11 @@ T["editor: botão da paleta só deixa um nó Saída"] = function()
     local pal = ed.ui.palette
     pal:expandAll(false)
     ctx:update(0)
-    local btn = find(pal, "Seno")
+    local btn = find(pal, "Sine")
     A.truthy(btn, "botão Seno não encontrado")
     btn:emit("action")
     A.eq(#ed.graph.nodes, n + 1)
-    local out = find(pal, "Saída")
+    local out = find(pal, "Output")
     A.truthy(out)
     out:emit("action")
     A.eq(#ed.graph.nodes, n + 1) -- an output already exists
@@ -407,10 +407,10 @@ T["editor: soltar a ligação no vazio abre o menu de nós compatíveis"] = func
     A.eq(#m, 1)
     local titles = {}
     for _, g in ipairs(m[1].items) do titles[g.text] = g.items end
-    A.truthy(titles["Padrões"], "faltou a categoria Padrões (UV cabe em Ruído)")
-    A.eq(titles["Saída"], nil) -- vec2 does not fit the output's inputs
+    A.truthy(titles["Patterns"], "faltou a categoria Padrões (UV cabe em Ruído)")
+    A.eq(titles["Output"], nil) -- vec2 does not fit the output's inputs
     local noise
-    for _, it in ipairs(titles["Padrões"]) do if it.text == "Ruído" then noise = it end end
+    for _, it in ipairs(titles["Patterns"]) do if it.text == "Noise" then noise = it end end
     noise.action(noise)
     A.eq(#ed.graph.links, 1)
     A.eq(ed.graph.links[1].fromNode, "uv")

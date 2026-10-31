@@ -214,7 +214,7 @@ function FileDialog.show(gui, opts)
     else
         bottom:add(Label.new({ text = "", layoutProps = { grow = 1 } }))
     end
-    local cancel = bottom:add(Button.new({ text = "Cancelar", layoutProps = { width = 90 } }))
+    local cancel = bottom:add(Button.new({ text = "Cancel", layoutProps = { width = 90 } }))
     local ok = bottom:add(Button.new({ text = CONFIRM[mode], layoutProps = { width = 90 } }))
 
     local function currentFilter()
@@ -279,7 +279,7 @@ function FileDialog.show(gui, opts)
             dlg.content:setLayout("flex", { direction = "column", gap = 8, padding = 10 })
             dlg:add(Label.new({ text = name .. " already exists. Replace?", wrap = true, layoutProps = { grow = 1 } }))
             local r = row(dlg, 28)
-            local no = r:add(Button.new({ text = "Cancelar", layoutProps = { grow = 1 } }))
+            local no = r:add(Button.new({ text = "Cancel", layoutProps = { grow = 1 } }))
             local yes = r:add(Button.new({ text = "Replace", layoutProps = { grow = 1 } }))
             no:on("action", function() dlg:close() end)
             yes:on("action", function() dlg:close() finish(path) end)

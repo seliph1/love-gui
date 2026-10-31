@@ -39,7 +39,7 @@ function love.load(args)
         if name then
             Tutorial.load(name)(gui)
         else
-            print("Exemplos do tutorial: love . tutorial <nome>\n  " .. table.concat(Tutorial.names, "\n  "))
+            print("Tutorial examples: love . tutorial <name>\n  " .. table.concat(Tutorial.names, "\n  "))
             love.event.quit(0)
         end
     else

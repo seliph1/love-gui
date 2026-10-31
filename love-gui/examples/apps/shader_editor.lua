@@ -67,7 +67,7 @@ function Preview:drawSelf(r, x, y)
 end
 
 ---------------------------------------------------------------------------
--- Aplicativo
+-- Application
 ---------------------------------------------------------------------------
 
 local AUTO = { width = "auto", height = "auto" }
@@ -93,7 +93,7 @@ function Editor.build(gui, opts)
     app:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
     if opts and opts.window then
         local props = type(opts.window) == "table" and opts.window or {}
-        win = gui:createWindow({ title = props.title or "Editor de shaders", x = props.x or 60, y = props.y or 30,
+        win = gui:createWindow({ title = props.title or "Shader editor", x = props.x or 60, y = props.y or 30,
             w = props.w or 1120, h = props.h or 660, minW = 760, minH = 460 })
         win.content:setLayout("flex", { direction = "column" })
         app.layoutProps = { grow = 1 }
@@ -117,13 +117,13 @@ function Editor.build(gui, opts)
     ---------------------------------------------------------------- toolbar
     local bar = app:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
     bar:setLayout("flex", { direction = "row", gap = 6, align = "center" })
-    ui.examples = bar:add(GUI.Button.new({ text = "Exemplos", icon = "folder", layoutProps = { width = 110 } }))
-    ui.new = bar:add(GUI.Button.new({ text = "Novo", icon = "page", layoutProps = { width = 70 } }))
-    ui.open = bar:add(GUI.Button.new({ text = "Abrir", layoutProps = { width = 70 } }))
-    ui.save = bar:add(GUI.Button.new({ text = "Salvar", layoutProps = { width = 70 } }))
-    ui.copy = bar:add(GUI.Button.new({ text = "Copiar GLSL", layoutProps = { width = 110 } }))
-    ui.fit = bar:add(GUI.Button.new({ text = "Enquadrar", layoutProps = { width = 90 } }))
-    ui.play = bar:add(GUI.Checkbox.new({ text = "Animar", checked = true, layoutProps = { width = 80, height = "auto" } }))
+    ui.examples = bar:add(GUI.Button.new({ text = "Examples", icon = "folder", layoutProps = { width = 110 } }))
+    ui.new = bar:add(GUI.Button.new({ text = "New", icon = "page", layoutProps = { width = 70 } }))
+    ui.open = bar:add(GUI.Button.new({ text = "Open", layoutProps = { width = 70 } }))
+    ui.save = bar:add(GUI.Button.new({ text = "Save", layoutProps = { width = 70 } }))
+    ui.copy = bar:add(GUI.Button.new({ text = "Copy GLSL", layoutProps = { width = 110 } }))
+    ui.fit = bar:add(GUI.Button.new({ text = "Fit view", layoutProps = { width = 90 } }))
+    ui.play = bar:add(GUI.Checkbox.new({ text = "Animate", checked = true, layoutProps = { width = 80, height = "auto" } }))
     ui.status = bar:add(GUI.Label.new({ text = "", align = "right", layoutProps = { grow = 1, height = "auto" } }))
 
     ---------------------------------------------------------------- corpo
@@ -146,7 +146,7 @@ function Editor.build(gui, opts)
     ui.preview = side:add(Preview.new({ layoutProps = { height = 250 } }))
     local tabs = side:add(GUI.Tabs.new({ layoutProps = { grow = 1 } }))
     ui.tabs = tabs
-    ui.inspector = tabs:addTab("Propriedades", GUI.Container.new({ transparent = true, overflow = "auto" }))
+    ui.inspector = tabs:addTab("Properties", GUI.Container.new({ transparent = true, overflow = "auto" }))
     ui.inspector:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
     ui.code = tabs:addTab("GLSL", GUI.CodeEditor.new({ language = "glsl", readOnly = true }))
 
@@ -175,7 +175,7 @@ function Editor.build(gui, opts)
     local function addFromPalette(kind)
         if SG.nodes[kind].unique and findOutput() then
             ge:select(findOutput().id)
-            say("Só pode haver um nó Saída")
+            say("There can be only one Output node")
             return
         end
         local x, y = viewSpot()
@@ -243,7 +243,7 @@ function Editor.build(gui, opts)
         end
         local sel = ge:getSelection()
         if #sel ~= 1 then
-            heading(#sel == 0 and "Selecione um nó para editar seus valores." or (#sel .. " nós selecionados."))
+            heading(#sel == 0 and "Select a node to edit its values." or (#sel .. " nodes selected."))
             return
         end
         local node = sel[1]
@@ -277,10 +277,10 @@ function Editor.build(gui, opts)
             if d ~= "uv" then
                 if not header then
                     header = true
-                    heading("Entradas sem ligação")
+                    heading("Unlinked inputs")
                 end
                 if linkedInput(node, i) then
-                    ui.inspector:add(GUI.Label.new({ text = port.name .. ": ligada", layoutProps = AUTO }))
+                    ui.inspector:add(GUI.Label.new({ text = port.name .. ": linked", layoutProps = AUTO }))
                 elseif type(d) == "table" then
                     local names = COMPONENTS[port.type] or COMPONENTS.color
                     local current = SG.copy(d)
@@ -330,17 +330,17 @@ function Editor.build(gui, opts)
         end
 
         if not res.ok then
-            setStatus("Erro: " .. (res.errors[1] and res.errors[1].message or "?"))
+            setStatus("Error: " .. (res.errors[1] and res.errors[1].message or "?"))
             return res
         end
         if res.code == lastCode then
-            setStatus(string.format("Shader compilado · %d nós", #ge.nodes))
+            setStatus(string.format("Shader compiled · %d nodes", #ge.nodes))
             return res
         end
         local ok, shader = pcall(love.graphics.newShader, res.code)
         if not ok then
             local msg = tostring(shader):gsub("^Error:%s*", ""):match("[^\n]+\n?[^\n]*") or tostring(shader)
-            setStatus("Erro do GLSL: " .. msg:gsub("\n", " "))
+            setStatus("GLSL error: " .. msg:gsub("\n", " "))
             res.ok, res.glslError = false, msg
             return res
         end
@@ -349,7 +349,7 @@ function Editor.build(gui, opts)
         for _, t in ipairs(res.textures) do images[t.uniform] = getImage(t.index) end
         ui.preview:setShader(shader, images)
         ui.code:setText(res.code, true)
-        setStatus(string.format("Shader compilado · %d nós", #ge.nodes))
+        setStatus(string.format("Shader compiled · %d nodes", #ge.nodes))
         return res
     end
 
@@ -441,15 +441,15 @@ function Editor.build(gui, opts)
     ui.copy:on("action", function()
         if lastCode then
             love.system.setClipboardText(lastCode)
-            say("GLSL copiado")
+            say("GLSL copied")
         else
-            say("Não há shader válido para copiar", "error")
+            say("No valid shader to copy", "error")
         end
     end)
 
     local FILTERS = {
-        { name = "Grafo de shader (*" .. EXT .. ")", patterns = { "*" .. EXT } },
-        { name = "Todos os arquivos", patterns = { "*" } },
+        { name = "Shader graph (*" .. EXT .. ")", patterns = { "*" .. EXT } },
+        { name = "All files", patterns = { "*" } },
     }
     fs.createDirectory(DIR)
     local dialogFs = GUI.FileDialog.loveFs(DIR, fs)
@@ -457,14 +457,14 @@ function Editor.build(gui, opts)
     local function saveTo(path)
         if not path:lower():find(EXT .. "$", 1) then path = path .. EXT end
         local ok = fs.write(DIR .. "/" .. path, SG.encode(ge.nodes, ge.links))
-        say(ok and ("Salvo: " .. path) or "Não foi possível salvar", ok and "info" or "error")
+        say(ok and ("Saved: " .. path) or "Could not save", ok and "info" or "error")
     end
     local function openFrom(path)
         local text = fs.read(DIR .. "/" .. path)
         local g, err = SG.decode(text or "")
-        if not g then say("Não foi possível abrir: " .. tostring(err), "error") return end
+        if not g then say("Could not open: " .. tostring(err), "error") return end
         loadGraph(g)
-        say("Aberto: " .. path)
+        say("Opened: " .. path)
     end
     local function saveAs()
         GUI.FileDialog.show(gui, { mode = "save", fs = dialogFs, filters = FILTERS, name = "shader" .. EXT, onSelect = saveTo })
