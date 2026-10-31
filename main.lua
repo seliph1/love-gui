@@ -1,6 +1,5 @@
 local GUI = require("love-gui")
 local Showcase = require("love-gui.examples.showcase")
-local Example = require("love-gui.examples.example")
 
 local gui, app
 
@@ -45,7 +44,6 @@ function love.load(args)
             love.event.quit(0)
         end
     else
-        --Example.build(gui)
         app = Showcase.build(gui)
     end
 end
