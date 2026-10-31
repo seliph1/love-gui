@@ -98,3 +98,7 @@ win:on("close", function(ev) --[[ ev:preventDefault() cancela ]] end)
 ```
 
 Arrastar pela barra, redimensionar por bordas/cantos, minimizar, maximizar (também por duplo clique na barra) e fechar. Ver `docs/widgets.md`.
+
+## Créditos
+
+Ícones do pacote Farm-Fresh Web Icons (FatCow, CC BY 3.0) — veja [CREDITS.md](CREDITS.md).

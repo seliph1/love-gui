@@ -85,7 +85,12 @@
 ---@field styles? table<string, GUI.StyleTable|{ extends?: string }>
 
 ---@alias GUI.EasingName
----| "linear" | "quadIn" | "quadOut" | "quadInOut" | "cubicOut" | "backOut"
+---| "linear"
+---| "quadIn"
+---| "quadOut"
+---| "quadInOut"
+---| "cubicOut"
+---| "backOut"
 
 ---Item de menu / opção de dropdown.
 ---@class GUI.MenuItem

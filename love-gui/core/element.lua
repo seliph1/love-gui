@@ -116,14 +116,16 @@ function Element:create(props)
         _layoutDirty = true,
     }, self)
     -- Tamanho padrão da classe (`defaultW/defaultH`) quando `w`/`h` não são informados.
-    if self.defaultW and not (props and props.w) then el.w = self.defaultW end
-    if self.defaultH and not (props and props.h) then el.h = self.defaultH end
+    ---@type GUI.Element
+    local class = self
+    if class.defaultW and not (props and props.w) then el.w = class.defaultW end
+    if class.defaultH and not (props and props.h) then el.h = class.defaultH end
     if props then
         for k, v in pairs(props) do el[k] = v end
     end
     -- Dimensão não informada em widget que sabe se medir: usa o tamanho do conteúdo.
-    el._autoW = not (props and props.w) and self.measureSelf ~= nil and self.defaultW == nil
-    el._autoH = not (props and props.h) and self.measureSelf ~= nil and self.defaultH == nil
+    el._autoW = not (props and props.w) and class.measureSelf ~= nil and class.defaultW == nil
+    el._autoH = not (props and props.h) and class.measureSelf ~= nil and class.defaultH == nil
     -- Tamanho pedido (não afetado pelo layout); base do tamanho preferido.
     el._prefW, el._prefH = el.w, el.h
     return el
