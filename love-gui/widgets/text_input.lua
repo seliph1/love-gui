@@ -164,7 +164,7 @@ function TextInput:_sync()
     end
     local cw, ch = baseCw, baseCh
     local hbar, vbar = self.hbar, self.vbar
-    if not hbar then
+    if not (hbar and vbar) then
         field:setDimensions(cw, ch)
         return font, pad + left, oy, cw, ch
     end
@@ -356,7 +356,7 @@ end
 function TextInput:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
     local font, ox, oy, cw, ch = self:_sync()
-    if not font or cw <= 0 or ch <= 0 then return end
+    if not (font and ox and oy and cw and ch) or cw <= 0 or ch <= 0 then return end
     local field = self.field
     local focused = self:getContext().focus.focused == self
     local fg = self:getStyle("fg")

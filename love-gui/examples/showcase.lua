@@ -683,6 +683,25 @@ function Showcase.build(gui)
             dlg:on("outsideclick", function() dlg:close() end)
         end)
 
+        c = card(p, "Diálogo de arquivos", "GUI.FileDialog.show: abrir, salvar (com filtro e confirmação de sobrescrita) e escolher pasta, sobre love.filesystem.")
+        local fr = c:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
+        fr:setLayout("flex", { direction = "row", gap = 8 })
+        local filters = { { name = "Texto", patterns = { "*.txt", "*.md" } }, { name = "Lua", patterns = { "*.lua" } },
+            { name = "Todos", patterns = { "*" } } }
+        local function fileBtn(text, mode, extra)
+            local b = fr:add(GUI.Button.new(autoW({ text = text })))
+            b:on("action", function()
+                local opts = { mode = mode, filters = filters,
+                    onSelect = function(path) say(mode .. ": /" .. path) end,
+                    onCancel = function() say(mode .. ": cancelado") end }
+                for k, v in pairs(extra or {}) do opts[k] = v end
+                GUI.FileDialog.show(gui, opts)
+            end)
+        end
+        fileBtn("Abrir...", "open")
+        fileBtn("Salvar como...", "save", { name = "nota.txt" })
+        fileBtn("Escolher pasta...", "directory")
+
         c = card(p, "Milhares de filhos", "5 mil botões num container rolável: desenho e mouse só no que está visível.")
         local mb2 = c:add(GUI.Button.new(autoW({ text = "Abrir janela" })))
         mb2:on("action", function()
@@ -697,6 +716,22 @@ function Showcase.build(gui)
                 b:on("action", function() info:setText("Botão " .. i .. " de " .. COUNT) end)
                 panel:add(b)
             end
+        end)
+
+        c = card(p, "Console", "GUI.Console.window: LogView + campo de comando com histórico (↑/↓). Experimente help, echo, log, tema e clear.")
+        local cb = c:add(GUI.Button.new(autoW({ text = "Abrir console" })))
+        cb:on("action", function()
+            local _, con = GUI.Console.window(gui, { title = "Console", x = 120, y = 90 })
+            con:info("Digite help para ver os comandos.")
+            con:register("echo", function(args) return table.concat(args, " ") end, "ecoa os argumentos")
+            con:register("log", function(args)
+                local level = args[1] or "info"
+                con:print(table.concat(args, " ", 2), level)
+            end, "log <nível> <texto> (info, warn, error, success, debug)")
+            con:register("tema", function(args)
+                if not args[1] then return "uso: tema <nome>" end
+                gui:setTheme(args[1])
+            end, "troca o tema")
         end)
         addPage(p, "Janelas")
     end

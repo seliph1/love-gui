@@ -164,6 +164,7 @@ local function checkerShader()
 end
 
 local MARK_DARK, MARK_LIGHT = { 0, 0, 0, 0.9 }, { 1, 1, 1, 1 }
+local EDGE_DIM = { 0, 0, 0, 0.5 }
 
 -- Base de um controle por arraste: captura o mouse e chama `self:pick(lx, ly)`.
 ---Campos extras dos eventos "action" (Swatch) e "change" (SVPlane) deste arquivo.
@@ -308,12 +309,15 @@ end
 function Swatch:drawSelf(r, x, y)
     local c = self.color
     local sh = checkerShader()
-    sh:send("rgba", { c[1], c[2], c[3], c[4] or 1 })
+    local rgba = self._rgba
+    if not rgba then rgba = {}; self._rgba = rgba end -- reaproveitada: evita uma tabela por quadro
+    rgba[1], rgba[2], rgba[3], rgba[4] = c[1], c[2], c[3], c[4] or 1
+    sh:send("rgba", rgba)
     sh:send("cell", 6)
     r:image(canvasImage(), x, y, self.w, self.h, nil, sh)
     local ctx = self:getContext()
     local hot = (ctx and ctx.input.hovered == self) or self:isFocused()
-    r:border(x, y, self.w, self.h, hot and MARK_LIGHT or { 0, 0, 0, 0.5 }, hot and 2 or 1)
+    r:border(x, y, self.w, self.h, hot and MARK_LIGHT or EDGE_DIM, hot and 2 or 1)
 end
 
 ---------------------------------------------------------------------------

@@ -14,6 +14,43 @@ local Controls = {}
 -- Botões
 ---------------------------------------------------------------------------
 
+-- Ícones em pixel art ("X" = cor do texto); temas podem trocá-los com `glyphPaint`.
+local GLYPHS = {
+    close = {
+        "XX....XX",
+        "XXX..XXX",
+        ".XXXXXX.",
+        "..XXXX..",
+        ".XXXXXX.",
+        "XXX..XXX",
+        "XX....XX",
+    },
+    minimize = { "XXXXXX", "XXXXXX" },
+    maximize = {
+        "XXXXXXXXX",
+        "XXXXXXXXX",
+        "X.......X",
+        "X.......X",
+        "X.......X",
+        "X.......X",
+        "X.......X",
+        "X.......X",
+        "XXXXXXXXX",
+    },
+    restore = {
+        "..XXXXXX",
+        "..XXXXXX",
+        "..X....X",
+        "XXXXXX.X",
+        "XXXXXX.X",
+        "X....XXX",
+        "X....X..",
+        "X....X..",
+        "XXXXXX..",
+    },
+}
+local glyphPalette = {} -- reaproveitada a cada desenho
+
 -- kind: "close" | "minimize" | "maximize" | "restore"
 local ControlButton = Button:extend()
 ControlButton.defaultW, ControlButton.defaultH = 16, 14 -- a barra de título os posiciona e dimensiona
@@ -33,22 +70,15 @@ function ControlButton:drawSelf(r, x, y)
     local w, h = self.w, self.h
     -- `glyphPaint` (opcional, do tema): ícone do botão (kind = fechar/minimizar/maximizar/restaurar)
     if Style.paint(self, r, "glyphPaint", x, y, w, h) then return end
-    local g = math.max(4, math.floor(math.min(w, h) * 0.45))
-    local gx, gy = x + math.floor((w - g) / 2), y + math.floor((h - g) / 2)
-    local kind = self.kind
-    if kind == "close" then
-        r:printIn("x", x, y, w, h, "center", fg, Style.font(self, r))
-    elseif kind == "minimize" then
-        r:rect(gx, y + math.floor(h * 0.65), g, 2, fg)
-    elseif kind == "maximize" then
-        r:border(gx, gy, g, g, fg, 1)
-        r:rect(gx, gy, g, 2, fg)
-    elseif kind == "restore" then
-        local s = g - 2
-        r:border(gx + 2, gy - 1, s, s, fg, 1)
-        r:border(gx, gy + 2, s, s, fg, 1)
-        r:rect(gx, gy + 2, s, 2, fg)
-    end
+    local rows = GLYPHS[self.kind]
+    if not rows then return end
+    -- pixel art centrada em coordenadas inteiras (texto ou linhas finas saem tortos/desalinhados)
+    local gx = x + math.floor((w - #rows[1]) / 2)
+    local gy = y + math.floor((h - #rows) / 2)
+    if self.kind == "minimize" then gy = y + h - 5 - math.floor((h - #rows) / 2) end -- fica embaixo
+    if self.pressed then gx, gy = gx + 1, gy + 1 end
+    glyphPalette.X = fg
+    r:bitmap(gx, gy, rows, glyphPalette)
 end
 
 Controls.Button = ControlButton

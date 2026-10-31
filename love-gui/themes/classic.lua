@@ -128,6 +128,7 @@ return {
             focused = { borderColor = "@focus" },
             disabled = { bg = "@surface" },
         },
+        log = { extends = "list", fontPath = root .. "/assets/fonts/NotoSansMono-Regular.ttf", fontSize = 13, padding = 4 },
         tree = { extends = "list", indent = 16 },
         table = { extends = "list", headerBg = "@button", headerFg = "@text" },
         menu = {

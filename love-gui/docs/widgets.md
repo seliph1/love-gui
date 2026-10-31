@@ -229,6 +229,29 @@ fica visível — todos mantêm o próprio estado. Clique no cabeçalho ou ←/�
 `getContent(i)`, `setTitle`, `setTabEnabled`. Evento `change` (`ev.index`). Estilo `tabs`
 (`tabBg`, `tabHoverBg`, `activeBg`, `tabHeight`).
 
+### LogView
+`GUI.LogView.new({ maxLines = 1000, autoScroll = true, showTime = false, levelColors = {...} })`: log de
+texto rolável e virtualizado (sobre `RowView`, linhas de altura fixa, fonte monoespaçada). Cada entrada é
+`{ text, level, time }`; texto com `\n` vira várias entradas. `log(text, level)` (nível padrão `"info"`)
+e os atalhos `info/warn/error/success/debug`; `clear()`, `getEntries()`, `getText(level?)`,
+`setMaxLines(n)`, `scrollToEnd()`. Passando de `maxLines`, as mais antigas são descartadas. Com
+`autoScroll` o fim acompanha as novas linhas, a menos que o usuário tenha rolado para cima. Cores por
+nível em `LogView.levelColors` (`warn`, `error`, `success`, `debug`, `input`; `info` usa a cor do
+estilo). Seleção como na `List`; Ctrl+C copia as linhas selecionadas. Evento `log` (`ev.text`,
+`ev.level`, `ev.count`). Estilo `log` (`extends = "list"`, fonte monoespaçada). Limitações: sem quebra de
+linha (rola na horizontal; a largura máxima só diminui com `clear()`) e uma cor por entrada.
+
+### Console
+`GUI.Console.new({ prompt = "> ", maxLines, maxHistory = 100, showTime, echo = true, placeholder })`: um
+`LogView` (`console.log`) mais um campo de comando (`console.input`). Enter ecoa a linha (nível
+`"input"`), guarda no histórico (↑/↓ percorrem, preservando o rascunho) e executa. A primeira palavra é
+o comando; o resto são argumentos separados por espaço (aspas agrupam). `register(name, fn, help)`
+(`fn(args, console)`; o retorno é impresso e erros de Lua viram linhas `error`), `unregister`,
+`execute(line)`, `print/info/warn/error/success/debug`, `clear()`, `getHistory/setHistory`,
+`focusInput()`. Embutidos: `help` e `clear`. Evento `command` (`ev.line`, `ev.name`, `ev.args`,
+`ev.known`). `GUI.Console.window(gui, { title, x, y, w, h, console = {...} })` cria a janela e devolve
+`(janela, console)`. Limitação: sem autocompletar com Tab.
+
 ### Decisões e limitações da Fase 9
 - Linhas de altura fixa (necessário para virtualizar sem medir tudo); sem linhas de altura variável.
 - Table: sem redimensionar/reordenar colunas; texto recortado por coluna. Rolagem horizontal quando as colunas excedem a largura (roda com Shift ou `dx`, setas ←/→; `hscroll = false` desativa; colunas sem `width` têm `minWidth`, padrão 40). `RowView` oferece o hook `getContentFullWidth()` para outras subclasses.
