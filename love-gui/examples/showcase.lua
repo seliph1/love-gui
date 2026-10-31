@@ -119,6 +119,15 @@ function Showcase.build(gui)
     top:add(heading("love-gui", nil, { layoutProps = { width = "auto", height = "auto" } }))
     top:add(GUI.Label.new({ text = "galeria de widgets", layoutProps = { grow = 1, height = "auto" },
         style = { fg = "@textDisabled" } }))
+    local win = love.window
+    if win and win.getVSync and win.setVSync then
+        local vs = top:add(GUI.Checkbox.new({ text = "VSync", checked = win.getVSync() ~= 0,
+            layoutProps = { width = "auto", height = "auto" } }))
+        vs:on("change", function(ev)
+            win.setVSync(ev.value and 1 or 0)
+            say("VSync: " .. (ev.value and "ligado" or "desligado"))
+        end)
+    end
     top:add(GUI.Label.new({ text = "Tema", layoutProps = { width = "auto", height = "auto" } }))
     local themeDD = top:add(GUI.Dropdown.new({ options = THEMES, selected = current, layoutProps = { width = 120, height = "auto" } }))
     themeDD:on("change", function(ev) gui:setTheme(ev.item); say("Tema: " .. ev.item) end)

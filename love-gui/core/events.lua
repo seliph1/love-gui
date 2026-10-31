@@ -36,6 +36,7 @@ local Events = {}
 ---@field item? any                      # "select" de Menu; "change" de Dropdown
 ---@field node? table                    # "toggle" de Tree
 ---@field expanded? boolean              # "toggle" de Tree
+---@field open? boolean                  # "toggle" de Accordion
 ---@field column? table                  # "sort" de Table
 ---@field desc? boolean                  # "sort" de Table
 ---@field state? string                  # "statechange" de Window

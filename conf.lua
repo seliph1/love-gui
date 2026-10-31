@@ -4,7 +4,7 @@ function love.conf(t)
     t.window.title = "love-gui"
     t.window.width = 960
     t.window.height = 600
-    t.window.vsync = 0
+    t.window.vsync = 1
     t.window.resizable = true
     t.modules.physics = false
     t.modules.joystick = false
