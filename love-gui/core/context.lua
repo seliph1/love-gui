@@ -112,6 +112,91 @@ function Context:resize(w, h)
     self.root:setSize(w, h)
 end
 
+---Options for `Context:attach`.
+---@class GUI.AttachOptions
+---@field target? table                   # table that receives the callbacks (default: `love`)
+---@field debugKey? string                # key that toggles the debug overlay (e.g. "f12")
+---@field clear? boolean|string           # clear the screen before drawing: true = theme color "window", or a color token
+---@field onResize? fun(w: number, h: number)  # extra resize hook (e.g. to re-layout the app)
+
+local ATTACH_INPUT = { "mousepressed", "wheelmoved", "keypressed", "textinput" } -- consumable: skip the previous callback
+local ATTACH_PASSIVE = { "mousemoved", "mousereleased", "keyreleased" }          -- always forwarded
+
+---Hooks the context into the LÖVE callbacks (`love.update`, `love.draw`, `love.resize`, mouse, wheel, keyboard
+---and text input), chaining any callback already defined: the GUI runs first and the previous one still runs
+---(for press/key/wheel/text events only when the GUI did not consume the event). `draw` runs the previous
+---callback and then draws the GUI on top. Call `detach` (returned function / `Context:detach`) to restore them.
+---@param opts? GUI.AttachOptions
+---@return fun() detach
+function Context:attach(opts)
+    opts = opts or {}
+    if self._detach then self._detach() end
+    local target = opts.target or love
+    local saved, gui = {}, self
+
+    local function hook(name, make)
+        saved[name] = { target[name] }
+        local previous = target[name]
+        target[name] = make(previous)
+    end
+
+    for _, name in ipairs(ATTACH_INPUT) do
+        hook(name, function(previous)
+            return function(...)
+                if name == "keypressed" and opts.debugKey and (...) == opts.debugKey then
+                    gui:setDebug(not gui:isDebug())
+                end
+                local consumed = gui[name](gui, ...)
+                if previous and not consumed then return previous(...) end
+            end
+        end)
+    end
+    for _, name in ipairs(ATTACH_PASSIVE) do
+        hook(name, function(previous)
+            return function(...)
+                gui[name](gui, ...)
+                if previous then return previous(...) end
+            end
+        end)
+    end
+    hook("update", function(previous)
+        return function(dt)
+            gui:update(dt)
+            if previous then return previous(dt) end
+        end
+    end)
+    hook("resize", function(previous)
+        return function(w, h)
+            gui:resize(w, h)
+            if opts.onResize then opts.onResize(w, h) end
+            if previous then return previous(w, h) end
+        end
+    end)
+    hook("draw", function(previous)
+        return function(...)
+            if opts.clear then
+                local token = opts.clear == true and "window" or opts.clear --[[@as string]]
+                local c = gui.theme:color(token)
+                if c then love.graphics.clear(c) end
+            end
+            if previous then previous(...) end
+            gui:draw()
+        end
+    end)
+
+    local function detach()
+        for name, s in pairs(saved) do target[name] = s[1] end
+        if gui._detach == detach then gui._detach = nil end
+    end
+    self._detach = detach
+    return detach
+end
+
+---Undoes `attach` (no-op if not attached).
+function Context:detach()
+    if self._detach then self._detach() end
+end
+
 --- Switches the theme (registered name, definition or Theme). Elements are re-laid out and
 --- receive `onThemeChanged(theme)` (if defined), so they can drop theme-dependent caches.
 ---@param theme string|GUI.ThemeDefinition|GUI.Theme

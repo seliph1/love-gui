@@ -26,6 +26,8 @@ function love.load(args)
     -- `love . tutorial <name>` opens a tutorial example (examples/tutorial/); with no argument, the gallery
     -- of widgets (love-gui/examples/showcase.lua).
     gui = GUI.new({ theme = "dark" })
+    -- Hooks update/draw/resize and the input callbacks into love.*; F12 toggles the debug overlay.
+    gui:attach({ debugKey = "f12", clear = true, onResize = function(w, h) if app then app:resize(w, h) end end })
     local which = (args or {})[1]
     if which == "editor" then
         app = require("love-gui.examples.apps.text_editor").build(gui)
@@ -48,27 +50,3 @@ function love.load(args)
     end
 end
 
-function love.update(dt) if gui then gui:update(dt) end end
-function love.draw()
-    if not gui then return end
-    love.graphics.clear(gui.theme:color("window"))
-    gui:draw()
-end
-
-function love.resize(w, h)
-    if gui then gui:resize(w, h) end
-    if app then app:resize(w, h) end
-end
-
-function love.mousemoved(...) if gui then gui:mousemoved(...) end end
-function love.mousepressed(...) if gui then gui:mousepressed(...) end end
-function love.mousereleased(...) if gui then gui:mousereleased(...) end end
-function love.wheelmoved(...) if gui then gui:wheelmoved(...) end end
-function love.keypressed(key, ...)
-    if gui then
-        if key == "f12" then gui:setDebug(not gui:isDebug()) end -- debug mode
-        gui:keypressed(key, ...)
-    end
-end
-function love.keyreleased(...) if gui then gui:keyreleased(...) end end
-function love.textinput(...) if gui then gui:textinput(...) end end

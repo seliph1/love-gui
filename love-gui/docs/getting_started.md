@@ -83,6 +83,27 @@ the edges and minimized, maximized or closed.
 The last callbacks only forward LÖVE's input to the GUI. The mouse ones return `true` when the GUI was
 under the cursor; use that to make your game ignore the click.
 
+### Less boilerplate: `gui:attach`
+
+Instead of writing all those callbacks, hook the context into LÖVE once:
+
+```lua
+gui = GUI.new({ theme = "dark" })
+gui:attach({ clear = true, debugKey = "f12" })
+```
+
+`attach` wraps `love.update`, `love.draw`, `love.resize` and the mouse, wheel, keyboard and text
+callbacks, **chaining** any you already defined: the GUI runs first, then yours (press/key/wheel/text
+callbacks of yours are skipped when the GUI consumed the event). `draw` runs yours first and the GUI on top.
+Options: `clear` (`true` or a theme color token), `debugKey`, `onResize(w, h)` and `target` (table to hook
+instead of `love`). `gui:detach()` restores the previous callbacks.
+
+### Installing the library outside the project
+
+The library may live somewhere `require` finds, e.g. `<love dir>/lua/love-gui` next to `love.exe`. LÖVE's
+virtual filesystem does not see that folder, so `require("love-gui")` mounts it automatically (LÖVE 12,
+`love.filesystem.mountFullPath`); this is what lets themes, fonts and art load from there.
+
 ## Seeing this repository's examples
 
 At the repository root (where `main.lua` and `conf.lua` are):

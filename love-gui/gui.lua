@@ -1,6 +1,20 @@
 -- Library entry point: local GUI = require("love-gui")
 local base = (...):gsub("%.gui$", "")
 
+-- When the library is installed outside the game (e.g. `<love dir>/lua/love-gui`, found through
+-- `package.path`), `love.filesystem` cannot see it, so themes, fonts and art (discovered and loaded through
+-- the virtual filesystem) would be missing. Mount its folder at the path `require` uses.
+do
+    local fs = love and love.filesystem
+    local mount = fs and fs.mountFullPath
+    local dir = package.searchpath(base .. ".gui", package.path)
+    dir = dir and dir:gsub("[/\\][^/\\]*$", "")
+    local mountpoint = base:gsub("%.", "/")
+    if mount and dir and not fs.getInfo(mountpoint .. "/gui.lua", "file") then
+        pcall(mount, dir, mountpoint, "read")
+    end
+end
+
 local Context = require(base .. ".core.context")
 local Element = require(base .. ".core.element")
 local Theme = require(base .. ".render.theme")
