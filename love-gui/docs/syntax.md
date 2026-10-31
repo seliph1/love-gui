@@ -35,6 +35,7 @@ embutida, escolhida pela luminância de `bg`. Também: `currentLine`, `gutterBg`
 | `json` | `jsonc` (aceita comentários) |
 | `xml` | `html`, `xhtml`, `svg`, `xaml` |
 | `bbcode` | `bb` |
+| `glsl` | `frag`, `vert`, `shader` (dialeto do LÖVE: `extern`, `Image`, `Texel`) |
 
 `GUI.Syntax.get(nome)` devolve o lexer, `GUI.Syntax.forFile("a.lua")` escolhe pela extensão.
 

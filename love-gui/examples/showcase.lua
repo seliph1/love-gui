@@ -901,6 +901,8 @@ function Showcase.build(gui)
         editorBtn:on("action", function() openApp("text_editor") end)
         local pickerBtn = ab:add(GUI.Button.new(autoW({ text = "Seletor de cores" })))
         pickerBtn:on("action", function() openApp("color_picker") end)
+        local shaderBtn = ab:add(GUI.Button.new(autoW({ text = "Editor de shaders" })))
+        shaderBtn:on("action", function() openApp("shader_editor") end)
 
         c = card(p, "Janela modal", "Um véu bloqueia o resto; Esc/clique fora ou OK fecham.")
         local mb = c:add(GUI.Button.new(autoW({ text = "Abrir modal" })))

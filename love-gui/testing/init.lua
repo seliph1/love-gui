@@ -28,6 +28,7 @@ return {
     "love-gui.testing.test_debug",
     "love-gui.testing.test_stats",
     "love-gui.testing.test_apps",
+    "love-gui.testing.test_shader_graph",
     "love-gui.testing.test_menubar",
     "love-gui.testing.test_filedialog",
     "love-gui.testing.test_code_editor",

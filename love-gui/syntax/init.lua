@@ -38,6 +38,7 @@ local builtin = {  -- módulos carregados só quando a linguagem é pedida
     json = { "json", "jsonc" },
     xml = { "xml", "html", "xhtml", "svg", "xaml" },
     bbcode = { "bbcode", "bb" },
+    glsl = { "glsl", "frag", "vert", "shader" },
 }
 for name, names in pairs(builtin) do
     for _, alias in ipairs(names) do aliases[alias] = name end

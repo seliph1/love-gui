@@ -22,7 +22,7 @@ function love.load(args)
         end
     end
 
-    -- `love . editor` / `love . picker` abrem os aplicativos de exemplo (examples/apps/);
+    -- `love . editor` / `love . picker` / `love . shader` abrem os aplicativos de exemplo (examples/apps/);
     -- sem argumento, a galeria de widgets (love-gui/examples/showcase.lua).
     gui = GUI.new({ theme = "dark" })
     local which = (args or {})[1]
@@ -30,6 +30,8 @@ function love.load(args)
         app = require("love-gui.examples.apps.text_editor").build(gui)
     elseif which == "picker" then
         app = require("love-gui.examples.apps.color_picker").build(gui)
+    elseif which == "shader" then
+        app = require("love-gui.examples.apps.shader_editor").build(gui)
     else
         --Example.build(gui)
         app = Showcase.build(gui)
