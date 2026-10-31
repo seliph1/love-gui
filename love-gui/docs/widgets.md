@@ -314,6 +314,17 @@ Enter/Space toggle (disabled ones are skipped). The height follows the sections:
 Limitations: the arrow is made of rectangles (no animated rotation), no internal scrolling when `h` is fixed and the
 body is measured again on every layout (cheap for a few sections).
 
+### Markdown
+`GUI.Markdown.new({ text = "# Title\n...", baseDir = "docs" })`: a scrollable viewer for Markdown
+(`setText(md)`, `setFile(path)` reading through `love.filesystem`). Supports headings, paragraphs,
+**bold**, *italic*, ~~strike~~, `inline code`, links (also bare URLs), nested bullet/ordered/task lists,
+block quotes, rules, images (local files; a placeholder when missing) and fenced code with syntax
+highlighting (`Syntax.get(lang)`). Clicking a link emits `"link"` (`ev.url`); the widget never opens
+URLs itself. Style (`markdown`): `link`, `codeBg`, `quoteBar`, `rule`, `monoFontPath` plus the usual
+`bg`/`fg`/`padding`. The parser (`render/markdown.lua`) has no LÖVE dependency. Text is drawn from
+`TextBatch`es (one per font/style per line); italics shear the batch with `draw`'s `kx`. Tables are shown
+as plain code, code lines are clipped (not wrapped) and there is no text selection yet.
+
 ### LogView
 `GUI.LogView.new({ maxLines = 1000, autoScroll = true, showTime = false, levelColors = {...} })`: a scrollable,
 virtualized text log (on top of `RowView`, fixed-height rows, monospaced font). Each entry is

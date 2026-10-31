@@ -18,7 +18,7 @@ First version (`GUI._VERSION = "0.0.1"`). The public API may still change.
   `overflow` with scrolling and a spatial index for many children.
 - Widgets: Container, Label, Separator, Button, Checkbox, Radio, Toggle, Image (with shaders),
   ProgressBar, Slider, Tooltip, TextInput, TextArea, CodeEditor, SpinBox, ComboBox, Dropdown, List,
-  ListView, Tree, Table, Tabs, Scrollbar, Menu, MenuBar, FileDialog, LogView, Console, Carousel,
+  ListView, Tree, Table, Tabs, Scrollbar, Menu, MenuBar, FileDialog, LogView, Console, Markdown, Carousel,
   Accordion, GraphEditor.
 - Windows: manager, dragging, resizing, minimize/maximize, modal windows.
 - Animations, keyboard navigation (Tab, shortcuts), icons (FatCow, Pixel Food), syntax highlighting.

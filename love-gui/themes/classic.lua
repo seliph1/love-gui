@@ -129,6 +129,12 @@ return {
             disabled = { bg = "@surface" },
         },
         log = { extends = "list", fontPath = root .. "/assets/fonts/NotoSansMono-Regular.ttf", fontSize = 13, padding = 4 },
+        markdown = {
+            extends = "list",
+            padding = 12,
+            monoFontPath = root .. "/assets/fonts/NotoSansMono-Regular.ttf",
+            link = "@accent", codeBg = "@surface", quoteBar = "@border", rule = "@border",
+        },
         tree = { extends = "list", indent = 16 },
         table = { extends = "list", headerBg = "@button", headerFg = "@text" },
         menu = {

@@ -14,6 +14,7 @@ return {
     "love-gui.testing.test_image",
     "love-gui.testing.test_icons",
     "love-gui.testing.test_markup",
+    "love-gui.testing.test_markdown",
     "love-gui.testing.test_window",
     "love-gui.testing.test_text",
     "love-gui.testing.test_spinbox",
