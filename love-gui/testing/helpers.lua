@@ -1,12 +1,12 @@
 ---@diagnostic disable
--- Utilitários compartilhados pelas suítes de widgets: love.graphics falso, contexto e cliques.
+-- Utilities shared by the widget suites: fake love.graphics, context and clicks.
 local GUI = require("love-gui")
 local Renderer = require("love-gui.render.renderer")
 
 local H = {}
 local unpack = table.unpack or unpack
 
--- Substituto mínimo de love.graphics: fontes com largura = 10 px por caractere, altura 10.
+-- Minimal love.graphics substitute: fonts with width = 10 px per character, height 10.
 function H.fakeGfx()
     local g = { calls = {}, color = { 1, 1, 1, 1 }, lineWidth = 1, scissor = nil, font = { name = "default" } }
     local function log(name, ...) g.calls[#g.calls + 1] = { name, ... } end
@@ -60,15 +60,15 @@ function H.click(ctx, x, y, presses)
     ctx:mousereleased(x, y, 1, false, presses or 1)
 end
 
--- Quantas chamadas de gfx com esse nome foram registradas.
+-- How many gfx calls with that name were recorded.
 function H.countCalls(g, name)
     local n = 0
     for _, c in ipairs(g.calls) do if c[1] == name then n = n + 1 end end
     return n
 end
 
--- Nomes de `base` mais os pacotes com arte fora do repositório (cs2d, sproutlands) que estão
--- instalados neste computador: sem os arquivos, esses temas não aparecem em `Theme.list()`.
+-- Names from `base` plus the packages with art outside the repository (cs2d, sproutlands) that are
+-- installed on this computer: without the files, those themes do not show up in `Theme.list()`.
 function H.themesWithPacks(base)
     local names = { unpack(base) }
     local listed = {}

@@ -1,25 +1,25 @@
--- Ícones: atlas de sprites de tamanho fixo, resolvidos por nome.
+-- Icons: fixed-size sprite atlases, resolved by name.
 --   Icons.has("accept_button")      -- existe?
---   Icons.size("accept_button")     -- lado do ícone no atlas (16)
---   r:icon("accept_button", x, y [, size [, color]])   -- desenha (Renderer)
--- Referência: "nome" procura nos conjuntos em `Icons.order`; "conjunto:nome" escolhe o conjunto.
--- Conjuntos embutidos: "fatcow" (Farm-Fresh, CC BY 3.0 — veja CREDITS.md) e "food".
--- `Icons.register(nome, { index = tabela | "módulo", image = "caminho.png" })` adiciona outros;
--- o índice tem o formato de assets/icons/*.lua (`size`, `icons = { nome = { x, y } }`).
--- Textura e quads ficam em cache por Renderer (`Renderer.iconCache`); o índice é carregado sob demanda.
+--   Icons.size("accept_button")     -- side of the icon in the atlas (16)
+--   r:icon("accept_button", x, y [, size [, color]])   -- draws (Renderer)
+-- Reference: "name" searches the sets in `Icons.order`; "set:name" picks the set.
+-- Built-in sets: "fatcow" (Farm-Fresh, CC BY 3.0 — see CREDITS.md) and "food".
+-- `Icons.register(name, { index = table | "module", image = "path.png" })` adds others;
+-- the index has the format of assets/icons/*.lua (`size`, `icons = { name = { x, y } }`).
+-- Texture and quads are cached per Renderer (`Renderer.iconCache`); the index is loaded on demand.
 local base = (...):gsub("%.render%.icons$", "")
 local dir = base:gsub("%.", "/") .. "/assets/icons/"
 
 ---@class GUI.IconSet
 ---@field name string
----@field image string                 # caminho do PNG (love.filesystem)
----@field size integer                 # lado de cada ícone no atlas
+---@field image string                 # PNG path (love.filesystem)
+---@field size integer                 # side of each icon in the atlas
 ---@field width integer
 ---@field height integer
 ---@field icons table<string, integer[]>
 
 ---@class GUI.Icons
----@field order string[]               # ordem de busca para nomes sem conjunto
+---@field order string[]               # search order for names without a set
 local Icons = { order = { "fatcow", "food" } }
 
 ---@type table<string, { index: table|string, image: string }>
@@ -33,8 +33,8 @@ local loaded = {}
 ---@param name string
 ---@param def { index: table|string, image: string }
 function Icons.register(name, def)
-    assert(type(name) == "string" and name ~= "", "Icons.register: nome inválido")
-    assert(def and def.index and def.image, "Icons.register: precisa de index e image")
+    assert(type(name) == "string" and name ~= "", "Icons.register: invalid name")
+    assert(def and def.index and def.image, "Icons.register: index and image are required")
     registry[name] = def
     loaded[name] = nil
     local known = false
@@ -57,7 +57,7 @@ function Icons.getSet(name)
     return set
 end
 
---- Resolve uma referência. Devolve o conjunto, a posição `{ x, y }` e o nome canônico (`conjunto:nome`).
+--- Resolves a reference. Returns the set, the `{ x, y }` position and the canonical name (`set:name`).
 ---@param ref any
 ---@return GUI.IconSet|nil set
 ---@return integer[]|nil pos
@@ -85,7 +85,7 @@ function Icons.has(ref)
     return Icons.resolve(ref) ~= nil
 end
 
---- Lado do ícone no atlas (0 se não existir).
+--- Side of the icon in the atlas (0 if it does not exist).
 ---@param ref any
 ---@return integer
 function Icons.size(ref)
@@ -93,7 +93,7 @@ function Icons.size(ref)
     return set and set.size or 0
 end
 
---- Textura e quad de um ícone para o `gfx` dado (cache em `cache`, tabela do Renderer).
+--- Texture and quad of an icon for the given `gfx` (cached in `cache`, a Renderer table).
 ---@param cache table
 ---@param gfx table
 ---@param ref any

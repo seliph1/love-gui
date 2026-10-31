@@ -1,8 +1,8 @@
--- Label: texto estático. Transparente ao mouse (cliques passam ao elemento de baixo).
--- Props: text, align ("left"|"center"|"right"), wrap (quebra na largura do label),
--- markup (true: interpreta [color=#f80]..[/color] no texto; ver render/markup.lua).
--- icon (nome em render/icons.lua) vem antes do texto; ignorado com wrap ou markup.
--- Tamanho automático: layoutProps = { width = "auto", height = "auto" }.
+-- Label: static text. Transparent to the mouse (clicks pass to the element below).
+-- Props: text, align ("left"|"center"|"right"), wrap (wraps at the label's width),
+-- markup (true: interprets [color=#f80]..[/color] in the text; see render/markup.lua).
+-- icon (name in render/icons.lua) comes before the text; ignored with wrap or markup.
+-- Automatic size: layoutProps = { width = "auto", height = "auto" }.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
@@ -11,16 +11,16 @@ local Text = require(base .. ".render.text")
 local Markup = require(base .. ".render.markup")
 local Icons = require(base .. ".render.icons")
 
----Propriedades de `GUI.Label.new`.
+---Properties of `GUI.Label.new`.
 ---@class GUI.LabelProps : GUI.ElementProps
 ---@field text? string
----@field align? GUI.Align           # padrão "left"
----@field wrap? boolean              # quebra de linha na largura do label
+---@field align? GUI.Align           # default "left"
+---@field wrap? boolean              # line wrapping at the label's width
 ---@field markup? boolean            # interpreta `[color=#f80]..[/color]`
----@field icon? string               # ícone antes do texto (ignorado com `wrap`/`markup`)
+---@field icon? string               # icon before the text (ignored with `wrap`/`markup`)
 ---@field iconSize? number
 
----Texto estático. Transparente ao mouse.
+---Static text. Transparent to the mouse.
 ---@class GUI.Label : GUI.Widget
 ---@field new fun(props?: GUI.LabelProps): GUI.Label
 ---@field text string
@@ -39,7 +39,7 @@ function Label:create(props)
     return el
 end
 
----@param text any  # convertido com `tostring`
+---@param text any  # converted with `tostring`
 function Label:setText(text)
     text = tostring(text)
     self:_set("text", text)
@@ -50,7 +50,7 @@ function Label:setIcon(icon)
     self:_set("icon", icon)
 end
 
--- Lado do ícone em uso (0 sem ícone, ou com wrap/markup).
+-- Icon side in use (0 without an icon, or with wrap/markup).
 function Label:_iconSize()
     if self.wrap or self.markup then return 0 end
     local n = Icons.size(self.icon)
@@ -62,7 +62,7 @@ function Label:setMarkup(on)
     self:_set("markup", on and true or false)
 end
 
--- Com `markup`, devolve o texto puro (sem tags) e guarda os trechos em cache por texto.
+-- With `markup`, returns the plain text (without tags) and caches the spans per text.
 function Label:_plainText()
     if not self.markup then return self.text end
     if self._markupSrc ~= self.text then
@@ -100,7 +100,7 @@ function Label:drawSelf(r, x, y)
         if self._coloredFg ~= fg or not self._colored then
             self._colored, self._coloredFg = Markup.toColored(self._segs, fg or WHITE), fg
         end
-        -- Cores vêm da tabela; a cor corrente fica branca para só aplicar a opacidade.
+        -- Colors come from the table; the current color stays white so only the opacity is applied.
         local h = self.wrap and 0 or (self.h - font:getHeight()) / 2
         return r:printBox(self._colored, x, y + h, self.w, self.align, WHITE, font)
     end

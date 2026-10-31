@@ -1,14 +1,14 @@
--- Container: caixa com fundo opcional que agrupa filhos (use setLayout para organizá-los).
--- Props: clipChildren (padrão true), transparent (sem fundo/borda).
+-- Container: box with an optional background that groups children (use setLayout to organize them).
+-- Props: clipChildren (default true), transparent (no background/border).
 --
--- Rolagem (`overflow`, como no CSS): "visible" (padrão), "hidden" (recorta), "auto" (barra só
--- quando o conteúdo não cabe) ou "scroll" (barra sempre). `overflowX`/`overflowY` sobrescrevem
--- `overflow` por eixo. O engine de layout recebe o tamanho do *conteúdo* no eixo rolável
--- (max(medida do engine, área visível)), então os filhos não são comprimidos: mantêm as posições
--- relativas e o container rola. Sem engine, o conteúdo é a caixa que envolve os filhos.
--- A rolagem é `scrollX/scrollY` (deslocamento que o núcleo aplica a desenho e hit-test dos
--- filhos); `add` continua funcionando normalmente. As barras são filhos internos com
--- `layoutIgnore`, mantidos no topo. Evento "scroll" ({ x, y }) quando a rolagem muda.
+-- Scrolling (`overflow`, as in CSS): "visible" (default), "hidden" (clips), "auto" (bar only
+-- when the content does not fit) or "scroll" (bar always). `overflowX`/`overflowY` override
+-- `overflow` per axis. The layout engine receives the size of the *content* on the scrollable axis
+-- (max(engine measure, visible area)), so the children are not squeezed: they keep their relative
+-- positions and the container scrolls. Without an engine, the content is the box that encloses the children.
+-- Scrolling is `scrollX/scrollY` (an offset the core applies to the drawing and hit-testing of the
+-- children); `add` keeps working normally. The bars are internal children with
+-- `layoutIgnore`, kept on top. "scroll" event ({ x, y }) when the scroll changes.
 -- API: setOverflow(x, y), scrollTo(x, y), scrollBy(dx, dy), scrollIntoView(el), getScrollRange().
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
@@ -18,33 +18,33 @@ local Style = require(base .. ".render.style")
 local Scrollbar = require(prefix .. ".scrollbar")
 local Spatial = require(base .. ".core.spatial")
 
----Propriedades de `GUI.Container.new`.
+---Properties of `GUI.Container.new`.
 ---@class GUI.ContainerProps : GUI.ElementProps
----@field transparent? boolean         # sem fundo/borda
----@field overflow? GUI.Overflow       # rolagem nos dois eixos (padrão "visible")
+---@field transparent? boolean         # no background/border
+---@field overflow? GUI.Overflow       # scrolling on both axes (default "visible")
 ---@field overflowX? GUI.Overflow
 ---@field overflowY? GUI.Overflow
 
 ---@alias GUI.Overflow "visible"|"hidden"|"auto"|"scroll"
 
----Caixa com fundo opcional que agrupa filhos. Com `overflow`, rola o conteúdo (evento `"scroll"`).
+---Box with an optional background that groups children. With `overflow`, scrolls the content (`"scroll"` event).
 ---@class GUI.Container : GUI.Widget
 ---@field new fun(props?: GUI.ContainerProps): GUI.Container
 ---@field transparent boolean|nil
 ---@field overflow GUI.Overflow|nil
 ---@field overflowX GUI.Overflow|nil
 ---@field overflowY GUI.Overflow|nil
----@field indexThreshold integer       # nº de filhos a partir do qual um container rolável indexa os filhos
+---@field indexThreshold integer       # number of children from which a scrollable container indexes its children
 local Container = Widget:extend()
 Container.styleName = "panel"
 
 local WHEEL_STEP = 40
--- A partir de tantos filhos, um container rolável indexa os filhos (core/spatial.lua) para
--- desenhar e testar o mouse só nos que cruzam a área visível.
+-- From this many children, a scrollable container indexes its children (core/spatial.lua) to
+-- draw and hit-test only those that cross the visible area.
 Container.indexThreshold = 64
 
---- Substituível em testes (como RowView.isDown).
----@param ... string  # nomes de teclas do LÖVE
+--- Replaceable in tests (like RowView.isDown).
+---@param ... string  # LÖVE key names
 ---@return boolean
 function Container.isDown(...)
     return love and love.keyboard and love.keyboard.isDown(...) or false
@@ -60,9 +60,9 @@ function Container:create(props)
     return el
 end
 
---- Modos efetivos (x, y). Sem argumentos, só reaplica as props atuais.
----@param x? GUI.Overflow  # nil só reaplica as props atuais
----@param y? GUI.Overflow  # padrão: igual a `x`
+--- Effective modes (x, y). Without arguments, it only reapplies the current props.
+---@param x? GUI.Overflow  # nil only reapplies the current props
+---@param y? GUI.Overflow  # default: same as `x`
 ---@return self
 function Container:setOverflow(x, y)
     if x ~= nil then
@@ -94,8 +94,8 @@ end
 
 local function clamp(v, lo, hi) return math.min(math.max(v, lo), hi) end
 
---- Rola para (x, y) (nil mantém o eixo). Retorna true se algo mudou.
----@param x? number  # nil mantém o eixo
+--- Scrolls to (x, y) (nil keeps the axis). Returns true if something changed.
+---@param x? number  # nil keeps the axis
 ---@param y? number
 ---@return boolean changed
 function Container:scrollTo(x, y)
@@ -117,7 +117,7 @@ function Container:scrollBy(dx, dy)
     return self:scrollTo((self.scrollX or 0) + (dx or 0), (self.scrollY or 0) + (dy or 0))
 end
 
---- Rola o mínimo para deixar `el` (descendente) inteiro à vista, se couber.
+--- Scrolls the minimum to bring `el` (a descendant) fully into view, if it fits.
 ---@param el GUI.Element  # descendente
 ---@return boolean changed
 function Container:scrollIntoView(el)
@@ -137,19 +137,19 @@ end
 function Container:handleEvent(ev)
     if ev.type ~= "wheel" then return end
     local mx, my = self:getOverflow()
-    local dx, dy = (ev.dx or 0) * WHEEL_STEP, -(ev.dy or 0) * WHEEL_STEP -- deltas de rolagem
-    -- Shift+roda (ou só há eixo X): a roda vertical rola na horizontal
+    local dx, dy = (ev.dx or 0) * WHEEL_STEP, -(ev.dy or 0) * WHEEL_STEP -- scroll deltas
+    -- Shift+wheel (or only the X axis exists): the vertical wheel scrolls horizontally
     if dy ~= 0 and scrolls(mx) and (not scrolls(my) or Container.isDown("lshift", "rshift")) then
         dx, dy = dy, 0
     end
     local moved = false
     if dx ~= 0 and scrolls(mx) then moved = self:scrollBy(dx, 0) end
     if dy ~= 0 and scrolls(my) then moved = self:scrollBy(0, dy) or moved end
-    if moved then ev:stopPropagation() end -- no limite, a roda sobe para o pai rolável
+    if moved then ev:stopPropagation() end -- at the limit, the wheel goes up to the scrollable parent
 end
 
 ---------------------------------------------------------------------------
--- Barras (filhos internos) e layout
+-- Bars (internal children) and layout
 ---------------------------------------------------------------------------
 
 function Container:_ensureBars()
@@ -166,7 +166,7 @@ function Container:_ensureBars()
     self._barV, self._barH = make(true, "y"), make(false, "x")
 end
 
--- Barras são filhos e, portanto, deslocados pela rolagem: compensa em x/y para ficarem fixas.
+-- Bars are children and therefore shifted by the scroll: compensate in x/y so they stay fixed.
 function Container:_placeBars()
     local v, h = self._barV, self._barH
     if not v then return end
@@ -178,7 +178,7 @@ function Container:_placeBars()
     h:setRange(self._contentW, self._viewW); h:setValue(sx, true)
 end
 
---- Filhos acrescentados depois das barras ficariam por cima delas.
+--- Children added after the bars would end up on top of them.
 ---@generic T: GUI.Element
 ---@param child T
 ---@param index? integer
@@ -195,7 +195,7 @@ function Container:add(child, index)
     return child
 end
 
--- Caixa que envolve os filhos que participam do layout (sem engine).
+-- Box that encloses the children that take part in the layout (no engine).
 local function childBounds(self)
     local w, h = 0, 0
     for _, c in ipairs(self.children) do
@@ -225,7 +225,7 @@ function Container:applyLayout()
     local size = self:getStyle("scrollbarSize", 14)
     local vw, vh = self.w, self.h
     local showX, showY = mx == "scroll", my == "scroll"
-    if vw > 0 and vh > 0 then -- cada barra tira espaço do outro eixo: itera até estabilizar
+    if vw > 0 and vh > 0 then -- each bar takes space from the other axis: iterate until it stabilizes
         for _ = 1, 2 do
             if my == "auto" then showY = mh > vh - (showX and size or 0) end
             if mx == "auto" then showX = mw > vw - (showY and size or 0) end
@@ -236,7 +236,7 @@ function Container:applyLayout()
 
     if engine then
         local ow, oh = self.w, self.h
-        self.w, self.h = cw, ch -- o engine posiciona no tamanho do conteúdo
+        self.w, self.h = cw, ch -- the engine positions at the content size
         local ok, err = pcall(engine.apply, engine, self)
         self.w, self.h = ow, oh
         if not ok then error(err, 0) end
@@ -249,7 +249,7 @@ function Container:applyLayout()
     self.scrollX = canX and clamp(self.scrollX or 0, 0, maxX) or nil
     self.scrollY = canY and clamp(self.scrollY or 0, 0, maxY) or nil
     self:_placeBars()
-    -- Índice dos filhos já posicionados (em coordenadas de conteúdo); a rolagem só muda a consulta.
+    -- Index of the already-positioned children (in content coordinates); scrolling only changes the query.
     if #self.children >= Container.indexThreshold then
         local index = self.childIndex or Spatial.new(128)
         self.childIndex = index

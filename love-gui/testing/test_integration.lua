@@ -1,6 +1,6 @@
 ---@diagnostic disable
--- Fase 13: testes de integração — janelas, widgets, layout, foco, captura e clipping juntos.
--- Cada teste usa só a API pública (eventos de entrada e update), como um aplicativo real.
+-- Integration tests — windows, widgets, layout, focus, capture and clipping together.
+-- Each test uses only the public API (input events and update), like a real application.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
@@ -27,7 +27,7 @@ local function drag(ctx, x1, y1, x2, y2)
     ctx:update(0)
 end
 
--- Janela "Editor" do MVP: label, campo de texto e botão num layout Flex.
+-- MVP "Editor" window: label, text field and button in a Flex layout.
 local function editorWindow(ctx, props)
     props = props or {}
     local win = ctx:createWindow({ title = "Editor", x = props.x or 40, y = props.y or 40,
@@ -55,7 +55,7 @@ T["integração: janela do MVP — digitar, clicar, mover e redimensionar"] = fu
     A.eq(hello, "Ana")
     A.eq(ctx.focus.focused, button, "clicar no botão transfere o foco")
 
-    -- Mover pela barra de título: o conteúdo acompanha, sem perder o texto.
+    -- Move by the title bar: the content follows, without losing the text.
     local bx, by = center(win.titlebar)
     local ix, iy = input:getGlobalPosition()
     drag(ctx, bx, by, bx + 100, by + 50)
@@ -63,7 +63,7 @@ T["integração: janela do MVP — digitar, clicar, mover e redimensionar"] = fu
     A.eq(ix2 - ix, 100); A.eq(iy2 - iy, 50)
     A.eq(input:getText(), "Ana")
 
-    -- Redimensionar pela borda leste: o campo (largura do Flex) acompanha.
+    -- Resize by the east edge: the field (Flex width) follows.
     local w0, iw0 = win.w, input.w
     local ex = win.x + win.w - 2
     drag(ctx, ex, win.y + 80, ex + 60, win.y + 80)
@@ -75,7 +75,7 @@ end
 T["integração: duas janelas — clique traz à frente e o conteúdo coberto não recebe clique"] = function()
     local ctx = H.newCtx({ width = 640, height = 480 })
     local a, _, _, btnA = editorWindow(ctx, { x = 40, y = 40 })
-    local b = editorWindow(ctx, { x = 60, y = 60 }) -- cobre parte de A
+    local b = editorWindow(ctx, { x = 60, y = 60 }) -- covers part of A
     local count = 0
     btnA:on("action", function() count = count + 1 end)
 
@@ -84,7 +84,7 @@ T["integração: duas janelas — clique traz à frente e o conteúdo coberto n�
     H.click(ctx, bx, by)
     A.eq(count, 0, "botão coberto não deve receber o clique")
 
-    -- Clique no título de A (descoberto) a traz para a frente; agora o botão responde.
+    -- Clicking A's title (uncovered) brings it to the front; now the button responds.
     H.click(ctx, a.x + 6, a.y + 6)
     A.eq(ctx:getWindowManager():getActive(), a)
     H.click(ctx, bx, by)
@@ -115,7 +115,7 @@ T["integração: Tab fica dentro da janela e pula desativados"] = function()
     clickEl(ctx, input)
     ctx:keypressed("tab", "tab", false)
     A.eq(ctx.focus.focused, button)
-    ctx:keypressed("tab", "tab", false) -- dá a volta sem sair da janela nem parar no desativado
+    ctx:keypressed("tab", "tab", false) -- wraps around without leaving the window or stopping on the disabled one
     A.eq(ctx.focus.focused, input)
     A.truthy(ctx.focus.focused ~= outside)
 end
@@ -151,7 +151,7 @@ T["integração: menu aberto engole clique fora e não deixa captura presa"] = f
     local menu = GUI.Menu.show(ctx, { { text = "Um" }, { text = "Dois" } }, 400, 300)
     A.eq(ctx.input.captured, menu)
 
-    clickEl(ctx, button) -- fora do menu: fecha sem acionar o botão
+    clickEl(ctx, button) -- outside the menu: closes without triggering the button
     A.eq(n, 0)
     A.falsy(menu.isOpen)
     A.eq(ctx.input.captured, nil)
@@ -175,7 +175,7 @@ T["integração: fechar janela destrói widgets e libera foco, hover e captura"]
     A.eq(ctx.input.captured, nil)
     A.eq(#ctx:getWindowManager().children, 0)
     A.eq(ctx:getWindowManager():getActive(), nil)
-    ctx:textinput("x") -- eventos depois da destruição não quebram
+    ctx:textinput("x") -- events after destruction do not break anything
     ctx:keypressed("tab", "tab", false)
 end
 
@@ -219,7 +219,7 @@ T["integração: abas com lista virtualizada numa janela que encolhe"] = functio
     clickEl(ctx, btn)
     A.eq(n, 1)
 
-    -- Encolher a janela ao mínimo não derruba layout nem desenho.
+    -- Shrinking the window to the minimum breaks neither layout nor drawing.
     local ex, ey = win.x + win.w - 2, win.y + 100
     drag(ctx, ex, ey, ex - 1000, ey)
     A.truthy(win.w >= 1)

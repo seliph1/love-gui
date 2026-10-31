@@ -1,26 +1,26 @@
--- Scrollbar: barra de rolagem (trilho + polegar), vertical por padrão.
--- Props: vertical (true), total (tamanho do conteúdo), page (tamanho visível),
---        value (deslocamento, 0..total-page), step (passo da roda, 20).
--- Evento "change" com `ev.value` quando o usuário (ou setValue sem `silent`) muda o valor.
--- Arraste do polegar com captura do mouse; clicar no trilho rola uma página; roda do mouse.
--- Botões de seta nas pontas: prop `buttons` (true por padrão; false os oculta). Segurar o botão repete.
--- Só faz sentido quando total > page (`isScrollable()`); o dono costuma escondê-la senão.
+-- Scrollbar: scroll bar (track + thumb), vertical by default.
+-- Props: vertical (true), total (content size), page (visible size),
+--        value (offset, 0..total-page), step (wheel step, 20).
+-- "change" event with `ev.value` when the user (or setValue without `silent`) changes the value.
+-- Thumb dragging with mouse capture; clicking the track scrolls one page; mouse wheel.
+-- Arrow buttons at the ends: prop `buttons` (true by default; false hides them). Holding the button repeats.
+-- Only makes sense when total > page (`isScrollable()`); the owner usually hides it otherwise.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local Style = require(prefix:gsub("%.widgets$", "") .. ".render.style")
 
 local REPEAT_DELAY, REPEAT_INTERVAL = 0.4, 0.05
 
----Propriedades de `GUI.Scrollbar.new`.
+---Properties of `GUI.Scrollbar.new`.
 ---@class GUI.ScrollbarProps : GUI.ElementProps
----@field vertical? boolean            # padrão true
----@field total? number                # tamanho do conteúdo
----@field page? number                 # tamanho visível
+---@field vertical? boolean            # default true
+---@field total? number                # content size
+---@field page? number                 # visible size
 ---@field value? number                # deslocamento (0..total-page)
----@field step? number                 # passo da roda/botões (padrão 20)
----@field buttons? boolean             # botões de seta (padrão true)
+---@field step? number                 # wheel/button step (default 20)
+---@field buttons? boolean             # arrow buttons (default true)
 
----Barra de rolagem. Evento `"change"` (`ev.value`).
+---Scroll bar. `"change"` event (`ev.value`).
 ---@class GUI.Scrollbar : GUI.Widget
 ---@field new fun(props?: GUI.ScrollbarProps): GUI.Scrollbar
 ---@field vertical boolean
@@ -53,8 +53,8 @@ function Scrollbar:isScrollable()
     return self.total > self.page and self.page > 0
 end
 
----@param total number  # tamanho do conteúdo
----@param page number   # tamanho visível
+---@param total number  # content size
+---@param page number   # visible size
 function Scrollbar:setRange(total, page)
     self.total, self.page = total, page
     self:setValue(self.value, true)
@@ -71,19 +71,19 @@ function Scrollbar:setValue(v, silent)
     return true
 end
 
--- Eixo principal: comprimento da barra e coordenada local relevante.
+-- Main axis: bar length and relevant local coordinate.
 function Scrollbar:_length()
     return self.vertical and self.h or self.w
 end
 
--- Tamanho (ao longo do eixo) de cada botão de seta; 0 se `buttons` é falso ou não há espaço.
+-- Size (along the axis) of each arrow button; 0 if `buttons` is false or there is no room.
 function Scrollbar:_buttonSize()
     if not self.buttons then return 0 end
     local thick = self.vertical and self.w or self.h
     return math.min(thick, math.floor(self:_length() / 3))
 end
 
--- Posição e comprimento do polegar, em px locais ao longo do eixo (dentro do trilho).
+-- Position and length of the thumb, in local px along the axis (inside the track).
 function Scrollbar:_thumb()
     local b = self:_buttonSize()
     local len = self:_length() - 2 * b
@@ -94,7 +94,7 @@ function Scrollbar:_thumb()
     return b + (len - tl) * (self.value / max), tl
 end
 
--- Passo de um botão: -1 (início) ou 1 (fim).
+-- Step of a button: -1 (start) or 1 (end).
 function Scrollbar:_stepButton(dir)
     self:setValue(self.value + dir * self.step)
 end
@@ -132,7 +132,7 @@ function Scrollbar:handleEvent(ev)
             self._grab = pos - tp
             self:captureMouse()
         else
-            local dir = pos < tp and -1 or 1 -- trilho: uma página para o lado do clique
+            local dir = pos < tp and -1 or 1 -- track: one page toward the side of the click
             self:setValue(self.value + dir * math.max(self.page - self.step, self.step))
         end
         ev:stopPropagation()
@@ -154,12 +154,12 @@ function Scrollbar:handleEvent(ev)
     end
 end
 
--- Seta feita de retângulos (o renderer não tem polígonos): `dir` = -1 (início) ou 1 (fim).
+-- Arrow made of rectangles (the renderer has no polygons): `dir` = -1 (start) or 1 (end).
 local function drawArrow(r, x, y, w, h, vertical, dir, color)
     local size = math.max(2, math.floor(math.min(w, h) / 4))
     local cx, cy = x + w / 2, y + h / 2
     for i = 0, size - 1 do
-        local n = (size - 1 - i) -- 0 na ponta
+        local n = (size - 1 - i) -- 0 at the tip
         local len = 2 * (dir < 0 and i or n) + 1
         local off = (i - (size - 1) / 2)
         if vertical then
@@ -170,16 +170,16 @@ local function drawArrow(r, x, y, w, h, vertical, dir, color)
     end
 end
 
--- Skins por orientação (estilo `parts`, ver docs/themes.md): `track`, `thumb`, `dec` e `inc`,
--- cada uma o nome de uma skin do tema. Sem `parts`, a barra é desenhada com cores.
+-- Skins per orientation (style `parts`, see docs/themes.md): `track`, `thumb`, `dec` and `inc`,
+-- each the name of a theme skin. Without `parts`, the bar is drawn with colors.
 function Scrollbar:_parts()
     local parts = self:getStyle("parts")
     return parts and parts[self.vertical and "vertical" or "horizontal"]
 end
 
--- Skin `part` esticada em (x, y, w, h); false se o tema não a define.
+-- Skin `part` stretched to (x, y, w, h); false if the theme does not define it.
 local function drawPart(self, r, parts, part, x, y, w, h)
-    -- painter do tema (`trackPaint`, `decPaint`, `incPaint`, `thumbPaint`) vence a skin
+    -- theme painter (`trackPaint`, `decPaint`, `incPaint`, `thumbPaint`) beats the skin
     if Style.paint(self, r, part .. "Paint", x, y, w, h) then return true end
     local name = parts and parts[part]
     local theme = self:getContext().theme
@@ -189,7 +189,7 @@ local function drawPart(self, r, parts, part, x, y, w, h)
     return true
 end
 
-Scrollbar.drawArrow = drawArrow -- reaproveitada por outros widgets (ex.: SpinBox)
+Scrollbar.drawArrow = drawArrow -- reused by other widgets (e.g. SpinBox)
 
 function Scrollbar:drawSelf(r, x, y)
     local radius = self:getStyle("radius", 0)

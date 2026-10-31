@@ -1,5 +1,5 @@
--- Lexer de JSON (aceita comentários `//` e `/* */`, como JSONC). Chaves de objeto (string
--- seguida de ":") recebem o tipo "property". Estado entre linhas: "c" (comentário de bloco).
+-- JSON lexer (accepts `//` and `/* */` comments, like JSONC). Object keys (a string
+-- followed by ":") get the kind "property". State between lines: "c" (block comment).
 local Syntax = require((...):match("^(.*)%.[^.]+$"))
 local push = Syntax.push
 

@@ -1,45 +1,45 @@
--- GraphEditor: editor de grafos de nós (estilo Shader Graph do Unity / nós do Blender). Uma área
--- infinita com grade, nós arrastáveis que têm portas de entrada (esquerda) e de saída (direita),
--- ligações em curva de Bézier, seleção em caixa, pan e zoom.
+-- GraphEditor: node graph editor (like Unity's Shader Graph / Blender nodes). An infinite
+-- area with a grid, draggable nodes that have input (left) and output (right) ports,
+-- Bézier-curve links, box selection, pan and zoom.
 --
 --   local ge = GUI.GraphEditor.new({ x = 10, y = 10, w = 640, h = 400 })
---   ge:addNode({ id = "a", title = "Cor", x = 40, y = 60, outputs = { { name = "RGB", type = "color" } } })
---   ge:addNode({ id = "b", title = "Saída", x = 300, y = 80, inputs = { { name = "Cor", type = "color" } } })
+--   ge:addNode({ id = "a", title = "Color", x = 40, y = 60, outputs = { { name = "RGB", type = "color" } } })
+--   ge:addNode({ id = "b", title = "Output", x = 300, y = 80, inputs = { { name = "Color", type = "color" } } })
 --   ge:connect("a", 1, "b", 1)
 --   ge:on("connect", function(ev) print(ev.link.fromNode, ev.link.toNode) end)
 --
--- Nó (`addNode`): id (único; gerado se faltar), title, x, y (coordenadas do grafo), w (160),
---   inputs/outputs (lista de nomes ou de `{ name, type, multi }`), color (cor do cabeçalho),
---   bodyHeight (altura extra entre as portas e a borda de baixo) e draw(r, node, x, y, w, h, zoom),
---   chamada para desenhar esse corpo (em pixels de tela). Campos extras (ex.: `data`) são mantidos.
--- Portas: `type` (padrão "any") define a cor e a compatibilidade; uma entrada aceita uma ligação
---   (a nova substitui a antiga) salvo `multi = true`; uma saída aceita várias.
--- Props: gridSize (24, em unidades do grafo), snap (0 = livre; senão arredonda o arraste a esse
---        passo), minZoom (0.25), maxZoom (2), allowCycles (false), types (cores por tipo de porta),
---        compatible(fromType, toType) (padrão: iguais ou algum "any"), readOnly (false).
+-- Node (`addNode`): id (unique; generated if missing), title, x, y (graph coordinates), w (160),
+--   inputs/outputs (list of names or of `{ name, type, multi }`), color (header color),
+--   bodyHeight (extra height between the ports and the bottom edge) and draw(r, node, x, y, w, h, zoom),
+--   called to draw that body (in screen pixels). Extra fields (e.g. `data`) are kept.
+-- Ports: `type` (default "any") defines the color and compatibility; an input accepts one link
+--   (the new one replaces the old one) unless `multi = true`; an output accepts several.
+-- Props: gridSize (24, in graph units), snap (0 = free; otherwise rounds the drag to that
+--        step), minZoom (0.25), maxZoom (2), allowCycles (false), types (colors per port type),
+--        compatible(fromType, toType) (default: equal or some "any"), readOnly (false).
 -- API: addNode(def) -> node, removeNode(id), getNode(id), getNodes(), moveNode(id, x, y),
 --      connect(fromId, fromPort, toId, toPort) -> link|nil, reason, disconnect(link), getLinks(),
 --      canConnect(fromId, fromPort, toId, toPort) -> ok, reason, select(id [, additive]),
 --      selectAll(), clearSelection(), getSelection(), deleteSelection(), clear(),
 --      setView(panX, panY, zoom), zoomAt(lx, ly, zoom), fit([padding]),
---      screenToGraph(gx, gy), graphToScreen(x, y) (coordenadas globais da tela).
--- Eventos (não sobem): "connect"/"disconnect" (`ev.link`), "nodeadd"/"noderemove" (`ev.node`),
---   "nodemove" (`ev.node`, ao soltar), "select" (`ev.selection`), "linkrelease" (ligação solta no
---   vazio: `ev.node`, `ev.port`, `ev.output` (true se veio de uma saída), `ev.x`, `ev.y` no grafo).
--- Mouse: arrastar de uma porta cria uma ligação (pegar a ponta de uma entrada ligada a move);
---   arrastar o fundo seleciona em caixa (Shift soma); botão do meio/direito arrasta a vista; a roda
---   dá zoom no cursor; clicar numa ligação a seleciona. Teclado (focado): Delete/Backspace remove a
---   seleção, Ctrl+A seleciona tudo, Home enquadra o grafo.
+--      screenToGraph(gx, gy), graphToScreen(x, y) (global screen coordinates).
+-- Events (do not bubble): "connect"/"disconnect" (`ev.link`), "nodeadd"/"noderemove" (`ev.node`),
+--   "nodemove" (`ev.node`, on release), "select" (`ev.selection`), "linkrelease" (link released on
+--   empty space: `ev.node`, `ev.port`, `ev.output` (true if it came from an output), `ev.x`, `ev.y` in the graph).
+-- Mouse: dragging from a port creates a link (grabbing the end of a connected input moves it);
+--   dragging the background box-selects (Shift adds); middle/right button drags the view; the wheel
+--   zooms at the cursor; clicking a link selects it. Keyboard (focused): Delete/Backspace removes the
+--   selection, Ctrl+A selects all, Home frames the graph.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 
----Definição de uma porta (ou só o nome).
+---Definition of a port (or just the name).
 ---@class GUI.GraphPort
 ---@field name string
 ---@field type? string
 ---@field multi? boolean
 
----Definição de um nó para `addNode` (`id` é gerado se faltar).
+---Definition of a node for `addNode` (`id` is generated if missing).
 ---@class GUI.GraphNodeDef
 ---@field id? string
 ---@field title? string
@@ -53,7 +53,7 @@ local Widget = require(prefix .. ".widget")
 ---@field draw? fun(r: GUI.Renderer, node: GUI.GraphNode, x: number, y: number, w: number, h: number, zoom: number)
 ---@field data? any
 
----Nó do grafo já adicionado (portas normalizadas).
+---Node of the graph already added (normalized ports).
 ---@class GUI.GraphNode : GUI.GraphNodeDef
 ---@field id string
 ---@field title string
@@ -64,14 +64,14 @@ local Widget = require(prefix .. ".widget")
 ---@field outputs GUI.GraphPort[]
 ---@field selected boolean
 
----Ligação saída -> entrada.
+---Output -> input link.
 ---@class GUI.GraphLink
 ---@field fromNode string
 ---@field fromPort integer
 ---@field toNode string
 ---@field toPort integer
 
----Propriedades de `GUI.GraphEditor.new`.
+---Properties of `GUI.GraphEditor.new`.
 ---@class GUI.GraphEditorProps : GUI.ElementProps
 ---@field gridSize? number
 ---@field snap? number
@@ -82,7 +82,7 @@ local Widget = require(prefix .. ".widget")
 ---@field types? table<string, GUI.Color>
 ---@field compatible? fun(fromType: string, toType: string): boolean
 
----Editor de grafos de nós com pan, zoom, ligações e seleção.
+---Node graph editor with pan, zoom, links and selection.
 ---@class GUI.GraphEditor : GUI.Widget
 ---@field new fun(props?: GUI.GraphEditorProps): GUI.GraphEditor
 ---@field nodes GUI.GraphNode[]
@@ -97,7 +97,7 @@ GraphEditor.defaultW, GraphEditor.defaultH = 480, 320
 local HEADER, ROW, PAD, PORT_R, DEFAULT_W = 24, 22, 8, 6, 160
 local DRAG_THRESHOLD = 3
 
--- Cores de portas por tipo (sobrescreva com a prop `types`).
+-- Port colors per type (override with the `types` prop).
 local TYPE_COLORS = {
     any = { 0.62, 0.62, 0.66 },
     float = { 0.64, 0.64, 0.64 },
@@ -141,7 +141,7 @@ function GraphEditor:create(props)
 end
 
 ---------------------------------------------------------------------------
--- Modelo: nós e ligações
+-- Model: nodes and links
 ---------------------------------------------------------------------------
 
 ---@param def GUI.GraphNodeDef
@@ -152,7 +152,7 @@ function GraphEditor:addNode(def)
     if n.id == nil then
         repeat self._seq = self._seq + 1; n.id = "node" .. self._seq until not self._byId[n.id]
     elseif self._byId[n.id] then
-        error("GraphEditor: já existe um nó com id '" .. tostring(n.id) .. "'", 2)
+        error("GraphEditor: a node with id '" .. tostring(n.id) .. "' already exists", 2)
     end
     n.title = n.title or ""
     n.x, n.y, n.w = n.x or 0, n.y or 0, n.w or DEFAULT_W
@@ -204,7 +204,7 @@ function GraphEditor:clear()
     for i = #self.nodes, 1, -1 do self:removeNode(self.nodes[i].id) end
 end
 
--- Há caminho de `from` até `target` seguindo as ligações (saída -> entrada)?
+-- Is there a path from `from` to `target` following the links (output -> input)?
 function GraphEditor:_reaches(from, target, seen)
     if from == target then return true end
     seen = seen or {}
@@ -272,7 +272,7 @@ function GraphEditor:disconnect(link)
 end
 
 ---------------------------------------------------------------------------
--- Seleção
+-- Selection
 ---------------------------------------------------------------------------
 
 ---@return GUI.GraphNode[]
@@ -287,7 +287,7 @@ function GraphEditor:_notifySelect()
 end
 
 ---@param id string|nil
----@param additive? boolean  # Shift: alterna este nó mantendo os outros
+---@param additive? boolean  # Shift: toggles this node keeping the others
 function GraphEditor:select(id, additive)
     local n = id and self._byId[id]
     if not additive then
@@ -296,7 +296,7 @@ function GraphEditor:select(id, additive)
     end
     if n then
         n.selected = additive and not n.selected or not additive
-        if n.selected then -- traz para a frente
+        if n.selected then -- brings to the front
             for i, o in ipairs(self.nodes) do
                 if o == n then table.remove(self.nodes, i) break end
             end
@@ -331,7 +331,7 @@ function GraphEditor:deleteSelection()
 end
 
 ---------------------------------------------------------------------------
--- Vista: pan, zoom e conversões
+-- View: pan, zoom and conversions
 ---------------------------------------------------------------------------
 
 ---@param panX number
@@ -342,7 +342,7 @@ function GraphEditor:setView(panX, panY, zoom)
     if zoom then self.zoom = clamp(zoom, self.minZoom, self.maxZoom) end
 end
 
---- Muda o zoom mantendo fixo o ponto do grafo sob (lx, ly), em coordenadas locais.
+--- Changes the zoom keeping the graph point under (lx, ly) fixed, in local coordinates.
 ---@param lx number
 ---@param ly number
 ---@param zoom number
@@ -353,7 +353,7 @@ function GraphEditor:zoomAt(lx, ly, zoom)
     self.panX, self.panY = lx - gx * zoom, ly - gy * zoom
 end
 
---- Tela (coordenadas globais) -> grafo.
+--- Screen (global coordinates) -> graph.
 ---@param sx number
 ---@param sy number
 ---@return number x
@@ -363,7 +363,7 @@ function GraphEditor:screenToGraph(sx, sy)
     return (sx - gx - self.panX) / self.zoom, (sy - gy - self.panY) / self.zoom
 end
 
---- Grafo -> tela (coordenadas globais).
+--- Graph -> screen (global coordinates).
 ---@param x number
 ---@param y number
 ---@return number sx
@@ -373,7 +373,7 @@ function GraphEditor:graphToScreen(x, y)
     return gx + self.panX + x * self.zoom, gy + self.panY + y * self.zoom
 end
 
---- Altura do nó em unidades do grafo.
+--- Height of the node in graph units.
 ---@param n GUI.GraphNode
 ---@return number
 function GraphEditor:nodeHeight(n)
@@ -381,8 +381,8 @@ function GraphEditor:nodeHeight(n)
     return HEADER + rows * ROW + (n.bodyHeight or 0) + PAD
 end
 
---- Enquadra todos os nós na área visível.
----@param padding? number  # px (padrão 40)
+--- Frames all the nodes in the visible area.
+---@param padding? number  # px (default 40)
 function GraphEditor:fit(padding)
     if #self.nodes == 0 then return end
     padding = padding or 40
@@ -399,16 +399,16 @@ function GraphEditor:fit(padding)
 end
 
 ---------------------------------------------------------------------------
--- Geometria em pixels locais do widget
+-- Geometry in the widget's local pixels
 ---------------------------------------------------------------------------
 
--- Retângulo do nó na tela local.
+-- Rectangle of the node on the local screen.
 function GraphEditor:_rect(n)
     local z = self.zoom
     return self.panX + n.x * z, self.panY + n.y * z, n.w * z, self:nodeHeight(n) * z
 end
 
--- Posição local do centro de uma porta (output = true: lado direito).
+-- Local position of a port's center (output = true: right side).
 function GraphEditor:_portPos(n, index, output)
     local z = self.zoom
     local x = self.panX + (output and n.x + n.w or n.x) * z
@@ -416,7 +416,7 @@ function GraphEditor:_portPos(n, index, output)
     return x, y
 end
 
--- Porta sob (lx, ly): nó, índice, true se saída. Percorre do nó da frente para o fundo.
+-- Port under (lx, ly): node, index, true if output. Walks from the front node to the back.
 function GraphEditor:_portAt(lx, ly)
     local hit = math.max(PORT_R * self.zoom, 6) + 3
     for i = #self.nodes, 1, -1 do
@@ -444,7 +444,7 @@ local function nodeAt(self, lx, ly)
     end
 end
 
--- Curva de Bézier horizontal de (x1,y1) a (x2,y2): preenche `out` com {x,y,...} e devolve-o.
+-- Horizontal Bézier curve from (x1,y1) to (x2,y2): fills `out` with {x,y,...} and returns it.
 local function curve(out, x1, y1, x2, y2, z)
     local d = math.max(math.abs(x2 - x1) * 0.5, 50 * z)
     local c1, c2 = x1 + d, x2 - d
@@ -475,7 +475,7 @@ local function distToSegment(px, py, ax, ay, bx, by)
     return math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2)
 end
 
--- Ligação mais próxima de (lx, ly) dentro de `tol` pixels (a de cima vence empates).
+-- Link nearest to (lx, ly) within `tol` pixels (the top one wins ties).
 function GraphEditor:_linkAt(lx, ly, tol)
     tol = tol or 6
     local pts = {}
@@ -509,7 +509,7 @@ function GraphEditor:_startDrag(d)
     self:captureMouse()
 end
 
--- Tenta ligar a ponta arrastada à porta sob (lx, ly); devolve true se criou a ligação.
+-- Tries to connect the dragged end to the port under (lx, ly); returns true if it created the link.
 function GraphEditor:_dropLink(d, lx, ly)
     local n, p, isOut = self:_portAt(lx, ly)
     if n then
@@ -527,7 +527,7 @@ function GraphEditor:handleEvent(ev)
     local gx, gy = self:getGlobalPosition()
     local lx, ly = (ev.x or 0) - gx, (ev.y or 0) - gy
     if t == "mousedown" then
-        -- os `preventDefault` abaixo cancelam o foco automático, então foca aqui (teclado)
+        -- the `preventDefault` calls below cancel the automatic focus, so focus here (keyboard)
         local ctx = self:getContext()
         if ctx then ctx.focus:set(self) end
         if ev.button == 2 or ev.button == 3 then
@@ -541,7 +541,7 @@ function GraphEditor:handleEvent(ev)
             if n then
                 local d = { kind = "link", node = n, port = p, fromOutput = isOut, lx = lx, ly = ly }
                 if not isOut then
-                    -- pegar a ponta de uma entrada já ligada: solta a ligação e segue a origem
+                    -- grab the end of an already connected input: drops the link and follows the origin
                     for _, l in ipairs(self.links) do
                         if l.toNode == n.id and l.toPort == p then
                             d.node, d.port, d.fromOutput = self._byId[l.fromNode], l.fromPort, true
@@ -655,7 +655,7 @@ function GraphEditor:handleEvent(ev)
 end
 
 ---------------------------------------------------------------------------
--- Desenho
+-- Drawing
 ---------------------------------------------------------------------------
 
 function GraphEditor:_typeColor(t)
@@ -669,7 +669,7 @@ function GraphEditor:_drawGrid(r, x, y)
     local minor, major = self:getStyle("gridColor"), self:getStyle("gridMajorColor")
     local w, h = self.w, self.h
     local ox, oy = self.panX % step, self.panY % step
-    -- índice (no grafo) da primeira linha visível, para marcar as principais (a cada 5)
+    -- index (in the graph) of the first visible line, to mark the major ones (every 5)
     local i0 = -math.floor(self.panX / step)
     local j0 = -math.floor(self.panY / step)
     local k = 0
@@ -695,7 +695,7 @@ function GraphEditor:_drawLink(r, x, y, l, pts)
     local z = self.zoom
     local x1, y1 = self:_portPos(a, l.fromPort, true)
     local x2, y2 = self:_portPos(b, l.toPort, false)
-    -- descarta ligações inteiramente fora da área visível
+    -- discards links entirely outside the visible area
     if (x1 < 0 and x2 < 0) or (x1 > self.w and x2 > self.w) or (y1 < 0 and y2 < 0) or (y1 > self.h and y2 > self.h) then return end
     curve(pts, x + x1, y + y1, x + x2, y + y2, z)
     local sel = l == self._selLink
@@ -715,7 +715,7 @@ function GraphEditor:_drawNode(r, x, y, n, font, labels)
     r:rect(sx, sy, sw, sh, self:getStyle("nodeBg"), rad)
     local head = n.color or self:getStyle("headerBg")
     r:rect(sx, sy, sw, hh, head, rad)
-    if rad > 0 then r:rect(sx, sy + hh / 2, sw, hh / 2, head) end -- cantos de baixo do cabeçalho retos
+    if rad > 0 then r:rect(sx, sy + hh / 2, sw, hh / 2, head) end -- bottom corners of the header are square
     r:border(sx, sy, sw, sh, n.selected and self:getStyle("selectedColor") or self:getStyle("nodeBorder"),
         n.selected and 2 or 1, rad)
     if font then

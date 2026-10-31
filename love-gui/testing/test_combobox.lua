@@ -6,7 +6,7 @@ local A = require("love-gui.testing.assertions")
 local T = {}
 local unpack = table.unpack or unpack
 
--- love.graphics falso com fontes reais (o InputField mede texto com Font).
+-- fake love.graphics with real fonts (the InputField measures text with Font).
 local function fakeGfx()
     local g = { color = { 1, 1, 1, 1 }, lineWidth = 1, scissor = nil }
     g.font = love.graphics.getFont()
@@ -28,7 +28,7 @@ end
 
 local OPTIONS = { "Vermelho", "Verde", { text = "Azul", value = "blue" }, { text = "Cinza", enabled = false } }
 
--- ComboBox em (10,10) 160x24. Botão da seta: x 150..170.
+-- ComboBox at (10,10) 160x24. Arrow button: x 150..170.
 local function setup(props)
     local ctx = GUI.new({ width = 400, height = 300, renderer = Renderer.new({ graphics = fakeGfx() }) })
     props = props or {}
@@ -97,7 +97,7 @@ end
 T["combobox: opções desativadas não são escolhidas; clicar fora fecha"] = function()
     local ctx, el = setup()
     click(ctx, 160, 20)
-    key(ctx, "up") -- dá a volta: pula a opção desativada e cai em "Azul"
+    key(ctx, "up") -- wraps around: skips the disabled option and lands on "Azul"
     A.eq(el.menu.highlight, 3)
     click(ctx, 300, 250)
     A.falsy(el:isOpen(), "clique fora fecha")

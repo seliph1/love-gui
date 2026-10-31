@@ -1,5 +1,5 @@
 ---@diagnostic disable
--- Fase 13: modo de depuração (render/debug.lua).
+-- Debug mode (render/debug.lua).
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
@@ -15,7 +15,7 @@ local function scene()
     return ctx, g, panel, btn
 end
 
--- Renderer falso que só registra as bordas e o recorte do overlay.
+-- Fake Renderer that only records the overlay's borders and clip.
 local function recorder()
     local r = { borders = {}, clips = {} }
     function r:border(x, y, w, h) self.borders[#self.borders + 1] = { x, y, w, h, clip = self.clips[#self.clips] } end
@@ -83,7 +83,7 @@ T["debug: contornos usam coordenadas globais dos elementos"] = function()
     ctx:draw()
     local found = false
     for _, c in ipairs(g.calls) do
-        -- border -> rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1): botão em (60, 50) 60x20.
+        -- border -> rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1): button at (60, 50) 60x20.
         if c[1] == "rectangle" and c[2] == "line" and c[3] == 60.5 and c[4] == 50.5 and c[5] == 59 and c[6] == 19 then
             found = true
         end
@@ -100,8 +100,8 @@ T["debug: clip efetivo é a interseção dos ancestrais com clipChildren"] = fun
     local inner = panel:add(GUI.Container.new({ x = 60, y = 50, w = 100, h = 100, clipChildren = true }))
     local deep = inner:add(GUI.Button.new({ w = 10, h = 10 }))
     local dx, dy, dw, dh = Debug.effectiveClip(deep)
-    A.eq(dx, 110); A.eq(dy, 90) -- início do interno
-    A.eq(dw, 40); A.eq(dh, 30) -- limitado pelo painel (até x=150, y=120)
+    A.eq(dx, 110); A.eq(dy, 90) -- start of the inner one
+    A.eq(dw, 40); A.eq(dh, 30) -- limited by the panel (up to x=150, y=120)
     ctx:update(0)
 end
 
@@ -111,9 +111,9 @@ T["debug: describe e path identificam o elemento"] = function()
     A.truthy(d:find("button", 1, true), d)
     A.truthy(d:find("local=(10,10)", 1, true), d)
     A.truthy(d:find("global=(60,50)", 1, true), d)
-    A.truthy(d:find("tam=60x20", 1, true), d)
+    A.truthy(d:find("size=60x20", 1, true), d)
     btn:setEnabled(false)
-    A.truthy(Debug.describe(btn):find("desativado", 1, true))
+    A.truthy(Debug.describe(btn):find("disabled", 1, true))
     A.truthy(Debug.describe(panel):find("clip", 1, true))
     local path = Debug.path(btn)
     A.truthy(path:find("painel", 1, true) and path:find("button", 1, true), path)
@@ -121,7 +121,7 @@ end
 
 T["debug: dump marca elemento sob o cursor, foco e captura"] = function()
     local ctx, _, panel, btn = scene()
-    H.click(ctx, 70, 60) -- sobre o botão
+    H.click(ctx, 70, 60) -- over the button
     local dump = Debug.dump(ctx)
     local focusLine, hoverLine
     for line in dump:gmatch("[^\n]+") do
@@ -150,7 +150,7 @@ T["debug: painel de informações cita o elemento sob o cursor"] = function()
     local text = {}
     for _, c in ipairs(g.calls) do if c[1] == "print" then text[#text + 1] = c[2] end end
     local all = table.concat(text, "\n")
-    A.truthy(all:find("sob o cursor", 1, true), all)
+    A.truthy(all:find("under cursor", 1, true), all)
     A.truthy(all:find("button", 1, true), all)
     A.truthy(all:find("clip:", 1, true), all)
 end
@@ -167,7 +167,7 @@ T["debug: sobrevive a elementos destruídos e árvore vazia"] = function()
     A.truthy(Debug.dump(ctx):find("element", 1, true))
 end
 
--- Com o love.graphics real: o contorno do foco aparece em verde e o estado do app é restaurado.
+-- With the real love.graphics: the focus outline appears in green and the app state is restored.
 T["debug: overlay real desenha o contorno do foco e restaura o estado"] = function()
     local lg = love.graphics
     local canvas = lg.newCanvas(200, 200)
@@ -186,7 +186,7 @@ T["debug: overlay real desenha o contorno do foco e restaura o estado"] = functi
     lg.setCanvas()
     local img = lg.readbackTexture(canvas)
 
-    local pr, pg, pb = img:getPixel(20, 35) -- borda esquerda (2 px de largura)
+    local pr, pg, pb = img:getPixel(20, 35) -- left border (2 px wide)
     A.truthy(pg > 0.8 and pr < 0.5 and pb < 0.5, ("pixel do contorno de foco: %g,%g,%g"):format(pr, pg, pb))
     A.truthy(math.abs(r - 0.2) < 0.01 and math.abs(a - 0.8) < 0.01, "cor do aplicativo restaurada")
     A.eq(scissor, nil)

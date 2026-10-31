@@ -1,24 +1,24 @@
--- Accordion: pilha de seções recolhíveis. Cada seção tem um cabeçalho clicável (título + seta) e um
--- corpo (qualquer elemento) que abre e fecha com uma transição de altura. Com uma só seção funciona
--- como um "collapsible".
+-- Accordion: stack of collapsible sections. Each section has a clickable header (title + arrow) and a
+-- body (any element) that opens and closes with a height transition. With a single section it works
+-- as a "collapsible".
 --
 --   local acc = GUI.Accordion.new({ w = 300, layoutProps = { height = "auto" } })
 --   local body = acc:addSection("Geral", GUI.Container.new({ transparent = true }), { open = true })
 --   body:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
---   acc:addSection("Avançado", GUI.Label.new({ text = "...", h = 24 }))
+--   acc:addSection("Advanced", GUI.Label.new({ text = "...", h = 24 }))
 --   acc:on("toggle", function(ev) print(ev.index, ev.open) end)
 --
--- Props: multiple (várias seções abertas ao mesmo tempo, padrão false: abrir uma fecha as outras),
---        collapsible (permite fechar a única seção aberta, padrão true), duration (s da transição,
---        0.18; 0 = instantâneo), gap (px entre seções, 0).
--- addSection(title, content [, { open, height, enabled }]) -> content. A altura do corpo é
---   `opts.height`, senão a medida do engine de layout do conteúdo, senão `content.h`.
+-- Props: multiple (several sections open at once, default false: opening one closes the others),
+--        collapsible (allows closing the only open section, default true), duration (transition seconds,
+--        0.18; 0 = instant), gap (px between sections, 0).
+-- addSection(title, content [, { open, height, enabled }]) -> content. The body height is
+--   `opts.height`, otherwise the content's layout engine measure, otherwise `content.h`.
 -- API: removeSection(i [, destroy]), getSection(i) -> content, getCount(), setOpen(i, open [, animated]),
 --      toggle(i), isOpen(i), expandAll(), collapseAll(), setTitle(i, text), setSectionEnabled(i, enabled).
--- Evento "toggle" (`ev.index`, `ev.open`) por seção que abre ou fecha. Teclado (focado): ↑/↓ movem o
--- cabeçalho ativo, Home/End, Enter/Espaço alternam.
--- A altura do Accordion acompanha as seções (use `layoutProps = { height = "auto" }` num pai com
--- engine); com `h` fixo, o excedente é recortado.
+-- "toggle" event (`ev.index`, `ev.open`) per section that opens or closes. Keyboard (focused): ↑/↓ move the
+-- active header, Home/End, Enter/Space toggle.
+-- The Accordion's height follows the sections (use `layoutProps = { height = "auto" }` in a parent with an
+-- engine); with a fixed `h`, the excess is clipped.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
@@ -26,21 +26,21 @@ local Style = require(base .. ".render.style")
 
 local DISABLED_ICON = { 1, 1, 1, 0.45 }
 
----Propriedades de `GUI.Accordion.new`.
+---Properties of `GUI.Accordion.new`.
 ---@class GUI.AccordionProps : GUI.ElementProps
 ---@field multiple? boolean
 ---@field collapsible? boolean
 ---@field duration? number
 ---@field gap? number
 
----Opções de `Accordion:addSection`.
+---Options of `Accordion:addSection`.
 ---@class GUI.AccordionSectionOpts
 ---@field open? boolean
 ---@field height? number
 ---@field enabled? boolean
----@field icon? string               # ícone antes do título (render/icons.lua)
+---@field icon? string               # icon before the title (render/icons.lua)
 
----Seção interna: cabeçalho + corpo, recortada na altura animada.
+---Internal section: header + body, clipped at the animated height.
 ---@class GUI.AccordionSection : GUI.Widget
 ---@field title string
 ---@field icon string|nil
@@ -85,7 +85,7 @@ function Section:handleEvent(ev)
     end
 end
 
--- Seta feita de retângulos: aponta para a direita (fechada) ou para baixo (aberta).
+-- Arrow made of rectangles: points right (closed) or down (open).
 local function chevron(r, cx, cy, open, color)
     local k = 4
     for i = 0, k - 1 do
@@ -120,7 +120,7 @@ function Section:drawOver(r, x, y)
     local border = self:getStyle("borderColor")
     local hh = self:getHeaderHeight()
     if bw > 0 and border then
-        if self.h > hh then r:rect(x, y + hh - bw, self.w, bw, border) end -- separa cabeçalho e corpo
+        if self.h > hh then r:rect(x, y + hh - bw, self.w, bw, border) end -- separates header and body
         r:border(x, y, self.w, self.h, border, bw)
     end
     local acc = self.parent
@@ -136,11 +136,11 @@ end
 -- Accordion
 ---------------------------------------------------------------------------
 
----Pilha de seções recolhíveis. Evento `"toggle"` (`ev.index`, `ev.open`).
+---Stack of collapsible sections. `"toggle"` event (`ev.index`, `ev.open`).
 ---@class GUI.Accordion : GUI.Widget
 ---@field new fun(props?: GUI.AccordionProps): GUI.Accordion
 ---@field sections GUI.AccordionSection[]
----@field cursor integer              # cabeçalho ativo no teclado
+---@field cursor integer              # active header for the keyboard
 ---@field multiple boolean
 ---@field collapsible boolean
 ---@field duration number
@@ -151,7 +151,7 @@ Accordion.styleName = "accordion"
 function Accordion:create(props)
     local el = Widget.create(self, props)
     el.focusable = true
-    el.focusRing = false -- o indicador é desenhado no cabeçalho ativo
+    el.focusRing = false -- the indicator is drawn on the active header
     el.clipChildren = true
     el.sections = {}
     el.cursor = 1
@@ -206,7 +206,7 @@ end
 
 ---@param i integer
 ---@param destroy? boolean
----@return GUI.Element|nil content  # o conteúdo removido (nil se destruído)
+---@return GUI.Element|nil content  # the removed content (nil if destroyed)
 function Accordion:removeSection(i, destroy)
     local section = self.sections[i]
     if not section then return nil end
@@ -243,11 +243,11 @@ local function apply(self, section, open, animated)
     return true
 end
 
---- Abre ou fecha a seção `i`. Sem `multiple`, abrir uma fecha as outras; sem `collapsible`, a única
---- seção aberta não fecha. Retorna true se algo mudou.
+--- Opens or closes section `i`. Without `multiple`, opening one closes the others; without `collapsible`, the only
+--- open section does not close. Returns true if something changed.
 ---@param i integer
 ---@param open boolean
----@param animated? boolean  # padrão true
+---@param animated? boolean  # default true
 ---@return boolean changed
 function Accordion:setOpen(i, open, animated)
     local section = self.sections[i]
@@ -277,7 +277,7 @@ function Accordion:toggle(i, animated)
     return self:setOpen(i, not section.open, animated)
 end
 
---- Abre todas as seções (só com `multiple`).
+--- Opens all sections (only with `multiple`).
 function Accordion:expandAll(animated)
     if not self.multiple then return end
     for i = 1, #self.sections do self:setOpen(i, true, animated) end
@@ -314,13 +314,13 @@ end
 -- Layout
 ---------------------------------------------------------------------------
 
--- Altura natural do corpo da seção.
+-- Natural height of the section's body.
 function Accordion:_bodyHeight(section)
     if section.height then return section.height end
     local c = section.content
     if c.layoutEngine then
-        -- medir aloca; durante a transição o layout roda a cada quadro, então a medida fica em cache
-        -- enquanto a largura e o conteúdo não mudam (qualquer mudança suja o conteúdo)
+        -- measuring allocates; during the transition the layout runs every frame, so the measure is cached
+        -- while the width and the content do not change (any change dirties the content)
         if section._bodyH and section._bodyW == self.w and not c._layoutDirty then
             return section._bodyH
         end
@@ -331,11 +331,11 @@ function Accordion:_bodyHeight(section)
         section._bodyH, section._bodyW = h, self.w
         return h
     end
-    local _, h = c:getPreferredSize() -- tamanho pedido (não o atual, que a seção fechada zera)
+    local _, h = c:getPreferredSize() -- requested size (not the current one, which the closed section zeroes)
     return h
 end
 
--- Empilha as seções na altura atual da transição; devolve a altura total.
+-- Stacks the sections at the transition's current height; returns the total height.
 function Accordion:_stack(place)
     local y, w = 0, self.w
     for _, s in ipairs(self.sections) do

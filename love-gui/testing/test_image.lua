@@ -1,5 +1,5 @@
 ---@diagnostic disable
--- Widget Image: modos de ajuste, alinhamento, region (atlas), filtro e recorte.
+-- Image widget: fit modes, alignment, region (atlas), filter and clipping.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
@@ -15,7 +15,7 @@ local function fakeImage(w, h)
     return img
 end
 
--- Desenha o widget e devolve a última chamada gfx.draw: x, y, escala x/y e o scissor ativo.
+-- Draws the widget and returns the last gfx.draw call: x, y, x/y scale and the active scissor.
 local function render(props)
     local ctx, g = H.newCtx()
     local real = g.draw
@@ -36,13 +36,13 @@ local function near(a, b) A.truthy(math.abs(a - b) < 1e-6, ("%s != %s"):format(a
 T["image: stretch preenche a caixa distorcendo"] = function()
     local d = render({ image = fakeImage(40, 20), w = 100, h = 100 })
     near(d.x, 0); near(d.y, 0); near(d.sx, 2.5); near(d.sy, 5)
-    A.eq(d.clip, nil) -- sem excesso, sem recorte
+    A.eq(d.clip, nil) -- no excess, no clipping
 end
 
 T["image: contain mantém a proporção e centraliza"] = function()
     local d = render({ image = fakeImage(40, 20), w = 100, h = 100, fit = "contain" })
     near(d.sx, 2.5); near(d.sy, 2.5)
-    near(d.x, 0); near(d.y, 25) -- 100x50 centralizado na vertical
+    near(d.x, 0); near(d.y, 25) -- 100x50 vertically centered
 end
 
 T["image: align start e end encostam nas bordas"] = function()
@@ -55,18 +55,18 @@ end
 T["image: cover preenche e recorta o excesso"] = function()
     local d = render({ image = fakeImage(40, 20), w = 100, h = 100, fit = "cover" })
     near(d.sx, 5); near(d.sy, 5) -- 200x100 numa caixa 100x100
-    near(d.x, -50); near(d.y, 0) -- centralizada: sobra 50 de cada lado
+    near(d.x, -50); near(d.y, 0) -- centered: 50 left over on each side
     A.eq(d.clip[1], 0); A.eq(d.clip[3], 100) -- recorte = a caixa
 end
 
 T["image: none usa o tamanho original e recorta o que passa"] = function()
     local d = render({ image = fakeImage(200, 50), w = 100, h = 100, fit = "none" })
     near(d.sx, 1); near(d.x, -50); near(d.y, 25)
-    A.eq(d.clip[3], 100); A.eq(d.clip[4], 50) -- interseção da caixa com a imagem
+    A.eq(d.clip[3], 100); A.eq(d.clip[4], 50) -- intersection of the box and the image
 end
 
 T["image: region mostra só um trecho do atlas"] = function()
-    -- trecho 16x16 em (32, 16) esticado para 64x64: escala 4; a imagem é deslocada por -sx*k
+    -- 16x16 span at (32, 16) stretched to 64x64: scale 4; the image is shifted by -sx*k
     local d, el = render({ image = fakeImage(128, 64), region = { 32, 16, 16, 16 }, w = 64, h = 64 })
     near(d.sx, 4); near(d.x, -128); near(d.y, -64)
     A.eq(d.clip[3], 64); A.eq(d.clip[4], 64)
@@ -101,7 +101,7 @@ local function fakeShader(uniforms)
     return sh
 end
 
--- Desenha com gfx falso que registra getShader/setShader; devolve a sequência de chamadas.
+-- Draws with a fake gfx that records getShader/setShader; returns the sequence of calls.
 local function renderWithShader(props, dt)
     local ctx, g = H.newCtx()
     local order = {}
@@ -136,7 +136,7 @@ T["image: envia time, size e uniforms ao shader"] = function()
     A.eq(sh.sent.time, 0.25)
     A.eq(sh.sent.size[1], 30); A.eq(sh.sent.size[2], 20)
     A.eq(sh.sent.amount, 0.5)
-    A.eq(sh.sent.ausente, nil) -- uniforms que o shader não declara são ignorados
+    A.eq(sh.sent.ausente, nil) -- uniforms the shader does not declare are ignored
     A.eq(el.time, 0.25)
 end
 
@@ -149,7 +149,7 @@ T["image: uniforms como função recebe o shader e o elemento"] = function()
     A.truthy(got[2].shader == sh)
 end
 
--- Com o love.graphics real: o shader é compilado, altera os pixels só da imagem e é restaurado.
+-- With the real love.graphics: the shader is compiled, changes only the image's pixels and is restored.
 T["image: shader real altera os pixels e não vaza para o resto"] = function()
     local lg = love.graphics
     local ok, shader = pcall(lg.newShader, [[

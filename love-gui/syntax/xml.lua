@@ -1,18 +1,18 @@
--- Lexer de XML/HTML. Estado entre linhas: "comment", "cdata", "meta" (<? ?> e <! >), "tag"
--- (dentro de uma tag aberta), "attrD"/"attrS" (valor de atributo entre aspas duplas/simples).
--- Não trata o conteúdo de <script>/<style> de HTML como outra linguagem.
+-- XML/HTML lexer. State between lines: "comment", "cdata", "meta" (<? ?> and <! >), "tag"
+-- (inside an open tag), "attrD"/"attrS" (attribute value in double/single quotes).
+-- It does not treat the content of HTML <script>/<style> as another language.
 local Syntax = require((...):match("^(.*)%.[^.]+$"))
 local push = Syntax.push
 
 local M = { name = "xml", comment = nil }
 
 function M.indentAfter(line)
-    -- tag de abertura sem fechamento na mesma linha: <a> ou <a b="c">, mas não <a/> nem </a>
+    -- opening tag without a closer on the same line: <a> or <a b="c">, but not <a/> nor </a>
     return line:find("^<[%a_:][^>]*[^/]>$") ~= nil or line:find("^<[%a_:]>$") ~= nil
 end
 
--- Procura `closer` (texto literal) a partir de `i`. Empurra o trecho como `kind` e devolve
--- (nova posição, estado) — estado = `stay` enquanto o fecho não aparece.
+-- Looks for `closer` (literal text) starting at `i`. Pushes the span as `kind` and returns
+-- (new position, state) — state = `stay` while the closer does not appear.
 local function untilClose(toks, line, i, closer, kind, stay)
     local _, e = line:find(closer, i, true)
     if not e then
@@ -78,7 +78,7 @@ function M.tokenize(line, state)
                     i = i + 1
                 end
             end
-        else -- texto
+        else -- text
             local c = line:sub(i, i)
             if c == "<" then
                 if line:find("^<!%-%-", i) then
@@ -115,7 +115,7 @@ function M.tokenize(line, state)
                     i = i + 1
                 end
             else
-                local e = line:find("[<&]", i + 1) -- texto corrido: cor padrão
+                local e = line:find("[<&]", i + 1) -- running text: default color
                 i = e or len + 1
             end
         end

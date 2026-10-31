@@ -1,6 +1,6 @@
 ---@diagnostic disable
--- Tema win98css (desenhado só com código): `Style.paint` (painters do tema), primitivas neutras do
--- renderer (pixel art, degradê) e desenho dos widgets, inclusive o dropdown e a janela inativa.
+-- win98css theme (drawn with code only): `Style.paint` (theme painters), the renderer's neutral
+-- primitives (pixel art, gradient) and widget drawing, including the dropdown and the inactive window.
 local GUI = require("love-gui")
 local Theme = require("love-gui.render.theme")
 local Style = require("love-gui.render.style")
@@ -11,7 +11,7 @@ local A = require("love-gui.testing.assertions")
 
 local T = {}
 
--- Desenha `fn(gui)` num Canvas real e devolve uma função que lê o pixel (x, y) como r, g, b, a em 0..255.
+-- Draws `fn(gui)` on a real Canvas and returns a function that reads pixel (x, y) as r, g, b, a in 0..255.
 local function render(gui, w, h)
     local lg = love.graphics
     local canvas = lg.newCanvas(w, h)
@@ -37,7 +37,7 @@ end
 
 local HI, LIGHT, SHADOW, DARK = { 255, 255, 255 }, { 223, 223, 223 }, { 128, 128, 128 }, { 10, 10, 10 }
 
--- Botão de 20x16 em (2, 2) com o painter `paint` (e `pressed` opcional) sobre o tema win98css.
+-- 20x16 button at (2, 2) with the `paint` painter (and optional `pressed`) on the win98css theme.
 local function paintGui(paint, pressed)
     local gui = GUI.new({ width = 40, height = 40, theme = "win98css" })
     local b = gui:add(GUI.Button.new({ x = 2, y = 2, w = 20, h = 16, text = "", style = { paint = paint } }))
@@ -46,7 +46,7 @@ local function paintGui(paint, pressed)
 end
 
 ---------------------------------------------------------------------------
--- Painters de chanfro e primitivas
+-- Bevel painters and primitives
 ---------------------------------------------------------------------------
 
 T["bevel: botão elevado (branco/cinza-claro em cima e à esquerda, preto/cinza embaixo e à direita)"] = function()
@@ -57,7 +57,7 @@ T["bevel: botão elevado (branco/cinza-claro em cima e à esquerda, preto/cinza 
     eqPx(px, 21, 10, DARK, "borda direita")
     eqPx(px, 10, 17, DARK, "borda de baixo")
     eqPx(px, 20, 16, SHADOW, "contorno interno direito/baixo")
-    -- os cantos superior direito e inferior esquerdo ficam com a cor de baixo/direita
+    -- the top-right and bottom-left corners keep the bottom/right color
     eqPx(px, 21, 2, DARK, "canto superior direito")
     eqPx(px, 2, 17, DARK, "canto inferior esquerdo")
 end
@@ -116,7 +116,7 @@ T["gradient: com love.graphics real vai de c1 (esquerda) a c2 (direita)"] = func
 end
 
 ---------------------------------------------------------------------------
--- Tema
+-- Theme
 ---------------------------------------------------------------------------
 
 T["win98css: tema embutido sem skins, com paleta de chanfros e fonte existente"] = function()
@@ -151,7 +151,7 @@ T["Style.paint: sem painter retorna false; com painter passa o estado do element
     A.eq(Style.paint(b, r, "paint", 1, 2, 3, 4, "extra"), true)
     A.eq(got[1], b); A.eq(got[2], 1); A.eq(got[5], 4)
     A.eq(got[6], true, "pressed"); A.eq(got[7], false, "hover"); A.eq(got[8], "extra")
-    -- um valor que não é função não é painter
+    -- a value that is not a function is not a painter
     b.style = { paint = "bevel" }
     A.eq(Style.paint(b, r, "paint", 0, 0, 1, 1), false)
 end
@@ -165,7 +165,7 @@ T["Style.drawBackground: o painter substitui bg, skin e borda"] = function()
     Style.drawBackground(b, r, 0, 0)
     A.eq(n, 1)
     A.eq(H.countCalls(g, "rectangle"), 0, "nada além do painter")
-    -- borderPaint: com painter e sem borderPaint, a moldura não é redesenhada
+    -- borderPaint: with a painter and no borderPaint, the frame is not redrawn
     Style.drawBorder(b, r, 0, 0)
     A.eq(H.countCalls(g, "rectangle"), 0)
     local m = 0
@@ -198,12 +198,12 @@ T["win98css: janela inativa desenha a barra cinza e a ativa a barra azul"] = fun
     w2:activate()
     gui:update(0)
     local px = render(gui, 300, 120)
-    -- (xjanela + borda 4 + 2, ybarra): extremo esquerdo do degradê
+    -- (window x + border 4 + 2, bar y): left end of the gradient
     local r1, g1, b1 = px(4 + 6, 4 + 4 + 8)
     local r2, g2, b2 = px(152 + 6, 4 + 4 + 8)
     A.truthy(math.abs(r1 - g1) < 8 and math.abs(g1 - b1) < 8 and r1 > 100 and r1 < 190, "inativa é cinza, obtido " .. r1 .. "," .. g1 .. "," .. b1)
     A.truthy(b2 > 100 and r2 < 40 and g2 < 40, "ativa é azul-marinho, obtido " .. r2 .. "," .. g2 .. "," .. b2)
-    -- moldura da janela: contorno externo claro em cima/esquerda e escuro embaixo/direita
+    -- window frame: light outer outline on top/left and dark on bottom/right
     eqPx(px, 4, 30, LIGHT, "moldura esquerda")
     eqPx(px, 4 + 139, 30, DARK, "moldura direita")
 end
@@ -216,12 +216,12 @@ T["win98css: dropdown tem campo afundado e botão da seta elevado"] = function()
     eqPx(px, 10, 10, SHADOW, "campo: topo afundado")
     eqPx(px, 11, 11, DARK, "campo: contorno interno")
     eqPx(px, 129, 20, HI, "campo: direita")
-    -- botão da seta: 16 px, de x = 130 - 2 - 16 = 112 a 127, y = 12 a 28
+    -- arrow button: 16 px, from x = 130 - 2 - 16 = 112 to 127, y = 12 to 28
     eqPx(px, 112, 12, HI, "seta: brilho em cima/esquerda")
     eqPx(px, 113, 13, LIGHT, "seta: contorno interno")
     eqPx(px, 127, 20, DARK, "seta: sombra à direita")
     eqPx(px, 120, 28, DARK, "seta: sombra embaixo")
-    -- a seta preta (7 px de largura na base) está no centro do botão
+    -- the black arrow (7 px wide at the base) is at the button's center
     local r = px(120, 19)
     A.truthy(r < 40, "triângulo da seta")
 end
@@ -232,12 +232,12 @@ T["win98css: marca do checkbox e rádio em pixel art"] = function()
     gui:add(GUI.Radio.new({ x = 4, y = 30, w = 100, h = 16, text = "", checked = true, group = "g" }))
     gui:update(0)
     local px = render(gui, 120, 60)
-    -- caixa 13x13 em (4, 5): o indicador fica centralizado na altura de 16 px
+    -- 13x13 box at (4, 5): the indicator is centered in the 16 px height
     eqPx(px, 4, 5, SHADOW, "caixa afundada")
     eqPx(px, 6, 7, { 255, 255, 255 }, "miolo branco")
-    -- marca 7x7 em (7, 8); a linha 4 do desenho é "XXXXX.."
+    -- 7x7 mark at (7, 8); row 4 of the drawing is "XXXXX.."
     eqPx(px, 7 + 2, 8 + 4, { 0, 0, 0 }, "traço da marca")
-    -- rádio 12x12 em (4, 32): miolo branco e ponto preto central
+    -- radio 12x12 at (4, 32): white core and central black dot
     eqPx(px, 4 + 3, 32 + 3, { 255, 255, 255 }, "miolo do rádio")
     eqPx(px, 4 + 5, 32 + 5, { 0, 0, 0 }, "ponto do rádio")
 end

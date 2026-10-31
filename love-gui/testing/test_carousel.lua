@@ -1,12 +1,12 @@
 ---@diagnostic disable
--- Carousel: slides arrastáveis, indicadores, autoplay e teclado.
+-- Carousel: draggable slides, indicators, autoplay and keyboard.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
 
 local T = {}
 
--- Carousel em (10,10) 300x200 com `n` slides; faixa de bolinhas: y local 176..200 (centro 188).
+-- Carousel at (10,10) 300x200 with `n` slides; dot strip: local y 176..200 (center 188).
 local function setup(props, n)
     local ctx = H.newCtx()
     props = props or {}
@@ -79,7 +79,7 @@ end
 
 T["carousel: clicar numa bolinha troca de slide"] = function()
     local ctx, el = setup()
-    -- bolinhas em x local 136, 150, 164; centro y local 188
+    -- dots at local x 136, 150, 164; center y local 188
     click(ctx, 10 + 164, 10 + 188)
     A.eq(el:getIndex(), 3)
     settle(ctx)
@@ -88,7 +88,7 @@ end
 
 T["carousel: arrastar mais da metade troca de slide"] = function()
     local ctx, el = setup()
-    drag(ctx, 250, 80) -- 170 px para a esquerda
+    drag(ctx, 250, 80) -- 170 px to the left
     A.eq(el:getIndex(), 2)
     A.truthy(not el.dragging)
     A.truthy(ctx.input.captured == nil, "captura devolvida")
@@ -186,8 +186,8 @@ end
 
 T["carousel: autoplay avança e volta ao início"] = function()
     local ctx, el = setup({ autoplay = true, interval = 1, duration = 0.1 })
-    ctx:mousemoved(390, 290, 0, 0) -- cursor fora
-    ctx:update(1.05) ctx:update(0.2) -- avança e termina a transição
+    ctx:mousemoved(390, 290, 0, 0) -- cursor outside
+    ctx:update(1.05) ctx:update(0.2) -- advances and ends the transition
     A.eq(el:getIndex(), 2)
     ctx:update(1.05) ctx:update(0.2)
     A.eq(el:getIndex(), 3)
@@ -204,7 +204,7 @@ end
 
 T["carousel: autoplay pausa com o mouse em cima e com pause()"] = function()
     local ctx, el = setup({ autoplay = true, interval = 1, duration = 0 })
-    ctx:mousemoved(100, 100, 0, 0) -- em cima
+    ctx:mousemoved(100, 100, 0, 0) -- on top
     for _ = 1, 5 do ctx:update(1.05) end
     A.eq(el:getIndex(), 1)
     ctx:mousemoved(390, 290, 0, 0)
@@ -279,7 +279,7 @@ T["carousel: desenha com setas e em todos os temas"] = function()
         ctx:update(0)
         ctx:draw()
     end
-    click(ctx, 10 + 300 - 4 - 14, 10 + 88) -- seta direita
+    click(ctx, 10 + 300 - 4 - 14, 10 + 88) -- right arrow
     A.eq(el:getIndex(), 2)
 end
 

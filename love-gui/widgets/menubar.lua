@@ -1,19 +1,19 @@
--- MenuBar: barra horizontal de menus suspensos (Arquivo, Editar, ...).
+-- MenuBar: horizontal bar of dropdown menus (File, Edit, ...).
 --
 --   local bar = GUI.MenuBar.new({ menus = {
---       { text = "Arquivo", items = { { text = "Novo", shortcut = "Ctrl+N", action = ... }, ... } },
---       { text = "Exibir", items = function() return { ... } end },  -- calculado a cada abertura
+--       { text = "File", items = { { text = "New", shortcut = "Ctrl+N", action = ... }, ... } },
+--       { text = "View", items = function() return { ... } end },  -- computed on every open
 --   } })
---   bar:setLayoutProps({ height = "auto" })  -- ou adicione num Flex em coluna
+--   bar:setLayoutProps({ height = "auto" })  -- or add it to a column Flex
 --
--- Clicar num título abre o menu logo abaixo dele (clicar de novo fecha). Com um menu aberto,
--- passar o mouse sobre outro título troca de menu, e Esquerda/Direita (sem submenu aberto)
--- fazem o mesmo. O menu aberto é um `Menu` comum: captura mouse/teclado e devolve o foco ao fechar.
--- Mnemônicos: `mnemonic = "a"` no menu e `bar:openByMnemonic(key)` (ligue a um atalho `alt+a`).
--- Props: menus ({ text, items (lista ou função), enabled, mnemonic }). Eventos (não sobem):
--- "open" (`ev.index`) e "close". API: setMenus, open(i), close(), isOpen().
--- Estilo (`menubar`): bg, fg, selection, selectionText, padding (horizontal de cada título),
--- borderWidth, borderColor (linha inferior), rowDisabled.
+-- Clicking a title opens the menu right below it (clicking again closes). With a menu open,
+-- hovering another title switches menus, and Left/Right (with no submenu open)
+-- do the same. The open menu is a regular `Menu`: it captures mouse/keyboard and returns focus on close.
+-- Mnemonics: `mnemonic = "a"` on the menu and `bar:openByMnemonic(key)` (bind it to a shortcut `alt+a`).
+-- Props: menus ({ text, items (list or function), enabled, mnemonic }). Events (do not bubble):
+-- "open" (`ev.index`) and "close". API: setMenus, open(i), close(), isOpen().
+-- Style (`menubar`): bg, fg, selection, selectionText, padding (horizontal, per title),
+-- borderWidth, borderColor (bottom line), rowDisabled.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local Menu = require(prefix .. ".menu")
@@ -26,11 +26,11 @@ local Style = require(base .. ".render.style")
 ---@field enabled? boolean
 ---@field mnemonic? string
 
----Propriedades de `GUI.MenuBar.new`.
+---Properties of `GUI.MenuBar.new`.
 ---@class GUI.MenuBarProps : GUI.ElementProps
 ---@field menus? GUI.MenuBarEntry[]
 
----Barra de menus. Eventos `"open"` (`ev.index`) e `"close"`.
+---Menu bar. `"open"` (`ev.index`) and `"close"` events.
 ---@class GUI.MenuBar : GUI.Widget
 ---@field new fun(props?: GUI.MenuBarProps): GUI.MenuBar
 ---@field menus GUI.MenuBarEntry[]
@@ -66,7 +66,7 @@ function MenuBar:measureSelf()
     return w, th + 8
 end
 
--- Posição x local e largura de cada título (recalcula só quando fonte ou textos mudam).
+-- Local x position and width of each title (recomputed only when font or texts change).
 function MenuBar:_fit()
     local pad = self:_pad()
     local x = 0
@@ -78,7 +78,7 @@ function MenuBar:_fit()
     for i = #self.menus + 1, #self._xs do self._xs[i], self._ws[i] = nil, nil end
 end
 
--- Índice do título sob a posição local `lx`, ou nil.
+-- Index of the title under the local position `lx`, or nil.
 function MenuBar:_titleAt(lx, ly)
     if ly < 0 or ly >= self.h then return nil end
     self:_fit()
@@ -97,17 +97,17 @@ function MenuBar:close()
     local m = self._menu
     if m then
         self._menu = nil
-        m:close() -- o listener "close" limpa openIndex e emite "close"
+        m:close() -- the "close" listener clears openIndex and emits "close"
     end
 end
 
----Abre o menu `i` logo abaixo do seu título (fecha o aberto antes).
+---Opens menu `i` right below its title (closing the open one first).
 ---@param i integer
 function MenuBar:open(i)
     local entry = self.menus[i]
     if not entry or entry.enabled == false then return end
     if self.openIndex == i then return end
-    self:close() -- antes de abrir: o foco anterior é restaurado e capturado de novo pelo novo menu
+    self:close() -- before opening: the previous focus is restored and captured again by the new menu
     self:_fit()
     local items = entry.items
     if type(items) == "function" then items = items() end
@@ -150,12 +150,12 @@ function MenuBar:handleEvent(ev)
         local i = self:_titleAt(ev.lx, ev.ly)
         if i then
             self:open(i)
-            ev:preventDefault() -- o menu aberto já tem o foco; não deixa a ação padrão limpá-lo
+            ev:preventDefault() -- the open menu already has focus; do not let the default action clear it
         end
     end
 end
 
--- Alt+mnemônico (chamado pelos atalhos do aplicativo, se desejado) ou direto pelo teclado.
+-- Alt+mnemonic (called by the application's shortcuts, if desired) or straight from the keyboard.
 ---@param key string
 ---@return boolean handled
 function MenuBar:openByMnemonic(key)

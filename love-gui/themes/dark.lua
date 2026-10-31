@@ -1,4 +1,4 @@
--- Tema escuro: estilos do classic, com cores escuras e cantos levemente arredondados.
+-- Dark theme: classic's styles, with dark colors and slightly rounded corners.
 return {
     name = "dark",
     extends = "classic",

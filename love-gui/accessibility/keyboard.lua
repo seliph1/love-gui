@@ -1,33 +1,33 @@
--- Atalhos de teclado configuráveis e tecla Tab.
+-- Configurable keyboard shortcuts and the Tab key.
 --
 --   local id = ctx.keyboard:bind("ctrl+s", function(ev) save() end)
 --   ctx.keyboard:unbind(id)
 --
--- Formato: modificadores (`ctrl`, `shift`, `alt`, `gui`) e a tecla do LÖVE, unidos por "+"
--- ("ctrl+shift+n", "f5", "escape"). Os modificadores precisam coincidir exatamente.
--- Atalhos rodam depois do despacho de `keydown`: se o elemento focado (ou um ancestral)
--- consumiu a tecla (stopPropagation/preventDefault), o atalho não dispara. Um atalho
--- global nunca rouba teclas de um campo de texto que as trata (ex.: ctrl+c).
--- `opts.scope = el` limita o atalho a quando o foco está em `el` ou em um descendente;
--- `opts.repeatable = true` também dispara em repetição de tecla.
--- Um callback que retorna `false` deixa a tecla seguir adiante (não é considerada tratada).
+-- Format: modifiers (`ctrl`, `shift`, `alt`, `gui`) and the LÖVE key, joined by "+"
+-- ("ctrl+shift+n", "f5", "escape"). Modifiers must match exactly.
+-- Shortcuts run after `keydown` is dispatched: if the focused element (or an ancestor)
+-- consumed the key (stopPropagation/preventDefault), the shortcut does not fire. A global
+-- shortcut never steals keys from a text field that handles them (e.g. ctrl+c).
+-- `opts.scope = el` restricts the shortcut to when focus is in `el` or one of its descendants;
+-- `opts.repeatable = true` also fires on key repeat.
+-- A callback that returns `false` lets the key continue (it is not considered handled).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Navigation = require(prefix .. ".navigation")
 
----Opções de `Keyboard:bind`.
+---Options for `Keyboard:bind`.
 ---@class GUI.KeyBindOptions
----@field scope? GUI.Element       # só dispara com o foco neste elemento ou num descendente
----@field repeatable? boolean      # também dispara em repetição de tecla
+---@field scope? GUI.Element       # only fires with focus on this element or a descendant
+---@field repeatable? boolean      # also fires on key repeat
 
----Atalhos de teclado do contexto (`ctx.keyboard`) e ação padrão de Tab.
+---Context keyboard shortcuts (`ctx.keyboard`) and the default Tab action.
 ---@class GUI.Keyboard
 ---@field ctx GUI.Context
 ---@field bindings table[]
 local Keyboard = {}
 Keyboard.__index = Keyboard
 
---- Substituível em testes: isDown(...) como love.keyboard.isDown.
----@param ... string  # nomes de teclas do LÖVE
+--- Replaceable in tests: isDown(...) like love.keyboard.isDown.
+---@param ... string  # LÖVE key names
 ---@return boolean
 function Keyboard.isDown(...)
     return love and love.keyboard and love.keyboard.isDown(...) or false
@@ -39,7 +39,7 @@ local MODIFIERS = {
 }
 local MOD_ORDER = { "ctrl", "shift", "alt", "gui" }
 
---- "Ctrl+Shift+N" -> { key = "n", ctrl = true, shift = true }. Erro se não houver tecla.
+--- "Ctrl+Shift+N" -> { key = "n", ctrl = true, shift = true }. Errors if there is no key.
 ---@param combo string
 ---@return { key: string, ctrl?: boolean, shift?: boolean, alt?: boolean, gui?: boolean }
 function Keyboard.parse(combo)
@@ -47,10 +47,10 @@ function Keyboard.parse(combo)
     for part in tostring(combo):lower():gmatch("[^%+%s]+") do
         if MODIFIERS[part] then spec[part] = true
         elseif part == "control" then spec.ctrl = true
-        elseif spec.key then error("atalho inválido: " .. tostring(combo), 3)
+        elseif spec.key then error("invalid shortcut: " .. tostring(combo), 3)
         else spec.key = part end
     end
-    if not spec.key then error("atalho sem tecla: " .. tostring(combo), 3) end
+    if not spec.key then error("shortcut without a key: " .. tostring(combo), 3) end
     return spec
 end
 
@@ -60,7 +60,7 @@ function Keyboard.new(ctx)
     return setmetatable({ ctx = ctx, bindings = {}, nextId = 0 }, Keyboard)
 end
 
----Registra um atalho (`"ctrl+s"`). Um callback que retorna `false` deixa a tecla seguir.
+---Registers a shortcut (`"ctrl+s"`). A callback that returns `false` lets the key continue.
 ---@param combo string
 ---@param fn fun(ev: GUI.Event): boolean?
 ---@param opts? GUI.KeyBindOptions
@@ -86,7 +86,7 @@ function Keyboard:clear()
     self.bindings = {}
 end
 
--- Os modificadores pressionados coincidem exatamente com os do atalho?
+-- Do the pressed modifiers match the shortcut's exactly?
 local function modifiersMatch(spec)
     for _, name in ipairs(MOD_ORDER) do
         local keys = MODIFIERS[name]
@@ -106,13 +106,13 @@ local function inScope(scope, focused)
     return false
 end
 
---- Tenta os atalhos para `ev` (evento keydown já despachado). Retorna true se algum tratou.
+--- Tries the shortcuts for `ev` (a keydown event already dispatched). Returns true if one handled it.
 ---@param ev GUI.Event
 ---@return boolean handled
 function Keyboard:trigger(ev)
     local list = self.bindings
     local focused = self.ctx.focus.focused
-    -- Copia: um callback pode chamar bind/unbind.
+    -- Copy: a callback may call bind/unbind.
     local snapshot = {}
     for i = 1, #list do snapshot[i] = list[i] end
     for _, b in ipairs(snapshot) do
@@ -125,8 +125,8 @@ function Keyboard:trigger(ev)
     return false
 end
 
---- Ação padrão de teclas não consumidas: atalhos e navegação por Tab.
---- Retorna true se a tecla foi tratada.
+--- Default action for unconsumed keys: shortcuts and Tab navigation.
+--- Returns true if the key was handled.
 ---@param ev GUI.Event
 function Keyboard:handleDefault(ev)
     if self:trigger(ev) then return true end

@@ -1,23 +1,23 @@
--- Tabs: abas com conteúdo independente. Cada aba tem um título e um elemento de conteúdo (filho
--- de Tabs, ocupando a área abaixo do cabeçalho); só o da aba selecionada fica visível, mas todos
--- mantêm o próprio estado (texto digitado, rolagem, ...).
+-- Tabs: tabs with independent content. Each tab has a title and a content element (a child
+-- of Tabs, filling the area below the header); only the selected tab's one is visible, but all
+-- keep their own state (typed text, scroll, ...).
 --
 --   local tabs = GUI.Tabs.new({ x = 10, y = 10, w = 300, h = 200 })
 --   local general = tabs:addTab("Geral", GUI.Container.new({ transparent = true }))
---   tabs:addTab("Avançado")                -- sem conteúdo: cria um Container transparente
+--   tabs:addTab("Advanced")                -- without content: creates a transparent Container
 --   general:add(GUI.Label.new({ ... }))
 --
--- Props: tabHeight (a 1ª aba adicionada fica selecionada), closable (botão × em todas as abas;
--- por aba: setTabClosable). Eventos: "change" com `ev.index`; "tabclose" com `ev.index`, disparado
--- ao clicar no × (ou com o botão do meio) — cancelável com preventDefault; se não for cancelado a
--- aba é removida e o conteúdo destruído.
+-- Props: tabHeight (the 1st added tab is selected), closable (× button on every tab;
+-- per tab: setTabClosable). Events: "change" with `ev.index`; "tabclose" with `ev.index`, fired
+-- on clicking the × (or with the middle button) — cancelable with preventDefault; if not canceled the
+-- tab is removed and the content destroyed.
 -- API: addTab(title, content, index, icon) -> content, removeTab(i [, destroy]) -> content,
 --      select(i), getSelected(), getContent(i), setTitle(i, title), setTabIcon(i, icon), setTabEnabled(i, enabled),
 --      setTabClosable(i, closable|nil), closeTab(i) -> boolean.
 --      scrollHeader(delta).
--- Teclado (focado): Esquerda/Direita/Home/End trocam de aba. Quando as abas não cabem na largura,
--- surgem setas nas pontas do cabeçalho; a roda do mouse sobre ele também rola, e a aba
--- selecionada é trazida para a vista.
+-- Keyboard (focused): Left/Right/Home/End switch tabs. When the tabs do not fit the width,
+-- arrows appear at the ends of the header; the mouse wheel over it also scrolls, and the
+-- selected tab is brought into view.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local Container = require(prefix .. ".container")
@@ -25,27 +25,27 @@ local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 local Icons = require(base .. ".render.icons")
 
----Propriedades de `GUI.Tabs.new`.
+---Properties of `GUI.Tabs.new`.
 ---@class GUI.TabsProps : GUI.ElementProps
 ---@field tabHeight? number
----@field closable? boolean  # mostra um botão × em cada aba (padrão false)
+---@field closable? boolean  # shows a × button on each tab (default false)
 
----Abas com conteúdo independente. Evento `"change"` (`ev.index`).
+---Tabs with independent content. `"change"` event (`ev.index`).
 ---@class GUI.Tabs : GUI.Widget
 ---@field new fun(props?: GUI.TabsProps): GUI.Tabs
 ---@field selected integer|nil
 local Tabs = Widget:extend()
 Tabs.styleName = "tabs"
 Tabs.defaultW, Tabs.defaultH = 300, 200
-local CLOSE_SIZE = 14 -- lado do botão ×, em px (estilo `closeSize`)
-local ARROW_STEP = 80 -- px rolados por clique numa seta do cabeçalho
+local CLOSE_SIZE = 14 -- side of the × button, in px (style `closeSize`)
+local ARROW_STEP = 80 -- px scrolled per click on a header arrow
 
 function Tabs:create(props)
     local el = Widget.create(self, props)
     el.focusable = true
     el.tabs = {} -- { title, content, enabled }
-    el.selected = nil -- só addTab/select definem a aba atual
-    el.headerScroll = 0 -- px; só usado quando as abas não cabem na largura
+    el.selected = nil -- only addTab/select set the current tab
+    el.headerScroll = 0 -- px; only used when the tabs do not fit the width
     return el
 end
 
@@ -68,9 +68,9 @@ end
 function Tabs:getSelected() return self.selected end
 
 ---@param title string
----@param content? GUI.Element  # padrão: Container transparente
+---@param content? GUI.Element  # default: transparent Container
 ---@param index? integer
----@param icon? string  # ícone antes do título (render/icons.lua)
+---@param icon? string  # icon before the title (render/icons.lua)
 ---@return GUI.Element content
 function Tabs:addTab(title, content, index, icon)
     content = content or Container.new({ transparent = true })
@@ -97,10 +97,10 @@ function Tabs:removeTab(i, destroy)
         self.selected = nil
         local n = #self.tabs
         local j = i
-        while j <= n and not self.tabs[j].enabled do j = j + 1 end -- próxima habilitada...
+        while j <= n and not self.tabs[j].enabled do j = j + 1 end -- next enabled one...
         if j > n then
             j = math.min(i, n)
-            while j >= 1 and not self.tabs[j].enabled do j = j - 1 end -- ...ou a anterior
+            while j >= 1 and not self.tabs[j].enabled do j = j - 1 end -- ...or the previous one
         end
         if j >= 1 then self:select(j) end
     elseif self.selected and i < self.selected then
@@ -111,7 +111,7 @@ function Tabs:removeTab(i, destroy)
 end
 
 ---@param i integer
----@param closable boolean|nil  # nil volta a seguir a prop `closable` do Tabs
+---@param closable boolean|nil  # nil goes back to following the Tabs' `closable` prop
 function Tabs:setTabClosable(i, closable)
     if self.tabs[i] then
         self.tabs[i].closable = closable
@@ -119,8 +119,8 @@ function Tabs:setTabClosable(i, closable)
     end
 end
 
----Pede o fechamento da aba: emite "tabclose" (cancelável) e, se não cancelado, remove a aba
----destruindo o conteúdo.
+---Requests closing the tab: emits "tabclose" (cancelable) and, if not canceled, removes the tab
+---destroying the content.
 ---@param i integer
 ---@return boolean closed
 function Tabs:closeTab(i)
@@ -137,7 +137,7 @@ function Tabs:_isClosable(t)
 end
 
 ---@param i integer
----@param icon string|nil  # ícone de render/icons.lua
+---@param icon string|nil  # icon from render/icons.lua
 function Tabs:setTabIcon(i, icon)
     if self.tabs[i] then
         self.tabs[i].icon = icon
@@ -184,13 +184,13 @@ function Tabs:select(i)
     return true
 end
 
--- Retângulos locais (x, w) de cada aba no cabeçalho, já deslocados pela rolagem. O segundo
--- retorno descreve a janela visível: `over` (as abas não cabem), `btn` (largura de cada botão de
--- seta), `viewW`, `max` (rolagem máxima) e `scroll` (rolagem atual, limitada a [0, max]).
+-- Local rectangles (x, w) of each tab in the header, already shifted by scrolling. The second
+-- return describes the visible window: `over` (the tabs do not fit), `btn` (width of each
+-- arrow button), `viewW`, `max` (maximum scroll) and `scroll` (current scroll, clamped to [0, max]).
 function Tabs:_tabRects()
-    -- Chamado várias vezes por quadro (desenho, hover, clique): reaproveita as tabelas e só
-    -- remede o título quando ele, a fonte ou o padding mudam. As tabelas retornadas são
-    -- reutilizadas na chamada seguinte; não guarde referências a elas.
+    -- Called several times per frame (drawing, hover, click): reuses the tables and only
+    -- re-measures the title when it, the font or the padding change. The returned tables are
+    -- reused on the next call; do not keep references to them.
     local pad = self:getStyle("padding", 6)
     local font = self:getFont()
     local rects = self._rects
@@ -230,7 +230,7 @@ function Tabs:_tabRects()
     return rects, m
 end
 
----Rola o cabeçalho (em px) até a aba `i` ficar inteira na janela visível.
+---Scrolls the header (in px) until tab `i` is fully inside the visible window.
 ---@param i integer
 function Tabs:_reveal(i)
     local rects, m = self:_tabRects()
@@ -243,7 +243,7 @@ function Tabs:_reveal(i)
     end
 end
 
----@param delta number  # px; negativo rola para a esquerda
+---@param delta number  # px; negative scrolls left
 function Tabs:scrollHeader(delta)
     local _, m = self:_tabRects()
     self.headerScroll = math.max(0, math.min(m.scroll + delta, m.max))
@@ -258,7 +258,7 @@ function Tabs:_tabAt(lx)
     return nil
 end
 
--- Retângulo local (x, w) do botão × da aba `i`, ou nil se a aba não tem botão.
+-- Local rectangle (x, w) of tab `i`'s × button, or nil if the tab has no button.
 function Tabs:_closeRect(i)
     local rects = self:_tabRects()
     local rc, t = rects[i], self.tabs[i]
@@ -280,7 +280,7 @@ function Tabs:layoutSelf()
         self._revealPending = false
         self:_reveal(self.selected)
     end
-    self:_tabRects() -- limita a rolagem ao novo tamanho/títulos
+    self:_tabRects() -- clamps the scroll to the new size/titles
     local hh = self:getHeaderHeight()
     local bw = self:getStyle("borderWidth", 0)
     local cw, ch = math.max(0, self.w - 2 * bw), math.max(0, self.h - hh - bw)
@@ -345,7 +345,7 @@ local function drawArrow(r, x, y, w, h, label, color, bg, border, bw, radius, fo
 end
 
 local DISABLED_ICON = { 1, 1, 1, 0.45 }
-local tabInfo = {} -- reaproveitada a cada aba desenhada (só vale durante o painter)
+local tabInfo = {} -- reused for each drawn tab (only valid during the painter)
 
 function Tabs:drawSelf(r, x, y)
     local hh = self:getHeaderHeight()
@@ -357,9 +357,9 @@ function Tabs:drawSelf(r, x, y)
     local hoverBg = self:getStyle("tabHoverBg", tabBg)
     local font = Style.font(self, r)
 
-    -- corpo (abaixo do cabeçalho)
-    -- painters/skins opcionais: `body` (corpo) e `tab` (abas; a ativa avança 2 px sobre o corpo).
-    -- O painter da aba recebe `info` = { active, hover, index, minX, maxX } (minX/maxX: limites do widget)
+    -- body (below the header)
+    -- optional painters/skins: `body` (body) and `tab` (tabs; the active one extends 2 px over the body).
+    -- The tab painter receives `info` = { active, hover, index, minX, maxX } (minX/maxX: the widget's limits)
     local skinned = Style.skin(self, "tabSkin") ~= nil
     if not Style.paint(self, r, "bodyPaint", x, y + hh - bw, self.w, self.h - hh + bw)
         and not Style.drawSkin(self, r, "bodySkin", x, y + hh - bw, self.w, self.h - hh + bw) then
@@ -394,7 +394,7 @@ function Tabs:drawSelf(r, x, y)
             else
                 r:rect(tx, ty, rc.w, th, bg, radius)
                 if bw > 0 then r:border(tx, ty, rc.w, th, border, bw, radius) end
-                if active then r:rect(tx + bw, y + hh - bw, rc.w - 2 * bw, bw, activeBg) end -- une à aba ao corpo
+                if active then r:rect(tx + bw, y + hh - bw, rc.w - 2 * bw, bw, activeBg) end -- joins the tab to the body
             end
             if active and self:isFocused() and not painted then
                 r:border(tx + 2, ty + 2, rc.w - 4, th - 4, self:getStyle("focusColor", border), 1)
@@ -417,7 +417,7 @@ function Tabs:drawSelf(r, x, y)
     end
     if m.over then
         r:popClip()
-        -- setas nas pontas; a do lado sem mais abas fica esmaecida
+        -- arrows at the ends; the one on the side with no more tabs is dimmed
         drawArrow(r, x, y + 2, m.btn, hh - 2, "<", m.scroll > 0 and fg or disabledFg, tabBg, border, bw, radius, font)
         drawArrow(r, x + self.w - m.btn, y + 2, m.btn, hh - 2, ">", m.scroll < m.max and fg or disabledFg, tabBg, border, bw, radius, font)
     end

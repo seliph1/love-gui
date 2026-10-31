@@ -1,16 +1,17 @@
--- Pacote de tema "Sprout Lands" (Cup Nooble, UI pack gratuito): painéis e botões em tons de
--- areia com borda marrom, campos claros e marcadores de pixel art.
+-- "Sprout Lands" theme package (Cup Nooble, free UI pack): panels and buttons in sandy
+-- tones with a brown border, light fields and pixel-art markers.
 --
--- A ARTE NÃO FAZ PARTE DO REPOSITÓRIO: a licença do pack proíbe redistribuir (mesmo modificado)
--- e uso comercial. Esta pasta só versiona `theme.lua`; os PNGs ficam no disco local,
--- ignorados pelo git (ver .gitignore e CREDITS.md). Sem os arquivos, o tema não carrega.
--- Coloque o pack em `themes/sproutlands/` mantendo os nomes originais ("Sprite sheets/", "fonts/").
+-- THE ART IS NOT PART OF THE REPOSITORY: the pack's license forbids redistribution (even modified)
+-- and commercial use. This folder only versions `theme.lua`; the PNGs stay on the local disk,
+-- ignored by git (see .gitignore and CREDITS.md). Without the files, the theme does not load.
+-- Put the pack in `themes/sproutlands/` keeping the original names ("Sprite sheets/", "fonts/").
 --
--- `rect(x, y, w, h, margens)` monta uma skin 9-patch a partir de um trecho da sheet principal
--- (`Sprite sheet for Basic Pack.png`); as coordenadas vêm da própria imagem. Nos botões, a
--- coluna 1 é o estado normal (com a sombra de 2 px embaixo), a 2 é mais clara (hover) e a 3 mais
--- escura (pressionado): é uma suposição pela aparência, o pack não documenta os estados.
-local root = (...):gsub("%.theme$", ""):gsub("%.", "/") -- ex.: "love-gui/themes/sproutlands"
+-- `rect(x, y, w, h, margins)` builds a 9-patch skin from a region of the main sheet
+-- (`Sprite sheet for Basic Pack.png`); the coordinates come from the image itself. On buttons,
+-- column 1 is the normal state (with the 2 px shadow underneath), 2 is lighter (hover) and 3 darker
+-- (pressed): this is a guess based on appearance, the pack does not document the states.
+local root = (...):gsub("%.theme$", ""):gsub("%.", "/") -- e.g.: "love-gui/themes/sproutlands"
+local LIB = root:gsub("/themes/sproutlands$", "")          -- e.g.: "love-gui" (the folder may have another name)
 local SHEET = root .. "/Sprite sheets/Sprite sheet for Basic Pack.png"
 local MENU = root .. "/Sprite sheets/Setting menu.png"
 
@@ -19,7 +20,7 @@ local function rect(x, y, w, h, margins)
 end
 
 local BTN = { 8, 8, 8, 8 }
-local BTN_DEEP = { 8, 8, 8, 10 } -- o sprite normal tem 2 px de sombra embaixo
+local BTN_DEEP = { 8, 8, 8, 10 } -- the normal sprite has a 2 px shadow underneath
 
 return {
     name = "sproutlands",
@@ -35,8 +36,8 @@ return {
         textDisabled = { 0.62, 0.5, 0.43 },
         border = { 0.667, 0.475, 0.349 },        -- #aa7959
         borderDim = { 0.565, 0.384, 0.365 },     -- #90625d
-        accent = { 0.74, 0.82, 0.4 },            -- verde do pack
-        heading = { 0.3, 0.5, 0.2 },             -- verde escuro: o accent é claro demais para texto
+        accent = { 0.74, 0.82, 0.4 },            -- the pack's green
+        heading = { 0.3, 0.5, 0.2 },             -- dark green: the accent is too light for text
         accentText = { 0.36, 0.24, 0.2 },
         focus = { 0.36, 0.24, 0.2 },
         selection = { 0.91, 0.812, 0.651 },
@@ -64,7 +65,7 @@ return {
             pressed = rect(107, 59, 26, 26, BTN),
         },
 
-        -- caixa 18x19 vazia; marcada, o `checkMark` é desenhado por cima
+        -- empty 18x19 box; when checked, the `checkMark` is drawn on top
         checkbox = { normal = rect(519, 7, 18, 19, 0) },
         checkMark = { normal = rect(242, 67, 12, 11, 0) },
         radio = { normal = rect(311, 5, 18, 20, 0) },
@@ -80,9 +81,9 @@ return {
     },
 
     styles = {
-        default = { fontPath = "love-gui/assets/fonts/Jersey10-Regular.ttf" },
+        default = { fontPath = LIB .. "/assets/fonts/Jersey10-Regular.ttf" },
         panel = { skin = "panel" },
-        -- fonte do pack é larga: com 18 px os rótulos das portas quebram; cabeçalhos coloridos pedem texto claro
+        -- the pack's font is wide: at 18 px the port labels wrap; colored headers call for light text
         graph = { fontSize = 14, headerFg = { 1, 1, 1 } },
         button = { skin = "button", padding = 10, pressedOffset = 1 },
         input = { skin = "input", padding = 6 },

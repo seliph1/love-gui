@@ -1,34 +1,34 @@
--- RowView: base de widgets de linhas roláveis e virtualizadas (List, Tree, Table).
+-- RowView: base of scrollable, virtualized row widgets (List, Tree, Table).
 --
--- Todas as linhas têm a mesma altura (`rowHeight`, ou estilo `rowHeight`, ou altura da fonte + 4),
--- então só as linhas visíveis são desenhadas/consultadas: custo por quadro proporcional ao que
--- cabe na tela, não ao total. A rolagem usa uma Scrollbar vertical filha (some se tudo cabe).
--- Rolagem horizontal: se `getContentFullWidth()` (hook; nil por padrão) excede a largura visível,
--- aparece uma Scrollbar horizontal (`hscrollbar`, `scrollX`). `hscroll = false` a desativa.
+-- All rows have the same height (`rowHeight`, or style `rowHeight`, or font height + 4),
+-- so only the visible rows are drawn/queried: cost per frame proportional to what
+-- fits on screen, not to the total. Scrolling uses a child vertical Scrollbar (hidden if everything fits).
+-- Horizontal scrolling: if `getContentFullWidth()` (hook; nil by default) exceeds the visible width,
+-- a horizontal Scrollbar appears (`hscrollbar`, `scrollX`). `hscroll = false` disables it.
 --
--- Seleção por *chave* (`rowKey(i)`), para sobreviver a reordenação/expansão: por padrão a chave é o
--- índice; Tree e Table usam o próprio nó/linha. Props: `multiple` (seleção múltipla: Ctrl alterna,
--- Shift seleciona intervalo, Ctrl+A tudo).
--- Eventos: "change" (seleção mudou; `ev.index`, `ev.indices`) e "activate" (duplo clique ou Enter;
+-- Selection by *key* (`rowKey(i)`), to survive reordering/expansion: by default the key is the
+-- index; Tree and Table use the node/row itself. Props: `multiple` (multiple selection: Ctrl toggles,
+-- Shift selects a range, Ctrl+A everything).
+-- Events: "change" (selection changed; `ev.index`, `ev.indices`) and "activate" (double click or Enter;
 -- `ev.index`).
 --
--- Hooks das subclasses: rowCount(), drawRow(r, i, x, y, w, h, fg), e opcionalmente rowKey(i),
+-- Subclass hooks: rowCount(), drawRow(r, i, x, y, w, h, fg), and optionally rowKey(i),
 -- rowIndex(key), rowEnabled(i), headerHeight(), drawHeader(r, x, y, w, h), onHeaderClick(lx, ev),
--- onRowMouseDown(i, ev) (retorne true para tratar o clique sem selecionar), onKey(ev, i).
+-- onRowMouseDown(i, ev) (return true to handle the click without selecting), onKey(ev, i).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local Scrollbar = require(prefix .. ".scrollbar")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
----Propriedades de List/Tree/Table.
+---Properties of List/Tree/Table.
 ---@class GUI.RowViewProps : GUI.ElementProps
----@field multiple? boolean            # seleção múltipla (Ctrl alterna, Shift intervalo)
+---@field multiple? boolean            # multiple selection (Ctrl toggles, Shift range)
 ---@field rowHeight? number
----@field hscroll? boolean             # false = sem rolagem horizontal
+---@field hscroll? boolean             # false = no horizontal scrolling
 
----Base de widgets de linhas roláveis e virtualizadas. Eventos `"change"` (`ev.index`,
----`ev.indices`) e `"activate"` (`ev.index`).
+---Base of scrollable, virtualized row widgets. `"change"` events (`ev.index`,
+---`ev.indices`) and `"activate"` (`ev.index`).
 ---@class GUI.RowView : GUI.Widget
 ---@field new fun(props?: GUI.RowViewProps): GUI.RowView
 ---@field multiple boolean
@@ -43,8 +43,8 @@ local Style = require(base .. ".render.style")
 local RowView = Widget:extend()
 RowView.styleName = "list"
 
---- Teclas modificadoras; substituível em testes.
----@param ... string  # nomes de teclas do LÖVE
+--- Modifier keys; replaceable in tests.
+---@param ... string  # LÖVE key names
 ---@return boolean
 function RowView.isDown(...)
     return love and love.keyboard and love.keyboard.isDown(...) or false
@@ -59,8 +59,8 @@ function RowView:create(props)
     el.clipChildren = true
     el.scroll = 0
     el.sel = {}      -- chave -> true
-    el.anchor = nil  -- chave de origem da seleção por intervalo
-    el.cursor = nil  -- chave da linha atual (a "principal")
+    el.anchor = nil  -- origin key of the range selection
+    el.cursor = nil  -- key of the current row (the "main" one)
     el.multiple = el.multiple and true or false
     local sb = Scrollbar.new({ vertical = true })
     sb.visible = false
@@ -77,34 +77,34 @@ function RowView:create(props)
 end
 
 ---------------------------------------------------------------------------
--- Hooks padrão
+-- Default hooks
 ---------------------------------------------------------------------------
 
----Hook: número de linhas.
+---Hook: number of rows.
 ---@return integer
 function RowView:rowCount() return 0 end
----Hook: chave estável da linha `i` (padrão: o índice).
+---Hook: stable key of row `i` (default: the index).
 ---@param i integer
 ---@return any
 function RowView:rowKey(i) return i end
----Hook: índice atual da linha com a chave `key`, ou nil.
+---Hook: current index of the row with key `key`, or nil.
 ---@param key any
 ---@return integer|nil
 function RowView:rowIndex(key)
     if type(key) == "number" and key >= 1 and key <= self:rowCount() then return key end
     return nil
 end
----Hook: a linha `i` pode ser selecionada?
+---Hook: can row `i` be selected?
 ---@param i integer
 ---@return boolean
 function RowView:rowEnabled(i) return true end
----Hook: altura do cabeçalho (0 = sem).
+---Hook: header height (0 = none).
 ---@return number
 function RowView:headerHeight() return 0 end
---- Largura total do conteúdo em px (para rolagem horizontal), ou nil se sempre cabe.
+--- Total content width in px (for horizontal scrolling), or nil if it always fits.
 ---@return number|nil
 function RowView:getContentFullWidth() return nil end
----Hook: desenha a linha `i`.
+---Hook: draws row `i`.
 ---@param r GUI.Renderer
 ---@param i integer
 ---@param x number
@@ -115,7 +115,7 @@ function RowView:getContentFullWidth() return nil end
 function RowView:drawRow(r, i, x, y, w, h, fg) end
 
 ---------------------------------------------------------------------------
--- Geometria e rolagem
+-- Geometry and scrolling
 ---------------------------------------------------------------------------
 
 ---@return number
@@ -126,14 +126,14 @@ function RowView:getRowHeight()
     return (font and font:getHeight() or 14) + 4
 end
 
---- Altura da área de linhas (sem o cabeçalho).
+--- Height of the rows area (without the header).
 ---@return number
 function RowView:getViewHeight()
     local hb = self.hscrollbar
     return math.max(0, self.h - self:headerHeight() - (hb.visible and hb.h or 0))
 end
 
---- Largura disponível para as linhas (desconta a barra de rolagem, se visível).
+--- Width available for the rows (minus the scrollbar, if visible).
 ---@return number
 function RowView:getContentWidth()
     local sb = self.scrollbar
@@ -145,8 +145,8 @@ function RowView:getContentHeight()
     return self:rowCount() * self:getRowHeight()
 end
 
--- Ajusta as Scrollbars ao conteúdo atual e sincroniza `scroll`/`scrollX`. Decide quais barras
--- aparecem (uma toma espaço da outra; só crescem, converge em até 3 passos).
+-- Adjusts the Scrollbars to the current content and syncs `scroll`/`scrollX`. Decides which bars
+-- appear (one takes space from the other; they only grow, converges in up to 3 steps).
 function RowView:_syncScroll()
     local sb, hb = self.scrollbar, self.hscrollbar
     local size = self:getStyle("scrollbarSize", 14)
@@ -166,7 +166,7 @@ function RowView:_syncScroll()
     end
     sb.visible, hb.visible = showV, showH
     sb.step = self:getRowHeight() * 3
-    -- as barras ficam dentro da moldura (não cobrem a borda do pai)
+    -- the bars stay inside the frame (they do not cover the parent's border)
     local top = math.max(hh, bw)
     local bottom = self.h - bw - (showH and size or 0)
     sb:_setBounds(self.w - size - bw, top, size, math.max(0, bottom - top))
@@ -184,8 +184,8 @@ function RowView:layoutSelf()
     self:_syncScroll()
 end
 
---- Deve ser chamado quando as linhas mudam (as subclasses já o fazem em seus setters).
---- Descarta da seleção o que não existe mais.
+--- Must be called when the rows change (subclasses already do it in their setters).
+--- Drops from the selection whatever no longer exists.
 function RowView:refresh()
     self:invalidateLayout()
     self:_syncScroll()
@@ -212,7 +212,7 @@ function RowView:setScrollX(v)
     self.scrollX = self.hscrollbar.value
 end
 
----Rola o mínimo para deixar a linha `i` visível.
+---Scrolls the minimum to make row `i` visible.
 ---@param i integer
 function RowView:ensureVisible(i)
     self:_syncScroll()
@@ -225,7 +225,7 @@ function RowView:ensureVisible(i)
     end
 end
 
---- Índice da linha na posição local `ly` (relativa ao topo do widget), ou nil.
+--- Index of the row at local position `ly` (relative to the widget's top), or nil.
 ---@param ly number
 ---@return integer|nil
 function RowView:rowAt(ly)
@@ -237,7 +237,7 @@ function RowView:rowAt(ly)
 end
 
 ---------------------------------------------------------------------------
--- Seleção
+-- Selection
 ---------------------------------------------------------------------------
 
 ---@param i integer
@@ -246,14 +246,14 @@ function RowView:isSelected(i)
     return self.sel[self:rowKey(i)] == true
 end
 
---- Índice da linha atual (cursor), ou nil.
+--- Index of the current row (cursor), or nil.
 ---@return integer|nil
 function RowView:getSelectedIndex()
     local c = self.cursor
     return c ~= nil and self.sel[c] and self:rowIndex(c) or nil
 end
 
---- Índices selecionados em ordem crescente.
+--- Selected indices in ascending order.
 ---@return integer[]
 function RowView:getSelectedIndices()
     local list = {}
@@ -275,8 +275,8 @@ local function sameSet(a, b)
     return true
 end
 
---- Seleciona a linha `i`. mode: nil/"set" (só ela), "toggle" (alterna, só `multiple`),
---- "range" (da âncora até ela, só `multiple`). Ignora linhas inválidas ou desativadas.
+--- Selects row `i`. mode: nil/"set" (only it), "toggle" (toggles, `multiple` only),
+--- "range" (from the anchor to it, `multiple` only). Ignores invalid or disabled rows.
 ---@param i integer
 ---@param mode? "set"|"toggle"|"range"
 ---@return boolean
@@ -341,7 +341,7 @@ function RowView:_clickSelect(i, ev)
     self:select(i, mode)
 end
 
--- Primeira linha habilitada a partir de `from` andando em `dir` (±1), ou nil.
+-- First enabled row from `from` walking in `dir` (±1), or nil.
 function RowView:_firstEnabled(from, dir)
     local n = self:rowCount()
     local i = from
@@ -352,7 +352,7 @@ function RowView:_firstEnabled(from, dir)
     return nil
 end
 
--- Move a seleção por `delta` linhas (ou para o índice absoluto se `absolute`).
+-- Moves the selection by `delta` rows (or to the absolute index if `absolute`).
 function RowView:_navigate(delta, absolute)
     local n = self:rowCount()
     if n == 0 then return end
@@ -386,7 +386,7 @@ function RowView:handleEvent(ev)
             ev:stopPropagation()
         end
     elseif ev.target ~= self then
-        return -- eventos dos filhos (a Scrollbar cuida dos seus)
+        return -- children's events (the Scrollbar handles its own)
     elseif t == "mousedown" and ev.button == 1 then
         if ev.ly < self:headerHeight() then
             if self.onHeaderClick then self:onHeaderClick(ev.lx + self.scrollX, ev) end
@@ -402,7 +402,7 @@ function RowView:handleEvent(ev)
         local page = math.max(1, math.floor(self:getViewHeight() / self:getRowHeight()) - 1)
         local handled = true
         if self.onKey and self:onKey(ev, self:getSelectedIndex()) then
-            -- tratado pela subclasse
+            -- handled by the subclass
         elseif key == "up" then self:_navigate(-1)
         elseif key == "down" then self:_navigate(1)
         elseif key == "pageup" then self:_navigate(-page)
@@ -422,10 +422,10 @@ function RowView:handleEvent(ev)
 end
 
 ---------------------------------------------------------------------------
--- Desenho
+-- Drawing
 ---------------------------------------------------------------------------
 
--- Linha sob o cursor do mouse (só se o mouse está sobre este widget), ou nil.
+-- Row under the mouse cursor (only if the mouse is over this widget), or nil.
 function RowView:_hoverRow()
     local ctx = self:getContext()
     if not (ctx and ctx.input.hovered == self and self.gy) then return nil end
@@ -440,8 +440,8 @@ function RowView:drawSelf(r, x, y)
     local rowW = math.max(cw, self:getContentFullWidth() or 0)
     local bw = Style.inset(self)
     if hh > 0 then
-        -- recortado pela moldura (não cobre a borda) e estendido até a borda direita, por cima
-        -- da área da barra de rolagem vertical, que começa abaixo dele
+        -- clipped by the frame (does not cover the border) and extended to the right edge, on top
+        -- of the vertical scrollbar area, which starts below it
         local extra = self.w - cw
         if r:pushClip(x + bw, y + bw, self.w - 2 * bw, hh - bw) then
             self:drawHeader(r, ox, y, rowW + extra, hh)

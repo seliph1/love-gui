@@ -1,17 +1,17 @@
--- Toggle: interruptor liga/desliga com texto opcional. Props: text, checked. Evento "change".
+-- Toggle: on/off switch with optional text. Props: text, checked. "change" event.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Checkable = require(prefix .. ".checkable")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
----Interruptor liga/desliga. Evento `"change"` (`ev.value`).
+---On/off switch. `"change"` event (`ev.value`).
 ---@class GUI.Toggle : GUI.Checkable
 ---@field new fun(props?: GUI.CheckableProps): GUI.Toggle
 local Toggle = Checkable:extend()
 Toggle.styleName = "toggle"
 
---- O trilho tem o dobro da altura do indicador.
---- Com skin, a largura mantém a proporção da imagem (escala uniforme: sem bordas desiguais).
+--- The track is twice the indicator's height.
+--- With a skin, the width keeps the image's aspect ratio (uniform scale: no uneven borders).
 ---@return number
 function Toggle:indicatorWidth()
     local size = self:indicatorSize()
@@ -21,9 +21,9 @@ function Toggle:indicatorWidth()
 end
 
 function Toggle:drawIndicator(r, x, y, size)
-    -- `indicatorPaint` (opcional, do tema): desenha o trilho e o botão inteiros
+    -- `indicatorPaint` (optional, from the theme): draws the whole track and knob
     if Style.paint(self, r, "indicatorPaint", x, y, self:indicatorWidth(), size) then return end
-    -- com skin, trilho e botão fazem parte da imagem (estados normal/checked/disabled)
+    -- with a skin, track and knob are part of the image (normal/checked/disabled states)
     if Style.drawSkin(self, r, "skin", x, y, self:indicatorWidth(), size) then return end
     local half = size / 2
     r:rect(x, y, size * 2, size, self:getStyle("bg"), half)

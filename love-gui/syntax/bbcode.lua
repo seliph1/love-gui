@@ -1,11 +1,11 @@
--- Lexer de BBCode: [b]texto[/b], [url=https://x]link[/url], [color=#ff0000], [img w=32 h=32]...
--- Sem estado entre linhas. Um "[" que não forma uma tag válida (ex.: "[1]") é texto comum.
+-- BBCode lexer: [b]text[/b], [url=https://x]link[/url], [color=#ff0000], [img w=32 h=32]...
+-- No state between lines. A "[" that does not form a valid tag (e.g. "[1]") is plain text.
 local Syntax = require((...):match("^(.*)%.[^.]+$"))
 local push = Syntax.push
 
 local M = { name = "bbcode" }
 
--- Valor de atributo a partir de `i`: entre aspas ou até espaço/"]". Devolve o fim ou nil.
+-- Attribute value from `i`: quoted or up to a space/"]". Returns the end or nil.
 local function pushValue(toks, line, i)
     local q = line:sub(i, i)
     if q == '"' or q == "'" then
@@ -28,13 +28,13 @@ function M.tokenize(line)
         local open = line:find("[", i, true)
         if not open then break end
         local slash, name = line:match("^%[(/?)([%a%*][%w_%*]*)", open)
-        local after = name and open + 1 + #slash + #name -- primeiro byte depois do nome
+        local after = name and open + 1 + #slash + #name -- first byte after the name
         local nextc = after and line:sub(after, after)
         if name and (nextc == "]" or nextc == "=" or nextc:find("^%s") or nextc == "") then
             push(toks, open, open + #slash, "punct")
             push(toks, open + 1 + #slash, after - 1, "tag")
             local p = after
-            -- [tag=valor] e [tag attr=valor ...]
+            -- [tag=value] and [tag attr=value ...]
             while p <= len do
                 local c = line:sub(p, p)
                 if c == "]" then

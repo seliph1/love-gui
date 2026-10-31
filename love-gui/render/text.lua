@@ -1,21 +1,21 @@
---- Fontes (com cache compartilhado) e medição de texto.
---- O mesmo cache deve ser usado por widgets e por third-party/input.lua (InputField),
---- que recebe a fonte via field:setFont(font).
----Cache compartilhado de fontes.
+--- Fonts (with a shared cache) and text measurement.
+--- The same cache must be used by widgets and by third-party/input.lua (InputField),
+--- which receives the font via field:setFont(font).
+---Shared font cache.
 ---@class GUI.TextCache
 ---@field cache table<string, love.Font>
 ---@field gfx table
 local Text = {}
 Text.__index = Text
 
---- gfx: tabela com newFont (love.graphics por padrão).
----@param gfx? table  # padrão love.graphics
+--- gfx: table with newFont (love.graphics by default).
+---@param gfx? table  # default love.graphics
 ---@return GUI.TextCache
 function Text.new(gfx)
     return setmetatable({ gfx = gfx or love.graphics, cache = {} }, Text)
 end
 
---- Fonte do tamanho `size` (e arquivo `path`, opcional). Reutiliza instâncias.
+--- Font of size `size` (and file `path`, optional). Reuses instances.
 ---@param size number
 ---@param path? string
 ---@return love.Font
@@ -33,7 +33,7 @@ function Text:getFont(size, path)
     return font
 end
 
---- largura, altura de uma linha.
+--- width, height of a line.
 ---@param font love.Font
 ---@param str string
 ---@return number w
@@ -42,7 +42,7 @@ function Text.measure(font, str)
     return font:getWidth(str), font:getHeight()
 end
 
---- largura, altura do texto quebrado em linhas com no máximo `limit` de largura.
+--- width, height of the text wrapped into lines of at most `limit` width.
 ---@param font love.Font
 ---@param str string
 ---@param limit number
@@ -53,7 +53,7 @@ function Text.measureWrapped(font, str, limit)
     return w, #lines * font:getHeight() * font:getLineHeight()
 end
 
---- Libera as fontes do cache.
+--- Frees the cached fonts.
 function Text:clear()
     for key, font in pairs(self.cache) do
         if font.release then font:release() end

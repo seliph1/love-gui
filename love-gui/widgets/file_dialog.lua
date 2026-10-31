@@ -1,27 +1,27 @@
--- FileDialog: diálogo modal para abrir, salvar ou escolher uma pasta.
+-- FileDialog: modal dialog to open, save or choose a folder.
 --
 --   GUI.FileDialog.show(gui, {
 --       mode = "open",                       -- "open" | "save" | "directory"
---       title = "Abrir arquivo",
---       dir = "",                            -- pasta inicial (relativa à raiz do adaptador)
---       name = "nota.txt",                   -- nome inicial (save)
---       filters = { { name = "Texto", patterns = { "*.txt", "*.md" } }, { name = "Todos", patterns = { "*" } } },
---       fs = GUI.FileDialog.loveFs("documentos"),  -- de onde listar (padrão: love.filesystem inteiro)
---       onSelect = function(path) ... end,   -- caminho relativo à raiz do adaptador, com "/"
+--       title = "Open file",
+--       dir = "",                            -- initial folder (relative to the adapter's root)
+--       name = "note.txt",                   -- initial name (save)
+--       filters = { { name = "Text", patterns = { "*.txt", "*.md" } }, { name = "All", patterns = { "*" } } },
+--       fs = GUI.FileDialog.loveFs("documents"),  -- where to list from (default: the whole love.filesystem)
+--       onSelect = function(path) ... end,   -- path relative to the adapter's root, with "/"
 --       onCancel = function() ... end,
 --   })
 --
--- Retorna a janela modal (`GUI.Window`), que emite "select" (`ev.path`) e "cancel"; um dos dois
--- dispara uma única vez ao fechar. Duplo clique numa pasta entra nela; duplo clique/Enter num
--- arquivo confirma. No modo "save", digitar um nome sem extensão acrescenta a do filtro atual (se
--- for do tipo "*.ext") e sobrescrever um arquivo existente pede confirmação (`confirmOverwrite = false`
--- desativa). No modo "directory" confirma a pasta selecionada, ou a pasta atual se nada estiver
--- selecionado. Props extras: w, h (480×360), showHidden (arquivos que começam com "."; padrão false).
+-- Returns the modal window (`GUI.Window`), which emits "select" (`ev.path`) and "cancel"; one of the two
+-- fires only once when closing. Double-clicking a folder enters it; double-click/Enter on a
+-- file confirms. In "save" mode, typing a name with no extension appends the current filter's (if
+-- it is of the "*.ext" kind) and overwriting an existing file asks for confirmation (`confirmOverwrite = false`
+-- disables). In "directory" mode it confirms the selected folder, or the current folder if nothing is
+-- selected. Extra props: w, h (480×360), showHidden (files starting with "."; default false).
 --
--- Adaptador (`fs`): `list(dir) -> { { name = "a.txt", isDir = false }, ... }` e
--- `exists(path) -> "file" | "directory" | nil`. O padrão `loveFs(root)` usa love.filesystem (só o
--- diretório de dados e a pasta do jogo); para pastas do sistema, escreva um adaptador sobre
--- nativefs/lfs. Caminhos são sempre strings com "/" e sem "/" inicial; "" é a raiz.
+-- Adapter (`fs`): `list(dir) -> { { name = "a.txt", isDir = false }, ... }` and
+-- `exists(path) -> "file" | "directory" | nil`. The default `loveFs(root)` uses love.filesystem (only the
+-- data directory and the game folder); for system folders, write an adapter on top of
+-- nativefs/lfs. Paths are always strings with "/" and no leading "/"; "" is the root.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local base = prefix:gsub("%.widgets$", "")
 local Button = require(prefix .. ".button")
@@ -39,7 +39,7 @@ local Container = require(prefix .. ".container")
 ---@field list fun(dir: string): { name: string, isDir: boolean }[]
 ---@field exists fun(path: string): "file"|"directory"|nil
 
----Opções de `FileDialog.show`.
+---Options of `FileDialog.show`.
 ---@class GUI.FileDialogOptions
 ---@field mode? "open"|"save"|"directory"
 ---@field title? string
@@ -58,7 +58,7 @@ local Container = require(prefix .. ".container")
 local FileDialog = {}
 
 ---------------------------------------------------------------------------
--- Caminhos, filtros e adaptador (puros)
+-- Paths, filters and adapter (pure)
 ---------------------------------------------------------------------------
 
 ---@param dir string
@@ -69,14 +69,14 @@ function FileDialog.join(dir, name)
     return (dir:gsub("/+$", "")) .. "/" .. name
 end
 
----Pasta que contém `path` ("" na raiz).
+---Folder that contains `path` ("" at the root).
 ---@param path string
 ---@return string
 function FileDialog.parent(path)
     return (path:gsub("/+$", ""):match("^(.*)/[^/]*$")) or ""
 end
 
----Remove "/" iniciais/finais e trechos "." e "..", sem sair da raiz.
+---Removes leading/trailing "/" and "." and ".." segments, without leaving the root.
 ---@param path string
 ---@return string
 function FileDialog.normalize(path)
@@ -92,7 +92,7 @@ local function globToPattern(glob)
     return "^" .. glob:lower():gsub("[%^%$%(%)%%%.%[%]%+%-]", "%%%0"):gsub("%*", ".*"):gsub("%?", ".") .. "$"
 end
 
----O nome casa com algum dos padrões (`*` e `?`, sem distinguir caixa)? Sem padrões, casa tudo.
+---Does the name match any of the patterns (`*` and `?`, case-insensitive)? With no patterns, it matches everything.
 ---@param name string
 ---@param patterns string[]|nil
 ---@return boolean
@@ -105,7 +105,7 @@ function FileDialog.matches(name, patterns)
     return false
 end
 
----Adaptador sobre `love.filesystem` (ou `impl`, com `getDirectoryItems` e `getInfo`), com `root` como raiz.
+---Adapter over `love.filesystem` (or `impl`, with `getDirectoryItems` and `getInfo`), with `root` as the root.
 ---@param root? string
 ---@param impl? table
 ---@return GUI.FileSystemAdapter
@@ -128,7 +128,7 @@ function FileDialog.loveFs(root, impl)
     return a
 end
 
----Entradas de `dir` filtradas e ordenadas (pastas primeiro, sem distinguir caixa).
+---Entries of `dir` filtered and sorted (folders first, case-insensitive).
 ---@param fs GUI.FileSystemAdapter
 ---@param dir string
 ---@param patterns? string[]
@@ -150,7 +150,7 @@ function FileDialog.entries(fs, dir, patterns, showHidden, foldersOnly)
     return out
 end
 
--- "*.txt" -> ".txt"; qualquer outra coisa -> nil.
+-- "*.txt" -> ".txt"; anything else -> nil.
 local function filterExtension(filter)
     for _, g in ipairs(filter and filter.patterns or {}) do
         local ext = g:match("^%*(%.[%w_]+)$")
@@ -159,12 +159,12 @@ local function filterExtension(filter)
 end
 
 ---------------------------------------------------------------------------
--- Diálogo
+-- Dialog
 ---------------------------------------------------------------------------
 
 local AUTO = { height = "auto" }
-local TITLES = { open = "Abrir", save = "Salvar como", directory = "Escolher pasta" }
-local CONFIRM = { open = "Abrir", save = "Salvar", directory = "Escolher" }
+local TITLES = { open = "Open", save = "Save as", directory = "Choose folder" }
+local CONFIRM = { open = "Open", save = "Save", directory = "Choose" }
 
 local function row(parent, height)
     local r = parent:add(Container.new({ transparent = true, layoutProps = { height = height or "auto" } }))
@@ -190,9 +190,9 @@ function FileDialog.show(gui, opts)
         x = math.floor((gui.root.w - w) / 2), y = math.floor((gui.root.h - h) / 3) })
     win.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
 
-    -- Caminho atual
+    -- Current path
     local pathRow = row(win)
-    local up = pathRow:add(Button.new({ text = "Acima", layoutProps = { width = 64 } }))
+    local up = pathRow:add(Button.new({ text = "Up", layoutProps = { width = 64 } }))
     local pathInput = pathRow:add(TextInput.new({ layoutProps = { grow = 1 } }))
 
     local list = win:add(List.new({ layoutProps = { grow = 1 } }))
@@ -201,7 +201,7 @@ function FileDialog.show(gui, opts)
     local nameInput
     if mode ~= "directory" then
         local nameRow = row(win)
-        nameRow:add(Label.new({ text = "Nome:", layoutProps = { width = 50, height = "auto" } }))
+        nameRow:add(Label.new({ text = "Name:", layoutProps = { width = 50, height = "auto" } }))
         nameInput = nameRow:add(TextInput.new({ text = opts.name or "", layoutProps = { grow = 1 } }))
     end
 
@@ -234,7 +234,7 @@ function FileDialog.show(gui, opts)
     local function navigate(dir)
         dir = FileDialog.normalize(dir)
         if fs.exists(dir) ~= "directory" and dir ~= "" then
-            message:setText("Pasta não encontrada: /" .. dir)
+            message:setText("Folder not found: /" .. dir)
             return
         end
         cur = dir
@@ -264,23 +264,23 @@ function FileDialog.show(gui, opts)
             return
         end
         if mode == "open" then
-            if kind == "file" then finish(path) else message:setText("Arquivo não encontrado: " .. name) end
+            if kind == "file" then finish(path) else message:setText("File not found: " .. name) end
             return
         end
-        -- salvar: acrescenta a extensão do filtro quando o nome não tem nenhuma
+        -- save: appends the filter's extension when the name has none
         if not name:find("%.[^/]+$") then
             local ext = filterExtension(currentFilter())
             if ext then name = name .. ext; path = FileDialog.join(cur, name); kind = fs.exists(path) end
         end
         if kind == "file" and opts.confirmOverwrite ~= false then
-            local dlg = gui:createWindow({ title = "Substituir arquivo", w = 320, h = 120, modal = true,
+            local dlg = gui:createWindow({ title = "Replace file", w = 320, h = 120, modal = true,
                 resizable = false, minimizable = false, maximizable = false,
                 x = math.floor((gui.root.w - 320) / 2), y = math.floor((gui.root.h - 120) / 3) })
             dlg.content:setLayout("flex", { direction = "column", gap = 8, padding = 10 })
-            dlg:add(Label.new({ text = name .. " já existe. Substituir?", wrap = true, layoutProps = { grow = 1 } }))
+            dlg:add(Label.new({ text = name .. " already exists. Replace?", wrap = true, layoutProps = { grow = 1 } }))
             local r = row(dlg, 28)
             local no = r:add(Button.new({ text = "Cancelar", layoutProps = { grow = 1 } }))
-            local yes = r:add(Button.new({ text = "Substituir", layoutProps = { grow = 1 } }))
+            local yes = r:add(Button.new({ text = "Replace", layoutProps = { grow = 1 } }))
             no:on("action", function() dlg:close() end)
             yes:on("action", function() dlg:close() finish(path) end)
             return

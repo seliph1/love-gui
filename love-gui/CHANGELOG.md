@@ -1,44 +1,55 @@
 # Changelog
 
-Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). O versionamento
-segue [SemVer](https://semver.org/lang/pt-BR/): enquanto a versão for `0.x`, a API pública pode
-mudar entre versões menores, e toda mudança incompatível é registrada aqui.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows
+[SemVer](https://semver.org/): while the version is `0.x`, the public API may change between minor
+versions, and every incompatible change is recorded here.
 
 ## [0.0.1] - 2026-10-31
 
-Primeira versão (`GUI._VERSION = "0.0.1"`). A API pública ainda pode mudar.
+First version (`GUI._VERSION = "0.0.1"`). The public API may still change.
 
-### Adicionado
-- Núcleo: contexto, árvore de elementos, ciclo de vida (entrada → update → animações → layout →
-  draw), eventos com propagação, foco de teclado e captura do mouse.
-- Renderização: renderer com clipping aninhado, texto com cache de fontes, 9-patch, painters.
-- Temas: `classic`, `dark`, `light`, `win98css` (só código) e pacotes com sprites `sproutlands` e `cs2d` (a arte não é distribuída e o `cs2d` nem é versionado: o tema só
-  aparece em `Theme.list()` se os arquivos estiverem no disco; manifesto com `requires`).
-- Layouts: absoluto, Flex (com `wrap`), Grid e âncoras; modelo de caixa (borda, padding, margem);
-  `overflow` com rolagem e índice espacial para muitos filhos.
-- Widgets: Container, Label, Separator, Button, Checkbox, Radio, Toggle, Image (com shaders),
+### Added
+- Core: context, element tree, life cycle (input → update → animations → layout → draw), events with
+  propagation, keyboard focus and mouse capture.
+- Rendering: renderer with nested clipping, text with a font cache, 9-patch, painters.
+- Themes: `classic`, `dark`, `light`, `win98css` (code only) and packages with sprites `sproutlands` and `cs2d` (the art is not distributed and `cs2d` is not even versioned: the theme only
+  shows up in `Theme.list()` if the files are on disk; manifest with `requires`).
+- Layouts: absolute, Flex (with `wrap`), Grid and anchors; box model (border, padding, margin);
+  `overflow` with scrolling and a spatial index for many children.
+- Widgets: Container, Label, Separator, Button, Checkbox, Radio, Toggle, Image (with shaders),
   ProgressBar, Slider, Tooltip, TextInput, TextArea, CodeEditor, SpinBox, ComboBox, Dropdown, List,
   ListView, Tree, Table, Tabs, Scrollbar, Menu, MenuBar, FileDialog, LogView, Console, Carousel,
   Accordion, GraphEditor.
-- Janelas: gerenciador, arraste, redimensionamento, minimizar/maximizar, janelas modais.
-- Animações, navegação por teclado (Tab, atalhos), ícones (FatCow, Pixel Food), realce de sintaxe.
-- Ferramentas: modo de depuração, estatísticas de desempenho, benchmark (`love . --bench`),
-  suíte de testes (`love . --test`), anotações LuaCATS.
-- Exemplos: galeria de widgets, editor de texto, seletor de cores, editor de shaders por nós.
+- Windows: manager, dragging, resizing, minimize/maximize, modal windows.
+- Animations, keyboard navigation (Tab, shortcuts), icons (FatCow, Pixel Food), syntax highlighting.
+- Tooling: debug mode, performance statistics, benchmark (`love . --bench`),
+  test suite (`love . --test`), LuaCATS annotations.
+- Examples: widget gallery, text editor, color picker, node-based shader editor and 11
+  tutorial programs (`examples/tutorial/`, `love . tutorial <name>`) covered by tests.
+- Documentation: tutorial written from scratch (installation, 11 complete applications, themes, custom
+  widget, common mistakes), `docs/getting_started.md`, `docs/faq.md`, an index in `docs/README.md`,
+  the API reference in the README and decisions 32 to 39 in `docs/architecture.md`.
 
-### Alterado
-- Cor de tema `heading` (títulos da galeria), com fallback para `accent`; o `sproutlands` define uma verde escura e ajusta o estilo `graph` (fonte 14, cabeçalho branco).
-- Tema `win98css`: a fonte MS Sans Serif (proprietária) foi substituída pela Roboto.
-- O executor de testes fixa `love.keyboard.isDown` em `false`, para que Shift/Ctrl pressionados
-  durante a suíte não alterem o resultado dos testes de Tab e atalhos.
+### Changed
+- Code comments, type annotations and all documentation are in English. The original project plan
+  and progress log were archived, in their original language (Portuguese), as `archive/AGENTS.md`.
+- Documentation without phase labels; `docs/widgets.md` and `docs/architecture.md` updated (MenuBar, closable
+  tabs, icons, themes with sprites, real pending items).
+- The benchmark's output labels and scenario names are in English.
+- Theme color `heading` (the gallery's headings), falling back to `accent`; `sproutlands` defines a dark green and adjusts the `graph` style (font 14, white header).
+- Theme `win98css`: the MS Sans Serif font (proprietary) was replaced by Roboto.
+- The test runner pins `love.keyboard.isDown` to `false`, so that Shift/Ctrl held down
+  during the suite do not change the result of the Tab and shortcut tests.
 
-### Corrigido
-- Flex em coluna: itens esticados na horizontal (como `Label` com `wrap`) eram medidos com a largura antiga na primeira passada e ganhavam altura a mais até o próximo relayout; agora o `apply` e o `measure` medem com a largura final.
-- Um `bg` explícito em `el.style` agora vence a skin e o painter do tema no fundo do elemento
-  (antes, em temas com sprites, o painel do tema cobria a cor escolhida, p. ex. nos slides do
-  Carousel da galeria).
+### Fixed
+- Theme `sproutlands`: the font path was hard-coded to the folder name `love-gui`; now it is derived
+  from the theme's location and works with the folder renamed (`require("libs.ui")`).
+- Column Flex: items stretched horizontally (such as `Label` with `wrap`) were measured with the old width on the first pass and got extra height until the next relayout; now `apply` and `measure` measure with the final width.
+- An explicit `bg` in `el.style` now beats the theme's skin and painter for the element's background
+  (before, in themes with sprites, the theme's panel covered the chosen color, e.g. on the gallery's
+  Carousel slides).
 
-### Removido
-- Tema `flat` (sprites `UI_Flat_*`, de origem e licença desconhecidas).
-- Tema `win98` com sprites do Godot (substituído por `win98css`).
-- Fonte `microsoft_sans_serif.ttf`.
+### Removed
+- Theme `flat` (`UI_Flat_*` sprites, of unknown origin and license).
+- Theme `win98` with Godot sprites (replaced by `win98css`).
+- Font `microsoft_sans_serif.ttf`.

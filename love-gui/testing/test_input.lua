@@ -40,14 +40,14 @@ T["hit-test respeita ordem visual, visibilidade, hittable e clip"] = function()
     A.eq(gui:hitTest(60, 60), back, "hittable=false é transparente ao mouse")
 
     local clip = box("clip", 200, 0, 50, 50, nil, { clipChildren = true })
-    local overflow = box("overflow", 40, 0, 50, 50, clip) -- sai do pai
+    local overflow = box("overflow", 40, 0, 50, 50, clip) -- leaves the parent
     A.eq(gui:hitTest(245, 10), overflow)
     A.eq(gui:hitTest(275, 10), nil, "parte fora do clip não recebe")
     clip.clipChildren = false
     A.eq(gui:hitTest(275, 10), overflow)
 end
 
--- Hover, bubbling, clique --------------------------------------------------
+-- Hover, bubbling, click --------------------------------------------------
 
 T["hover dispara mouseenter/mouseleave sem bubbling"] = function()
     local gui, box = setup()
@@ -227,7 +227,7 @@ T["teclado vai para o focado, ou para a raiz sem foco"] = function()
     A.truthy(gui:keypressed("b", "b", false), "retorna true quando consumido")
 end
 
--- Desativado e destruído ----------------------------------------------------
+-- Disabled and destroyed ----------------------------------------------------
 
 T["desativado não recebe eventos mas bloqueia o que está embaixo"] = function()
     local gui, box = setup()

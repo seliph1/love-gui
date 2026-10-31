@@ -1,47 +1,46 @@
-# Créditos
+# Credits
 
-## Ícones
+## Icons
 
-- **Farm-Fresh Web Icons** (FatCow Web Hosting), 16×16 — licença
+- **Farm-Fresh Web Icons** (FatCow Web Hosting), 16×16 — license
   [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/).
-  Fonte: <http://www.fatcow.com/free-icons>. O README original do pacote está em
-  `assets/icons/FATCOW_README.md`; os ícones estão reunidos em `assets/icons/fatcow.png`
-  (índice em `fatcow.lua`). Os ícones não podem ser revendidos, sublicenciados ou alugados
-  separadamente.
-- **Pixel Food** (Henry Software), `assets/icons/food.png` — licença
-  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (domínio público; atribuição não
-  é exigida, mas é devida como cortesia). Fonte: <https://henrysoftware.itch.io/pixel-food>.
+  Source: <http://www.fatcow.com/free-icons>. The package's original README is in
+  `assets/icons/FATCOW_README.md`; the icons are gathered in `assets/icons/fatcow.png`
+  (index in `fatcow.lua`). The icons may not be resold, sublicensed or rented separately.
+- **Pixel Food** (Henry Software), `assets/icons/food.png` — license
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain; attribution is not
+  required, but is owed as a courtesy). Source: <https://henrysoftware.itch.io/pixel-food>.
 
-Quem distribuir uma aplicação com esta biblioteca e esses ícones deve manter esta atribuição
-(software ou site), incluindo o link acima.
+Anyone distributing an application with this library and these icons must keep this attribution
+(software or website), including the link above.
 
-## Fontes
+## Fonts
 
-- **Roboto** (Google), `assets/fonts/Roboto-Regular.ttf` (versão de 2011) — licença
-  [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). Fonte do tema `win98css`.
-- **Noto Sans Mono** (Google/Noto Project), `assets/fonts/NotoSansMono-Regular.ttf` — licença
-  SIL Open Font License 1.1. Fonte do `CodeEditor`.
-- **Liberation Sans** (Red Hat), `themes/cs2d/fonts/liberationsans.ttf` — licença
-  SIL Open Font License 1.1 (versão 2.x). Fonte do tema `cs2d`; o pacote inteiro fica fora do repositório (ver abaixo).
+- **Roboto** (Google), `assets/fonts/Roboto-Regular.ttf` (2011 version) — license
+  [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). Font of the `win98css` theme.
+- **Noto Sans Mono** (Google/Noto Project), `assets/fonts/NotoSansMono-Regular.ttf` — license
+  SIL Open Font License 1.1. Font of the `CodeEditor`.
+- **Liberation Sans** (Red Hat), `themes/cs2d/fonts/liberationsans.ttf` — license
+  SIL Open Font License 1.1 (version 2.x). Font of the `cs2d` theme; the whole package stays outside the repository (see below).
 
-## Código de terceiros (`third-party/`)
+## Third-party code (`third-party/`)
 
-- **InputField** 3.3.1 (Marcus Thunström, "ReFreezed"), `third-party/input.lua` — licença MIT
-  (texto no cabeçalho do arquivo). <https://github.com/ReFreezed/InputField>.
-- **bump.lua** 3.1.7 (Enrique García Cota), `third-party/bump.lua` — licença MIT (texto no
-  cabeçalho do arquivo). <https://github.com/kikito/bump.lua>.
+- **InputField** 3.3.1 (Marcus Thunström, "ReFreezed"), `third-party/input.lua` — MIT license
+  (text in the file header). <https://github.com/ReFreezed/InputField>.
+- **bump.lua** 3.1.7 (Enrique García Cota), `third-party/bump.lua` — MIT license (text in the
+  file header). <https://github.com/kikito/bump.lua>.
 
-## Arte dos temas
+## Theme art
 
-- **CS2D** (Unreal Software), `themes/cs2d/gui_*.bmp` — imagens da interface do CS2D, jogo
-  freeware com copyright da Unreal Software. As páginas oficiais não declaram uma licença para
-  reutilizar esses arquivos (o press kit libera material "free to use" só para conteúdo sobre o
-  CS2D). **Licença não confirmada**: por isso o pacote `themes/cs2d/` inteiro (BMPs, `theme.lua`, fonte) e
-  `examples/cs2d1024px.png` ficam fora do repositório (`.gitignore`) e foram removidos do histórico. Obter permissão por escrito antes de redistribuir.
-- **Sprout Lands UI Pack (Free Basic Pack)** (Cup Nooble), `themes/sproutlands/` — arte do tema
-  `sproutlands`. Licença do pack: pode ser modificado, mas **não pode ser redistribuído nem
-  revendido, mesmo modificado, e só vale para projetos não comerciais**. Por isso os arquivos
-  ficam fora do repositório (`.gitignore`); só o `theme.lua` é versionado. Autor:
+- **CS2D** (Unreal Software), `themes/cs2d/gui_*.bmp` — interface images from CS2D, a freeware game
+  copyrighted by Unreal Software. The official pages do not state a license for reusing these files (the
+  press kit frees "free to use" material only for content about CS2D). **License not confirmed**: that is why the
+  whole `themes/cs2d/` package (BMPs, `theme.lua`, font) and `examples/cs2d1024px.png` stay outside the
+  repository (`.gitignore`) and were removed from the history. Obtain written permission before redistributing.
+- **Sprout Lands UI Pack (Free Basic Pack)** (Cup Nooble), `themes/sproutlands/` — art of the
+  `sproutlands` theme. The pack's license: it may be modified, but it **may not be redistributed or
+  resold, even modified, and it is only valid for non-commercial projects**. That is why the files
+  stay outside the repository (`.gitignore`); only `theme.lua` is versioned. Author:
   <https://cupnooble.itch.io/>.
-- **Jersey 10** (The Soft Type Project), `assets/fonts/Jersey10-Regular.ttf` — licença
-  [SIL Open Font License 1.1](assets/fonts/Jersey10-OFL.txt). Fonte do tema `sproutlands`.
+- **Jersey 10** (The Soft Type Project), `assets/fonts/Jersey10-Regular.ttf` — license
+  [SIL Open Font License 1.1](assets/fonts/Jersey10-OFL.txt). Font of the `sproutlands` theme.

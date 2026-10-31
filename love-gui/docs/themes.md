@@ -1,22 +1,22 @@
-# Temas e estilos
+# Themes and styles
 
-Código: `render/theme.lua` (formato, registro, herança), `render/style.lua` (resolução para um elemento), `themes/{classic,dark,light}.lua`. 9-patch: `render/ninepatch.lua`.
+Code: `render/theme.lua` (format, registry, inheritance), `render/style.lua` (resolution for an element), `themes/{classic,dark,light}.lua`. 9-patch: `render/ninepatch.lua`.
 
-## Usar
+## Using
 
 ```lua
-local gui = GUI.new({ theme = "dark" })   -- nome, definição (tabela) ou Theme; padrão: "dark"
-gui:setTheme("light")                      -- troca em tempo de execução
-GUI.registerTheme("meu", { extends = "dark", colors = { accent = { 1, 0.5, 0 } } })
+local gui = GUI.new({ theme = "dark" })   -- name, definition (table) or Theme; default: "dark"
+gui:setTheme("light")                      -- switches at runtime
+GUI.registerTheme("mine", { extends = "dark", colors = { accent = { 1, 0.5, 0 } } })
 ```
 
-`setTheme` relayouta a árvore inteira e chama `el:onThemeChanged(theme)` em cada elemento que o define (use-o para descartar caches que dependam do tema).
+`setTheme` relays out the whole tree and calls `el:onThemeChanged(theme)` on each element that defines it (use it to drop caches that depend on the theme).
 
-Um widget pega valores assim, sem conhecer o tema:
+A widget gets values like this, without knowing the theme:
 
 ```lua
 local Button = GUI.Element:extend()
-Button.styleName = "button"                -- qual entrada de `styles` usar (padrão: "default")
+Button.styleName = "button"                -- which `styles` entry to use (default: "default")
 
 function Button:drawSelf(r, x, y)
     local radius = self:getStyle("radius", 0)           -- getStyle(prop, fallback)
@@ -25,14 +25,14 @@ function Button:drawSelf(r, x, y)
 end
 ```
 
-Os estados vêm dos flags do elemento (`pressed`, `checked` — definidos pelo widget), do foco e do hover do contexto e de `enabled` (herdado dos ancestrais).
+The states come from the element's flags (`pressed`, `checked` — set by the widget), from the context's focus and hover, and from `enabled` (inherited from the ancestors).
 
-## Formato do tema
+## Theme format
 
 ```lua
 return {
     name = "dark",
-    extends = "classic",                    -- opcional; nome registrado ou Theme
+    extends = "classic",                    -- optional; registered name or Theme
     colors  = { surface = { 0.18, 0.19, 0.22 }, text = { 0.9, 0.9, 0.9 }, ... },
     metrics = { fontSize = 14, padding = 6, radius = 3, ... },
     styles  = {
@@ -42,125 +42,125 @@ return {
 }
 ```
 
-- **Tokens:** um valor `"@nome"` vira `colors.nome` (ou, se não houver, `metrics.nome`). Um token inexistente lança erro. Por isso `dark`/`light` só redefinem `colors`/`metrics` e herdam todos os `styles` do `classic`.
-- **Propriedades** são livres (`bg`, `fg`, `borderColor`, `borderWidth`, `radius`, `padding`, `fontSize`, `fontPath`, ...). `false` é um valor válido (ex.: `label.bg = false`); `nil` significa "não definido, procure no próximo nível".
-- **Estados** reservados, do mais ao menos prioritário: `disabled`, `pressed`, `checked`, `focused`, `hover`. São sub-tabelas do estilo.
-- **Herança de tema:** `extends` funde em profundidade (tabelas) por cima do tema-pai; cores são valores e substituídas inteiras. O pai nunca é alterado; ciclos lançam erro.
-- **Herança de estilo:** `extends = "outro"` dentro de um estilo; sem ele, herda de `default`.
+- **Tokens:** a `"@name"` value becomes `colors.name` (or, if absent, `metrics.name`). A nonexistent token raises an error. That is why `dark`/`light` only redefine `colors`/`metrics` and inherit all of `classic`'s `styles`.
+- **Properties** are open (`bg`, `fg`, `borderColor`, `borderWidth`, `radius`, `padding`, `fontSize`, `fontPath`, ...). `false` is a valid value (e.g. `label.bg = false`); `nil` means "not defined, look at the next level".
+- Reserved **states**, from highest to lowest priority: `disabled`, `pressed`, `checked`, `focused`, `hover`. They are sub-tables of the style.
+- **Theme inheritance:** `extends` deep-merges (tables) on top of the parent theme; colors are values and are replaced whole. The parent is never changed; cycles raise an error.
+- **Style inheritance:** `extends = "other"` inside a style; without it, it inherits from `default`.
 
-## Precedência (maior → menor)
+## Precedence (highest → lowest)
 
-Para a propriedade `p` de um elemento, com estados ativos `E`:
+For the property `p` of an element, with active states `E`:
 
-1. `el.style[estado][p]` para cada estado de `E` (variante explícita da instância)
-2. `el.style[p]` (valor explícito da instância)
-3. Tema, estilo `el.styleName`: para cada estilo da cadeia (próprio → seus `extends` → `default`): variantes de estado de `E`, depois o valor base. **O estilo mais específico vence o mais geral, mesmo contra uma variante de estado do geral.**
-4. `fallback` passado a `getStyle`
+1. `el.style[state][p]` for each state in `E` (explicit instance variant)
+2. `el.style[p]` (explicit instance value)
+3. Theme, style `el.styleName`: for each style in the chain (itself → its `extends` → `default`): state variants from `E`, then the base value. **The more specific style beats the more general one, even against a state variant of the general one.**
+4. `fallback` passed to `getStyle`
 
-Consequência de (2) antes de (3): um `el.style.bg` explícito vale em todos os estados, inclusive hover. Para mudar só um estado, use `el.style = { hover = { bg = ... } }`.
+A consequence of (2) coming before (3): an explicit `el.style.bg` applies in every state, including hover. To change only one state, use `el.style = { hover = { bg = ... } }`.
 
-A mesma regra vale para o **tipo de desenho** do fundo: um `bg` explícito na instância (`el.style.bg`, inclusive `false`, ou o `bg` da variante de um estado ativo) vence a skin e o painter (`paint`) do tema, e o elemento é desenhado com a cor e a borda do estilo (`Style.hasOwnBackground`). Se a instância também define `skin` ou `paint`, esses voltam a valer. Sem isso, um `Container` colorido de propósito apareceria com o painel do tema em temas com sprites.
+The same rule applies to the **kind of drawing** of the background: an explicit `bg` on the instance (`el.style.bg`, including `false`, or the `bg` of the variant of an active state) beats the theme's skin and painter (`paint`), and the element is drawn with the style's color and border (`Style.hasOwnBackground`). If the instance also defines `skin` or `paint`, those apply again. Without this, a deliberately colored `Container` would show up with the theme's panel in themes with sprites.
 
-Ainda não existe herança pela árvore de elementos (um filho não herda `fg` do pai): cada elemento resolve pelo próprio `styleName`.
+There is no inheritance through the element tree yet (a child does not inherit the parent's `fg`): each element resolves through its own `styleName`.
 
-## Estilos do tema padrão
+## Styles of the default theme
 
-`default`, `panel`, `label`, `button`, `input`, `window`, `titlebar`. Cada widget das fases seguintes adiciona a sua entrada em `classic.lua` (usando tokens) e herda nos demais temas.
+`default`, `panel`, `label`, `button`, `input`, `window`, `titlebar`. Every other widget adds its own entry to `classic.lua` (using tokens) and the other themes inherit it.
 
 ## 9-patch (`render/ninepatch.lua`)
 
 ```lua
-local np = GUI.NinePatch.new(image, { 4, 4, 4, 4 })      -- esq, topo, dir, base (px da imagem); ou um número
+local np = GUI.NinePatch.new(image, { 4, 4, 4, 4 })      -- left, top, right, bottom (image px); or a number
 local np = GUI.NinePatch.new(atlas, 3, { region = { 32, 0, 32, 32 } })
-r:ninePatch(np, x, y, w, h, color)                         -- ou np:draw(x, y, w, h)
+r:ninePatch(np, x, y, w, h, color)                         -- or np:draw(x, y, w, h)
 ```
 
-Cantos com tamanho fixo; bordas e centro esticados. Margem 0 omite as células correspondentes (barras e divisores de 3 partes). Destino menor que as margens encolhe-as proporcionalmente. Para pixel art, `image:setFilter("nearest")` e posições inteiras. Não há modo "ladrilhar" (ainda).
+Corners keep a fixed size; edges and center are stretched. A margin of 0 omits the corresponding cells (3-part bars and dividers). A destination smaller than the margins shrinks them proportionally. For pixel art, `image:setFilter("nearest")` and integer positions. There is no "tile" mode (yet).
 
-## Painters: temas que se desenham sozinhos (`win98css`)
+## Painters: themes that draw themselves (`win98css`)
 
-Além de cores, métricas e skins de imagem, um estilo pode trazer **painters**: funções que desenham uma parte do widget no lugar do desenho padrão. O widget só pergunta ao tema (`Style.paint`); toda a lógica de como o tema é desenhado fica na pasta dele. É assim que `win98css` é feito, sem texturas: chanfros de 1–2 px em quatro cores do sistema, como as recriações em CSS (98.css).
+Besides colors, metrics and image skins, a style can carry **painters**: functions that draw a part of the widget in place of the default drawing. The widget only asks the theme (`Style.paint`); all the logic of how the theme is drawn lives in its folder. That is how `win98css` is made, with no textures: 1–2 px bevels in four system colors, like the CSS recreations (98.css).
 
 ```lua
--- themes/meu_tema.lua
+-- themes/my_theme.lua
 styles = {
     button = { paint = function(el, r, x, y, w, h, st, info)
         r:rect(x, y, w, h, el:getStyle("bg"))
-        -- ...desenha a moldura; st.pressed / st.hover / st.focused / st.disabled / st.checked
+        -- ...draws the frame; st.pressed / st.hover / st.focused / st.disabled / st.checked
     end, borderWidth = 2 },
 }
 ```
 
-Assinatura: `fn(el, r, x, y, w, h, st, info)`. `st` é uma tabela reaproveitada com os flags do elemento (só vale durante a chamada); `info` é opcional, passada pelo widget (aba ativa, nó expandido...). Cores e medidas continuam vindo de `el:getStyle(...)`, então um tema derivado muda a aparência trocando cores. Painters herdam e aceitam variantes de estado como qualquer propriedade. Sem painter, vale a skin e depois o desenho padrão. `borderWidth` informa a largura da moldura que o painter desenha (é o que `Style.inset` e os campos de texto usam para recuar o conteúdo).
+Signature: `fn(el, r, x, y, w, h, st, info)`. `st` is a reused table with the element's flags (only valid during the call); `info` is optional, passed by the widget (active tab, expanded node...). Colors and measures still come from `el:getStyle(...)`, so a derived theme changes the look by swapping colors. Painters inherit and accept state variants like any property. Without a painter, the skin applies and then the default drawing. `borderWidth` reports the width of the frame the painter draws (it is what `Style.inset` and the text fields use to inset the content).
 
-| Propriedade | Parte desenhada | Quem chama |
+| Property | Part drawn | Who calls it |
 |---|---|---|
-| `paint` | fundo do elemento (substitui skin, `bg` e borda) | `Style.drawBackground` (todos os widgets de fundo) e Separator |
-| `borderPaint` | só a moldura, redesenhada por cima dos filhos | `Style.drawBorder` (ListView) |
-| `indicatorPaint` | indicador inteiro (caixa, rádio, trilho + botão) | Checkbox, Radio, Toggle |
-| `arrowPaint` | botão da seta; seta do nó (`info.expanded`) | Dropdown, ComboBox, Tree |
-| `trackPaint`, `thumbPaint`, `fillPaint` | trilho, polegar e preenchimento | Slider, ProgressBar (`fillPaint`) |
-| `trackPaint`, `decPaint`, `incPaint`, `thumbPaint` | trilho, botões de seta e polegar | Scrollbar |
-| `spinPaint` | os dois botões empilhados | SpinBox |
-| `bodyPaint`, `tabPaint` | corpo e cada aba (`info`: `active`, `hover`, `index`, `minX`, `maxX`) | Tabs |
-| `headerPaint` | cada título (`info`: `index`, `sorted`) | Table |
-| `glyphPaint` | ícone do botão da barra de título (`el.kind`) | botões da janela |
-| `focusPaint` | indicador de foco (`fn(el, r, x, y, w, h)`) | qualquer elemento focado |
+| `paint` | the element's background (replaces skin, `bg` and border) | `Style.drawBackground` (all background widgets) and Separator |
+| `borderPaint` | only the frame, redrawn over the children | `Style.drawBorder` (ListView) |
+| `indicatorPaint` | the whole indicator (box, radio, track + knob) | Checkbox, Radio, Toggle |
+| `arrowPaint` | arrow button; node arrow (`info.expanded`) | Dropdown, ComboBox, Tree |
+| `trackPaint`, `thumbPaint`, `fillPaint` | track, thumb and fill | Slider, ProgressBar (`fillPaint`) |
+| `trackPaint`, `decPaint`, `incPaint`, `thumbPaint` | track, arrow buttons and thumb | Scrollbar |
+| `spinPaint` | the two stacked buttons | SpinBox |
+| `bodyPaint`, `tabPaint` | body and each tab (`info`: `active`, `hover`, `index`, `minX`, `maxX`) | Tabs |
+| `headerPaint` | each title (`info`: `index`, `sorted`) | Table |
+| `glyphPaint` | title bar button icon (`el.kind`) | window buttons |
+| `focusPaint` | focus indicator (`fn(el, r, x, y, w, h)`) | any focused element |
 
-Props genéricas (valem em qualquer tema): `pressedOffset` (o texto do botão desce N px ao pressionar) e `disabledShadow` (cor da sombra do texto desativado, relevo do Windows).
+Generic props (valid in any theme): `pressedOffset` (the button's text moves down N px when pressed) and `disabledShadow` (shadow color of disabled text, Windows-style emboss).
 
-**Pasta do `win98css`** (`themes/win98css/`): `theme.lua` (cores `bevelHi/Light/Shadow/Dark`, gradientes da barra de título ativa e inativa, estilos ligados aos painters), `draw.lua` (chanfros, xadrez do trilho, indicadores, setas) e `pixmaps.lua` (pixel art: marca, rádio, ícones da janela, setas). A janela inativa usa o degradê cinza (estado base do estilo `titlebar`) e a ativa o azul (`checked`). Só as primitivas neutras ficam no `Renderer`: `r:bitmap(x, y, rows, palette)`, `r:gradient(x, y, w, h, c1, c2)` (malha em cache) e `r:dotRect(...)`.
+**The `win98css` folder** (`themes/win98css/`): `theme.lua` (the `bevelHi/Light/Shadow/Dark` colors, active and inactive title bar gradients, styles wired to the painters), `draw.lua` (bevels, track checkerboard, indicators, arrows) and `pixmaps.lua` (pixel art: mark, radio, window icons, arrows). The inactive window uses the gray gradient (the `titlebar` style's base state) and the active one the blue (`checked`). Only the neutral primitives live in the `Renderer`: `r:bitmap(x, y, rows, palette)`, `r:gradient(x, y, w, h, c1, c2)` (cached mesh) and `r:dotRect(...)`.
 
-Limitações: a fonte é a Roboto (`assets/fonts/Roboto-Regular.ttf`, 12 px; só há o peso regular, então o negrito do título é simulado desenhando o texto 2 vezes; substituiu a MS Sans Serif, que é proprietária); sem hover nos botões (como o Windows 98); menus e barra de menus são planos; a seta do spin e do dropdown é um só desenho.
+Limitations: the font is Roboto (`assets/fonts/Roboto-Regular.ttf`, 12 px; only the regular weight exists, so the title's bold is simulated by drawing the text twice; it replaced MS Sans Serif, which is proprietary); no hover on buttons (like Windows 98); menus and the menu bar are flat; the spin and dropdown arrows are a single drawing.
 
-## Pacotes de tema com sprites (skins)
+## Theme packages with sprites (skins)
 
-Um pacote é uma pasta em `themes/<nome>/` com um manifesto `theme.lua` (um tema comum, normalmente `extends = "classic"`) e os assets. Os temas embutidos são descobertos na pasta `themes/` (arquivo `themes/<nome>.lua` ou pacote `themes/<nome>/theme.lua`): basta criar a pasta, sem registrar em lista. `GUI.Theme.list()` devolve os nomes disponíveis (embutidos e registrados) em ordem alfabética, útil para um seletor de tema. Embutidos com sprites: `cs2d` (janelas cinza translúcidas e arredondadas; BMPs do CS2D) e `sproutlands` (pack Sprout Lands: painéis e botões em tons de areia, campos claros). A arte desses dois **não é redistribuída** (licenças que não permitem): o repositório versiona só o `theme.lua` do `sproutlands`; a pasta `themes/cs2d/` inteira (inclusive o `theme.lua`) é ignorada pelo git, só existe localmente e foi removida do histórico (`.gitignore`, `CREDITS.md`). O manifesto declara `requires = { "caminho/do/arquivo", ... }`; se algum arquivo faltar, o tema some de `Theme.list()` e `Theme.find` lança um erro dizendo quais faltam (`Theme.missingFiles(def)`). Use como qualquer tema: `GUI.new({ theme = "sproutlands" })`.
+A package is a folder at `themes/<name>/` with a `theme.lua` manifest (a regular theme, normally `extends = "classic"`) and the assets. The built-in themes are discovered in the `themes/` folder (file `themes/<name>.lua` or package `themes/<name>/theme.lua`): just create the folder, no list registration. `GUI.Theme.list()` returns the available names (built-in and registered) in alphabetical order, useful for a theme picker. Built-ins with sprites: `cs2d` (translucent, rounded gray windows; CS2D's BMPs) and `sproutlands` (Sprout Lands pack: panels and buttons in sandy tones, light fields). The art of both **is not redistributed** (their licenses do not allow it): the repository versions only `sproutlands`'s `theme.lua`; the whole `themes/cs2d/` folder (including its `theme.lua`) is ignored by git, exists only locally and was removed from the history (`.gitignore`, `CREDITS.md`). The manifest declares `requires = { "path/to/file", ... }`; if any file is missing, the theme disappears from `Theme.list()` and `Theme.find` raises an error saying which are missing (`Theme.missingFiles(def)`). Use it like any theme: `GUI.new({ theme = "sproutlands" })`.
 
-O manifesto é a única parte específica de cada pacote. Ele traduz a organização própria da arte para o vocabulário comum, com uma tabela `skins`:
+The manifest is the only part specific to each package. It translates the art's own organization into the common vocabulary, with a `skins` table:
 
 ```lua
 local root = (...):gsub("%.theme$", ""):gsub("%.", "/")   -- "love-gui/themes/sproutlands"
 return {
     extends = "classic",
     skins = {
-        button = {                                            -- skins[nome][estado]
+        button = {                                            -- skins[name][state]
             normal  = { image = root .. "/textures/button_normal.png", margins = 3 },
             hover   = { image = root .. "/textures/button_hover.png",  margins = 3 },
             focused = { image = ..., margins = { 3, 3, 4, 4 } },
-            -- region = { x, y, w, h } recorta um sprite dentro de um atlas / ignora transparência
+            -- region = { x, y, w, h } crops a sprite inside an atlas / ignores transparency
         },
     },
-    styles = { button = { skin = "button" } },               -- o estilo aponta para a skin
+    styles = { button = { skin = "button" } },               -- the style points to the skin
 }
 ```
 
-- O estado da skin usa o mesmo vocabulário e a mesma prioridade dos estilos; sem skin para o estado, vale `normal`. `theme:getSkin(nome, estados)` devolve um `NinePatch` (imagens carregadas uma vez e guardadas no tema; `theme:clearSkinCache()` as descarta; `Theme.loadImage` é o carregador, com filtro `nearest`).
-- Widgets não conhecem skins: chamam `Style.drawBackground(el, r, x, y[, w, h])`, que desenha a skin do estilo (propriedade `skin`) ou, sem ela, `bg`/borda/`radius`. Um tema sem arte continua funcionando e a precedência desta página vale também para `skin`.
-- Atlas: skins com `region` de uma mesma imagem compartilham a textura (o tema guarda as imagens por caminho). O `sproutlands` recorta tudo de `Sprite sheet for Basic Pack.png` (e a janela de `Setting menu.png`) com `rect(x, y, w, h, margens)`; as coordenadas foram extraídas por componentes conexos da imagem e conferidas em ampliações com grade.
-- Caminhos de imagem e de fonte (`fontPath` em `styles.default`) são escritos no manifesto a partir de `root`, sem magia do carregador.
-- Preencher uma skin nova é só acrescentar entradas ao manifesto; nenhum código de widget muda.
-- Estado composto: `disabledChecked` (desativado + marcado) é uma chave de skin própria, consultada antes da prioridade normal (sem ela, `disabled` vence `checked`).
-- Skins de partes: além de `skin`, alguns widgets leem propriedades de estilo que nomeiam skins extras, via `Style.drawSkin` (esticada) e `Style.drawIcon` (tamanho original, centralizada). Sem a propriedade, o widget desenha com cores como antes.
+- The skin state uses the same vocabulary and the same priority as styles; without a skin for the state, `normal` applies. `theme:getSkin(name, states)` returns a `NinePatch` (images are loaded once and stored in the theme; `theme:clearSkinCache()` discards them; `Theme.loadImage` is the loader, with `nearest` filtering).
+- Widgets do not know about skins: they call `Style.drawBackground(el, r, x, y[, w, h])`, which draws the style's skin (property `skin`) or, without one, `bg`/border/`radius`. A theme without art keeps working and the precedence on this page applies to `skin` too.
+- Atlases: skins with `region` from the same image share the texture (the theme stores images by path). `sproutlands` crops everything from `Sprite sheet for Basic Pack.png` (and the window from `Setting menu.png`) with `rect(x, y, w, h, margins)`; the coordinates were extracted by connected components of the image and checked against magnified grids.
+- Image and font paths (`fontPath` in `styles.default`) are written in the manifest from `root`, with no loader magic.
+- Filling in a new skin is just adding entries to the manifest; no widget code changes.
+- Compound state: `disabledChecked` (disabled + checked) is its own skin key, consulted before the normal priority (without it, `disabled` beats `checked`).
+- Part skins: besides `skin`, some widgets read style properties that name extra skins, via `Style.drawSkin` (stretched) and `Style.drawIcon` (original size, centered). Without the property, the widget draws with colors as before.
 
-| Estilo | Propriedades |
+| Style | Properties |
 |---|---|
-| `toggle` | `skin` (estados `normal`, `checked`; trilho e botão fazem parte da imagem; a altura é `indicatorSize` e a largura segue a proporção da imagem) |
-| `checkbox`, `radio` | `skin` (estados `normal`, `checked`, `disabled`, `disabledChecked`; a marca pode fazer parte da imagem), `indicatorSize`; `markSkin` (checkbox: ícone desenhado por cima quando marcada, com ou sem `skin` da caixa), `markCircle` (radio: com skin, desenha um círculo `mark` por cima quando marcado) |
-| `slider` | `trackSkin`, `thumbSkin` (+ `thumbWidth`/`thumbHeight`), `fillSkin` + `fillInset` (preenchimento sobre a trilha) |
-| `progress` | `skin` (fundo), `fillSkin`, `fillInset` (recuo do preenchimento), `fillTile` (ladrilha a imagem em vez de esticar) |
-| `scrollbar` | `parts = { vertical = {...}, horizontal = {...} }` com `track`, `thumb`, `dec`, `inc` (nomes de skins) |
-| `dropdown` | `skin`, `arrowSkin` (botão da seta, tamanho original) |
-| `tree` | `arrowSkin` (expandido), `arrowCollapsedSkin` |
-| `tabs` | `bodySkin` (corpo), `tabSkin` (abas; a ativa avança 2 px sobre o corpo) |
+| `toggle` | `skin` (states `normal`, `checked`; track and knob are part of the image; the height is `indicatorSize` and the width follows the image's aspect ratio) |
+| `checkbox`, `radio` | `skin` (states `normal`, `checked`, `disabled`, `disabledChecked`; the mark may be part of the image), `indicatorSize`; `markSkin` (checkbox: icon drawn on top when checked, with or without the box's `skin`), `markCircle` (radio: with a skin, draws a `mark` circle on top when checked) |
+| `slider` | `trackSkin`, `thumbSkin` (+ `thumbWidth`/`thumbHeight`), `fillSkin` + `fillInset` (fill over the track) |
+| `progress` | `skin` (background), `fillSkin`, `fillInset` (fill inset), `fillTile` (tiles the image instead of stretching) |
+| `scrollbar` | `parts = { vertical = {...}, horizontal = {...} }` with `track`, `thumb`, `dec`, `inc` (skin names) |
+| `dropdown` | `skin`, `arrowSkin` (arrow button, original size) |
+| `tree` | `arrowSkin` (expanded), `arrowCollapsedSkin` |
+| `tabs` | `bodySkin` (body), `tabSkin` (tabs; the active one extends 2 px over the body) |
 | `menu`, `list` | `skin` |
-| `spinbox` | `skin` (campo, herdado de `input`), `spinSkin` (os dois botões empilhados, tamanho original), `spinWidth`, `spinInset`; `spinSplit = true` põe um botão em cada ponta (`spinDecSkin` à esquerda, `spinIncSkin` à direita; use `padding` ≥ `spinWidth + spinInset`) |
-| `textarea` | estilo da `TextArea` (herda de `input` no classic; pode ter `skin` própria) |
-| `titlebar` | `skin` (estados `normal`/`checked` = ativa), `height`, `padding`; barra flutuante: `floatOffset` (px que o banner avança acima da janela; só no estado normal) e `floatMinWidth` — o banner é centralizado, com a largura do título, e os botões ficam soltos no canto superior direito; a janela deixa de recortar os filhos (o conteúdo recorta a si mesmo) e `moveToGlobal` mantém o banner visível |
-| `button` | `glowSkin` (+ `glowColor`, `glowAlpha`, `glowSpeed`): degradê desenhado sobre o fundo, com opacidade `glow` (0..1) que sobe e desce gradualmente com o hover (`glowSpeed` = unidades por segundo; `glowSkin = false` desliga, como no `dropdown` e no `titlebarButton`) |
-| `dropdown` (texto) | `arrowText`, `arrowTextOpen`: glifo da seta quando não há `arrowSkin` (ex.: `"+"` / `"-"`) |
-| `titlebarButton` | `closeSkin` (o botão fechar inteiro; estados `normal`/`hover`/`pressed`) |
+| `spinbox` | `skin` (field, inherited from `input`), `spinSkin` (the two stacked buttons, original size), `spinWidth`, `spinInset`; `spinSplit = true` puts one button at each end (`spinDecSkin` on the left, `spinIncSkin` on the right; use `padding` ≥ `spinWidth + spinInset`) |
+| `textarea` | style of `TextArea` (inherits from `input` in classic; may have its own `skin`) |
+| `titlebar` | `skin` (states `normal`/`checked` = active), `height`, `padding`; floating bar: `floatOffset` (px the banner sticks out above the window; normal state only) and `floatMinWidth` — the banner is centered, with the title's width, and the buttons sit loose in the top-right corner; the window stops clipping its children (the content clips itself) and `moveToGlobal` keeps the banner visible |
+| `button` | `glowSkin` (+ `glowColor`, `glowAlpha`, `glowSpeed`): gradient drawn over the background, with an opacity `glow` (0..1) that rises and falls gradually with hover (`glowSpeed` = units per second; `glowSkin = false` turns it off, as in `dropdown` and `titlebarButton`) |
+| `dropdown` (text) | `arrowText`, `arrowTextOpen`: arrow glyph when there is no `arrowSkin` (e.g. `"+"` / `"-"`) |
+| `titlebarButton` | `closeSkin` (the whole close button; states `normal`/`hover`/`pressed`) |
 
-Máscara: uma skin com `mask = true` trata a imagem como máscara, com a luminância virando alfa e o RGB mantido (arte em tons de cinza sobre preto, sem canal alfa; é o caso dos `.bmp` do `cs2d`). `Theme.loadImage(path, mask)` recebe o flag; a textura mascarada é guardada separada da normal. O `cs2d` usa `gui_shade.bmp` (degradê) como `glowSkin` e um ícone de `gui_icons.bmp` (grade 16x16, via `region`) como botão fechar e como marca do checkbox; janela translúcida/arredondada é só `bg` com alfa e `radius` no estilo `window` (o conteúdo ainda recorta em retângulo, por isso `padding`).
+Mask: a skin with `mask = true` treats the image as a mask, with luminance becoming alpha and the RGB kept (grayscale art on black, with no alpha channel; this is the case of `cs2d`'s `.bmp` files). `Theme.loadImage(path, mask)` receives the flag; the masked texture is stored separately from the normal one. `cs2d` uses `gui_shade.bmp` (gradient) as `glowSkin` and an icon from `gui_icons.bmp` (16x16 grid, via `region`) as the close button and as the checkbox mark; a translucent/rounded window is just `bg` with alpha and `radius` in the `window` style (the content still clips as a rectangle, hence `padding`).
 
-Limites atuais: o 9-patch só estica (o ladrilhamento existe só no `fillTile` da barra de progresso); as margens de conteúdo (`content_margin_*`) não são modelados (use `padding` no estilo); sprites sem widget correspondente ficam sem uso (`hslider_tick`, `vslider_slider`, `vslider_grabber`, `vslider_tick`: não há marcas de slider nem slider vertical); o `sproutlands` mapeia button, input, panel, window, tabs, checkbox, radio, toggle, slider, progresso, dropdown (seta), list, menu e botão fechar (sem scrollbar, tree e spinbox: não há arte equivalente, ficam com as cores do tema); no slider e na barra de progresso o preenchimento é uma cor (`fill`), pois o pack só tem um preenchimento de 2 px; a atribuição das 3 colunas de botões aos estados normal, hover e pressionado é uma suposição pela aparência; a fonte do pack só tem maiúsculas sem acentos, então o tema usa a Jersey 10 (OFL, `assets/fonts`).
+Current limits: the 9-patch only stretches (tiling exists only in the progress bar's `fillTile`); content margins (`content_margin_*`) are not modeled (use `padding` in the style); sprites with no matching widget go unused (`hslider_tick`, `vslider_slider`, `vslider_grabber`, `vslider_tick`: there are no slider ticks or vertical slider); `sproutlands` maps button, input, panel, window, tabs, checkbox, radio, toggle, slider, progress, dropdown (arrow), list, menu and the close button (no scrollbar, tree or spinbox: there is no equivalent art, they keep the theme's colors); in the slider and the progress bar the fill is a color (`fill`), because the pack only has a 2 px fill; assigning the 3 button columns to the normal, hover and pressed states is a guess based on appearance; the pack's font only has uppercase letters without accents, so the theme uses Jersey 10 (OFL, `assets/fonts`).

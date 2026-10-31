@@ -1,367 +1,371 @@
-# Widgets básicos (Fase 6)
+# Widgets and windows
 
-Todos derivam de `GUI.Widget` (um `Element` com construtor por classe). Criação:
-`GUI.Button.new({ text = "OK", x = 10, y = 10, w = 80, h = 28 })`; as props são copiadas para o objeto.
-Todos aceitam as props de `Element` (`x, y, w, h, visible, enabled, style, layoutProps, ...`).
+Catalog of all the widgets, the windows and the common conventions. To learn by example, start with the [tutorial](tutorial.md); for the interactive gallery, run `love .` at the repository root.
 
-## Convenções comuns
+**Contents:** [Conventions](#common-conventions) · [Catalog](#catalog) · [Icons](#icons) · [Text and editing](#text-and-editing) · [Styles](#theme-styles-used) · [Custom widget](#creating-a-custom-widget) · [Windows](#windows) · [Advanced widgets](#advanced-widgets) · [MenuBar](#menubar) · [FileDialog](#filedialog)
 
-- **Estilo:** cada classe tem um `styleName` (`button`, `checkbox`, ...) resolvido pelo tema; `el.style = { ... }`
-  sobrescreve por instância (precedência em `themes.md`). Estados visuais: `hover`, `pressed`, `checked`,
+All of them derive from `GUI.Widget` (an `Element` with a per-class constructor). Creation:
+`GUI.Button.new({ text = "OK", x = 10, y = 10, w = 80, h = 28 })`; the props are copied onto the object.
+All of them accept the `Element` props (`x, y, w, h, visible, enabled, style, layoutProps, ...`).
+
+## Common conventions
+
+- **Style:** each class has a `styleName` (`button`, `checkbox`, ...) resolved by the theme; `el.style = { ... }`
+  overrides per instance (precedence in `themes.md`). Visual states: `hover`, `pressed`, `checked`,
   `focused`, `disabled`.
-- **Eventos semânticos** (não sobem para o pai): `"action"` (Button) e `"change"` com `ev.value`
-  (Checkbox, Radio, Toggle, Slider). Registre com `el:on("change", fn)`.
-- **Desativado:** `setEnabled(false)` — não recebe eventos, logo nunca dispara `action`/`change`; métodos
-  programáticos de ação (`activate`, `toggle`) também são ignorados. `setChecked`/`setValue` por código continuam
-  funcionando (com `silent = true` não disparam `change`).
-- **Tamanho:** sem `w/h` o widget fica com o tamanho pedido (0). Use `layoutProps = { width = "auto", height = "auto" }`
-  para medir o conteúdo (texto + padding). Em Flex coluna com `align = "stretch"` (padrão) a largura é esticada.
-- **Teclado:** widgets interativos são `focusable`; Enter/Espaço ativam botões, Espaço alterna checkables,
-  setas/Home/End ajustam o Slider. A navegação por Tab é da Fase 11.
+- **Semantic events** (they do not bubble to the parent): `"action"` (Button) and `"change"` with `ev.value`
+  (Checkbox, Radio, Toggle, Slider). Register with `el:on("change", fn)`.
+- **Disabled:** `setEnabled(false)` — receives no events, so it never fires `action`/`change`; programmatic
+  action methods (`activate`, `toggle`) are ignored too. `setChecked`/`setValue` from code keep
+  working (with `silent = true` they do not fire `change`).
+- **Size:** without `w/h` the widget keeps the requested size (0). Use `layoutProps = { width = "auto", height = "auto" }`
+  to measure the content (text + padding). In a column Flex with `align = "stretch"` (the default) the width is stretched.
+- **Keyboard:** interactive widgets are `focusable`; Enter/Space activate buttons, Space toggles checkables,
+  arrows/Home/End adjust the Slider. Tab/Shift+Tab and shortcuts: [keyboard.md](keyboard.md).
 
-## Catálogo
+## Catalog
 
-| Widget | Props principais | Eventos / métodos |
+| Widget | Main props | Events / methods |
 |---|---|---|
-| `Container` | `clipChildren` (padrão `true`), `transparent`, `overflow`/`overflowX`/`overflowY` (ver `layouts.md`) | `setLayout`, `add`, `setOverflow`, `scrollTo`, `scrollIntoView` |
-| `Label` | `text`, `align`, `wrap`, `markup` | `setText`, `setMarkup`. Transparente ao mouse. Com `markup = true` o texto aceita `[color=#f80]..[/color]` (hex `#rgb`/`#rrggbb`/`#rrggbbaa` ou nome), aninhável; `[[` é um `[` literal; tags inválidas ficam como texto. Só cor por enquanto (sem negrito/itálico/links) — ver `render/markup.lua` |
-| `Separator` | `vertical`, `thickness` (1) | Transparente ao mouse |
+| `Container` | `clipChildren` (default `true`), `transparent`, `overflow`/`overflowX`/`overflowY` (see `layouts.md`) | `setLayout`, `add`, `setOverflow`, `scrollTo`, `scrollIntoView` |
+| `Label` | `text`, `align`, `wrap`, `markup` | `setText`, `setMarkup`. Transparent to the mouse. With `markup = true` the text accepts `[color=#f80]..[/color]` (hex `#rgb`/`#rrggbb`/`#rrggbbaa` or a name), nestable; `[[` is a literal `[`; invalid tags stay as text. Color only for now (no bold/italic/links) — see `render/markup.lua` |
+| `Separator` | `vertical`, `thickness` (1) | Transparent to the mouse |
 | `Button` | `text`, `align`, `icon`, `iconPosition`, `iconSize` | `"action"`, `setText`, `activate()` |
 | `Checkbox` | `text`, `checked` | `"change"`, `setChecked(v, silent)`, `toggle()` |
-| `Radio` | `text`, `checked`, `group` | Como Checkbox; marcar desmarca os irmãos do mesmo `group`; clicar no marcado não desmarca |
-| `Toggle` | `text`, `checked` | Como Checkbox (interruptor) |
-| `Image` | `image` ou `path`, `shader` + `uniforms` (tabela ou função; `time` e `size` automáticos), `filter` (`linear`/`nearest`), `region` (`{x,y,w,h}`), `fit` (`stretch`/`contain`/`cover`/`none`), `align` (`center`/`start`/`end`), `tint` | `setImage`, `setRegion`. Tamanho padrão = o da imagem (ou da `region`); `cover` e `none` recortam o excesso. Transparente ao mouse |
-| `ProgressBar` | `value`, `min` (0), `max` (1), `lerp` (velocidade da suavização; `true` = 8, `nil` = sem suavização) | `setValue`, `setLerp`, `getFraction()` (usa o valor suavizado `shown`). Não interativa |
-| `Slider` | `value`, `min` (0), `max` (1), `step` | `"change"`, `setValue(v, silent)`. Arraste com captura do mouse |
-| `Tooltip` | `text`, `delay` (0.5 s) | `Tooltip.attach(alvo, texto, { delay })` |
-| `Toast` | `text`, `kind` (`info`/`success`/`warning`/`error`), `duration` (3 s; 0 = até clicar), `position` (`bottom-right`, `top-left`, `top`…), `maxWidth` (320) | `Toast.show(ctx, texto, opts)`, `dismiss()`, `"dismiss"`. Fade, empilha por posição, pausa sob o cursor, some ao clicar. Estilo `toast` (cores por `kind`) |
+| `Radio` | `text`, `checked`, `group` | Like Checkbox; checking one unchecks its siblings of the same `group`; clicking the checked one does not uncheck it |
+| `Toggle` | `text`, `checked` | Like Checkbox (a switch) |
+| `Image` | `image` or `path`, `shader` + `uniforms` (table or function; `time` and `size` are automatic), `filter` (`linear`/`nearest`), `region` (`{x,y,w,h}`), `fit` (`stretch`/`contain`/`cover`/`none`), `align` (`center`/`start`/`end`), `tint` | `setImage`, `setRegion`. Default size = the image's (or the `region`'s); `cover` and `none` crop the excess. Transparent to the mouse |
+| `ProgressBar` | `value`, `min` (0), `max` (1), `lerp` (smoothing speed; `true` = 8, `nil` = no smoothing) | `setValue`, `setLerp`, `getFraction()` (uses the smoothed value `shown`). Not interactive |
+| `Slider` | `value`, `min` (0), `max` (1), `step` | `"change"`, `setValue(v, silent)`. Dragging with mouse capture |
+| `Tooltip` | `text`, `delay` (0.5 s) | `Tooltip.attach(target, text, { delay })` |
+| `Toast` | `text`, `kind` (`info`/`success`/`warning`/`error`), `duration` (3 s; 0 = until clicked), `position` (`bottom-right`, `top-left`, `top`…), `maxWidth` (320) | `Toast.show(ctx, text, opts)`, `dismiss()`, `"dismiss"`. Fades, stacks by position, pauses under the cursor, disappears on click. Style `toast` (colors per `kind`) |
 | `TextInput` | `text`, `placeholder`, `readOnly`, `password`, `maxLength`, `filter` | `"change"` (`ev.text`), `"submit"` (Enter), `getText`, `setText(t, silent)`, `insert`, `selectAll`, `getSelectedText` |
-| `TextArea` | Como TextInput + `rows` (4), `wrap` (true) | Enter insere quebra de linha (sem `"submit"`); rolagem vertical (roda do mouse) |
-| `CodeEditor` | Como TextInput + `language`, `lexer`, `showLineNumbers` (true), `tabSize` (4), `autoIndent` (true), `highlightCurrentLine` (true) | Realce de sintaxe, sem quebra de linha. `setLanguage`, `getLanguage`, `toggleComment`; Tab/Shift+Tab, Enter com recuo, Ctrl+/. Ver [syntax.md](syntax.md) |
-| `SpinBox` | `value`, `min` (0), `max` (100), `step` (1), `decimals` (do `step`) | `"change"` (`ev.value`); `getValue`, `setValue(v, silent)`, `setRange`, `commit` |
+| `TextArea` | Like TextInput + `rows` (4), `wrap` (true) | Enter inserts a line break (no `"submit"`); vertical scrolling (mouse wheel) |
+| `CodeEditor` | Like TextInput + `language`, `lexer`, `showLineNumbers` (true), `tabSize` (4), `autoIndent` (true), `highlightCurrentLine` (true) | Syntax highlighting, no line wrapping. `setLanguage`, `getLanguage`, `toggleComment`; Tab/Shift+Tab, Enter with indent, Ctrl+/. See [syntax.md](syntax.md) |
+| `SpinBox` | `value`, `min` (0), `max` (100), `step` (1), `decimals` (from `step`) | `"change"` (`ev.value`); `getValue`, `setValue(v, silent)`, `setRange`, `commit` |
 
 ### SpinBox
 
-Campo numérico (um `TextInput`) com dois botões à direita. O texto digitado só vira valor ao confirmar (Enter, perda de foco, setas ou botões): é convertido (aceita `,` decimal), ajustado a `step` a partir de `min` e limitado a `[min, max]`; texto inválido volta ao valor atual. Cima/Baixo somam/subtraem `step`, PageUp/PageDown 10 passos, a roda do mouse faz o mesmo com o foco; os botões repetem ao segurar e capturam o mouse. Estilo `spinbox` (herda `input`): `spinWidth`, `spinInset`, `button`, `buttonActive`, `arrow` e, em temas com sprites, `spinSkin` (imagem dos dois botões empilhados). O `"change"` de texto do TextInput não é emitido. Sem sufixo/prefixo, sem arrastar o rótulo para ajustar e sem `wrap` (dar a volta nos limites).
+A numeric field (a `TextInput`) with two buttons on the right. The typed text only becomes a value on confirmation (Enter, losing focus, arrows or buttons): it is converted (accepts a decimal `,`), snapped to `step` from `min` and clamped to `[min, max]`; invalid text goes back to the current value. Up/Down add/subtract `step`, PageUp/PageDown 10 steps, the mouse wheel does the same with focus; the buttons repeat while held and capture the mouse. Style `spinbox` (inherits `input`): `spinWidth`, `spinInset`, `button`, `buttonActive`, `arrow` and, in themes with sprites, `spinSkin` (image of the two stacked buttons). TextInput's text `"change"` is not emitted. No suffix/prefix, no dragging the label to adjust and no `wrap` (wrapping around the limits).
 
-## Ícones
+## Icons
 
-`render/icons.lua` (`GUI.Icons`) resolve ícones por nome em atlas de sprites 16×16: `"accept_button"` (procura nos conjuntos de `Icons.order`) ou `"conjunto:nome"` (`"food:Apple"`). Conjuntos embutidos: `fatcow` (Farm-Fresh Web Icons, 3935 ícones, CC BY 3.0 — veja `CREDITS.md`) e `food`; os índices estão em `assets/icons/*.lua`. `Icons.register(nome, { index = tabela|"módulo", image = "arquivo.png" })` adiciona outros, `Icons.has/size(ref)` consultam.
+`render/icons.lua` (`GUI.Icons`) resolves icons by name in 16×16 sprite atlases: `"accept_button"` (searches the sets in `Icons.order`) or `"set:name"` (`"food:Apple"`). Built-in sets: `fatcow` (Farm-Fresh Web Icons, 3935 icons, CC BY 3.0 — see `CREDITS.md`) and `food`; the indexes are in `assets/icons/*.lua`. `Icons.register(name, { index = table|"module", image = "file.png" })` adds others, `Icons.has/size(ref)` query.
 
-- `Renderer:icon(ref, x, y [, size [, color]])` desenha (textura e quads em cache por renderer; escala inteira mantém a pixel art nítida). Devolve `false` se o ícone não existe.
-- `Button`: `icon`, `iconPosition = "left"|"right"`, `iconSize`, `setIcon()`; estilo `iconGap` (4). Sem `text` vira botão só de ícone. Desativado, o ícone fica semitransparente.
-- `Menu`/`MenuBar` (itens): `{ text = "Abrir", icon = "folder" }`, `iconSize` opcional. O ícone ocupa a coluna do marcador (que alarga sozinha) e substitui o `checked`.
+- `Renderer:icon(ref, x, y [, size [, color]])` draws (texture and quads cached per renderer; integer scaling keeps pixel art sharp). Returns `false` if the icon does not exist.
+- `Button`: `icon`, `iconPosition = "left"|"right"`, `iconSize`, `setIcon()`; style `iconGap` (4). Without `text` it becomes an icon-only button. When disabled, the icon is semi-transparent.
+- `Menu`/`MenuBar` (items): `{ text = "Open", icon = "folder" }`, optional `iconSize`. The icon takes the marker column (which widens by itself) and replaces `checked`.
 
-- `Renderer:iconText(ref, texto, x, y, w, h, align, cor, fonte [, size [, gap [, iconColor]]])`: ícone + texto como um bloco alinhado (sem ícone válido, igual a `printIn`). É o que os widgets abaixo usam; o espaço entre os dois é o estilo `iconGap` (4).
-- `Label`: `icon`, `iconSize`, `setIcon()` (ignorado com `wrap` ou `markup`).
-- `List`: `item.icon` (itens-tabela) ou `getIcon(item)`.
-- `Tree`: `node.icon`, depois da seta de expandir.
-- `Table`: coluna com `icon = function(row) return "nome" end` (por célula) e `headerIcon = "nome"` (no título).
-- `Tabs`: `addTab(título, conteúdo, índice, ícone)` e `setTabIcon(i, ícone)`; o ícone alarga a aba. Aba desativada deixa o ícone semitransparente.
-- `Window`: `icon`/`iconSize` e `setIcon()` na barra de título (a barra padrão tem 22 px; o ícone de 16 cabe).
+- `Renderer:iconText(ref, text, x, y, w, h, align, color, font [, size [, gap [, iconColor]]])`: icon + text as an aligned block (without a valid icon, same as `printIn`). It is what the widgets below use; the space between the two is the style `iconGap` (4).
+- `Label`: `icon`, `iconSize`, `setIcon()` (ignored with `wrap` or `markup`).
+- `List`: `item.icon` (table items) or `getIcon(item)`.
+- `Tree`: `node.icon`, after the expand arrow.
+- `Table`: a column with `icon = function(row) return "name" end` (per cell) and `headerIcon = "name"` (in the title).
+- `Tabs`: `addTab(title, content, index, icon)` and `setTabIcon(i, icon)`; the icon widens the tab. A disabled tab makes the icon semi-transparent.
+- `Window`: `icon`/`iconSize` and `setIcon()` in the title bar (the default bar is 22 px; a 16 icon fits).
 
-- `Checkbox`/`Radio`/`Toggle`: `icon`, `iconSize`, `setIcon()`, entre o indicador e o texto.
-- `Dropdown`/`ComboBox`: opções `{ text = "Maçã", icon = "food:Apple" }`. O `Dropdown` mostra o ícone da opção escolhida no campo e na medida de largura; o `ComboBox` (campo editável) só o mostra na lista.
-- `Accordion`: `addSection(título, conteúdo, { icon = "folder" })` e `setIcon(i, ícone)`.
+- `Checkbox`/`Radio`/`Toggle`: `icon`, `iconSize`, `setIcon()`, between the indicator and the text.
+- `Dropdown`/`ComboBox`: options `{ text = "Apple", icon = "food:Apple" }`. The `Dropdown` shows the chosen option's icon in the field and in the width measurement; the `ComboBox` (editable field) only shows it in the list.
+- `Accordion`: `addSection(title, content, { icon = "folder" })` and `setIcon(i, icon)`.
 
-## Texto e edição (Fase 8)
+## Text and editing
 
-`TextInput`/`TextArea` mostram barras de rolagem sozinhas quando o texto excede a área (horizontal em linha única/sem quebra, vertical em multilinha); `scrollbars = false` as desativa, `scrollbarButtons = true` liga as setas, estilo `scrollbarSize` (12).
+`TextInput`/`TextArea` show scrollbars by themselves when the text exceeds the area (horizontal in single-line/no-wrap, vertical in multiline); `scrollbars = false` disables them, `scrollbarButtons = true` turns the arrows on, style `scrollbarSize` (12).
 
-`TextInput`/`TextArea` usam `third-party/input.lua` (InputField, MIT) para cursor, seleção por
-mouse (arraste, duplo clique = palavra, triplo = linha), Shift+setas, Ctrl+setas (palavra),
-Home/End, Backspace/Delete, Ctrl+Z/Ctrl+Y (histórico), Ctrl+A e **Ctrl+C/X/V com o clipboard do
-sistema**. O widget cuida do estilo (estilo `input`: `bg`, `fg`, `selection`, `placeholder`,
-`padding`, `fontSize`), do clipping da área de conteúdo, do foco e do cursor piscante.
+`TextInput`/`TextArea` use `third-party/input.lua` (InputField, MIT) for the caret, mouse selection (drag, double click = word, triple = line), Shift+arrows, Ctrl+arrows (word),
+Home/End, Backspace/Delete, Ctrl+Z/Ctrl+Y (history), Ctrl+A and **Ctrl+C/X/V with the system
+clipboard**. The widget takes care of the style (style `input`: `bg`, `fg`, `selection`, `placeholder`,
+`padding`, `fontSize`), of clipping the content area, of focus and of the blinking caret.
 
-- Chame `love.keyboard.setKeyRepeat(true)` para repetir Backspace/setas ao manter a tecla.
-- Unicode: o texto é UTF-8 e o cursor/Backspace/`maxLength` operam por caractere (code point).
-  Combinações de vários code points (emoji com modificadores, acentos combinantes) contam como
-  vários caracteres. Não há desenho de texto bidirecional.
-- Entrada de texto do sistema: o campo chama `love.keyboard.setTextInput(true, x, y, w, h)` ao
-  receber foco e `setTextInput(false)` ao perdê-lo (necessário no LÖVE 12 e abre o teclado virtual
-  em dispositivos móveis). O retângulo informa ao SO onde posicionar a janela do IME; ele é enviado
-  só ao ganhar foco, então não acompanha o campo se a janela for movida com o foco mantido.
-  A composição (pré-edição) em si depende do SO/LÖVE e não foi testada.
-- Mouse: só o botão esquerdo seleciona. Sem menu de contexto.
+- Call `love.keyboard.setKeyRepeat(true)` so Backspace/arrows repeat when the key is held.
+- Unicode: the text is UTF-8 and the caret/Backspace/`maxLength` work per character (code point).
+  Combinations of several code points (emoji with modifiers, combining accents) count as several
+  characters. There is no bidirectional text rendering.
+- System text input: the field calls `love.keyboard.setTextInput(true, x, y, w, h)` when it gains focus and
+  `setTextInput(false)` when it loses it (required in LÖVE 12 and opens the virtual keyboard on mobile
+  devices). The rectangle tells the OS where to place the IME window; it is sent only on gaining focus, so it
+  does not follow the field if the window is moved while the focus stays.
+  The composition (pre-edit) itself depends on the OS/LÖVE and has not been tested.
+- Mouse: only the left button selects. No context menu.
 
-## Estilos do tema usados
+## Theme styles used
 
 `checkbox`/`radio`/`toggle` (`bg`, `mark`, `knob`, `indicatorSize`), `slider` (`bg`, `fill`, `thumb`,
-`trackHeight`, `thumbWidth`, `thumbHeight`), `progress` (`bg`, `fill`), `separator` (`fg`), `tooltip`, além de
-`panel`, `label` e `button`. Definidos em `themes/classic.lua`; dark/light herdam.
+`trackHeight`, `thumbWidth`, `thumbHeight`), `progress` (`bg`, `fill`), `separator` (`fg`), `tooltip`, plus
+`panel`, `label` and `button`. Defined in `themes/classic.lua`; dark/light inherit them.
 
-## Criar um widget próprio
+## Creating a custom widget
 
 ```lua
 local MyWidget = GUI.Widget:extend()
-MyWidget.styleName = "button"            -- ou um estilo novo adicionado ao tema
-function MyWidget:measureSelf() return self:measureText(self.text) end -- usado por "auto"
-function MyWidget:drawSelf(r, x, y)      -- (x, y) globais; use r:* e self:getStyle(...)
+MyWidget.styleName = "button"            -- or a new style added to the theme
+function MyWidget:measureSelf() return self:measureText(self.text) end -- used by "auto"
+function MyWidget:drawSelf(r, x, y)      -- (x, y) global; use r:* and self:getStyle(...)
     GUI.Style.drawBackground(self, r, x, y)
 end
-function MyWidget:handleEvent(ev) end    -- mouse/teclado; use self:emit("change", { value = v })
+function MyWidget:handleEvent(ev) end    -- mouse/keyboard; use self:emit("change", { value = v })
 ```
 
-## Limitações conhecidas
+The tutorial has a complete, working example (chapter 13, `examples/tutorial/custom_widget.lua`).
 
-- Slider só horizontal.
-- Tooltip é filho da raiz: se a raiz tiver um engine de layout que reposiciona filhos, o tooltip também é afetado.
-- Skins dos temas com sprites (`cs2d`) só existem para `button`; os demais usam `bg`/borda do estilo.
-- Foco visual: cor da borda (`focused`) e, após uso do teclado, um contorno (`focusColor`). Ver `docs/keyboard.md`.
+## Known limitations
 
-## Janelas (Fase 7)
+- Slider is horizontal only.
+- Tooltip is a child of the root: if the root has a layout engine that repositions children, the tooltip is affected too.
+- In the themes with sprites (`sproutlands`), only some parts have a skin; the others use the style's `bg`/border (see [themes.md](themes.md)).
+- Visual focus: border color (`focused`) and, after keyboard use, an outline (`focusColor`). See `docs/keyboard.md`.
 
-`gui:createWindow({ title, x, y, w, h })` cria uma `Window` no `WindowManager` do contexto
-(`gui:getWindowManager()`, criado no primeiro uso acima dos filhos atuais da raiz; o que for
-adicionado à raiz depois, como tooltips, fica acima das janelas).
+## Windows
 
-- `win:add(child)` adiciona ao conteúdo (`win.content`, um Container recortado que aceita
-  `setLayout`). `win.titlebar`, os botões e as alças são internos.
-- Ordem visual = ordem dos filhos do gerenciador (último = frente). Clicar em qualquer parte da
-  janela a ativa e a traz para a frente; um handler que chame `stopPropagation()` em `mousedown`
-  impede isso.
-- Janela ativa, foco de teclado e captura do mouse são independentes. Ativação: `win:activate()`,
-  `win:isActive()`, `manager:getActive()`; eventos `activate`/`deactivate`.
-- **Arraste** pela barra de título (captura do mouse, sem saltos); mantém ao menos 40 px da barra
-  dentro da área do gerenciador.
-- **Redimensionamento** por 8 alças invisíveis (bordas de `resizeGrip` px, padrão 5; cantos 2×) que
-  ficam sobre o conteúdo. Limites `minW` (100), `minH` (barra + 20), `maxW`, `maxH`; valem também para
-  `win:setSize` no estado normal. Arrastar a borda oeste/norte mantém o lado oposto parado e a barra
-  não sobe além de `y = 0`. O cursor muda de forma sobre as alças (cursores do sistema do LÖVE).
-- **Estados:** `win.state` = `"normal" | "maximized" | "minimized"`; `maximize()`, `minimize()`,
-  `restore()`, `toggleMaximize()`, `toggleMinimize()`, `setState(s)`; evento `statechange`
-  (`ev.state`). Maximizada ocupa toda a área do gerenciador e a acompanha ao redimensionar a tela;
-  minimizada recolhe à barra de título (não há barra de tarefas). Duplo clique na barra alterna
-  maximizar/restaurar. Minimizar uma maximizada volta antes ao tamanho normal.
-- **Botões da barra:** minimizar, maximizar/restaurar e fechar (`titlebarButton` no tema). Props
-  `closable`, `minimizable`, `maximizable`, `resizable` (padrão `true`; maximizar exige `resizable`).
-- `win:close()` dispara `close` (cancelável com `preventDefault()`) e destrói a janela; a mais à
-  frente que restar (visível) é ativada. `win:destroy()` direto faz o mesmo sem o evento.
-- **Modal:** `createWindow({ ..., modal = true })` ou `win:setModal(true|false)` /
-  `manager:showModal(win)` / `hideModal(win)`; `win:isModal()`, `manager:getModal()`. Um `Backdrop`
-  (véu `{0,0,0,0.45}`, filho do gerenciador logo abaixo da janela) cobre a área e bloqueia
-  hover/cliques/roda nas janelas de trás; só a modal pode ser ativada e janelas criadas depois ficam
-  atrás do véu. Modais empilham (a mais nova fica por cima; ao fechá-la, a anterior volta a ser a
-  ativa). Ao abrir, o foco vai para o primeiro focável da modal; ao fechar, volta ao foco anterior.
-  Clique no véu dispara `outsideclick` na janela (não muda o foco), útil para fechar com clique fora.
-  Tab já fica dentro da janela (escopo). Popups (Menu, Dropdown, Tooltip) abertos de dentro da modal
-  funcionam, pois ficam acima do gerenciador. Elementos fora do gerenciador (ex.: o `form` do demo,
-  filho direto da raiz) **não** são bloqueados.
-  O teclado também não é bloqueado globalmente: atalhos de `ctx.keyboard:bind` sem `scope` disparam
-  mesmo com a modal aberta (use `scope = modal` ou teste `manager:getModal()` no callback). Não há
-  helper de diálogo de confirmação; monte-o com `createWindow({ modal = true })` como no demo.
-- Estilos: `window` (`resizeGrip`), `titlebar` (a barra ativa usa o estado `checked`) e `titlebarButton`.
+`gui:createWindow({ title, x, y, w, h })` creates a `Window` in the context's `WindowManager`
+(`gui:getWindowManager()`, created on first use above the root's current children; whatever is
+added to the root later, such as tooltips, sits above the windows).
 
-Limitações: nos temas com sprites (`cs2d`) a barra ativa e a inativa têm a mesma skin
-(só há skin `normal` para `titlebar`); sempre-no-topo, barra de tarefas interna e
-persistência de posição/tamanho ficam como extensões futuras; operação por teclado é da Fase 11.
+- `win:add(child)` adds to the content (`win.content`, a clipped Container that accepts
+  `setLayout`). `win.titlebar`, the buttons and the grips are internal.
+- Visual order = order of the manager's children (last = front). Clicking any part of the
+  window activates it and brings it to the front; a handler that calls `stopPropagation()` on `mousedown`
+  prevents this.
+- The active window, keyboard focus and mouse capture are independent. Activation: `win:activate()`,
+  `win:isActive()`, `manager:getActive()`; events `activate`/`deactivate`.
+- **Dragging** by the title bar (mouse capture, no jumps); keeps at least 40 px of the bar
+  inside the manager's area.
+- **Resizing** by 8 invisible grips (edges of `resizeGrip` px, default 5; corners 2×) that
+  sit over the content. Limits `minW` (100), `minH` (bar + 20), `maxW`, `maxH`; they also apply to
+  `win:setSize` in the normal state. Dragging the west/north edge keeps the opposite side still and the bar
+  does not go above `y = 0`. The cursor changes shape over the grips (LÖVE system cursors).
+- **States:** `win.state` = `"normal" | "maximized" | "minimized"`; `maximize()`, `minimize()`,
+  `restore()`, `toggleMaximize()`, `toggleMinimize()`, `setState(s)`; event `statechange`
+  (`ev.state`). Maximized fills the whole manager area and follows it when the screen is resized;
+  minimized collapses to the title bar (there is no taskbar). Double-clicking the bar toggles
+  maximize/restore. Minimizing a maximized window first goes back to the normal size.
+- **Bar buttons:** minimize, maximize/restore and close (`titlebarButton` in the theme). Props
+  `closable`, `minimizable`, `maximizable`, `resizable` (default `true`; maximizing requires `resizable`).
+- `win:close()` fires `close` (cancelable with `preventDefault()`) and destroys the window; the frontmost
+  one left (visible) is activated. `win:destroy()` directly does the same without the event.
+- **Modal:** `createWindow({ ..., modal = true })` or `win:setModal(true|false)` /
+  `manager:showModal(win)` / `hideModal(win)`; `win:isModal()`, `manager:getModal()`. A `Backdrop`
+  (veil `{0,0,0,0.45}`, a child of the manager right below the window) covers the area and blocks
+  hover/clicks/wheel on the windows behind; only the modal can be activated and windows created later stay
+  behind the veil. Modals stack (the newest is on top; when it closes, the previous one becomes the
+  active one again). On opening, focus goes to the modal's first focusable; on closing, it returns to the previous focus.
+  A click on the veil fires `outsideclick` on the window (it does not change focus), useful for closing on a click outside.
+  Tab already stays inside the window (scope). Popups (Menu, Dropdown, Tooltip) opened from inside the modal
+  work, since they sit above the manager. Elements outside the manager (e.g. the demo's `form`,
+  a direct child of the root) are **not** blocked.
+  The keyboard is not blocked globally either: `ctx.keyboard:bind` shortcuts without `scope` fire
+  even with the modal open (use `scope = modal` or test `manager:getModal()` in the callback). There is no
+  confirmation-dialog helper; build one with `createWindow({ modal = true })` as in the tutorial's notepad.
+- Styles: `window` (`resizeGrip`), `titlebar` (the active bar uses the `checked` state) and `titlebarButton`.
 
+Limitations: in the themes with sprites the active and the inactive bar may have the same skin (only a
+`normal` skin exists for `titlebar`); always-on-top, an internal taskbar and persistence of
+position/size do not exist; the title bar buttons are mouse-only (the keyboard operates the
+window's content, see [keyboard.md](keyboard.md)).
 
-## Widgets avançados (Fase 9)
+## Advanced widgets
 
-Todos seguem as convenções dos widgets básicos: `Classe.new(props)`, estados visuais do tema,
-eventos semânticos que não sobem (`change`, `activate`, ...) e nada de ação quando desativados.
+All of them follow the basic widgets' conventions: `Class.new(props)`, the theme's visual states,
+semantic events that do not bubble (`change`, `activate`, ...) and no action when disabled.
 
 ### Scrollbar
-`GUI.Scrollbar.new({ vertical = true, total, page, value, step, buttons = true })`. `buttons` liga/desliga os botões de seta nas pontas (um clique rola `step`; segurar repete); estilo `button`, `buttonActive`, `arrow`. `total` = tamanho do conteúdo,
-`page` = tamanho visível, `value` = deslocamento (0..total-page). Arraste do polegar com captura do
-mouse, clique no trilho rola uma página, roda do mouse. Evento `change` (`ev.value`).
-`setRange(total, page)`, `setValue(v, silent)`, `isScrollable()`. Estilo `scrollbar`.
+`GUI.Scrollbar.new({ vertical = true, total, page, value, step, buttons = true })`. `buttons` turns the arrow buttons at the ends on/off (a click scrolls `step`; holding repeats); style `button`, `buttonActive`, `arrow`. `total` = content size,
+`page` = visible size, `value` = offset (0..total-page). Thumb dragging with mouse capture, a click on the track scrolls a page, mouse wheel. `change` event (`ev.value`).
+`setRange(total, page)`, `setValue(v, silent)`, `isScrollable()`. Style `scrollbar`.
 
-### List, Tree e Table (base `RowView`)
-Widgets de linhas com altura fixa (`rowHeight`, estilo `rowHeight` ou fonte + 4), **virtualizados**
-(só as linhas visíveis são desenhadas/consultadas) e com uma `Scrollbar` própria que some quando
-tudo cabe. Roda do mouse, Home/End/PageUp/PageDown, ↑/↓ e Enter funcionam quando focados.
+### List, Tree and Table (base `RowView`)
+Row widgets with a fixed height (`rowHeight`, style `rowHeight` or font + 4), **virtualized**
+(only the visible rows are drawn/queried) and with their own `Scrollbar` that disappears when
+everything fits. Mouse wheel, Home/End/PageUp/PageDown, ↑/↓ and Enter work when focused.
 
-- **Seleção** por chave (não por posição): por padrão única; com `multiple = true`, Ctrl alterna,
-  Shift seleciona intervalo, Espaço alterna e Ctrl+A seleciona tudo. `select(i, mode)`
+- **Selection** by key (not by position): single by default; with `multiple = true`, Ctrl toggles,
+  Shift selects a range, Space toggles and Ctrl+A selects everything. `select(i, mode)`
   (`nil|"toggle"|"range"`), `clearSelection()`, `selectAll()`, `getSelectedIndex()`,
-  `getSelectedIndices()`, `isSelected(i)`. Itens com `enabled = false` são pulados.
-- **Eventos:** `change` (`ev.index`, `ev.indices`) quando a seleção muda; `activate` (duplo clique ou
+  `getSelectedIndices()`, `isSelected(i)`. Items with `enabled = false` are skipped.
+- **Events:** `change` (`ev.index`, `ev.indices`) when the selection changes; `activate` (double click or
   Enter, `ev.index`).
-- Altere os dados pelos métodos (`setItems`, `addItem`, `removeItem`, `setNodes`, `setRows`,
-  `addRow`, `removeRow`) ou chame `refresh()` depois de mexer direto nas tabelas; a seleção que deixa
-  de existir é descartada (com `change`).
-- Estilos `list` (base), `tree` e `table` (`extends = "list"`): `selection`, `selectionText`,
+- Change the data through the methods (`setItems`, `addItem`, `removeItem`, `setNodes`, `setRows`,
+  `addRow`, `removeRow`) or call `refresh()` after editing the tables directly; a selection that
+  no longer exists is dropped (with `change`).
+- Styles `list` (base), `tree` and `table` (`extends = "list"`): `selection`, `selectionText`,
   `rowHover`, `rowDisabled`, `scrollbarSize`, `indent`, `headerBg`, `headerFg`.
 
-**List** — `items` são strings ou `{ text, enabled, ... }`; `getText(item)` e
-`renderItem(r, item, i, x, y, w, h, fg)` personalizam texto/desenho. `getItem`, `getSelectedItem`.
+**List** — `items` are strings or `{ text, enabled, ... }`; `getText(item)` and
+`renderItem(r, item, i, x, y, w, h, fg)` customize text/drawing. `getItem`, `getSelectedItem`.
 
-**Tree** — `nodes` = `{ text, children, expanded, enabled }`. Clique na seta (ou → / ←) expande e
-recolhe; ← num nó fechado sobe ao pai; → num nó aberto desce ao primeiro filho. A seleção é por nó
-(sobrevive a expandir/recolher; recolher um ancestral do selecionado move a seleção para ele).
-`expand/collapse/toggle(node)`, `expandAll()`, `collapseAll()`, `selectNode(node)` (abre os
-ancestrais), `getSelectedNode()`. Evento `toggle` (`ev.node`, `ev.expanded`).
+**Tree** — `nodes` = `{ text, children, expanded, enabled }`. Clicking the arrow (or → / ←) expands and
+collapses; ← on a closed node goes up to the parent; → on an open node goes down to the first child. Selection is per node
+(it survives expanding/collapsing; collapsing an ancestor of the selected node moves the selection to it).
+`expand/collapse/toggle(node)`, `expandAll()`, `collapseAll()`, `selectNode(node)` (opens the
+ancestors), `getSelectedNode()`. `toggle` event (`ev.node`, `ev.expanded`).
 
-**Table** — `columns = { { title, key, width, align, sortable, format } }`, `rows` (tabelas
-indexadas por `key`). Colunas sem `width` dividem o espaço restante. Clicar no cabeçalho de uma coluna
-`sortable` ordena (asc/desc) *sem* alterar `rows`; a seleção acompanha a linha. Evento `sort`
-(`ev.column`, `ev.desc`); `getRow(i)` devolve a linha exibida (use-o com `ev.index`),
-`getSelectedRow()`, `sortBy(coluna, desc)`.
+**Table** — `columns = { { title, key, width, align, sortable, format } }`, `rows` (tables
+indexed by `key`). Columns without `width` share the remaining space. Clicking the header of a
+`sortable` column sorts (asc/desc) *without* changing `rows`; the selection follows the row. `sort` event
+(`ev.column`, `ev.desc`); `getRow(i)` returns the displayed row (use it with `ev.index`),
+`getSelectedRow()`, `sortBy(column, desc)`.
 
 ### ListView
-Contêiner com rolagem vertical para widgets arbitrários (List é orientada a dados; ListView, a
-widgets). `view:addItem(child)` (= `view.content:add`); `content` é um Container com Flex em coluna
-(props `gap`, `padding`; troque o engine com `view.content:setLayout`). A altura do conteúdo é a
-medida do engine. `scrollTo(y)`, `scrollIntoView(child)`; mostra Scrollbar só quando não cabe.
+A container with vertical scrolling for arbitrary widgets (List is data-oriented; ListView is
+widget-oriented). `view:addItem(child)` (= `view.content:add`); `content` is a Container with a column
+Flex (props `gap`, `padding`; swap the engine with `view.content:setLayout`). The content height is the
+engine's measure. `scrollTo(y)`, `scrollIntoView(child)`; shows a Scrollbar only when it does not fit.
 
 ### Menu
-Menu suspenso/de contexto com submenus, separadores (`{ separator = true }`), atalhos
-(`shortcut`, só texto), itens marcados (`checked`) e desativados.
+A dropdown/context menu with submenus, separators (`{ separator = true }`), shortcuts
+(`shortcut`, text only), checked (`checked`) and disabled items.
 
 ```lua
-GUI.Menu.show(gui, { { text = "Abrir", action = fn }, { text = "Mais", items = { ... } } }, x, y)
--- ou: local m = GUI.Menu.new({ items = ... }); m:popup(gui, x, y)
+GUI.Menu.show(gui, { { text = "Open", action = fn }, { text = "More", items = { ... } } }, x, y)
+-- or: local m = GUI.Menu.new({ items = ... }); m:popup(gui, x, y)
 ```
-Enquanto aberto, o menu **captura o mouse e o teclado**: clicar fora o fecha e o clique é engolido
-(nada recebe `click`); Esc fecha; ao fechar, o foco volta ao elemento anterior e a captura é
-liberada. Escolher um item executa `item.action(item)` e dispara `select` (`ev.item`, `ev.index`);
-`close` dispara sempre ao fechar. Teclado: ↑/↓/Home/End, → abre o submenu, ← volta, Enter/Espaço
-escolhem. O menu se mantém dentro da tela (vira para cima/esquerda se faltar espaço) e rola com a
-roda/teclado se passar de `maxHeight`. Fica como filho da raiz (acima de tudo) enquanto aberto.
-Estilo `menu` (`checkColumn`, `itemHeight`).
+While open, the menu **captures the mouse and the keyboard**: clicking outside closes it and the click is swallowed
+(nothing receives `click`); Esc closes; on closing, focus returns to the previous element and capture is
+released. Choosing an item runs `item.action(item)` and fires `select` (`ev.item`, `ev.index`);
+`close` always fires on closing. Keyboard: ↑/↓/Home/End, → opens the submenu, ← goes back, Enter/Space
+choose. The menu stays inside the screen (flips up/left if there is not enough room) and scrolls with the
+wheel/keyboard if it exceeds `maxHeight`. It stays as a child of the root (above everything) while open.
+Style `menu` (`checkColumn`, `itemHeight`).
 
 ### Dropdown
-`GUI.Dropdown.new({ options = {...}, selected = 1, placeholder = "", maxHeight })`; opções são
-strings ou `{ text, value, enabled }`. Clique/Enter/Espaço/Alt+↓ abrem um `Menu` com a opção atual
-marcada; ↑/↓ trocam a opção sem abrir. Evento `change` (`ev.index`, `ev.item`, `ev.value`).
+`GUI.Dropdown.new({ options = {...}, selected = 1, placeholder = "", maxHeight })`; options are
+strings or `{ text, value, enabled }`. Click/Enter/Space/Alt+↓ open a `Menu` with the current option
+checked; ↑/↓ change the option without opening. `change` event (`ev.index`, `ev.item`, `ev.value`).
 `setOptions`, `setSelected(i, silent)`, `getSelected()`, `getSelectedItem()`, `getValue()`,
-`open()`, `close()`. Estilo `dropdown` (`extends = "button"`; herda skins de sprites).
+`open()`, `close()`. Style `dropdown` (`extends = "button"`; inherits the sprite skins).
 
 ### ComboBox
-`GUI.ComboBox.new({ options = {...}, text = "", maxHeight, ...props do TextInput })`: um `TextInput`
-com botão de seta que abre um `Menu` de opções (strings ou `{ text, value, enabled }`). Diferente do
-`Dropdown`, o valor é o texto, então dá para digitar algo fora da lista. A seta ou ↓ abrem a lista
-(com a opção igual ao texto marcada); escolher preenche o campo. Eventos: `change` (`ev.text`, também ao
-escolher), `submit` (Enter) e `select` (`ev.index`, `ev.item`, `ev.value`, só ao escolher na lista).
-`setOptions`, `getSelected()` (índice da opção igual ao texto, ou nil), `getValue()`, `open()`,
-`close()`, `isOpen()`, mais `getText/setText` do TextInput. Estilo `combobox` (`extends = "input"`;
-`arrowWidth`, `button`, `buttonActive`, `arrow`, `arrowPaint`/`arrowSkin`). Limitação: com a lista
-aberta o `Menu` captura o teclado, então não se digita nela nem se filtra as opções enquanto se escreve.
+`GUI.ComboBox.new({ options = {...}, text = "", maxHeight, ...TextInput props })`: a `TextInput`
+with an arrow button that opens a `Menu` of options (strings or `{ text, value, enabled }`). Unlike the
+`Dropdown`, the value is the text, so you can type something outside the list. The arrow or ↓ open the list
+(with the option equal to the text checked); choosing fills the field. Events: `change` (`ev.text`, also when
+choosing), `submit` (Enter) and `select` (`ev.index`, `ev.item`, `ev.value`, only when choosing from the list).
+`setOptions`, `getSelected()` (index of the option equal to the text, or nil), `getValue()`, `open()`, `close()`,
+`isOpen()`, plus TextInput's `getText/setText`. Style `combobox` (`extends = "input"`;
+`arrowWidth`, `button`, `buttonActive`, `arrow`, `arrowPaint`/`arrowSkin`). Limitation: with the list
+open the `Menu` captures the keyboard, so you cannot type in it or filter the options while writing.
 
 ### Tabs
-`tabs:addTab("Título", conteudo)` devolve o elemento de conteúdo (um Container transparente se
-omitido). Cada conteúdo é filho de `Tabs`, ocupa a área sob o cabeçalho e só o da aba selecionada
-fica visível — todos mantêm o próprio estado. Clique no cabeçalho ou ←/→/Home/End trocam de aba
-(desativadas são puladas). `removeTab(i [, destroy])`, `select(i)`, `getSelected()`,
-`getContent(i)`, `setTitle`, `setTabEnabled`, `setTabClosable`, `closeTab`. Com `closable = true` cada aba ganha um botão × (estilo `closeSize`, `closeGap`, `closeHoverBg`; o botão do meio também fecha): evento `tabclose` (`ev.index`, cancelável com `preventDefault`; senão a aba é removida e o conteúdo destruído). Evento `change` (`ev.index`). Estilo `tabs`
+`tabs:addTab("Title", content)` returns the content element (a transparent Container if
+omitted). Each content is a child of `Tabs`, fills the area under the header and only the selected tab's
+is visible — all keep their own state. Clicking the header or ←/→/Home/End switches tabs
+(disabled ones are skipped). `removeTab(i [, destroy])`, `select(i)`, `getSelected()`,
+`getContent(i)`, `setTitle`, `setTabEnabled`, `setTabClosable`, `closeTab`. With `closable = true` each tab gets a × button (style `closeSize`, `closeGap`, `closeHoverBg`; the middle button also closes): event `tabclose` (`ev.index`, cancelable with `preventDefault`; otherwise the tab is removed and the content destroyed). `change` event (`ev.index`). Style `tabs`
 (`tabBg`, `tabHoverBg`, `activeBg`, `tabHeight`).
 
 ### Carousel
 `GUI.Carousel.new({ autoplay = false, interval = 4, loop = true, pauseOnHover = true, indicators = true, arrows = false, duration = 0.35 })`:
-apresentação de slides. Cada `addSlide(el [, index])` é um elemento do tamanho da área visível; as
-bolinhas (uma por slide, embaixo no centro) mostram a posição e levam ao slide ao clicar, e os
-slides se arrastam para o lado (com resistência nas pontas; passou da metade ou um arremesso rápido
-troca de slide, no máximo um por gesto). Com `autoplay` avança a cada `interval` segundos e, no
-fim, volta ao primeiro (`loop`) ou para; pausa com o mouse em cima, durante o arraste e com
-`pause()`, e qualquer troca manual reinicia a contagem. `select(i [, animated])`, `next()`, `prev()`,
-`getIndex()`, `getCount()`, `getSlide(i)`, `removeSlide(i [, destroy])`, `play()`, `pause()`. Evento
-`change` (`ev.index`). Teclado (focado): ←/→/Home/End. O arraste não rouba o mouse de botões ou
-sliders dentro do slide. Estilo `carousel` (`barHeight`, `dotSize`, `dotGap`, `dotColor`,
-`dotActiveColor`, `arrowBg`, `arrowFg`, `bg`). Usa `scrollX` do núcleo para deslocar a faixa.
-Limitações: o autoplay volta ao início deslizando de volta (sem rotação infinita), um slide por
-página (sem "peek" do vizinho) e a transição é sempre horizontal.
+a slide presentation. Each `addSlide(el [, index])` is an element the size of the visible area; the
+dots (one per slide, at the bottom center) show the position and go to the slide when clicked, and the
+slides can be dragged sideways (with resistance at the ends; going past half or a quick fling
+switches slides, at most one per gesture). With `autoplay` it advances every `interval` seconds and, at the
+end, goes back to the first (`loop`) or stops; it pauses with the mouse over it, during the drag and with
+`pause()`, and any manual switch restarts the count. `select(i [, animated])`, `next()`, `prev()`,
+`getIndex()`, `getCount()`, `getSlide(i)`, `removeSlide(i [, destroy])`, `play()`, `pause()`. `change`
+event (`ev.index`). Keyboard (focused): ←/→/Home/End. The drag does not steal the mouse from buttons or
+sliders inside the slide. Style `carousel` (`barHeight`, `dotSize`, `dotGap`, `dotColor`,
+`dotActiveColor`, `arrowBg`, `arrowFg`, `bg`). Uses the core's `scrollX` to shift the strip.
+Limitations: autoplay goes back to the start by sliding back (no infinite rotation), one slide per
+page (no neighbor "peek") and the transition is always horizontal.
 
 ### GraphEditor
 `GUI.GraphEditor.new({ gridSize = 24, snap = 0, minZoom = 0.25, maxZoom = 2, allowCycles = false, readOnly = false, types, compatible })`:
-editor de grafos de nós (estilo Blender / Shader Graph). Os nós são dados, não elementos filhos
-(rápido com muitos nós): `addNode({ id, title, x, y, w = 160, inputs, outputs, color, bodyHeight,
-draw })`, com `x/y` em coordenadas do grafo e portas como nomes ou `{ name, type, multi }`.
-`draw(r, node, x, y, w, h, zoom)` desenha o corpo extra do nó (altura `bodyHeight`), em pixels de tela.
+a node graph editor (like Blender / Shader Graph). Nodes are data, not child elements
+(fast with many nodes): `addNode({ id, title, x, y, w = 160, inputs, outputs, color, bodyHeight,
+draw })`, with `x/y` in graph coordinates and ports as names or `{ name, type, multi }`.
+`draw(r, node, x, y, w, h, zoom)` draws the node's extra body (height `bodyHeight`), in screen pixels.
 
-Ligações vão de uma saída a uma entrada: `connect(fromId, fromPort, toId, toPort)` devolve a ligação
-ou `nil, motivo` (`"type"`, `"cycle"`, `"exists"`, `"same"`, `"node"`, `"port"`); `canConnect` só
-verifica. Tipos iguais ou `"any"` combinam (ou use `compatible(fromType, toType)`); a cor da porta e da
-ligação vem do tipo (`types = { texture = { ... } }` troca). Uma entrada aceita uma ligação (a nova
-substitui a antiga) salvo `multi = true`; uma saída aceita várias. Ciclos são recusados por padrão.
+Links go from an output to an input: `connect(fromId, fromPort, toId, toPort)` returns the link
+or `nil, reason` (`"type"`, `"cycle"`, `"exists"`, `"same"`, `"node"`, `"port"`); `canConnect` only
+checks. Equal types or `"any"` match (or use `compatible(fromType, toType)`); the port and
+link color comes from the type (`types = { texture = { ... } }` overrides). An input accepts one link
+(the new one replaces the old one) unless `multi = true`; an output accepts several. Cycles are refused by default.
 
-Mouse: arrastar de uma porta cria a ligação (de uma entrada ligada, pega a ponta e a move); arrastar
-o fundo seleciona em caixa (Shift soma); botão do meio ou direito move a vista; a roda dá zoom no
-cursor; clicar numa ligação a seleciona; clicar num nó o traz para a frente e arrastá-lo move toda a
-seleção (`snap` arredonda a posição). Teclado (focado): Delete/Backspace remove a seleção, Ctrl+A
-seleciona tudo, Home enquadra o grafo. `readOnly = true` mantém só a navegação (pan, zoom, seleção).
+Mouse: dragging from a port creates the link (from a connected input, it grabs the end and moves it); dragging
+the background box-selects (Shift adds); middle or right button moves the view; the wheel zooms at the
+cursor; clicking a link selects it; clicking a node brings it to the front and dragging it moves the whole
+selection (`snap` rounds the position). Keyboard (focused): Delete/Backspace removes the selection, Ctrl+A
+selects all, Home frames the graph. `readOnly = true` keeps only navigation (pan, zoom, selection).
 
 API: `removeNode`, `getNode`, `getNodes`, `getLinks`, `moveNode`, `disconnect(link)`, `select(id [, additive])`,
 `selectAll`, `clearSelection`, `getSelection`, `deleteSelection`, `clear`, `setView(panX, panY, zoom)`,
 `zoomAt(lx, ly, zoom)`, `fit([padding])`, `screenToGraph`, `graphToScreen`, `nodeHeight(node)`.
-Eventos (não sobem): `connect`/`disconnect` (`ev.link`), `nodeadd`/`noderemove` (`ev.node`), `nodemove`
-(ao soltar), `select` (`ev.selection`) e `linkrelease` (ligação solta no vazio: `ev.node`, `ev.port`,
-`ev.output`, `ev.x`, `ev.y` no grafo — use para abrir um menu de criação de nó). Estilo `graph` (`bg`,
+Events (they do not bubble): `connect`/`disconnect` (`ev.link`), `nodeadd`/`noderemove` (`ev.node`), `nodemove`
+(on release), `select` (`ev.selection`) and `linkrelease` (link released on empty space: `ev.node`, `ev.port`,
+`ev.output`, `ev.x`, `ev.y` in the graph — use it to open a node-creation menu). Style `graph` (`bg`,
 `gridColor`, `gridMajorColor`, `nodeBg`, `nodeBorder`, `nodeRadius`, `headerBg`, `headerFg`,
-`selectedColor`, `boxFill`). Limitações: sem agrupamento/comentários nem reroute, sem minimapa, sem
-desfazer, sem campos editáveis dentro do nó (o corpo é só desenho), seleção de ligação única, e o
-texto some com zoom abaixo de 0,45.
+`selectedColor`, `boxFill`). Limitations: no grouping/comments or reroute, no minimap, no
+undo, no editable fields inside the node (the body is drawing only), single link selection, and the
+text disappears at a zoom below 0.45.
 
 ### Accordion
-`GUI.Accordion.new({ multiple = false, collapsible = true, duration = 0.18, gap = 0 })`: pilha de
-seções recolhíveis; com uma só seção funciona como um *collapsible*. `acc:addSection(titulo, conteudo
-[, { open, height, enabled }])` devolve o conteúdo (qualquer elemento), que fica num corpo recortado
-que abre e fecha com transição de altura. A altura do corpo é `opts.height`, senão a medida do engine
-de layout do conteúdo, senão a altura pedida do conteúdo. Sem `multiple`, abrir uma seção fecha as
-outras; sem `collapsible`, a única seção aberta não fecha. `setOpen(i, open [, animated])`,
-`toggle(i)`, `isOpen(i)`, `expandAll()` (só com `multiple`), `collapseAll()`, `getSection(i)`,
-`getCount()`, `removeSection(i [, destroy])`, `setTitle`, `setSectionEnabled`. Evento `toggle`
-(`ev.index`, `ev.open`) por seção que muda. Teclado (focado): ↑/↓/Home/End movem o cabeçalho ativo e
-Enter/Espaço alternam (desativadas são puladas). A altura acompanha as seções: num pai com engine use
-`layoutProps = { height = "auto" }`; com `h` fixo, o excedente é recortado. Estilo `accordion`
+`GUI.Accordion.new({ multiple = false, collapsible = true, duration = 0.18, gap = 0 })`: a stack of
+collapsible sections; with a single section it works as a *collapsible*. `acc:addSection(title, content
+[, { open, height, enabled }])` returns the content (any element), which sits in a clipped body
+that opens and closes with a height transition. The body height is `opts.height`, otherwise the measure of the
+content's layout engine, otherwise the content's requested height. Without `multiple`, opening a section closes
+the others; without `collapsible`, the only open section does not close. `setOpen(i, open [, animated])`,
+`toggle(i)`, `isOpen(i)`, `expandAll()` (only with `multiple`), `collapseAll()`, `getSection(i)`,
+`getCount()`, `removeSection(i [, destroy])`, `setTitle`, `setSectionEnabled`. `toggle` event
+(`ev.index`, `ev.open`) per section that changes. Keyboard (focused): ↑/↓/Home/End move the active header and
+Enter/Space toggle (disabled ones are skipped). The height follows the sections: in a parent with an engine use
+`layoutProps = { height = "auto" }`; with a fixed `h`, the excess is clipped. Style `accordion`
 (`headerHeight`, `headerBg`, `headerHoverBg`, `bodyBg`, `borderWidth`, `borderColor`, `focusColor`).
-Limitações: seta feita de retângulos (sem rotação animada), sem rolagem interna quando `h` é fixo e o
-corpo é medido de novo a cada layout (barato para poucas seções).
+Limitations: the arrow is made of rectangles (no animated rotation), no internal scrolling when `h` is fixed and the
+body is measured again on every layout (cheap for a few sections).
 
 ### LogView
-`GUI.LogView.new({ maxLines = 1000, autoScroll = true, showTime = false, levelColors = {...} })`: log de
-texto rolável e virtualizado (sobre `RowView`, linhas de altura fixa, fonte monoespaçada). Cada entrada é
-`{ text, level, time }`; texto com `\n` vira várias entradas. `log(text, level)` (nível padrão `"info"`)
-e os atalhos `info/warn/error/success/debug`; `clear()`, `getEntries()`, `getText(level?)`,
-`setMaxLines(n)`, `scrollToEnd()`. Passando de `maxLines`, as mais antigas são descartadas. Com
-`autoScroll` o fim acompanha as novas linhas, a menos que o usuário tenha rolado para cima. Cores por
-nível em `LogView.levelColors` (`warn`, `error`, `success`, `debug`, `input`; `info` usa a cor do
-estilo). Seleção como na `List`; Ctrl+C copia as linhas selecionadas. Evento `log` (`ev.text`,
-`ev.level`, `ev.count`). Estilo `log` (`extends = "list"`, fonte monoespaçada). Limitações: sem quebra de
-linha (rola na horizontal; a largura máxima só diminui com `clear()`) e uma cor por entrada.
+`GUI.LogView.new({ maxLines = 1000, autoScroll = true, showTime = false, levelColors = {...} })`: a scrollable,
+virtualized text log (on top of `RowView`, fixed-height rows, monospaced font). Each entry is
+`{ text, level, time }`; text with `\n` becomes several entries. `log(text, level)` (default level `"info"`)
+and the shortcuts `info/warn/error/success/debug`; `clear()`, `getEntries()`, `getText(level?)`,
+`setMaxLines(n)`, `scrollToEnd()`. Past `maxLines`, the oldest are discarded. With
+`autoScroll` the end follows the new lines, unless the user has scrolled up. Colors per
+level in `LogView.levelColors` (`warn`, `error`, `success`, `debug`, `input`; `info` uses the
+style's color). Selection as in `List`; Ctrl+C copies the selected lines. `log` event (`ev.text`,
+`ev.level`, `ev.count`). Style `log` (`extends = "list"`, monospaced font). Limitations: no line wrapping (it scrolls
+horizontally; the maximum width only shrinks with `clear()`) and one color per entry.
 
 ### Console
-`GUI.Console.new({ prompt = "> ", maxLines, maxHistory = 100, showTime, echo = true, placeholder })`: um
-`LogView` (`console.log`) mais um campo de comando (`console.input`). Enter ecoa a linha (nível
-`"input"`), guarda no histórico (↑/↓ percorrem, preservando o rascunho) e executa. A primeira palavra é
-o comando; o resto são argumentos separados por espaço (aspas agrupam). `register(name, fn, help)`
-(`fn(args, console)`; o retorno é impresso e erros de Lua viram linhas `error`), `unregister`,
+`GUI.Console.new({ prompt = "> ", maxLines, maxHistory = 100, showTime, echo = true, placeholder })`: a
+`LogView` (`console.log`) plus a command field (`console.input`). Enter echoes the line (level
+`"input"`), stores it in the history (↑/↓ walk through it, preserving the draft) and runs it. The first word is
+the command; the rest are arguments separated by spaces (quotes group). `register(name, fn, help)`
+(`fn(args, console)`; the return value is printed and Lua errors become `error` lines), `unregister`,
 `execute(line)`, `print/info/warn/error/success/debug`, `clear()`, `getHistory/setHistory`,
-`focusInput()`. Embutidos: `help` e `clear`. Evento `command` (`ev.line`, `ev.name`, `ev.args`,
-`ev.known`). `GUI.Console.window(gui, { title, x, y, w, h, console = {...} })` cria a janela e devolve
-`(janela, console)`. Limitação: sem autocompletar com Tab.
+`focusInput()`. Built in: `help` and `clear`. `command` event (`ev.line`, `ev.name`, `ev.args`,
+`ev.known`). `GUI.Console.window(gui, { title, x, y, w, h, console = {...} })` creates the window and returns
+`(window, console)`. Limitation: no Tab autocompletion.
 
-### Decisões e limitações da Fase 9
-- Linhas de altura fixa (necessário para virtualizar sem medir tudo); sem linhas de altura variável.
-- Table: sem redimensionar/reordenar colunas; texto recortado por coluna. Rolagem horizontal quando as colunas excedem a largura (roda com Shift ou `dx`, setas ←/→; `hscroll = false` desativa; colunas sem `width` têm `minWidth`, padrão 40). `RowView` oferece o hook `getContentFullWidth()` para outras subclasses.
-- Tabs: quando as abas não cabem, o cabeçalho ganha setas nas pontas e rola com a roda do mouse (a aba selecionada é trazida à vista); sem botão de
-  fechar por aba.
-- Menu: sem `MenuBar` (abra um `Menu` sob um Button via `popup`), sem mnemônicos (Alt+letra) e sem
-  ícones; o atalho (`shortcut`) é apenas exibido. Só um menu raiz aberto por vez.
-- Seleção por arraste (rubber band) e arrastar-e-soltar não existem.
-- Setas "v"/">" e a marca de item usam texto/quadrado, não ícones (dependem da fonte do tema; no
-  tema win98css acentos como "Á" não existem na fonte e saem como quadrado).
+### Decisions and limitations of the advanced widgets
+- Fixed-height rows (needed to virtualize without measuring everything); no variable-height rows.
+- Table: no column resizing/reordering; text clipped per column. Horizontal scrolling when the columns exceed the width (wheel with Shift or `dx`, ←/→ arrows; `hscroll = false` disables it; columns without `width` have `minWidth`, default 40). `RowView` offers the `getContentFullWidth()` hook for other subclasses.
+- Tabs: when the tabs do not fit, the header gets arrows at the ends and scrolls with the mouse wheel (the selected tab is brought into view); the
+  close button per tab is optional (`closable = true`).
+- Menu: the menu bar is the `MenuBar` (below); mnemonics through `openByMnemonic`; the items accept `icon`; the
+  shortcut (`shortcut`) is only displayed (what runs it is `keyboard:bind`). Only one root menu open at a time.
+- No drag selection (rubber band) and no drag and drop.
+- The "v"/">" arrows and the item mark use text/squares, not icons (they depend on the theme's font; in the
+  win98css theme accented letters such as "Á" do not exist in the font and come out as a square).
 
 ## MenuBar
 
-Barra horizontal de menus (`GUI.MenuBar`, estilo `menubar`). Cada entrada é `{ text, items, enabled, mnemonic }`;
-`items` é uma lista de `GUI.MenuItem` ou uma função que a devolve (chamada a cada abertura, útil para itens
-marcados). Clicar num título abre o `Menu` logo abaixo (clicar de novo fecha); com um menu aberto, passar o
-mouse sobre outro título ou usar Esquerda/Direita troca de menu. O foco anterior é devolvido ao fechar e o
-clique no título não tira o foco do campo que o tinha. Eventos: `open` (`ev.index`) e `close`. API: `setMenus`,
-`open(i)`, `close()`, `isOpen()`, `openByMnemonic(key)` (ligue a um atalho `alt+a`). `Menu` ganhou os ganchos
-`outsideMove` e `sideNav`, usados pela barra. Limitações: Alt sozinho não ativa a barra; títulos que não cabem
-na largura são cortados.
+A horizontal bar of menus (`GUI.MenuBar`, style `menubar`). Each entry is `{ text, items, enabled, mnemonic }`;
+`items` is a list of `GUI.MenuItem` or a function that returns it (called on every open, useful for
+checked items). Clicking a title opens the `Menu` right below (clicking again closes); with a menu open, hovering
+another title or using Left/Right switches menus. The previous focus is returned on closing and
+clicking the title does not take focus from the field that had it. Events: `open` (`ev.index`) and `close`. API: `setMenus`,
+`open(i)`, `close()`, `isOpen()`, `openByMnemonic(key)` (bind it to a shortcut `alt+a`). `Menu` gained the hooks
+`outsideMove` and `sideNav`, used by the bar. Limitations: Alt alone does not activate the bar; titles that do not fit
+the width are cut off.
 
 ## FileDialog
 
-`GUI.FileDialog.show(gui, opts)` abre uma janela modal para `mode = "open" | "save" | "directory"` e devolve a
-`Window`, que emite `select` (`ev.path`) ou `cancel` (uma vez). Opções: `title`, `dir`, `name`, `filters`
-(`{ name, patterns }`), `fs`, `onSelect`, `onCancel`, `confirmOverwrite`, `showHidden`, `w`, `h`. Duplo clique
-numa pasta entra nela, num arquivo confirma; em "save" a extensão do filtro (`*.ext`) é acrescentada e
-sobrescrever pede confirmação. O acesso a arquivos passa por um adaptador `{ list(dir), exists(path) }`;
-`FileDialog.loveFs(root, impl)` é o padrão (`love.filesystem`, só diretório de dados e pasta do jogo). Para
-pastas do sistema, escreva um adaptador sobre nativefs/lfs. Auxiliares puros: `join`, `parent`, `normalize`,
-`matches`, `entries`. Limitações: sem atalhos de pastas, sem seleção múltipla, sem criar pasta.
+`GUI.FileDialog.show(gui, opts)` opens a modal window for `mode = "open" | "save" | "directory"` and returns the
+`Window`, which emits `select` (`ev.path`) or `cancel` (once). Options: `title`, `dir`, `name`, `filters`
+(`{ name, patterns }`), `fs`, `onSelect`, `onCancel`, `confirmOverwrite`, `showHidden`, `w`, `h`. Double-clicking
+a folder enters it, a file confirms; in "save" the filter's extension (`*.ext`) is appended and
+overwriting asks for confirmation. File access goes through an adapter `{ list(dir), exists(path) }`;
+`FileDialog.loveFs(root, impl)` is the default (`love.filesystem`, only the data directory and the game folder). For
+system folders, write an adapter on top of nativefs/lfs. Pure helpers: `join`, `parent`, `normalize`,
+`matches`, `entries`. Limitations: no folder shortcuts, no multiple selection, no folder creation.

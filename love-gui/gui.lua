@@ -1,4 +1,4 @@
--- Ponto de entrada da biblioteca: local GUI = require("love-gui")
+-- Library entry point: local GUI = require("love-gui")
 local base = (...):gsub("%.gui$", "")
 
 local Context = require(base .. ".core.context")
@@ -10,8 +10,8 @@ local Animation = require(base .. ".render.animation")
 local Icons = require(base .. ".render.icons")
 local Debug = require(base .. ".render.debug")
 
---- Engines de layout: container:setLayout(GUI.layout.Flex.new({ ... })).
----Engines de layout: `container:setLayout(GUI.layout.Flex.new({ ... }))`.
+--- Layout engines: container:setLayout(GUI.layout.Flex.new({ ... })).
+---Layout engines: `container:setLayout(GUI.layout.Flex.new({ ... }))`.
 ---@class GUI.LayoutModule
 ---@field Layout GUI.Layout
 ---@field Absolute GUI.Absolute
@@ -26,7 +26,7 @@ local layout = {
     Grid = require(base .. ".layout.grid"),
 }
 
----Ponto de entrada da biblioteca: `local GUI = require("love-gui")`.
+---Library entry point: `local GUI = require("love-gui")`.
 ---@class GUI
 ---@field _VERSION string
 ---@field layout GUI.LayoutModule
@@ -95,13 +95,13 @@ local GUI = {
     Slider = require(base .. ".widgets.slider"),
     Tooltip = require(base .. ".widgets.tooltip"),
     Toast = require(base .. ".widgets.toast"),
-    -- Texto (Fase 8).
+    -- Text.
     TextInput = require(base .. ".widgets.text_input"),
     SpinBox = require(base .. ".widgets.spinbox"),
     TextArea = require(base .. ".widgets.text_area"),
     CodeEditor = require(base .. ".widgets.code_editor"),
     Syntax = require(base .. ".syntax"),
-    -- Widgets avançados (Fase 9).
+    -- Advanced widgets.
     Scrollbar = require(base .. ".widgets.scrollbar"),
     RowView = require(base .. ".widgets.rows"),
     List = require(base .. ".widgets.list"),
@@ -119,10 +119,10 @@ local GUI = {
     Accordion = require(base .. ".widgets.accordion"),
     LogView = require(base .. ".widgets.log_view"),
     Console = require(base .. ".widgets.console"),
-    -- Janelas (Fase 7): gui:createWindow({ title = "Editor", x = 40, y = 40, w = 300, h = 200 }).
+    -- Windows: gui:createWindow({ title = "Editor", x = 40, y = 40, w = 300, h = 200 }).
     Window = require(base .. ".window.window"),
     WindowManager = require(base .. ".window.manager"),
-    -- Teclado (Fase 11): gui.keyboard:bind("ctrl+s", fn); Tab/Shift+Tab automáticos.
+    -- Keyboard: gui.keyboard:bind("ctrl+s", fn); Tab/Shift+Tab work automatically.
     Keyboard = require(base .. ".accessibility.keyboard"),
     Navigation = require(base .. ".accessibility.navigation"),
     Theme = Theme,
@@ -133,11 +133,11 @@ local GUI = {
     Debug = Debug, -- gui:setDebug(true); Debug.dump(gui)
 }
 
--- Registra um tema por nome para uso em GUI.new({ theme = nome }) / gui:setTheme(nome).
+-- Registers a theme by name for use in GUI.new({ theme = name }) / gui:setTheme(name).
 GUI.registerTheme = Theme.register
 
---- Cria uma instância (contexto) da GUI.
----Cria uma instância (contexto) da GUI.
+--- Creates a GUI instance (context).
+---Creates a GUI instance (context).
 ---@param opts? GUI.ContextOptions
 ---@return GUI.Context
 function GUI.new(opts)

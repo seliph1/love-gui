@@ -7,7 +7,7 @@ local T = {}
 local Flex = GUI.layout.Flex
 local unpack = table.unpack or unpack
 
--- Substituto mínimo de love.graphics: fontes com largura = 10 px por caractere, altura 10.
+-- Minimal love.graphics substitute: fonts with width = 10 px per character, height 10.
 local function fakeGfx()
     local g = { calls = {}, color = { 1, 1, 1, 1 }, lineWidth = 1, scissor = nil, font = { name = "default" } }
     local function log(name, ...) g.calls[#g.calls + 1] = { name, ... } end
@@ -117,7 +117,7 @@ T["button: Enter e Espaço ativam quando focado; outras teclas não"] = function
     ctx:keypressed("return", "return", false)
     ctx:keypressed("space", "space", false)
     ctx:keypressed("a", "a", false)
-    ctx:keypressed("return", "return", true) -- repetição ignorada
+    ctx:keypressed("return", "return", true) -- repeat ignored
     A.eq(c.n, 2)
 end
 
@@ -142,7 +142,7 @@ T["button: action não sobe para o pai"] = function()
     A.eq(pc.n, 0)
 end
 
--- Label / medição ------------------------------------------------------------
+-- Label / measurement ------------------------------------------------------------
 
 T["label: tamanho automático e setText invalida o layout"] = function()
     local ctx = newCtx()
@@ -217,7 +217,7 @@ T["radio: exclusivo dentro do grupo e do mesmo pai"] = function()
     click(ctx, 5, 35)
     A.truthy(b.checked); A.falsy(a.checked)
     A.truthy(other.checked); A.truthy(foreign.checked)
-    click(ctx, 5, 35) -- clicar no marcado não desmarca
+    click(ctx, 5, 35) -- clicking the checked one does not uncheck it
     A.truthy(b.checked)
 end
 
@@ -237,12 +237,12 @@ T["slider: arraste com captura, limites e change só quando muda"] = function()
     local s = ctx:add(GUI.Slider.new({ x = 0, y = 0, w = 112, h = 20, min = 0, max = 100 }))
     local c = counter(s, "change")
     ctx:mousemoved(6, 10, 0, 0)
-    ctx:mousepressed(6, 10, 1, false, 1) -- centro do polegar na ponta esquerda
+    ctx:mousepressed(6, 10, 1, false, 1) -- thumb center at the left end
     A.eq(s.value, 0)
     A.eq(ctx.input.captured, s)
     ctx:mousemoved(56, 10, 0, 0) -- (56 - 6) / 100 = 50%
     A.eq(s.value, 50)
-    ctx:mousemoved(500, 400, 0, 0) -- fora, continua arrastando e limita ao máximo
+    ctx:mousemoved(500, 400, 0, 0) -- outside, keeps dragging and clamps to the maximum
     A.eq(s.value, 100)
     ctx:mousereleased(500, 400, 1, false, 1)
     A.eq(ctx.input.captured, nil)
@@ -319,7 +319,7 @@ T["tooltip: aparece após o atraso, some ao sair e é destruído com o alvo"] = 
     ctx:mousemoved(300, 200, 0, 0)
     A.falsy(tip.visible)
     ctx:mousemoved(20, 20, 0, 0)
-    click(ctx, 20, 20) -- clicar esconde e cancela o atraso
+    click(ctx, 20, 20) -- clicking hides it and cancels the delay
     ctx:update(1)
     A.falsy(tip.visible)
     b:destroy()
@@ -342,7 +342,7 @@ T["toast: aparece, empilha, expira com fade e some ao clicar"] = function()
     a:on("dismiss", function() dismissed = true end)
     ctx:update(1)
     A.truthy(dismissed)
-    ctx:update(0.5) -- fim do fade
+    ctx:update(0.5) -- end of the fade
     A.truthy(a:isDestroyed())
     ctx:update(0.1)
     A.eq(b.y, 12) -- reacomoda
@@ -352,7 +352,7 @@ T["toast: aparece, empilha, expira com fade e some ao clicar"] = function()
     A.eq(#ctx._toasts, 0)
 end
 
--- Temas e desenho ------------------------------------------------------------------
+-- Themes and drawing ------------------------------------------------------------------
 
 local function buildForm(ctx)
     local form = ctx:add(GUI.Container.new({ w = 300, h = 260 }))

@@ -20,7 +20,7 @@ end
 T["markup: aninhamento volta à cor anterior"] = function()
     local segs = Markup.parse("[color=red]a[color=blue]b[/color]c[/color]d")
     A.eq(segs[2].color[3], 1)
-    A.eq(segs[3].color[1], 1)  -- voltou ao vermelho
+    A.eq(segs[3].color[1], 1)  -- back to red
     A.eq(segs[4].color, nil)
 end
 

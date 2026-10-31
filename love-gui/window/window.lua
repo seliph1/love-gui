@@ -1,21 +1,21 @@
--- Window: janela com barra de título e área de conteúdo, gerenciada por um WindowManager.
+-- Window: window with a title bar and a content area, managed by a WindowManager.
 -- Props: title, x, y, w, h, minW, minH, maxW, maxH, resizable, closable, minimizable,
--- maximizable (os quatro últimos padrão true; maximizar exige resizable).
---   * `win.titlebar`, `win.content` (Container) e as alças são filhos internos; `win:add(child)`
---     adiciona ao conteúdo, que é recortado pela janela e aceita setLayout.
---   * Clicar em qualquer ponto da janela a ativa e a traz para a frente (o evento mousedown
---     precisa chegar à janela: um handler que chame stopPropagation() impede a ativação).
---   * A janela ativa é só um conceito visual/de ordem: o foco de teclado (ctx.focus) e a
---     captura do mouse continuam independentes.
---   * Estado: "normal" | "maximized" | "minimized" (minimizada = só a barra de título; não há
---     barra de tarefas). setState/maximize/minimize/restore/toggleMaximize.
---   * Tamanho: minW (padrão 100), minH (barra + 20), maxW/maxH (sem limite) valem para
---     redimensionamento e para setSize no estado normal.
---   * Modal: prop `modal = true` em createWindow, ou win:setModal(true/false). Um véu (Backdrop)
---     bloqueia o mouse nas janelas de trás; só a modal pode ser ativada e ela recebe o foco.
---     Modais empilham (a última criada fica por cima). Fechar/destruir devolve o foco anterior.
---   * Eventos (não sobem): "activate", "deactivate", "close" (preventDefault cancela),
---     "statechange" (ev.state), "outsideclick" (clique no véu de uma janela modal).
+-- maximizable (the last four default to true; maximizing requires resizable).
+--   * `win.titlebar`, `win.content` (Container) and the grips are internal children; `win:add(child)`
+--     adds to the content, which is clipped by the window and accepts setLayout.
+--   * Clicking anywhere on the window activates it and brings it to the front (the mousedown event
+--     must reach the window: a handler that calls stopPropagation() prevents activation).
+--   * The active window is only a visual/ordering concept: keyboard focus (ctx.focus) and
+--     mouse capture remain independent.
+--   * State: "normal" | "maximized" | "minimized" (minimized = title bar only; there is no
+--     taskbar). setState/maximize/minimize/restore/toggleMaximize.
+--   * Size: minW (default 100), minH (bar + 20), maxW/maxH (no limit) apply to
+--     resizing and to setSize in the normal state.
+--   * Modal: prop `modal = true` in createWindow, or win:setModal(true/false). A veil (Backdrop)
+--     blocks the mouse on the windows behind; only the modal can be activated and it receives focus.
+--     Modals stack (the last one created is on top). Closing/destroying restores the previous focus.
+--   * Events (do not bubble): "activate", "deactivate", "close" (preventDefault cancels),
+--     "statechange" (ev.state), "outsideclick" (click on a modal window's veil).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local base = prefix:gsub("%.window$", "")
 local Widget = require(base .. ".widgets.widget")
@@ -26,25 +26,25 @@ local Titlebar = require(prefix .. ".titlebar")
 local Icons = require(base .. ".render.icons")
 local Controls = require(prefix .. ".controls")
 
----Propriedades de `GUI.Window.new` / `ctx:createWindow`.
+---Properties of `GUI.Window.new` / `ctx:createWindow`.
 ---@class GUI.WindowProps : GUI.ElementProps
 ---@field title? string
----@field icon? string               # ícone na barra de título (render/icons.lua)
----@field iconSize? number          # lado em px (padrão: o do atlas; a barra tem ~22 px)
----@field minW? number                # padrão 100
+---@field icon? string               # icon in the title bar (render/icons.lua)
+---@field iconSize? number          # side in px (default: the atlas'; the bar is ~22 px)
+---@field minW? number                # default 100
 ---@field minH? number
 ---@field maxW? number
 ---@field maxH? number
----@field resizable? boolean          # padrão true
----@field closable? boolean           # padrão true
----@field minimizable? boolean        # padrão true
----@field maximizable? boolean        # padrão true
----@field modal? boolean              # só em `createWindow`
+---@field resizable? boolean          # default true
+---@field closable? boolean           # default true
+---@field minimizable? boolean        # default true
+---@field maximizable? boolean        # default true
+---@field modal? boolean              # only in `createWindow`
 
 ---@alias GUI.WindowState "normal"|"maximized"|"minimized"
 
----Janela com barra de título e área de conteúdo. Eventos (não sobem): `"activate"`,
----`"deactivate"`, `"close"` (preventDefault cancela), `"statechange"` (`ev.state`), `"outsideclick"`.
+---Window with a title bar and a content area. Events (do not bubble): `"activate"`,
+---`"deactivate"`, `"close"` (preventDefault cancels), `"statechange"` (`ev.state`), `"outsideclick"`.
 ---@class GUI.Window : GUI.Widget
 ---@field new fun(props?: GUI.WindowProps): GUI.Window
 ---@field title string
@@ -53,7 +53,7 @@ local Controls = require(prefix .. ".controls")
 ---@field state GUI.WindowState
 ---@field active boolean
 ---@field titlebar GUI.Widget
----@field content GUI.Container       # `win:add(child)` adiciona aqui
+---@field content GUI.Container       # `win:add(child)` adds here
 ---@field minButton GUI.Button
 ---@field maxButton GUI.Button
 ---@field closeButton GUI.Button
@@ -61,13 +61,13 @@ local Window = Widget:extend()
 Window.styleName = "window"
 Window.defaultW, Window.defaultH = 300, 200
 
-local MIN_VISIBLE = 40 -- largura mínima da barra de título que permanece na área do gerenciador
+local MIN_VISIBLE = 40 -- minimum width of the title bar that stays inside the manager's area
 
 function Window:create(props)
     local el = Widget.create(self, props)
     el.title = el.title ~= nil and tostring(el.title) or ""
     el.clipChildren = true
-    el.focusScope = true -- Tab/Shift+Tab circulam dentro da janela
+    el.focusScope = true -- Tab/Shift+Tab cycle inside the window
     el.active = false
     el.state = "normal"
     for _, k in ipairs({ "resizable", "closable", "minimizable", "maximizable" }) do
@@ -101,7 +101,7 @@ function Window:create(props)
     return el
 end
 
----Adiciona ao conteúdo da janela.
+---Adds to the window's content.
 ---@generic T: GUI.Element
 ---@param child T
 ---@param index? integer
@@ -110,13 +110,13 @@ function Window:add(child, index)
     return self.content:add(child, index)
 end
 
----Define o engine de layout do conteúdo (a janela em si não usa engine).
+---Sets the content's layout engine (the window itself does not use an engine).
 ---@overload fun(self: GUI.Window, engine: "flex", opts?: GUI.FlexOptions): self
 ---@overload fun(self: GUI.Window, engine: "grid", opts?: GUI.GridOptions): self
 ---@overload fun(self: GUI.Window, engine: "anchors"|"absolute", opts?: table): self
 ---@overload fun(self: GUI.Window, engine: GUI.Layout|nil): self
 ---@param engine GUI.Layout|"absolute"|"anchors"|"flex"|"grid"|nil
----@param opts? GUI.FlexOptions|GUI.GridOptions|table  # opções do engine quando `engine` é um nome
+---@param opts? GUI.FlexOptions|GUI.GridOptions|table  # engine options when `engine` is a name
 ---@return self
 function Window:setLayout(engine, opts)
     self.content:setLayout(engine, opts)
@@ -134,9 +134,9 @@ function Window:setTitle(title)
     self:invalidateLayout()
 end
 
---- Barra flutuante (estilo `titlebar.floatOffset`, em px): só no estado normal, a barra vira um
---- banner centralizado que avança `floatOffset` px para fora do topo da janela e os botões ficam
---- soltos no canto superior direito. Retorna o avanço (0 = barra comum).
+--- Floating bar (style `titlebar.floatOffset`, in px): in the normal state only, the bar becomes a
+--- centered banner that sticks out `floatOffset` px above the window's top and the buttons sit
+--- loose in the top-right corner. Returns the offset (0 = regular bar).
 ---@return number
 function Window:getFloatOffset()
     if self.state ~= "normal" then return 0 end
@@ -154,7 +154,7 @@ function Window:isActive()
     return self.active
 end
 
---- Torna esta janela a ativa e a traz para a frente.
+--- Makes this window the active one and brings it to the front.
 function Window:activate()
     local m = self:getManager()
     if m then m:activate(self) end
@@ -165,7 +165,7 @@ function Window:isModal()
     return self.modalEntry ~= nil
 end
 
---- Liga/desliga o modo modal (exige estar num WindowManager).
+--- Turns modal mode on/off (requires being in a WindowManager).
 ---@param on boolean
 ---@return boolean
 function Window:setModal(on)
@@ -175,7 +175,7 @@ function Window:setModal(on)
     return m:hideModal(self)
 end
 
---- Fecha a janela (destruindo-a), a menos que um listener de "close" chame preventDefault().
+--- Closes the window (destroying it), unless a "close" listener calls preventDefault().
 ---@return boolean closed
 function Window:close()
     if self._destroyed then return false end
@@ -186,7 +186,7 @@ function Window:close()
 end
 
 ---------------------------------------------------------------------------
--- Tamanho, posição e estado
+-- Size, position and state
 ---------------------------------------------------------------------------
 
 ---@return number
@@ -194,7 +194,7 @@ function Window:getBarHeight()
     return self.titlebar:getStyle("height", 22)
 end
 
---- Limites efetivos: minW, minH, maxW, maxH (os máximos podem ser nil).
+--- Effective limits: minW, minH, maxW, maxH (the maximums may be nil).
 ---@return number minW
 ---@return number minH
 ---@return number? maxW
@@ -212,7 +212,7 @@ function Window:_clampSize(w, h)
     return math.max(w, minW), math.max(h, minH)
 end
 
---- Como Element:setSize, mas respeita os limites no estado normal.
+--- Like Element:setSize, but respects the limits in the normal state.
 ---@param w number
 ---@param h number
 function Window:setSize(w, h)
@@ -225,7 +225,7 @@ function Window:canMaximize()
     return self.maximizable and self.resizable
 end
 
---- Posição global desejada do canto superior esquerdo; mantém parte da barra de título visível.
+--- Desired global position of the top-left corner; keeps part of the title bar visible.
 ---@param gx number
 ---@param gy number
 function Window:moveToGlobal(gx, gy)
@@ -241,8 +241,8 @@ function Window:moveToGlobal(gx, gy)
     self:setPosition(x, y)
 end
 
---- Muda o estado. Maximizar ocupa toda a área do gerenciador; minimizar recolhe a janela à barra
---- de título; "normal" restaura o retângulo anterior (de uma minimizada, só o tamanho).
+--- Changes the state. Maximizing fills the whole manager area; minimizing collapses the window to the title
+--- bar; "normal" restores the previous rectangle (from a minimized one, only the size).
 ---@param state GUI.WindowState
 function Window:setState(state)
     if state == self.state then return end
@@ -284,13 +284,13 @@ function Window:toggleMinimize()
     self:setState(self.state == "minimized" and "normal" or "minimized")
 end
 
--- Chamado pelo gerenciador quando a área muda de tamanho.
+-- Called by the manager when the area changes size.
 function Window:_fitToManager()
     local p = self.parent
     if self.state == "maximized" and p then Element.setSize(self, p.w, p.h) end
 end
 
--- Visibilidade de botões, alças e conteúdo conforme estado e permissões.
+-- Visibility of buttons, grips and content according to state and permissions.
 function Window:_refresh()
     local normal = self.state == "normal"
     for _, g in pairs(self.grips) do g:setVisible(self.resizable and normal) end
@@ -302,7 +302,7 @@ function Window:_refresh()
 end
 
 ---------------------------------------------------------------------------
--- Redimensionamento (chamado pelas alças; coordenadas globais do mouse)
+-- Resizing (called by the grips; global mouse coordinates)
 ---------------------------------------------------------------------------
 
 function Window:_beginResize(px, py)
@@ -325,14 +325,14 @@ function Window:_resize(edge, px, py)
         w = clamp(rs.w + dx, minW, maxW)
     elseif edge:find("w") then
         w = clamp(rs.w - dx, minW, maxW)
-        x = rs.x + rs.w - w -- a borda direita fica parada
+        x = rs.x + rs.w - w -- the right edge stays still
     end
     if edge:find("s") then
         h = clamp(rs.h + dy, minH, maxH)
     elseif edge:find("n") then
         local p = self.parent
         local top = rs.y + dy
-        if p and p.h > 0 then top = math.max(0, top) end -- a barra não sai pelo topo
+        if p and p.h > 0 then top = math.max(0, top) end -- the bar does not go off the top
         h = clamp(rs.y + rs.h - top, minH, maxH)
         y = rs.y + rs.h - h
     end
@@ -341,7 +341,7 @@ function Window:_resize(edge, px, py)
 end
 
 ---------------------------------------------------------------------------
--- Layout e desenho
+-- Layout and drawing
 ---------------------------------------------------------------------------
 
 function Window:layoutSelf()
@@ -350,9 +350,9 @@ function Window:layoutSelf()
     local w, h = self.w, self.h
     local iw = math.max(0, w - 2 * bw)
     local float = self:getFloatOffset()
-    -- clipping: com banner flutuante a janela deixa os filhos saírem do topo (o conteúdo recorta a si mesmo)
+    -- clipping: with a floating banner the window lets the children leave through the top (the content clips itself)
     self.clipChildren = float == 0
-    -- com banner, a barra fica acima das alças para que elas não cubram o título (ordem sem invalidar)
+    -- with a banner, the bar sits above the grips so they do not cover the title (order without invalidating)
     local ch, tb = self.children, self.titlebar
     if float > 0 and ch[#ch] ~= tb then
         table.remove(ch, self:indexOf(tb))
@@ -361,7 +361,7 @@ function Window:layoutSelf()
         table.remove(ch)
         table.insert(ch, 1, tb)
     end
-    local bx = iw - 2 -- botões da barra, da direita para a esquerda: fechar, maximizar, minimizar
+    local bx = iw - 2 -- bar buttons, from right to left: close, maximize, minimize
     local gap = 2
     local bs = math.max(0, th - 2 * gap)
     if float > 0 then
@@ -374,7 +374,7 @@ function Window:layoutSelf()
         local tx, ty = math.floor((w - bw2) / 2), -float
         self.titlebar:_setBounds(tx, ty, bw2, th)
         self.content:_setBounds(bw, bw + math.max(0, th - float), iw, math.max(0, h - 2 * bw - math.max(0, th - float)))
-        -- botões em coordenadas da janela (y = -float), convertidos para a barra
+        -- buttons in window coordinates (y = -float), converted to the bar
         local wx = w - bw - 2
         for _, b in ipairs({ self.closeButton, self.maxButton, self.minButton }) do
             if b.visible then
@@ -386,7 +386,7 @@ function Window:layoutSelf()
     else
         self.titlebar:_setBounds(bw, bw, iw, th)
         self.content:_setBounds(bw, bw + th, iw, math.max(0, h - 2 * bw - th))
-        -- `titlebar.buttonWidth` (opcional): botões mais largos que altos (16x14 no Windows)
+        -- `titlebar.buttonWidth` (optional): buttons wider than tall (16x14 on Windows)
         local bww = self.titlebar:getStyle("buttonWidth", bs)
         for _, b in ipairs({ self.closeButton, self.maxButton, self.minButton }) do
             if b.visible then
@@ -397,7 +397,7 @@ function Window:layoutSelf()
         end
     end
 
-    -- alças: bordas de `grip` px e cantos de 2 × grip, sobre o conteúdo
+    -- grips: edges of `grip` px and corners of 2 × grip, over the content
     local g = math.max(1, self:getStyle("resizeGrip", 5))
     local c = 2 * g
     local mw, mh = math.max(0, w - 2 * c), math.max(0, h - 2 * c)

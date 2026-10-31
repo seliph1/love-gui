@@ -1,61 +1,65 @@
-# Teclado e acessibilidade (Fase 11)
+# Keyboard and accessibility
 
-Código: `accessibility/keyboard.lua` (atalhos e Tab) e `accessibility/navigation.lua` (ordem de foco).
-Nenhuma configuração é necessária: basta encaminhar `love.keypressed` para `gui:keypressed`.
+Code: `accessibility/keyboard.lua` (shortcuts and Tab) and `accessibility/navigation.lua` (focus order).
+No setup is needed: just forward `love.keypressed` to `gui:keypressed`.
 
-## Fluxo de uma tecla
+## Life of a key press
 
-1. `keydown` é despachado ao elemento focado (ou à raiz) e sobe pelos pais.
-2. Se alguém chamou `stopPropagation()`/`preventDefault()`, a tecla está consumida e `gui:keypressed` retorna `true`.
-3. Senão, a ação padrão roda: primeiro os **atalhos** (`gui.keyboard`), depois **Tab/Shift+Tab**.
+1. `keydown` is dispatched to the focused element (or the root) and bubbles up through the parents.
+2. If anyone called `stopPropagation()`/`preventDefault()`, the key is consumed and `gui:keypressed`
+   returns `true`.
+3. Otherwise the default action runs: first the **shortcuts** (`gui.keyboard`), then **Tab/Shift+Tab**.
 
-Por isso um widget sempre vence um atalho global (ex.: Ctrl+C num campo de texto, Enter num botão),
-e um `Menu` aberto, que consome todas as teclas, não deixa o foco escapar.
+That is why a widget always beats a global shortcut (e.g. Ctrl+C in a text field, Enter on a button),
+and why an open `Menu`, which consumes every key, does not let focus escape.
 
 ## Tab / Shift+Tab
 
-- Ordem = ordem da árvore (em profundidade); só entram elementos `focusable`, habilitados e visíveis.
-  Desativados e ocultos são ignorados. A navegação é circular.
-- `el.tabStop = false` tira o elemento da ordem de Tab (continua focável por clique ou `el:focus()`).
-- **Escopo:** o ancestral mais próximo do foco com `focusScope = true` — `Window` já é um escopo, então Tab
-  circula dentro da janela. Sem foco, começa pela janela ativa; fora de janelas, vale a raiz.
-  Shift+Tab sem foco começa pelo último elemento.
-- Ctrl/Alt/Gui+Tab não navegam (ficam para o sistema/aplicação).
-- Um widget que quiser Tab para si (ex.: editor que insere tabulação) chama `ev:preventDefault()` em `keydown`.
+- Order = tree order (depth-first); only `focusable`, enabled and visible elements take part.
+  Disabled and hidden ones are skipped. Navigation is circular.
+- `el.tabStop = false` takes the element out of the Tab order (it is still focusable by click or
+  `el:focus()`).
+- **Scope:** the nearest ancestor of the focus with `focusScope = true` — `Window` is already a scope,
+  so Tab cycles inside the window. With no focus, it starts at the active window; outside windows, the
+  root applies. Shift+Tab with no focus starts at the last element.
+- Ctrl/Alt/Gui+Tab do not navigate (they are left to the system/application).
+- A widget that wants Tab for itself (e.g. an editor that inserts a tab) calls `ev:preventDefault()`
+  on `keydown`.
 - API: `GUI.Navigation.order(scope)`, `GUI.Navigation.move(ctx, backwards)`.
 
-## Atalhos
+## Shortcuts
 
 ```lua
 local id = gui.keyboard:bind("ctrl+shift+n", function(ev) newFile() end)
 gui.keyboard:bind("f5", reload, { repeatable = true })
-gui.keyboard:bind("delete", removeSelected, { scope = listWidget }) -- só com o foco dentro de listWidget
+gui.keyboard:bind("delete", removeSelected, { scope = listWidget }) -- only with focus inside listWidget
 gui.keyboard:unbind(id)
 ```
 
-- Formato: modificadores `ctrl`, `shift`, `alt`, `gui` + uma tecla do LÖVE, com `+`. Os modificadores
-  precisam coincidir **exatamente** (`ctrl+s` não dispara com Ctrl+Shift+S).
-- Callback que retorna `false` deixa a tecla seguir para o próximo atalho (e não a conta como tratada).
-- Atalhos disparam uma vez por pressionamento; `repeatable = true` inclui a repetição de tecla.
-- `bind`/`unbind` dentro de um callback são seguros.
-- Modificadores são lidos de `love.keyboard.isDown` (substituível em testes: `GUI.Keyboard.isDown`).
+- Format: modifiers `ctrl`, `shift`, `alt`, `gui` + a LÖVE key, joined with `+`. The modifiers must match
+  **exactly** (`ctrl+s` does not fire on Ctrl+Shift+S).
+- A callback that returns `false` lets the key go on to the next shortcut (and does not count it as handled).
+- Shortcuts fire once per press; `repeatable = true` includes key repeat.
+- `bind`/`unbind` inside a callback are safe.
+- Modifiers are read from `love.keyboard.isDown` (replaceable in tests: `GUI.Keyboard.isDown`).
 
-## Foco visual
+## Visual focus
 
-- Um contorno de 1px (estilo `focusColor`, padrão `@focus` do tema) é desenhado sobre o elemento
-  focado, **só depois de uso do teclado** (`ctx.focus.visible`); um clique de mouse o esconde.
-- `focusRing = false` na instância desativa o contorno (padrão em `TextInput`/`TextArea`, que têm cursor).
-  Sobrescreva `Element:drawFocusRing(r, x, y)` para um visual próprio.
-- O contorno é desenhado dentro do clipping do pai, logo após o `drawSelf` do elemento.
+- A 1px outline (style `focusColor`, default the theme's `@focus`) is drawn over the focused element,
+  **only after keyboard use** (`ctx.focus.visible`); a mouse click hides it.
+- `focusRing = false` on the instance disables the outline (the default in `TextInput`/`TextArea`, which
+  have a caret). Override `Element:drawFocusRing(r, x, y)` for a custom look.
+- The outline is drawn inside the parent's clipping, right after the element's `drawSelf`.
 
-## Navegação interna dos widgets (já existente)
+## Built-in keyboard navigation of the widgets
 
-Botões/checkables: Enter/Espaço. Slider: setas/Home/End. List/Tree/Table: setas, Home/End, PageUp/Down, Ctrl/Shift.
-Tabs: setas/Home/End. Dropdown: setas, Enter, Alt+Down. ComboBox: Down abre a lista (depois, teclas do Menu). Menu: setas, Enter, Esc, ←/→ em submenus.
+Buttons/checkables: Enter/Space. Slider: arrows/Home/End. List/Tree/Table: arrows, Home/End, PageUp/Down,
+Ctrl/Shift. Tabs: arrows/Home/End. Dropdown: arrows, Enter, Alt+Down. ComboBox: Down opens the list (then
+the Menu's keys). Menu: arrows, Enter, Esc, ←/→ in submenus.
 
-## Limitações e dependências externas
+## Limitations and external dependencies
 
-- Os botões da barra de título das janelas (fechar/minimizar/maximizar) são só do mouse.
-- Sem mnemônicos (`&Arquivo`), sem atalhos exibidos nos menus, sem `tabIndex` numérico.
-- Sem integração com leitores de tela (o LÖVE não expõe as APIs de acessibilidade do sistema).
-- Atalhos globais do sistema operacional e teclas reservadas pela plataforma não chegam ao LÖVE.
+- The window title bar buttons (close/minimize/maximize) are mouse-only.
+- No mnemonics (`&File`), no shortcuts shown in the menus, no numeric `tabIndex`.
+- No screen-reader integration (LÖVE does not expose the system accessibility APIs).
+- Global operating-system shortcuts and keys reserved by the platform do not reach LÖVE.

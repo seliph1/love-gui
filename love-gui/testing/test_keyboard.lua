@@ -1,5 +1,5 @@
 ---@diagnostic disable
--- Fase 11: navegação por Tab, atalhos e indicador de foco.
+-- Tab navigation, shortcuts and focus indicator.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
@@ -8,7 +8,7 @@ local Keyboard = require("love-gui.accessibility.keyboard")
 local T = {}
 local newCtx = H.newCtx
 
--- Executa fn com as teclas modificadoras `down` (conjunto de nomes) simuladas.
+-- Runs fn with the modifier keys `down` (a set of names) simulated.
 local function withKeys(down, fn)
     local old = Keyboard.isDown
 ---@diagnostic disable-next-line: duplicate-set-field
@@ -174,7 +174,7 @@ T["elemento focado que consome a tecla vence o atalho"] = function()
     local n = 0
     ctx.keyboard:bind("return", function() n = n + 1 end)
     a:focus()
-    key(ctx, "return") -- Button trata Enter
+    key(ctx, "return") -- Button handles Enter
     A.eq(n, 0)
     ctx.focus:clear()
     key(ctx, "return")
@@ -208,7 +208,7 @@ T["bind/unbind dentro de um callback é seguro"] = function()
     A.eq(#ctx.keyboard.bindings, 1)
 end
 
--- Indicador de foco ---------------------------------------------------------
+-- Focus indicator ---------------------------------------------------------
 
 local function borders(g)
     return H.countCalls(g, "rectangle")
@@ -217,14 +217,14 @@ end
 T["indicador de foco só aparece após uso do teclado"] = function()
     local ctx, g = newCtx({ theme = "dark" })
     local a = form(ctx)
-    H.click(ctx, 10, 10) -- foca `a` por mouse
+    H.click(ctx, 10, 10) -- focuses `a` by mouse
     A.eq(ctx.focus.focused, a)
     A.falsy(ctx.focus.visible)
     ctx:update(0)
     g.calls = {}; ctx:draw()
     local without = borders(g)
 
-    key(ctx, "tab") -- teclado em uso
+    key(ctx, "tab") -- keyboard in use
     A.truthy(ctx.focus.visible)
     g.calls = {}; ctx:draw()
     A.truthy(borders(g) > without, "contorno extra desenhado")

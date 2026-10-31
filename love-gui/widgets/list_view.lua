@@ -1,7 +1,7 @@
--- ListView: contêiner com rolagem vertical para widgets arbitrários (a contraparte de List, que
--- é orientada a dados). Os filhos vão em `view.content` (um Container com Flex em coluna por
--- padrão; troque com `view.content:setLayout(...)`); a altura do conteúdo é a medida do engine
--- (ou a base do filho mais baixo se não houver engine). Mostra uma Scrollbar quando não cabe.
+-- ListView: container with vertical scrolling for arbitrary widgets (the counterpart of List, which
+-- is data-oriented). Children go in `view.content` (a Container with a column Flex by
+-- default; change it with `view.content:setLayout(...)`); the content height is the engine's measure
+-- (or the bottom of the lowest child if there is no engine). Shows a Scrollbar when it does not fit.
 -- Use `view:addItem(child)` (= `content:add`). Props: gap (4), padding (0).
 -- scrollTo(y), scrollIntoView(child).
 local prefix = (...):match("^(.*)%.[^.]+$")
@@ -12,12 +12,12 @@ local base = prefix:gsub("%.widgets$", "")
 local Flex = require(base .. ".layout.flex")
 local Style = require(base .. ".render.style")
 
----Propriedades de `GUI.ListView.new`.
+---Properties of `GUI.ListView.new`.
 ---@class GUI.ListViewProps : GUI.ElementProps
----@field gap? number                  # padrão 4
+---@field gap? number                  # default 4
 ---@field padding? GUI.Insets
 
----Contêiner com rolagem vertical para widgets arbitrários (filhos em `view.content`).
+---Container with vertical scrolling for arbitrary widgets (children in `view.content`).
 ---@class GUI.ListView : GUI.Widget
 ---@field new fun(props?: GUI.ListViewProps): GUI.ListView
 ---@field content GUI.Container
@@ -108,7 +108,7 @@ function ListView:handleEvent(ev)
     end
 end
 
--- Os itens ocupam a área inteira e cobririam a borda: ela é redesenhada por cima deles.
+-- The items fill the whole area and would cover the border: it is redrawn on top of them.
 function ListView:drawOver(r, x, y)
     Style.drawBorder(self, r, x, y)
 end

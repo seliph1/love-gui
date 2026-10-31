@@ -1,6 +1,6 @@
---- Limites de tamanho (min/max) dos elementos, lidos de `el.layoutProps`
---- (minW, maxW, minH, maxH). Em conflito, o mínimo vence o máximo (como no CSS).
----Limites min/max de tamanho lidos de `el.layoutProps`.
+--- Size limits (min/max) of elements, read from `el.layoutProps`
+--- (minW, maxW, minH, maxH). On conflict, the minimum wins over the maximum (as in CSS).
+---Min/max size limits read from `el.layoutProps`.
 local Constraints = {}
 
 ---@param v number

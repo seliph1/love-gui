@@ -1,9 +1,9 @@
---- Parser de marcação de texto (BBCode reduzido: só cor).
----   [color=#f80]texto[/color]   #rgb, #rrggbb, #rrggbbaa ou nome ("red", "green"...)
+--- Text markup parser (reduced BBCode: color only).
+---   [color=#f80]text[/color]   #rgb, #rrggbb, #rrggbbaa or a name ("red", "green"...)
 ---   [[                          colchete literal "["
---- Tags desconhecidas ou mal fechadas ficam como texto literal; [/color] sem abertura é ignorado
---- como literal também. Sem dependência do LÖVE.
----Parser de marcação de texto (BBCode reduzido: só cor).
+--- Unknown or badly closed tags stay as literal text; [/color] without an opener is ignored
+--- as literal too. No dependency on LÖVE.
+---Text markup parser (reduced BBCode: color only).
 ---@class GUI.MarkupSegment
 ---@field text string
 ---@field color GUI.Color|nil
@@ -17,7 +17,7 @@ local NAMED = {
     grey = { 0.6, 0.6, 0.6 }, purple = { 0.6, 0.4, 0.9 }, pink = { 1, 0.6, 0.8 },
 }
 
---- "#f80" | "#ff8800" | "#ff880080" | "red" -> { r, g, b, a } (0..1) ou nil.
+--- "#f80" | "#ff8800" | "#ff880080" | "red" -> { r, g, b, a } (0..1) or nil.
 ---@param s string
 ---@return GUI.Color|nil
 function Markup.parseColor(s)
@@ -34,11 +34,11 @@ function Markup.parseColor(s)
     return c
 end
 
---- Devolve a lista de trechos { text = "...", color = {..} | nil } (nil = cor padrão) e o texto
---- puro (sem tags), usado para medição.
+--- Returns the list of fragments { text = "...", color = {..} | nil } (nil = default color) and the
+--- plain text (without tags), used for measuring.
 ---@param str string
 ---@return GUI.MarkupSegment[] segments
----@return string plain  # texto sem as tags
+---@return string plain  # text without the tags
 function Markup.parse(str)
     local segs, stack, buf = {}, {}, {}
     local function flush()
@@ -79,11 +79,11 @@ function Markup.parse(str)
     return segs, table.concat(plain)
 end
 
---- Converte trechos na tabela colorida do LÖVE { cor, "txt", cor, "txt" }; `default` colore
---- os trechos sem cor própria.
+--- Converts fragments into LÖVE's colored table { color, "txt", color, "txt" }; `default` colors
+--- the fragments with no color of their own.
 ---@param segs GUI.MarkupSegment[]
 ---@param default GUI.Color
----@return table  # formato de `love.graphics.print` com cores
+---@return table  # format of `love.graphics.print` with colors
 function Markup.toColored(segs, default)
     local out = {}
     for _, s in ipairs(segs) do

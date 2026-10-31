@@ -1,11 +1,11 @@
--- Shaders de exemplo para o widget Image (página "Imagens" da galeria). Todos recebem `amount`
--- (0..1, intensidade) e alguns usam `time`, que o próprio Image envia a cada quadro.
+-- Example shaders for the Image widget (the gallery's "Images" page). All receive `amount`
+-- (0..1, intensity) and some use `time`, which Image itself sends every frame.
 local M = {}
 
 local HEADER = "uniform float amount;\nuniform float time;\n"
 
 local sources = {
-    -- cinza proporcional a `amount`
+    -- gray proportional to `amount`
     grayscale = HEADER .. [[
         vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
             vec4 p = Texel(tex, uv) * color;
@@ -13,7 +13,7 @@ local sources = {
             return vec4(mix(p.rgb, vec3(g), amount), p.a);
         }
     ]],
-    -- tom sépia
+    -- sepia tone
     sepia = HEADER .. [[
         vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
             vec4 p = Texel(tex, uv) * color;
@@ -29,7 +29,7 @@ local sources = {
             return vec4(mix(p.rgb, vec3(1.0) - p.rgb, amount), p.a);
         }
     ]],
-    -- ondulação animada (usa `time`)
+    -- animated ripple (uses `time`)
     wave = HEADER .. [[
         vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
             uv.x += sin(uv.y * 24.0 + time * 4.0) * 0.03 * amount;
@@ -37,7 +37,7 @@ local sources = {
             return Texel(tex, uv) * color;
         }
     ]],
-    -- mosaico: de 128 células (amount 0) até 6 (amount 1)
+    -- mosaic: from 128 cells (amount 0) down to 6 (amount 1)
     pixelate = HEADER .. [[
         vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
             float cells = mix(128.0, 6.0, amount);
@@ -45,7 +45,7 @@ local sources = {
             return Texel(tex, uv) * color;
         }
     ]],
-    -- aberração cromática: separa os canais R e B
+    -- chromatic aberration: separates the R and B channels
     chromatic = HEADER .. [[
         vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
             float d = 0.025 * amount;
@@ -55,7 +55,7 @@ local sources = {
             return vec4(r, c.g, b, c.a) * color;
         }
     ]],
-    -- pulso de brilho animado
+    -- animated brightness pulse
     pulse = HEADER .. [[
         vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
             vec4 p = Texel(tex, uv) * color;
@@ -69,7 +69,7 @@ M.names = { "grayscale", "sepia", "invert", "wave", "pixelate", "chromatic", "pu
 
 local cache = {}
 
--- Shader compilado (cache por nome). Retorna nil, erro se a compilação falhar.
+-- Compiled shader (cached by name). Returns nil, error if compilation fails.
 function M.get(name)
     if cache[name] == nil then
         local ok, sh = pcall(love.graphics.newShader, sources[name])

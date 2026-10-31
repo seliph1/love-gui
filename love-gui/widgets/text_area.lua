@@ -1,15 +1,15 @@
--- TextArea: campo de texto multilinha com quebra automática e rolagem vertical.
--- Mesmas props/eventos do TextInput, exceto "submit" (Enter insere uma quebra de linha).
--- Props extras: rows (linhas visíveis na altura preferida, padrão 4), wrap (padrão true;
--- false = sem quebra, com rolagem horizontal).
+-- TextArea: multiline text field with automatic wrapping and vertical scrolling.
+-- Same props/events as TextInput, except "submit" (Enter inserts a line break).
+-- Extra props: rows (visible rows at the preferred height, default 4), wrap (default true;
+-- false = no wrapping, with horizontal scrolling).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local TextInput = require(prefix .. ".text_input")
 
----Campo de texto multilinha (props de `GUI.TextInputProps`; `rows` padrão 4, `wrap` padrão true).
+---Multiline text field (props of `GUI.TextInputProps`; `rows` default 4, `wrap` default true).
 ---@class GUI.TextArea : GUI.TextInput
 ---@field new fun(props?: GUI.TextInputProps): GUI.TextArea
 local TextArea = TextInput:extend()
-TextArea.styleName = "textarea" -- estilo próprio (herda de `input` no classic)
+TextArea.styleName = "textarea" -- own style (inherits from `input` in classic)
 TextArea.defaultW, TextArea.defaultH = 200, 80
 TextArea.multiline = true
 TextArea.rows = 4

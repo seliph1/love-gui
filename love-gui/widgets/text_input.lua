@@ -1,16 +1,16 @@
--- TextInput: campo de texto de uma linha sobre third-party/input.lua (InputField).
--- O InputField cuida de cursor, seleção, histórico (Ctrl+Z/Y), clipboard (Ctrl+C/X/V),
--- navegação por palavra/linha e UTF-8; este widget só o liga a eventos, estilo e clipping.
+-- TextInput: single-line text field on top of third-party/input.lua (InputField).
+-- The InputField handles cursor, selection, history (Ctrl+Z/Y), clipboard (Ctrl+C/X/V),
+-- word/line navigation and UTF-8; this widget only wires it to events, style and clipping.
 --
--- Props: text, placeholder, readOnly, password, maxLength (em caracteres), filter(texto)->texto.
--- Eventos (não sobem): "change" (`ev.text`, só quando o texto muda) e "submit" (Enter, uma linha).
+-- Props: text, placeholder, readOnly, password, maxLength (in characters), filter(text)->text.
+-- Events (do not bubble): "change" (`ev.text`, only when the text changes) and "submit" (Enter, single line).
 -- API: getText, setText(text, silent), selectAll, getSelectedText, insert(text).
--- Estilo (`input`): bg, fg, borderColor, borderWidth, padding, fontSize, selection (cor de
--- seleção; recebe alfa 0.4), placeholder (cor do placeholder; padrão textDisabled).
--- Barras de rolagem: aparecem sozinhas quando o texto excede a área (horizontal em linha única e
--- sem quebra; vertical em multilinha). Prop `scrollbars = false` as desativa; `scrollbarButtons`
--- (padrão false) liga os botões de seta; estilo `scrollbarSize` (padrão 12).
--- O LÖVE só repete teclas com love.keyboard.setKeyRepeat(true) (ver README).
+-- Style (`input`): bg, fg, borderColor, borderWidth, padding, fontSize, selection (selection
+-- color; gets alpha 0.4), placeholder (placeholder color; default textDisabled).
+-- Scrollbars: appear by themselves when the text exceeds the area (horizontal in single-line and
+-- without wrapping; vertical in multiline). Prop `scrollbars = false` disables them; `scrollbarButtons`
+-- (default false) turns on the arrow buttons; style `scrollbarSize` (default 12).
+-- LÖVE only repeats keys with love.keyboard.setKeyRepeat(true) (see README).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local Scrollbar = require(prefix .. ".scrollbar")
@@ -19,19 +19,19 @@ local Style = require(base .. ".render.style")
 local InputField = require(base .. ".third-party.input")
 local utf8 = require("utf8")
 
----Propriedades de `GUI.TextInput.new`.
+---Properties of `GUI.TextInput.new`.
 ---@class GUI.TextInputProps : GUI.ElementProps
 ---@field text? string
 ---@field placeholder? string
 ---@field readOnly? boolean
 ---@field password? boolean
----@field maxLength? integer            # em caracteres
+---@field maxLength? integer            # in characters
 ---@field filter? fun(text: string): string
----@field scrollbars? boolean           # false desativa as barras
+---@field scrollbars? boolean           # false disables the bars
 ---@field scrollbarButtons? boolean
----@field wrap? boolean                 # TextArea: false = sem quebra
+---@field wrap? boolean                 # TextArea: false = no wrapping
 
----Campo de texto sobre `third-party/input.lua`. Eventos `"change"` (`ev.text`) e `"submit"`.
+---Text field on top of `third-party/input.lua`. `"change"` (`ev.text`) and `"submit"` events.
 ---@class GUI.TextInput : GUI.Widget
 ---@field new fun(props?: GUI.TextInputProps): GUI.TextInput
 ---@field field table                   # InputField (third-party/input.lua)
@@ -40,21 +40,21 @@ local utf8 = require("utf8")
 ---@field password boolean|nil
 ---@field maxLength integer|nil
 ---@field multiline boolean
----@field rows integer                  # linhas visíveis usadas como altura preferida
+---@field rows integer                  # visible rows used as the preferred height
 ---@field hbar GUI.Scrollbar|nil
 ---@field vbar GUI.Scrollbar|nil
 local TextInput = Widget:extend()
 TextInput.styleName = "input"
 TextInput.multiline = false
-TextInput.rows = 1 -- linhas visíveis usadas como altura preferida
+TextInput.rows = 1 -- visible rows used as the preferred height
 
 local BLINK_PERIOD = 1.0
-local selColor = { 0, 0, 0, 0.4 } -- reaproveitado a cada desenho
+local selColor = { 0, 0, 0, 0.4 } -- reused on every draw
 
 function TextInput:create(props)
     local el = Widget.create(self, props)
     local text = el.text
-    el.text = nil -- o texto vive no InputField (getText/setText)
+    el.text = nil -- the text lives in the InputField (getText/setText)
     local kind = "normal"
     if self.multiline then
         kind = el.wrap == false and "multinowrap" or "multiwrap"
@@ -66,7 +66,7 @@ function TextInput:create(props)
     if el.maxLength then el.field:setCharacterLimit(el.maxLength) end
     if el.filter then el.field:setFilter(el.filter) end
     el.focusable = true
-    if el.focusRing == nil then el.focusRing = false end -- o cursor já indica o foco
+    if el.focusRing == nil then el.focusRing = false end -- the cursor already indicates focus
     el._lastText = el.field:getText()
     if el.scrollbars ~= false then
         local function bar(vertical, set)
@@ -95,14 +95,14 @@ end
 function TextInput:getText() return self.field:getText() end
 
 ---@param text string
----@param silent? boolean  # true = sem evento "change"
+---@param silent? boolean  # true = no "change" event
 function TextInput:setText(text, silent)
     self.field:setText(text)
     self.field:setSelection(self.field:getTextLength(), self.field:getTextLength())
     self:_notify(silent)
 end
 
----Insere texto na posição do cursor (ignorado se desativado ou somente leitura).
+---Inserts text at the cursor position (ignored if disabled or read-only).
 ---@param text string
 function TextInput:insert(text)
     if not self:isEnabled() or self.readOnly then return end
@@ -123,7 +123,7 @@ end
 ---@param text string|nil
 function TextInput:setPlaceholder(text) self.placeholder = text end
 
--- Dispara "change" se o texto mudou desde a última notificação.
+-- Fires "change" if the text changed since the last notification.
 function TextInput:_notify(silent)
     local text = self.field:getText()
     if text == self._lastText then return end
@@ -139,14 +139,14 @@ function TextInput:_padding()
     return self:getStyle("padding", 6)
 end
 
--- Largura (px) reservada à direita da área de edição por widgets derivados (ex.: SpinBox).
+-- Width (px) reserved to the right of the editing area by derived widgets (e.g. SpinBox).
 function TextInput:_rightInset() return 0 end
 
--- Largura (px) reservada à esquerda da área de edição por widgets derivados (ex.: CodeEditor).
+-- Width (px) reserved to the left of the editing area by derived widgets (e.g. CodeEditor).
 function TextInput:_leftInset() return 0 end
 
--- Sincroniza fonte e área de edição do InputField com o estilo e o tamanho atuais.
--- Retorna a fonte, o deslocamento do conteúdo (ox, oy) e sua largura/altura.
+-- Syncs the InputField's font and editing area with the current style and size.
+-- Returns the font, the content offset (ox, oy) and its width/height.
 function TextInput:_sync()
     local font = self:getFont()
     if not font then return nil end
@@ -169,11 +169,11 @@ function TextInput:_sync()
         return font, pad + left, oy, cw, ch
     end
 
-    -- Decide quais barras são necessárias (converge em até 3 passos). A vertical toma largura
-    -- do conteúdo e a horizontal toma altura (em linha única fica sobreposta). Parte do estado
-    -- do quadro anterior: mudar a largura obriga a refazer a quebra de linhas do texto inteiro,
-    -- então recomeçar sempre sem barras custava duas quebras por quadro. Uma barra vertical
-    -- que deixa de ser necessária na largura estreita também não é na larga (menos linhas).
+    -- Decides which bars are needed (converges in up to 3 steps). The vertical one takes width
+    -- from the content and the horizontal one takes height (in single-line it overlaps). Starts from the state
+    -- of the previous frame: changing the width forces redoing the line wrapping of the whole text,
+    -- so always restarting without bars cost two wraps per frame. A vertical bar
+    -- that stops being needed at the narrow width is not needed at the wide one either (fewer lines).
     local size = self:getStyle("scrollbarSize", 12)
     local bw = Style.inset(self)
     local cut = math.max(size + bw - pad, 0) + 2
@@ -196,7 +196,7 @@ function TextInput:_sync()
     local w, h = self.w, self.h
     vbar.visible, hbar.visible = showV, showH
     if showV then
-        -- dentro da moldura: as barras não cobrem a borda do campo
+        -- inside the frame: the bars do not cover the field's border
         vbar:_setBounds(w - size - bw, bw, size, math.max(0, h - 2 * bw - (showH and multi and size or 0)))
         vbar.step = font:getHeight() * 3
         vbar:setRange(th, ch)
@@ -240,7 +240,7 @@ end
 function TextInput:handleEvent(ev)
     local t, field = ev.type, self.field
     if ev.target ~= self and (t == "mousedown" or t == "mousemove" or t == "mouseup" or t == "wheel") then
-        return -- eventos das barras de rolagem (elas cuidam dos seus)
+        return -- scrollbar events (they handle their own)
     end
     if t == "mousedown" and ev.button == 1 then
         local _, ox, oy = self:_sync()
@@ -254,7 +254,7 @@ function TextInput:handleEvent(ev)
         if ox then field:mousereleased(ev.lx - ox, ev.ly - oy, 1) end
         self:releaseMouse()
     elseif t == "wheel" then
-        -- rolou: o evento é do campo (sem isso o Container pai também rolaria); no limite, sobe
+        -- scrolled: the event belongs to the field (without this the parent Container would scroll too); at the limit, it goes up
         if field:wheelmoved(ev.dx, ev.dy) then ev:preventDefault(); ev:stopPropagation() end
     elseif t == "keydown" and ev.target == self then
         self:_sync()
@@ -278,9 +278,9 @@ function TextInput:handleEvent(ev)
     end
 end
 
--- O LÖVE só entrega love.textinput quando o texto está habilitado (em dispositivos móveis,
--- isso também abre o teclado virtual): liga ao receber foco e desliga ao perdê-lo. O retângulo
--- do campo informa ao SO onde posicionar a janela de candidatos do IME.
+-- LÖVE only delivers love.textinput when text input is enabled (on mobile devices,
+-- this also opens the virtual keyboard): turns on when gaining focus and off when losing it. The field's
+-- rectangle tells the OS where to place the IME candidate window.
 function TextInput:_setSystemTextInput(on)
     local kb = love and love.keyboard
     if not (kb and kb.setTextInput) then return end
@@ -299,16 +299,16 @@ function TextInput:onDestroy()
 end
 
 ---------------------------------------------------------------------------
--- Desenho
+-- Drawing
 ---------------------------------------------------------------------------
 
-local LONG_LINE = 256 -- bytes; linhas menores são impressas inteiras
+local LONG_LINE = 256 -- bytes; shorter lines are printed whole
 
--- Em linhas longas, imprimir a linha inteira gera os vértices de todos os glifos a cada quadro
--- mesmo que só uma faixa caiba no campo. Retorna o trecho que intersecta [0, cw] e o x dele.
--- A posição do trecho é medida sobre o prefixo (sem kerning entre o prefixo e o trecho, o que
--- pode deslocar o início por uma fração de pixel). `lx` é o x da linha relativo ao campo.
--- Último byte do caractere que contém o byte `i` (cortar em bytes quebraria o UTF-8).
+-- On long lines, printing the whole line generates the vertices of all glyphs every frame
+-- even if only a strip fits in the field. Returns the span that intersects [0, cw] and its x.
+-- The span's position is measured over the prefix (no kerning between the prefix and the span, which
+-- may shift the start by a fraction of a pixel). `lx` is the line's x relative to the field.
+-- Last byte of the character containing byte `i` (cutting at bytes would break UTF-8).
 local function charEnd(line, i)
     local nextByte = utf8.offset(line, 2, utf8.offset(line, 0, i))
     return nextByte and nextByte - 1 or #line
@@ -318,14 +318,14 @@ local function visibleSlice(font, line, lx, cw)
     local n = #line
     if n <= LONG_LINE then return line, lx end
     if lx >= cw then return "", lx end
-    -- largura média por byte, pela amostra do começo, para estimar onde a faixa visível começa
+    -- average width per byte, from a sample of the beginning, to estimate where the visible strip starts
     local sample = charEnd(line, 128)
     local avg = math.max(font:getWidth(line:sub(1, sample)) / sample, 0.5)
     local first = 1
     if lx < 0 then
         first = math.max(1, math.floor(-lx / avg) - 32)
-        first = utf8.offset(line, 0, first) -- início do caractere que contém o byte
-        -- recua enquanto o prefixo já passa do início da área visível
+        first = utf8.offset(line, 0, first) -- start of the character containing the byte
+        -- steps back while the prefix already goes past the start of the visible area
         while first > 1 and font:getWidth(line:sub(1, first - 1)) > -lx do
             first = utf8.offset(line, 0, math.max(first - 32, 1))
         end
@@ -342,9 +342,9 @@ local function visibleSlice(font, line, lx, cw)
     return line:sub(first, last), px
 end
 
--- Ganchos de desenho para widgets derivados. Coordenadas globais da área de edição (cx, cy, cw, ch).
--- `_drawUnder` roda dentro do clipping, antes da seleção; `_drawOver`, depois do clipping, com o
--- retângulo do widget; `_drawLine` imprime uma linha visível (`lx`/`ly` relativos à área de edição).
+-- Drawing hooks for derived widgets. Global coordinates of the editing area (cx, cy, cw, ch).
+-- `_drawUnder` runs inside the clipping, before the selection; `_drawOver`, after the clipping, with the
+-- widget's rectangle; `_drawLine` prints a visible line (`lx`/`ly` relative to the editing area).
 function TextInput:_drawUnder(r, font, cx, cy, cw, ch) end
 function TextInput:_drawOver(r, font, x, y, cy, ch) end
 

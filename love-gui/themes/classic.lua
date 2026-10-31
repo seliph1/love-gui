@@ -1,6 +1,6 @@
--- Tema clássico: cinza de desktop, cantos retos. É também a base dos temas dark e light,
--- que só trocam cores/métricas: os estilos abaixo referenciam tokens ("@nome").
-local root = (...):gsub("%.themes%.classic$", ""):gsub("%.", "/") -- ex.: "love-gui"
+-- Classic theme: desktop gray, square corners. It is also the base of the dark and light themes,
+-- which only swap colors/metrics: the styles below reference tokens ("@name").
+local root = (...):gsub("%.themes%.classic$", ""):gsub("%.", "/") -- e.g.: "love-gui"
 
 return {
     name = "classic",
@@ -209,7 +209,7 @@ return {
         titlebarButton = { extends = "button", padding = 0 },
         titlebar = {
             bg = "@textDisabled", fg = "@accentText", height = "@titlebarHeight",
-            checked = { bg = "@accent" }, -- janela ativa
+            checked = { bg = "@accent" }, -- active window
         },
     },
 }

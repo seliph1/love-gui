@@ -1,6 +1,6 @@
--- Backdrop: véu que fica logo abaixo de uma janela modal. Cobre toda a área do gerenciador, então
--- as janelas de trás deixam de receber hover/cliques/roda. Clicar nele não altera o foco e
--- dispara "outsideclick" na janela modal (ex.: para fechá-la). Props: color ({r,g,b,a}).
+-- Backdrop: veil that sits right below a modal window. It covers the whole manager area, so
+-- the windows behind stop receiving hover/clicks/wheel. Clicking it does not change focus and
+-- fires "outsideclick" on the modal window (e.g. to close it). Props: color ({r,g,b,a}).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local base = prefix:gsub("%.window$", "")
 local Widget = require(base .. ".widgets.widget")
@@ -20,13 +20,13 @@ end
 
 function Backdrop:handleEvent(ev)
     if ev.type == "mousedown" then
-        ev:preventDefault() -- não tira o foco de dentro da janela modal
+        ev:preventDefault() -- does not take focus away from inside the modal window
         local win = self.window
         if win and not win._destroyed then win:emit("outsideclick", { x = ev.x, y = ev.y }) end
     end
 end
 
--- Acompanha o tamanho do gerenciador (chamado por ele, como nas janelas maximizadas).
+-- Follows the manager's size (called by it, as for maximized windows).
 function Backdrop:_fitToManager()
     local p = self.parent
     if p then self:setSize(p.w, p.h) end

@@ -1,9 +1,9 @@
--- Editor de shaders por nós: monta um shader de imagem do LÖVE ligando nós num `GraphEditor`
--- (UV, tempo, cores, matemática, ruído, Voronoi, textura...), com pré-visualização ao vivo,
--- inspetor dos valores do nó selecionado, GLSL gerado, exemplos e salvar/abrir.
--- A geração de GLSL está em shader_graph.lua (lógica pura, testada à parte).
--- Uso: local app = require("love-gui.examples.apps.shader_editor").build(gui); app:resize(w, h)
--- Como janela: build(gui, { window = { x = 80, y = 60 } }) cria uma `GUI.Window` e a devolve.
+-- Node-based shader editor: builds a LÖVE image shader by linking nodes in a `GraphEditor`
+-- (UV, time, colors, math, noise, Voronoi, texture...), with live preview,
+-- an inspector for the selected node's values, generated GLSL, examples and save/open.
+-- GLSL generation lives in shader_graph.lua (pure logic, tested separately).
+-- Use: local app = require("love-gui.examples.apps.shader_editor").build(gui); app:resize(w, h)
+-- As a window: build(gui, { window = { x = 80, y = 60 } }) creates a `GUI.Window` and returns it.
 local GUI = require("love-gui")
 local SG = require("love-gui.examples.apps.shader_graph")
 local Samples = require("love-gui.examples.sample_images")
@@ -16,7 +16,7 @@ local EXT = ".sg"
 local Widget = GUI.Widget
 
 ---------------------------------------------------------------------------
--- Pré-visualização
+-- Preview
 ---------------------------------------------------------------------------
 
 local WHITE_IMG
@@ -32,7 +32,7 @@ end
 local EDGE = { 1, 1, 1, 0.25 }
 local BG = { 0.06, 0.06, 0.08, 1 }
 
----Desenha um shader sobre um retângulo. `setShader(shader, images)`; `images` mapeia uniform -> Image.
+---Draws a shader over a rectangle. `setShader(shader, images)`; `images` maps uniform -> Image.
 ---@class ShaderEditor.Preview : GUI.Widget
 ---@field new fun(props?: table): ShaderEditor.Preview
 ---@field shader love.Shader|nil
@@ -74,7 +74,7 @@ local AUTO = { width = "auto", height = "auto" }
 local SWATCH_EDGE = { 0, 0, 0, 0.6 }
 local BODY_TEXT = { 1, 1, 1, 0.85 }
 
--- Corpo desenhado de alguns nós.
+-- Drawn body of some nodes.
 local function swatchBody(r, node, x, y, w, h, z)
     local c = node.data.params.rgb
     r:rect(x + 8 * z, y + 2 * z, w - 16 * z, h - 4 * z, { c[1], c[2], c[3], 1 }, 3 * z)
@@ -107,14 +107,14 @@ function Editor.build(gui, opts)
     local ge
     local dirty = true
     ---@type integer|false
-    local pendingFit = 0 -- pendingFit: quadros até o layout existir
+    local pendingFit = 0 -- pendingFit: frames until the layout exists
     local lastCode, lastResult
     local placed = 0
     local imageCache = {}
 
     local function say(text, kind) GUI.Toast.show(gui, text, { kind = kind or "info", duration = 1.6 }) end
 
-    ---------------------------------------------------------------- barra de ferramentas
+    ---------------------------------------------------------------- toolbar
     local bar = app:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
     bar:setLayout("flex", { direction = "row", gap = 6, align = "center" })
     ui.examples = bar:add(GUI.Button.new({ text = "Exemplos", icon = "folder", layoutProps = { width = 110 } }))
@@ -130,7 +130,7 @@ function Editor.build(gui, opts)
     local body = app:add(GUI.Container.new({ transparent = true, layoutProps = { grow = 1 } }))
     body:setLayout("flex", { direction = "row", gap = 8, align = "stretch" })
 
-    -- paleta de nós
+    -- node palette
     local paletteBox = body:add(GUI.Container.new({ transparent = true, overflow = "auto", layoutProps = { width = 170 } }))
     paletteBox:setLayout("flex", { direction = "column" })
     ui.palette = paletteBox:add(GUI.Accordion.new({ multiple = true, layoutProps = { height = "auto" } }))
@@ -140,7 +140,7 @@ function Editor.build(gui, opts)
         layoutProps = { grow = 1 } }))
     ui.graph = ge
 
-    -- painel lateral: pré-visualização + abas
+    -- side panel: preview + tabs
     local side = body:add(GUI.Container.new({ transparent = true, layoutProps = { width = 310 } }))
     side:setLayout("flex", { direction = "column", gap = 8 })
     ui.preview = side:add(Preview.new({ layoutProps = { height = 250 } }))
@@ -150,7 +150,7 @@ function Editor.build(gui, opts)
     ui.inspector:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
     ui.code = tabs:addTab("GLSL", GUI.CodeEditor.new({ language = "glsl", readOnly = true }))
 
-    ---------------------------------------------------------------- nós
+    ---------------------------------------------------------------- nodes
     ---@return GUI.GraphNode
     local function addNode(kind, x, y, id)
         local def = SG.nodeDef(kind, { x = x, y = y, id = id })
@@ -159,7 +159,7 @@ function Editor.build(gui, opts)
         return ge:addNode(def)
     end
 
-    -- Posição de um nó novo: centro da vista, em escada para não empilhar.
+    -- Position of a new node: center of the view, staggered so they do not stack up.
     local function viewSpot()
         local z = ge.zoom
         local x = (ge.w / 2 - ge.panX) / z - 75 + (placed % 6) * 22
@@ -184,7 +184,7 @@ function Editor.build(gui, opts)
         gui.focus:set(ge)
     end
 
-    -- paleta: uma seção por categoria
+    -- palette: one section per category
     local kindsByCategory = {}
     for kind, def in pairs(SG.nodes) do
         local list = kindsByCategory[def.category] or {}
@@ -236,7 +236,7 @@ function Editor.build(gui, opts)
     local COMPONENTS = { vec2 = { "x", "y" }, vec3 = { "r", "g", "b" }, color = { "r", "g", "b" } }
 
     local function refreshInspector()
-        -- as barras de rolagem do container (overflow) também são filhos: ficam
+        -- the container's scrollbars (overflow) are children too: they stay
         for i = #ui.inspector.children, 1, -1 do
             local c = ui.inspector.children[i]
             if c ~= ui.inspector._barV and c ~= ui.inspector._barH then c:destroy() end
@@ -300,7 +300,7 @@ function Editor.build(gui, opts)
         end
     end
 
-    ---------------------------------------------------------------- compilação
+    ---------------------------------------------------------------- compilation
     local function getImage(index)
         if not imageCache[index] then
             local img = (index == 2 and Samples.sprite()) or (index == 3 and Samples.atlas()) or Samples.test()
@@ -319,7 +319,7 @@ function Editor.build(gui, opts)
         local res = SG.compile(ge.nodes, ge.links)
         lastResult = res
 
-        -- os tipos genéricos inferidos pintam as portas e as ligações
+        -- the inferred generic types color the ports and the links
         for _, n in ipairs(ge.nodes) do
             local types = res.types[n.id]
             if types then
@@ -389,7 +389,7 @@ function Editor.build(gui, opts)
     ge:on("select", function() refreshInspector() end)
     ge:on("noderemove", function() refreshInspector() end)
 
-    -- Soltar uma ligação no vazio abre um menu com os nós que têm uma porta compatível.
+    -- Dropping a link on empty space opens a menu with the nodes that have a compatible port.
     ge:on("linkrelease", function(ev)
         local src = ev.node
         if not src then return end
@@ -426,7 +426,7 @@ function Editor.build(gui, opts)
         GUI.Menu.show(gui, groups, gx, gy)
     end)
 
-    ---------------------------------------------------------------- botões
+    ---------------------------------------------------------------- buttons
     ui.examples:on("action", function()
         local items = {}
         for _, preset in ipairs(SG.presets) do
@@ -479,7 +479,7 @@ function Editor.build(gui, opts)
 
     ---------------------------------------------------------------- ciclo
     function app:updateSelf()
-        -- o enquadramento precisa do tamanho final do grafo: espera um quadro de layout
+        -- framing needs the graph's final size: wait one layout frame
         if pendingFit then
             pendingFit = pendingFit + 1
             if pendingFit >= 2 then ge:fit() pendingFit = false end

@@ -1,22 +1,22 @@
--- Menu: menu suspenso / de contexto com submenus, separadores, atalhos (texto) e itens marcados.
+-- Menu: dropdown / context menu with submenus, separators, shortcuts (text) and checked items.
 --
 --   local m = GUI.Menu.new({ items = {
---       { text = "Abrir", shortcut = "Ctrl+O", action = function(item) ... end },
+--       { text = "Open", shortcut = "Ctrl+O", action = function(item) ... end },
 --       { separator = true },
---       { text = "Modo", items = { { text = "Claro", checked = true }, { text = "Escuro" } } },
---       { text = "Sair", enabled = false },
---       { text = "Abrir", icon = "folder" },  -- `icon`: nome em render/icons.lua (substitui o marcador `checked`)
+--       { text = "Mode", items = { { text = "Light", checked = true }, { text = "Dark" } } },
+--       { text = "Quit", enabled = false },
+--       { text = "Open", icon = "folder" },  -- `icon`: name in render/icons.lua (replaces the `checked` marker)
 --   } })
---   m:popup(gui, x, y)                       -- abre na posição global (x, y)
---   GUI.Menu.show(gui, items, x, y [, props]) -- atalho: cria e abre (menu de contexto)
+--   m:popup(gui, x, y)                       -- opens at the global position (x, y)
+--   GUI.Menu.show(gui, items, x, y [, props]) -- shortcut: creates and opens (context menu)
 --
--- Enquanto aberto, o menu captura o mouse e o teclado: clicar fora (ou Esc) fecha sem repassar o
--- clique; ao fechar, o foco e a captura são devolvidos. Escolher um item chama `item.action(item)`
--- e dispara "select" no menu (`ev.item`, `ev.index`); "close" dispara ao fechar. Teclado:
--- Cima/Baixo/Home/End navegam, Direita abre o submenu, Esquerda volta, Enter/Espaço escolhem,
--- Esc fecha. Props: items, minWidth, maxHeight (padrão: altura da tela; rola com a roda/teclado),
--- itemHeight, outsideMove(menu, x, y) e sideNav(menu, dir) (ganchos usados pela MenuBar). Itens com `enabled = false` e separadores não são escolhidos. Os submenus são filhos
--- do menu pai.
+-- While open, the menu captures the mouse and the keyboard: clicking outside (or Esc) closes it without passing the
+-- click through; on closing, focus and capture are returned. Choosing an item calls `item.action(item)`
+-- and fires "select" on the menu (`ev.item`, `ev.index`); "close" fires on closing. Keyboard:
+-- Up/Down/Home/End navigate, Right opens the submenu, Left goes back, Enter/Space choose,
+-- Esc closes. Props: items, minWidth, maxHeight (default: screen height; scrolls with the wheel/keyboard),
+-- itemHeight, outsideMove(menu, x, y) and sideNav(menu, dir) (hooks used by the MenuBar). Items with `enabled = false` and separators cannot be chosen. Submenus are children
+-- of the parent menu.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
@@ -25,16 +25,16 @@ local Icons = require(base .. ".render.icons")
 
 local DISABLED_ICON = { 1, 1, 1, 0.45 }
 
----Propriedades de `GUI.Menu.new`.
+---Properties of `GUI.Menu.new`.
 ---@class GUI.MenuProps : GUI.ElementProps
 ---@field items? GUI.MenuItem[]
 ---@field minWidth? number
----@field maxHeight? number            # padrão: altura da tela
+---@field maxHeight? number            # default: screen height
 ---@field itemHeight? number
----@field outsideMove? fun(menu: GUI.Menu, x: number, y: number)  # mouse moveu fora do menu (usado pela MenuBar)
----@field sideNav? fun(menu: GUI.Menu, dir: integer)              # Esquerda/Direita sem submenu (MenuBar)
+---@field outsideMove? fun(menu: GUI.Menu, x: number, y: number)  # mouse moved outside the menu (used by the MenuBar)
+---@field sideNav? fun(menu: GUI.Menu, dir: integer)              # Left/Right without a submenu (MenuBar)
 
----Menu suspenso / de contexto com submenus. Eventos `"select"` (`ev.item`, `ev.index`) e `"close"`.
+---Dropdown / context menu with submenus. `"select"` (`ev.item`, `ev.index`) and `"close"` events.
 ---@class GUI.Menu : GUI.Widget
 ---@field new fun(props?: GUI.MenuProps): GUI.Menu
 ---@field items GUI.MenuItem[]
@@ -71,11 +71,11 @@ function Menu:_innerHeight()
     return self.h - 2 * self:getStyle("borderWidth", 0)
 end
 
--- Calcula as dimensões a partir dos itens (exige estar numa árvore: usa a fonte do estilo).
+-- Computes the dimensions from the items (requires being in a tree: uses the style's font).
 function Menu:_fit()
     local pad = self:getStyle("padding", 6)
     local check = self:getStyle("checkColumn", 18)
-    for _, item in ipairs(self.items) do -- itens com ícone alargam a coluna do marcador
+    for _, item in ipairs(self.items) do -- items with an icon widen the marker column
         local is = item.icon and Icons.size(item.icon) or 0
         if is > 0 then check = math.max(check, (item.iconSize or is) + 4) end
     end
@@ -124,18 +124,18 @@ end
 -- Abrir / fechar
 ---------------------------------------------------------------------------
 
---- Abre o menu em (x, y) globais, mantendo-o dentro da tela (vira para cima se faltar espaço).
---- `gui` é o contexto da GUI (ou qualquer elemento já numa árvore).
----Abre o menu na posição global (x, y).
----@param gui GUI.Context|GUI.Element  # contexto ou qualquer elemento da árvore
+--- Opens the menu at global (x, y), keeping it inside the screen (flips upward if there is not enough room).
+--- `gui` is the GUI context (or any element already in a tree).
+---Opens the menu at the global position (x, y).
+---@param gui GUI.Context|GUI.Element  # context or any element of the tree
 ---@param x number
 ---@param y number
 function Menu:popup(gui, x, y)
     local ctx = gui.root and gui or gui:getContext()
-    assert(ctx, "Menu:popup: contexto da GUI necessário")
+    assert(ctx, "Menu:popup: a GUI context is required")
     if self.isOpen then self:close() end
     local root = ctx.root
-    root:add(self) -- por último: desenhado e testado acima de tudo
+    root:add(self) -- last: drawn and tested above everything
     self:_fit()
     if x + self.w > root.w then x = math.max(0, root.w - self.w) end
     if y + self.h > root.h then
@@ -151,8 +151,8 @@ function Menu:popup(gui, x, y)
     return self
 end
 
---- Cria e abre um menu de contexto. `props` opcional (minWidth, maxHeight, ...).
----Cria e abre um menu (atalho para menus de contexto).
+--- Creates and opens a context menu. Optional `props` (minWidth, maxHeight, ...).
+---Creates and opens a menu (shortcut for context menus).
 ---@param gui GUI.Context|GUI.Element
 ---@param items GUI.MenuItem[]
 ---@param x number
@@ -209,7 +209,7 @@ function Menu:_openSub(i)
     local gx, gy = self:getGlobalPosition()
     local root = self:getContext().root
     local sx = self.w - SUBMENU_OVERLAP
-    if gx + sx + sub.w > root.w then sx = -sub.w + SUBMENU_OVERLAP end -- sem espaço à direita
+    if gx + sx + sub.w > root.w then sx = -sub.w + SUBMENU_OVERLAP end -- no room on the right
     local sy = bw + self._rowY[i] - self.scroll
     if gy + sy + sub.h > root.h then sy = math.max(-gy, root.h - gy - sub.h) end
     sub:setPosition(sx, sy)
@@ -217,10 +217,10 @@ function Menu:_openSub(i)
 end
 
 ---------------------------------------------------------------------------
--- Entrada (tudo é tratado pelo menu raiz, que tem foco e captura)
+-- Input (everything is handled by the root menu, which has focus and capture)
 ---------------------------------------------------------------------------
 
--- Menu mais profundo aberto sob o ponto global (x, y) e o índice do item, ou nil.
+-- Deepest menu open under the global point (x, y) and the item index, or nil.
 function Menu:_pick(x, y)
     local chain, m = {}, self
     while m do chain[#chain + 1] = m; m = m.submenu end
@@ -240,8 +240,8 @@ function Menu:_deepest()
     return m
 end
 
--- Destaca o item `i` deste menu. Com `open` (mouse), abre o submenu do item; sempre fecha
--- um submenu aberto de outro item.
+-- Highlights item `i` of this menu. With `open` (mouse), opens the item's submenu; always closes
+-- a submenu open on another item.
 function Menu:_setHighlight(i, open)
     ---@type GUI.MenuItem|nil
     local item = i and self.items[i] or nil
@@ -258,7 +258,7 @@ function Menu:_move(dir)
     local i = self.highlight or (dir > 0 and 0 or n + 1)
     for _ = 1, n do
         i = i + dir
-        if i < 1 then i = n elseif i > n then i = 1 end -- dá a volta
+        if i < 1 then i = n elseif i > n then i = 1 end -- wraps around
         if selectable(self.items[i]) then
             self:_setHighlight(i)
             self:_ensureVisible(i)
@@ -279,7 +279,7 @@ function Menu:_edge(first)
     end
 end
 
--- Escolhe o item `i` de `menu`: abre o submenu, ou fecha tudo e executa a ação.
+-- Chooses item `i` of `menu`: opens the submenu, or closes everything and runs the action.
 function Menu:_choose(menu, i)
     local item = menu.items[i]
     if not (item and selectable(item)) then return end
@@ -290,7 +290,7 @@ function Menu:_choose(menu, i)
 end
 
 function Menu:handleEvent(ev)
-    if self.parentMenu or not self.isOpen then return end -- só o raiz aberto trata eventos
+    if self.parentMenu or not self.isOpen then return end -- only the open root handles events
     local t = ev.type
     if t == "mousemove" then
         local m, i = self:_pick(ev.x, ev.y)
@@ -302,7 +302,7 @@ function Menu:handleEvent(ev)
         if m then
             m:_setHighlight(i, true)
         else
-            -- clique fora: fecha e engole o clique (sem "click" no que estava embaixo)
+            -- click outside: closes and swallows the click (no "click" on what was underneath)
             local ctx = self:getContext()
             if ctx then ctx.input.pressed[ev.button] = nil end
             self:close()
@@ -348,7 +348,7 @@ function Menu:handleEvent(ev)
 end
 
 ---------------------------------------------------------------------------
--- Desenho
+-- Drawing
 ---------------------------------------------------------------------------
 
 function Menu:drawSelf(r, x, y)

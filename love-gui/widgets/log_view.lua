@@ -1,31 +1,31 @@
--- LogView: elemento que armazena linhas de texto num log e as exibe (rolável e virtualizado).
+-- LogView: element that stores lines of text in a log and displays them (scrollable and virtualized).
 --
--- Cada entrada é `{ text, level, time }`. Texto com "\n" vira várias entradas. O log guarda no
--- máximo `maxLines` entradas (as mais antigas são descartadas). Com `autoScroll` (padrão), o
--- final acompanha as novas linhas, a menos que o usuário tenha rolado para cima.
--- Props: maxLines (padrão 1000), autoScroll (padrão true), showTime (prefixo [HH:MM:SS]),
--- levelColors (tabela nível -> cor, mesclada com `LogView.levelColors`).
+-- Each entry is `{ text, level, time }`. Text with "\n" becomes several entries. The log keeps at
+-- most `maxLines` entries (the oldest are discarded). With `autoScroll` (default), the
+-- end follows the new lines, unless the user has scrolled up.
+-- Props: maxLines (default 1000), autoScroll (default true), showTime ([HH:MM:SS] prefix),
+-- levelColors (level -> color table, merged with `LogView.levelColors`).
 -- API: log(text, level), info/warn/error/success/debug(text), clear(), getEntries(), getText(),
--- setMaxLines(n), scrollToEnd(). Evento "log" ({ text, level, count }) a cada entrada nova.
--- Ctrl+C copia as linhas selecionadas. Herda seleção, teclado e rolagem de RowView.
+-- setMaxLines(n), scrollToEnd(). "log" event ({ text, level, count }) on every new entry.
+-- Ctrl+C copies the selected lines. Inherits selection, keyboard and scrolling from RowView.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
----Propriedades de `GUI.LogView.new`.
+---Properties of `GUI.LogView.new`.
 ---@class GUI.LogViewProps : GUI.RowViewProps
----@field maxLines? integer              # padrão 1000
----@field autoScroll? boolean            # padrão true
+---@field maxLines? integer              # default 1000
+---@field autoScroll? boolean            # default true
 ---@field showTime? boolean              # prefixo [HH:MM:SS]
 ---@field levelColors? table<string, GUI.Color>
 
 ---@class GUI.LogEntry
 ---@field text string
 ---@field level string
----@field time number                    # os.time() do registro
+---@field time number                    # os.time() of the record
 
----Log de texto com níveis (`info`, `warn`, `error`, `success`, `debug`, ou qualquer nome).
+---Text log with levels (`info`, `warn`, `error`, `success`, `debug`, or any name).
 ---@class GUI.LogView : GUI.RowView
 ---@field new fun(props?: GUI.LogViewProps): GUI.LogView
 ---@field entries GUI.LogEntry[]
@@ -37,7 +37,7 @@ local LogView = RowView:extend()
 LogView.styleName = "log"
 LogView.defaultW, LogView.defaultH = 300, 160
 
---- Cores padrão por nível; `info` e níveis desconhecidos usam a cor de texto do estilo.
+--- Default colors per level; `info` and unknown levels use the style's text color.
 LogView.levelColors = {
     warn = { 0.95, 0.7, 0.2 },
     error = { 0.95, 0.35, 0.35 },
@@ -55,7 +55,7 @@ function LogView:create(props)
     for k, v in pairs(LogView.levelColors) do colors[k] = v end
     for k, v in pairs(el.levelColors or {}) do colors[k] = v end
     el.levelColors = colors
-    el._maxW = 0 -- maior largura de linha vista (só cresce; zera em clear)
+    el._maxW = 0 -- widest line seen (only grows; reset by clear)
     return el
 end
 
@@ -67,21 +67,21 @@ function LogView:_displayText(entry)
     return self.showTime and (stamp(entry) .. entry.text) or entry.text
 end
 
--- Está rolado até o fim (ou não há o que rolar)?
+-- Is it scrolled to the end (or is there nothing to scroll)?
 function LogView:_atEnd()
     self:_syncScroll()
     return self.scroll >= self:getContentHeight() - self:getViewHeight() - 1
 end
 
----Rola até a última linha.
+---Scrolls to the last line.
 function LogView:scrollToEnd()
     self:_syncScroll()
     self:setScroll(math.max(0, self:getContentHeight() - self:getViewHeight()))
 end
 
----Acrescenta ao log. `text` pode ter várias linhas.
+---Appends to the log. `text` may have several lines.
 ---@param text any
----@param level? string  # padrão "info"
+---@param level? string  # default "info"
 function LogView:log(text, level)
     level = level or "info"
     local follow = self.autoScroll and self:_atEnd()
@@ -96,13 +96,13 @@ function LogView:log(text, level)
             if w > self._maxW then self._maxW = w end
         end
     end
-    -- descarta o excesso de uma vez (um table.move em vez de um remove(1) por linha)
+    -- discards the excess at once (one table.move instead of one remove(1) per line)
     local excess = #self.entries - self.maxLines
     if excess > 0 then
         local n = #self.entries
         table.move(self.entries, excess + 1, n, 1)
         for i = n - excess + 1, n do self.entries[i] = nil end
-        -- a seleção é por índice (chave padrão): acompanha o deslocamento
+        -- selection is by index (default key): it follows the shift
         local sel = {}
         for k in pairs(self.sel) do
             if type(k) == "number" and k > excess then sel[k - excess] = true end
@@ -125,7 +125,7 @@ function LogView:success(text) self:log(text, "success") end
 ---@param text any
 function LogView:debug(text) self:log(text, "debug") end
 
----Apaga todas as entradas.
+---Clears all entries.
 function LogView:clear()
     self.entries = {}
     self._maxW = 0
@@ -149,8 +149,8 @@ end
 ---@return GUI.LogEntry[]
 function LogView:getEntries() return self.entries end
 
----Texto do log (uma entrada por linha), sem o prefixo de hora.
----@param level? string  # só desse nível
+---Log text (one entry per line), without the time prefix.
+---@param level? string  # only that level
 ---@return string
 function LogView:getText(level)
     local out = {}
@@ -161,7 +161,7 @@ function LogView:getText(level)
 end
 
 ---------------------------------------------------------------------------
--- Hooks de RowView
+-- RowView hooks
 ---------------------------------------------------------------------------
 
 function LogView:rowCount() return #self.entries end

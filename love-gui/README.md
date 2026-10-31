@@ -1,156 +1,183 @@
 # love-gui
 
-Biblioteca GUI para LÖVE2D (Lua/LuaJIT). Estado: **0.0.1 — em desenvolvimento** (núcleo, entrada/eventos/foco, renderização com clipping, temas, layouts, widgets básicos e janelas). O plano e o progresso por fase estão em `AGENTS.md` na raiz do repositório.
+A GUI library for LÖVE2D (Lua/LuaJIT): draggable and resizable windows, more than 30 widgets (buttons, text fields, lists, tables, trees, tabs, menus, a code editor…), Flex/Grid/anchor layouts, themes, animations and keyboard navigation, with no external dependencies.
 
-## Requisitos
+Status: **0.0.1**, the first version. The planned features are implemented and tested (`love . --test`), but the public API may still change between `0.x` versions (see the [CHANGELOG](CHANGELOG.md)). The original project plan and progress log are archived in `archive/AGENTS.md` at the repository root (in Portuguese).
 
-- LÖVE 12.0 (LuaJIT). Sem dependências externas.
+**Where to start:** [getting started](docs/getting_started.md) → [tutorial](docs/tutorial.md) (11 ready programs) → [documentation index](docs/README.md).
 
-## Uso
+## Requirements
 
-Copie a pasta `love-gui/` para o seu projeto e:
+- LÖVE 12.0 (LuaJIT). No external dependencies.
+
+## Usage
+
+Copy the `love-gui/` folder into your project and create the GUI in `love.load`. This is the minimum for a
+working window (the tutorial explains each part):
 
 ```lua
 local GUI = require("love-gui")
-local gui = GUI.new()
+local gui
 
-local box = GUI.Element.new({ x = 10, y = 10, w = 100, h = 50 })
-gui:add(box)
+function love.load()
+    love.keyboard.setKeyRepeat(true)
+    gui = GUI.new({ theme = "dark" })
+
+    local win = gui:createWindow({ title = "Hello", x = 40, y = 40, w = 280, h = 140 })
+    win:setLayout("flex", { direction = "column", padding = 12, gap = 8 })
+    win:add(GUI.Label.new({ text = "First window!", layoutProps = { height = "auto" } }))
+    local ok = win:add(GUI.Button.new({ text = "OK", h = 28 }))
+    ok:on("action", function() print("clicked") end)
+end
 
 function love.update(dt) gui:update(dt) end
-function love.draw() gui:draw() end
+function love.draw()
+    love.graphics.clear(gui.theme:color("window"))
+    gui:draw()
+end
 function love.resize(w, h) gui:resize(w, h) end
+function love.mousemoved(...) gui:mousemoved(...) end
+function love.mousepressed(...) gui:mousepressed(...) end
+function love.mousereleased(...) gui:mousereleased(...) end
+function love.wheelmoved(...) gui:wheelmoved(...) end
+function love.keypressed(...) gui:keypressed(...) end
+function love.keyreleased(...) gui:keyreleased(...) end
+function love.textinput(...) gui:textinput(...) end
 ```
 
-Widgets personalizados derivam de `GUI.Element:extend()` e implementam `drawSelf`, `updateSelf`, `layoutSelf` e/ou `onDestroy`.
+Custom widgets derive from `GUI.Widget:extend()` (or `GUI.Element:extend()`) and implement `drawSelf`, `updateSelf`, `layoutSelf`, `handleEvent` and/or `onDestroy` (chapter 13 of the tutorial).
 
-## Executar
+## Running
 
-Na raiz do repositório (onde estão `main.lua` e `conf.lua`):
+At the repository root (where `main.lua` and `conf.lua` are):
 
 ```
-love .            # demo
-love . --test     # testes (encerra com código 0 se tudo passar)
-love . --bench    # benchmark de layout/update/hit-test/draw (docs/performance.md)
-# no demo, F12 liga o modo de depuração (docs/testing.md)
+love .                      # widget gallery (F12 turns on debug mode, docs/testing.md)
+love . tutorial <name>      # tutorial examples (examples/tutorial/); with no name, lists the available ones
+love . editor               # text editor (examples/apps/text_editor.lua)
+love . picker               # color picker (examples/apps/color_picker.lua)
+love . shader               # node-based shader editor (examples/apps/shader_editor.lua)
+love . --test               # tests (exits with code 0 if everything passes)
+love . --bench              # layout/update/hit-test/draw benchmark (docs/performance.md)
 ```
 
-Em Windows, use `lovec.exe` para ver a saída dos testes no terminal.
+On Windows, use `lovec.exe` to see the tests' output in the terminal.
 
-## Estrutura
+## Structure
 
-- `gui.lua` — ponto de entrada (`GUI.new`, widgets e layouts exportados).
-- `core/` — `element.lua` (árvore), `context.lua` (raiz e ciclo de vida), `events.lua`, `input.lua`, `focus.lua`.
-- `render/` — `renderer.lua` (primitivas, clipping, estado gráfico), `text.lua` (fontes e medição), `theme.lua`/`style.lua` (temas e resolução de estilo), `ninepatch.lua`.
+- `gui.lua`, `init.lua` — entry point (`GUI.new`, exported widgets and layouts; `require("love-gui")`).
+- `core/` — `element.lua` (tree), `context.lua` (root and life cycle), `events.lua`, `input.lua`, `focus.lua`, `spatial.lua` (spatial index).
+- `render/` — `renderer.lua` (primitives, clipping, graphics state), `text.lua` (fonts and measurement), `theme.lua`/`style.lua` (themes and styles), `ninepatch.lua`, `animation.lua`, `icons.lua`, `debug.lua`, `stats.lua`, `markup.lua`.
 - `layout/` — engines `absolute`, `anchors`, `flex`, `grid` (`docs/layouts.md`).
-- `widgets/` — Container, Label, Button, Checkbox, Radio, Toggle, Slider, ProgressBar, Image, Separator, Tooltip, TextInput, TextArea (`docs/widgets.md`).
-- `window/` — `WindowManager`, `Window`, barra de título, botões e alças (`docs/widgets.md`, seção Janelas).
-- `themes/` — `classic`, `dark`, `light` `win98css/` (só código) e os pacotes com sprites `sproutlands/` (só o `theme.lua` é versionado) e `cs2d/` (só local, ignorado pelo git); a arte fica fora do repositório, ver `CREDITS.md`.
-- `third-party/` — `input.lua` (InputField) e `bump.lua`.
-- `testing/` — executor, asserções, `benchmark.lua` e as suítes (lista em `testing/init.lua`).
-- `docs/architecture.md` — decisões arquiteturais; `docs/themes.md` — temas, estilos e 9-patch; `docs/layouts.md`; `docs/widgets.md` — widgets e janelas; `docs/testing.md` — testes e modo de depuração. `docs/tutorial.md` — tutorial passo a passo (instalação e primeira janela incluídas). `docs/events.md` — eventos, propagação e eventos de cada widget. `docs/editor.md` — autocompletar e tipos no VSCode/LuaLS (anotações LuaCATS).
+- `widgets/` — all the widgets (catalog in `docs/widgets.md`); `window/` — `WindowManager`, `Window`, title bar, buttons and grips.
+- `accessibility/` — shortcuts and Tab navigation (`docs/keyboard.md`); `syntax/` — `CodeEditor` lexers (`docs/syntax.md`).
+- `themes/` — `classic`, `dark`, `light`, `win98css/` (code only) and the package with sprites `sproutlands/` (only `theme.lua` is versioned; a local `cs2d/` stays out of git); the art stays outside the repository, see `CREDITS.md`.
+- `assets/` — fonts and icons (`fatcow`, `food`); `third-party/` — `input.lua` (InputField) and `bump.lua`; `meta/` — types for the editor.
+- `examples/` — `showcase.lua` (gallery), `tutorial/` (the tutorial's 11 programs) and `apps/` (text editor, color picker, shader editor).
+- `testing/` — runner, assertions, `benchmark.lua` and the suites (list in `testing/init.lua`).
+- `docs/` — documentation (index in [docs/README.md](docs/README.md)): `getting_started`, `tutorial`, `faq`, `widgets`, `layouts`, `events`, `themes`, `keyboard`, `animation`, `syntax`, `editor`, `architecture`, `testing`, `performance`.
 
-## Entrada e eventos
+## Input and events
 
-Encaminhe os callbacks do LÖVE para `gui` (`mousemoved`, `mousepressed`, `mousereleased`, `wheelmoved`, `keypressed`, `keyreleased`, `textinput`; veja `main.lua`). Os de mouse retornam `true` se havia um elemento da GUI sob o cursor.
+Forward LÖVE's callbacks to `gui` (`mousemoved`, `mousepressed`, `mousereleased`, `wheelmoved`, `keypressed`, `keyreleased`, `textinput`; see `main.lua`). The mouse ones return `true` if there was a GUI element under the cursor.
 
 ```lua
 local b = GUI.Element.new({ x = 10, y = 10, w = 100, h = 40, focusable = true })
-b:on("click", function(ev) print("clicou em", ev.lx, ev.ly) end)
+b:on("click", function(ev) print("clicked at", ev.lx, ev.ly) end)
 b:on("keydown", function(ev) if ev.key == "return" then ev:stopPropagation() end end)
 gui:add(b)
 ```
 
-Eventos: `mousedown mouseup mousemove click wheel mouseenter mouseleave keydown keyup textinput focus blur`. Propriedades de elemento: `enabled`, `focusable`, `hittable`, `clipChildren`. Captura do mouse: `el:captureMouse()` / `el:releaseMouse()`. Detalhes em `docs/architecture.md`.
+Events: `mousedown mouseup mousemove click wheel mouseenter mouseleave keydown keyup textinput focus blur`. Element properties: `enabled`, `focusable`, `hittable`, `clipChildren`. Mouse capture: `el:captureMouse()` / `el:releaseMouse()`. Details in `docs/architecture.md`.
 
-## Desenho
+## Drawing
 
-`drawSelf(r, gx, gy)` recebe o `Renderer` e a posição global:
+`drawSelf(r, gx, gy)` receives the `Renderer` and the global position:
 
 ```lua
 local Panel = GUI.Element:extend()
 function Panel:drawSelf(r, x, y)
     r:rect(x, y, self.w, self.h, { 0.15, 0.15, 0.18 }, 4)
     r:border(x, y, self.w, self.h, { 0.4, 0.4, 0.5 })
-    r:printIn("Título", x + 8, y, self.w - 16, 28, "left", { 1, 1, 1 }, r:getFont(14))
+    r:printIn("Title", x + 8, y, self.w - 16, 28, "left", { 1, 1, 1 }, r:getFont(14))
 end
 ```
 
-`clipChildren = true` recorta os filhos aos limites do elemento (aninhado). A GUI desenha em coordenadas globais e não usa `love.graphics.translate/scale/rotate`. Veja `docs/architecture.md` (decisões 16–21) e `third-party/` (InputField e bump).
+`clipChildren = true` clips the children to the element's bounds (nested). The GUI draws in global coordinates and does not use `love.graphics.translate/scale/rotate`. See `docs/architecture.md` (decisions 16–21) and `third-party/` (InputField and bump).
 
-## Referência da API
+## API reference
 
-Resumo da API pública (versão `0.0.1`, que ainda pode mudar). Os campos de cada widget estão anotados em LuaCATS (`GUI.<Widget>Props`, ver `docs/editor.md`) e os detalhes ficam em `docs/widgets.md`. Convenções comuns:
+A summary of the public API (version `0.0.1`, which may still change). Each widget's fields are annotated in LuaCATS (`GUI.<Widget>Props`, see `docs/editor.md`) and the details are in `docs/widgets.md`. Common conventions:
 
-- Construtores: `GUI.Widget.new({ ...props })`, com uma tabela de propriedades. `x, y` são locais ao pai e `w, h` é a caixa externa (borda incluída).
-- Setters (`setText`, `setValue`, ...) invalidam o layout quando precisam. Os de valor aceitam `silent = true` para não disparar o evento.
-- Mudanças disparam eventos semânticos (`change`, `action`, `select`, ...), registrados com `el:on(tipo, fn)` (`docs/events.md`).
+- Constructors: `GUI.Widget.new({ ...props })`, with a table of properties. `x, y` are local to the parent and `w, h` is the outer box (border included).
+- Setters (`setText`, `setValue`, ...) invalidate the layout when they need to. Value ones accept `silent = true` so as not to fire the event.
+- Changes fire semantic events (`change`, `action`, `select`, ...), registered with `el:on(type, fn)` (`docs/events.md`).
 
-### Módulo `GUI`
+### The `GUI` module
 
-| Membro | Descrição |
+| Member | Description |
 |---|---|
-| `GUI.new(opts)` | Cria um contexto. `opts`: `theme` (nome, definição ou `Theme`; padrão `"dark"`), `width`, `height` (padrão: janela do LÖVE), `renderer` |
-| `GUI._VERSION` | Versão da biblioteca |
-| `GUI.registerTheme(nome, def)` | Registra um tema para `GUI.new({ theme = nome })` e `gui:setTheme(nome)` |
-| `GUI.Theme.list()`, `GUI.Theme.find(nome)` | Nomes de temas disponíveis; `find` explica quais arquivos faltam num pacote incompleto |
-| `GUI.layout.Absolute/Anchors/Flex/Grid` | Engines de layout |
-| `GUI.Element`, `GUI.Widget` | Bases para widgets próprios (`Element:extend()`) |
-| `GUI.Keyboard`, `GUI.Navigation` | Atalhos e navegação por Tab |
-| `GUI.Animation`, `GUI.Icons`, `GUI.Style`, `GUI.NinePatch`, `GUI.Debug`, `GUI.Syntax` | Animações (`Animation.easings`), ícones por nome, estilos, 9-patch, depuração e realce de sintaxe |
+| `GUI.new(opts)` | Creates a context. `opts`: `theme` (name, definition or `Theme`; default `"dark"`), `width`, `height` (default: the LÖVE window), `renderer` |
+| `GUI._VERSION` | Library version |
+| `GUI.registerTheme(name, def)` | Registers a theme for `GUI.new({ theme = name })` and `gui:setTheme(name)` |
+| `GUI.Theme.list()`, `GUI.Theme.find(name)` | Names of available themes; `find` explains which files an incomplete package lacks |
+| `GUI.layout.Absolute/Anchors/Flex/Grid` | Layout engines |
+| `GUI.Element`, `GUI.Widget` | Bases for custom widgets (`Element:extend()`) |
+| `GUI.Keyboard`, `GUI.Navigation` | Shortcuts and Tab navigation |
+| `GUI.Animation`, `GUI.Icons`, `GUI.Style`, `GUI.NinePatch`, `GUI.Debug`, `GUI.Syntax` | Animations (`Animation.easings`), icons by name, styles, 9-patch, debugging and syntax highlighting |
 
-### Contexto (`gui = GUI.new(...)`)
+### Context (`gui = GUI.new(...)`)
 
-| Membro | Descrição |
+| Member | Description |
 |---|---|
-| `gui:update(dt)`, `gui:draw()` | Ciclo: entrada → update → animações → layout → draw |
-| `gui:resize(w, h)` | Redimensiona a raiz (chame em `love.resize`) |
-| `gui:mousemoved`, `mousepressed`, `mousereleased`, `wheelmoved`, `keypressed`, `keyreleased`, `textinput` | Encaminham os callbacks do LÖVE (mesmos argumentos). Devolvem `true` se a GUI consumiu o evento |
-| `gui:add(el, index?)` | Acrescenta um elemento à raiz |
-| `gui:createWindow(props)`, `gui:getWindowManager()` | Janelas (ver abaixo) |
-| `gui:setTheme(tema)` | Troca o tema de toda a árvore |
-| `gui:animate(alvo, props, opts)` | Anima campos numéricos e cores de um elemento (`opts`: `duration`, `delay`, `easing`, `onComplete`) |
-| `gui:hitTest(x, y)` | Elemento sob um ponto global |
-| `gui:setDebug(true \| opções)`, `gui:isDebug()` | Overlay de depuração |
-| `gui:getRenderer()` | Renderer em uso (para widgets próprios) |
-| `gui:destroy()` | Destrói a árvore |
-| `gui.root`, `gui.theme`, `gui.keyboard`, `gui.focus` | Raiz da árvore, tema atual, atalhos e foco |
+| `gui:update(dt)`, `gui:draw()` | Cycle: input → update → animations → layout → draw |
+| `gui:resize(w, h)` | Resizes the root (call it in `love.resize`) |
+| `gui:mousemoved`, `mousepressed`, `mousereleased`, `wheelmoved`, `keypressed`, `keyreleased`, `textinput` | Forward LÖVE's callbacks (same arguments). They return `true` if the GUI consumed the event |
+| `gui:add(el, index?)` | Appends an element to the root |
+| `gui:createWindow(props)`, `gui:getWindowManager()` | Windows (see below) |
+| `gui:setTheme(theme)` | Switches the theme of the whole tree |
+| `gui:animate(target, props, opts)` | Animates numeric fields and colors of an element (`opts`: `duration`, `delay`, `easing`, `onComplete`) |
+| `gui:hitTest(x, y)` | Element under a global point |
+| `gui:setDebug(true \| options)`, `gui:isDebug()` | Debug overlay |
+| `gui:getRenderer()` | The renderer in use (for custom widgets) |
+| `gui:destroy()` | Destroys the tree |
+| `gui.root`, `gui.theme`, `gui.keyboard`, `gui.focus` | Tree root, current theme, shortcuts and focus |
 
-### Elemento (base de todos os widgets)
+### Element (base of all widgets)
 
-**Propriedades do construtor:** `x y w h`, `name`, `visible`, `enabled`, `focusable`, `hittable`, `clipChildren`, `opacity`, `padding` / `borderWidth` / `margin` (número ou `{ left, top, right, bottom }`), `style`, `styleName`, `layoutProps`, `layoutIgnore`, `focusScope`, `tabStop`, `focusRing`.
+**Constructor properties:** `x y w h`, `name`, `visible`, `enabled`, `focusable`, `hittable`, `clipChildren`, `opacity`, `padding` / `borderWidth` / `margin` (number or `{ left, top, right, bottom }`), `style`, `styleName`, `layoutProps`, `layoutIgnore`, `focusScope`, `tabStop`, `focusRing`.
 
-| Grupo | Métodos |
+| Group | Methods |
 |---|---|
-| Árvore | `add(child, index?)`, `remove(child)`, `removeFromParent()`, `destroy()`, `bringToFront()`, `sendToBack()`, `indexOf(child)`, `isDescendantOf(el)`, `getRoot()`, `getContext()`, `isDestroyed()` |
-| Estado | `setVisible(v)`, `isShown()`, `setEnabled(v)`, `isEnabled()` |
-| Geometria | `setPosition(x, y)`, `setSize(w, h)`, `getGlobalPosition()`, `getGlobalBounds()`, `toLocal(gx, gy)`, `containsGlobalPoint(gx, gy)`, `getInsets()`, `getContentRect()`, `getGlobalContentRect()`, `getClipRect()` |
-| Caixa | `setPadding`, `setBorderWidth`, `setMargin` |
-| Eventos | `on(tipo, fn)` (devolve `fn`), `off(tipo, fn)` |
-| Foco e mouse | `focus()`, `blur()`, `isFocused()`, `captureMouse()`, `releaseMouse()` |
-| Layout | `setLayout("flex" \| "grid" \| "anchors" \| "absolute" \| engine, opts)` (atalhos `flex`, `grid`, `anchors`, `absolute`), `setLayoutProps(props)`, `getPreferredSize()`, `invalidateLayout()` |
-| Estilo e animação | `getStyle(prop, fallback)`, `animate(props, opts)` |
+| Tree | `add(child, index?)`, `remove(child)`, `removeFromParent()`, `destroy()`, `bringToFront()`, `sendToBack()`, `indexOf(child)`, `isDescendantOf(el)`, `getRoot()`, `getContext()`, `isDestroyed()` |
+| State | `setVisible(v)`, `isShown()`, `setEnabled(v)`, `isEnabled()` |
+| Geometry | `setPosition(x, y)`, `setSize(w, h)`, `getGlobalPosition()`, `getGlobalBounds()`, `toLocal(gx, gy)`, `containsGlobalPoint(gx, gy)`, `getInsets()`, `getContentRect()`, `getGlobalContentRect()`, `getClipRect()` |
+| Box | `setPadding`, `setBorderWidth`, `setMargin` |
+| Events | `on(type, fn)` (returns `fn`), `off(type, fn)` |
+| Focus and mouse | `focus()`, `blur()`, `isFocused()`, `captureMouse()`, `releaseMouse()` |
+| Layout | `setLayout("flex" \| "grid" \| "anchors" \| "absolute" \| engine, opts)` (shortcuts `flex`, `grid`, `anchors`, `absolute`), `setLayoutProps(props)`, `getPreferredSize()`, `invalidateLayout()` |
+| Style and animation | `getStyle(prop, fallback)`, `animate(props, opts)` |
 
-**Ganchos para subclasses:** `updateSelf(dt)`, `drawSelf(r, x, y)`, `drawOver`, `layoutSelf`, `measureSelf`, `handleEvent(ev)`, `onDestroy`, `onThemeChanged`.
+**Hooks for subclasses:** `updateSelf(dt)`, `drawSelf(r, x, y)`, `drawOver`, `layoutSelf`, `measureSelf`, `handleEvent(ev)`, `onDestroy`, `onThemeChanged`.
 
 ### Layout
 
-`container:setLayout("flex", opts)` no pai e `layoutProps = { ... }` no filho (`docs/layouts.md`).
+`container:setLayout("flex", opts)` on the parent and `layoutProps = { ... }` on the child (`docs/layouts.md`).
 
-| Engine | Opções do container | `layoutProps` do filho |
+| Engine | Container options | Child's `layoutProps` |
 |---|---|---|
 | `flex` | `direction` (`row`/`column`), `gap`, `padding`, `justify`, `align`, `wrap`, `crossGap`, `alignContent` | `grow`, `shrink`, `alignSelf` |
 | `grid` | `columns`, `rows` (px, `"auto"`, `"1fr"`), `gap`, `colGap`, `rowGap`, `padding` | `col`, `row`, `colSpan`, `rowSpan`, `halign`, `valign` |
 | `anchors` | — | `anchors = { left, top, right, bottom }` (px) |
-| `absolute` | — | usa `x`, `y`, `w`, `h` do filho |
+| `absolute` | — | uses the child's `x`, `y`, `w`, `h` |
 
-Comuns a todos: `width` e `height` (número ou `"auto"`), `minW`, `maxW`, `minH`, `maxH`, `margin`.
+Common to all: `width` and `height` (number or `"auto"`), `minW`, `maxW`, `minH`, `maxH`, `margin`.
 
 ### Widgets
 
-Propriedades principais (além das de `Element`), métodos e eventos de cada widget.
+Main properties (besides `Element`'s), methods and events of each widget.
 
-| Widget | Propriedades | Métodos | Eventos |
+| Widget | Properties | Methods | Events |
 |---|---|---|---|
 | `Container` | `transparent`, `overflow`, `overflowX`, `overflowY` (`visible`, `hidden`, `auto`, `scroll`) | `setOverflow`, `scrollTo`, `scrollBy`, `scrollIntoView`, `getScrollRange` | `scroll` |
 | `Label` | `text`, `align`, `wrap`, `markup`, `icon`, `iconSize` | `setText`, `setIcon`, `setMarkup` | — |
@@ -161,95 +188,89 @@ Propriedades principais (além das de `Element`), métodos e eventos de cada wid
 | `ProgressBar` | `value`, `min`, `max`, `lerp` | `setValue`, `setLerp`, `getFraction` | — |
 | `Image` | `image`, `path`, `filter`, `region`, `fit`, `align`, `tint`, `shader`, `uniforms` | `setShader` | — |
 | `Tooltip` | `text`, `delay`, `target` | — | — |
-| `Toast` | — | `GUI.Toast.show(gui, texto, { kind, duration, position, maxWidth })`, `dismiss` | `dismiss` |
+| `Toast` | — | `GUI.Toast.show(gui, text, { kind, duration, position, maxWidth })`, `dismiss` | `dismiss` |
 | `TextInput` | `text`, `placeholder`, `readOnly`, `password`, `maxLength`, `filter` | `getText`, `setText(t, silent)`, `selectAll`, `getSelectedText`, `setReadOnly`, `setPlaceholder` | `change`, `submit` |
-| `TextArea`, `CodeEditor` | como `TextInput`; `CodeEditor`: `language`, `lexer`, `showLineNumbers`, `tabSize`, `autoIndent` | como `TextInput` | `change` |
+| `TextArea`, `CodeEditor` | like `TextInput`; `CodeEditor`: `language`, `lexer`, `showLineNumbers`, `tabSize`, `autoIndent` | like `TextInput` | `change` |
 | `SpinBox` | `value`, `min`, `max`, `step`, `decimals` | `getValue`, `setValue(v, silent)`, `setRange` | `change` |
-| `Dropdown`, `ComboBox` | `options` (`string` ou `{ text, value, enabled, icon }`), `selected`, `placeholder`, `maxHeight` | `setOptions`, `setSelected(i, silent)`, `getSelected`, `getValue`, `open`, `close` | `change`; `ComboBox` também `select`, `submit` |
+| `Dropdown`, `ComboBox` | `options` (`string` or `{ text, value, enabled, icon }`), `selected`, `placeholder`, `maxHeight` | `setOptions`, `setSelected(i, silent)`, `getSelected`, `getValue`, `open`, `close` | `change`; `ComboBox` also `select`, `submit` |
 | `List` | `items`, `multiple`, `rowHeight`, `getText`, `renderItem` | `setItems`, `addItem`, `removeItem`, `getItem`, `getSelectedItem` | `change`, `activate` |
 | `Tree` | `nodes` (`{ text, children, icon }`), `indent` | `setNodes`, `selectNode`, `getSelectedNode`, `setExpanded`, `toggle` | `change`, `toggle`, `activate` |
 | `Table` | `columns`, `rows`, `headerHeight` | `setRows`, `addRow`, `removeRow`, `setColumns`, `getRow`, `getSelectedRow` | `change`, `sort`, `activate` |
-| `ListView` | `gap`, `padding` (contêiner rolável de widgets quaisquer) | `add` (herdado) | `scroll` |
-| `Tabs` | `tabHeight`, `closable` | `addTab(título, conteúdo, índice?, ícone?)`, `removeTab`, `select`, `getSelected`, `getContent`, `setTitle`, `setTabIcon`, `setTabEnabled`, `closeTab` | `change`, `tabclose` |
+| `ListView` | `gap`, `padding` (scrollable container of any widgets) | `add` (inherited) | `scroll` |
+| `Tabs` | `tabHeight`, `closable` | `addTab(title, content, index?, icon?)`, `removeTab`, `select`, `getSelected`, `getContent`, `setTitle`, `setTabIcon`, `setTabEnabled`, `closeTab` | `change`, `tabclose` |
 | `Menu` | `items` (`{ text, shortcut, action, separator, enabled, checked, items }`), `minWidth`, `maxHeight` | `GUI.Menu.show(gui, items, x, y)`, `close` | `select`, `close` |
 | `MenuBar` | `menus` | `setMenus`, `openByMnemonic(key)`, `isOpen`, `close` | `open`, `close` |
-| `Accordion` | `multiple`, `collapsible`, `duration`, `gap` | `addSection(título, conteúdo, opts?)`, `setOpen(i, aberto, animado?)`, `toggle`, `expandAll`, `collapseAll`, `removeSection` | `toggle` |
-| `Carousel` | `autoplay`, `interval`, `loop`, `pauseOnHover`, `indicators`, `arrows` | `select(i, animado?)`, `next`, `prev`, `pause` | `change` |
+| `Accordion` | `multiple`, `collapsible`, `duration`, `gap` | `addSection(title, content, opts?)`, `setOpen(i, open, animated?)`, `toggle`, `expandAll`, `collapseAll`, `removeSection` | `toggle` |
+| `Carousel` | `autoplay`, `interval`, `loop`, `pauseOnHover`, `indicators`, `arrows` | `select(i, animated?)`, `next`, `prev`, `pause` | `change` |
 | `LogView` | `maxLines`, `autoScroll`, `showTime` | — | `log` |
-| `Console` | como `LogView`, mais `prompt`, `maxHistory`, `echo` | `register(nome, fn, ajuda)`, `GUI.Console.window(gui, props)` | `command` |
-| `GraphEditor` | `gridSize`, `snap`, `minZoom`, `maxZoom`, `allowCycles`, `readOnly`, `types`, `compatible` | nós e ligações como dados (`docs/widgets.md`) | `connect`, `disconnect`, `select`, `nodeadd`, `nodemove`, `noderemove`, `linkrelease` |
-| `GUI.FileDialog.show(gui, opts)` | `mode` (`open`, `save`, `directory`), `title`, `dir`, `name`, `filters`, `fs`, `confirmOverwrite`, `showHidden`, `onSelect(path)`, `onCancel()` | devolve a `Window` do diálogo | — |
+| `Console` | like `LogView`, plus `prompt`, `maxHistory`, `echo` | `register(name, fn, help)`, `GUI.Console.window(gui, props)` | `command` |
+| `GraphEditor` | `gridSize`, `snap`, `minZoom`, `maxZoom`, `allowCycles`, `readOnly`, `types`, `compatible` | nodes and links as data (`docs/widgets.md`) | `connect`, `disconnect`, `select`, `nodeadd`, `nodemove`, `noderemove`, `linkrelease` |
+| `GUI.FileDialog.show(gui, opts)` | `mode` (`open`, `save`, `directory`), `title`, `dir`, `name`, `filters`, `fs`, `confirmOverwrite`, `showHidden`, `onSelect(path)`, `onCancel()` | returns the dialog's `Window` | — |
 
-`List`, `Tree` e `Table` herdam de `RowView` (linhas de altura fixa, virtualizadas) e compartilham `select(i)`, `selectAll`, `clearSelection`, `getSelectedIndex`, `getSelectedIndices`, `setScroll`.
+`List`, `Tree` and `Table` inherit from `RowView` (fixed-height, virtualized rows) and share `select(i)`, `selectAll`, `clearSelection`, `getSelectedIndex`, `getSelectedIndices`, `setScroll`.
 
-### Janelas
+### Windows
 
-`gui:createWindow(props)` devolve uma `GUI.Window`. Propriedades: `title`, `icon`, `x y w h`, `minW minH maxW maxH`, `resizable`, `closable`, `minimizable`, `maximizable`, `modal`. Use `win:add(widget)` (vai para a área de conteúdo) e `win:setLayout(...)`.
+`gui:createWindow(props)` returns a `GUI.Window`. Properties: `title`, `icon`, `x y w h`, `minW minH maxW maxH`, `resizable`, `closable`, `minimizable`, `maximizable`, `modal`. Use `win:add(widget)` (goes to the content area) and `win:setLayout(...)`.
 
-| Método | Descrição |
+| Method | Description |
 |---|---|
-| `setTitle(t)`, `setIcon(i)` | Barra de título |
-| `setState("normal" \| "maximized" \| "minimized")`, `maximize()`, `minimize()`, `restore()`, `toggleMaximize()`, `toggleMinimize()` | Estado |
-| `setModal(on)`, `isModal()` | Modal (véu que bloqueia as janelas de trás) |
-| `close()` | Fecha; o evento `close` é cancelável com `ev:preventDefault()` |
+| `setTitle(t)`, `setIcon(i)` | Title bar |
+| `setState("normal" \| "maximized" \| "minimized")`, `maximize()`, `minimize()`, `restore()`, `toggleMaximize()`, `toggleMinimize()` | State |
+| `setModal(on)`, `isModal()` | Modal (a veil that blocks the windows behind) |
+| `close()` | Closes; the `close` event is cancelable with `ev:preventDefault()` |
 
-Eventos da janela: `close`, `statechange` (`ev.state`), `outsideclick` (modal). O `WindowManager` (`gui:getWindowManager()`) dispara `activate` e `deactivate` e oferece `showModal`, `hideModal` e `getModal`.
+Window events: `close`, `statechange` (`ev.state`), `outsideclick` (modal). The `WindowManager` (`gui:getWindowManager()`) fires `activate` and `deactivate` and offers `showModal`, `hideModal` and `getModal`.
 
-### Teclado
+### Keyboard
 
 ```lua
 local id = gui.keyboard:bind("ctrl+s", function(ev) save() end, { scope = win, repeatable = false })
 gui.keyboard:unbind(id)
 ```
 
-Tab e Shift+Tab percorrem os elementos com `focusable` (ordem da árvore, circular, delimitada por `focusScope`). `tabStop = false` tira um elemento da ordem. Veja `docs/keyboard.md`.
+Tab and Shift+Tab walk through the elements with `focusable` (tree order, circular, bounded by `focusScope`). `tabStop = false` takes an element out of the order. See `docs/keyboard.md`.
 
-### Animações
+### Animations
 
 ```lua
 el:animate({ x = 300, opacity = 0.5 }, { duration = 0.3, easing = "cubicOut", delay = 0, onComplete = fn })
 ```
 
-Easings: `linear`, `quadIn`, `quadOut`, `quadInOut`, `cubicOut`, `backOut`. Animações de elementos destruídos são canceladas. Veja `docs/animation.md`.
+Easings: `linear`, `quadIn`, `quadOut`, `quadInOut`, `cubicOut`, `backOut`. Animations of destroyed elements are cancelled. See `docs/animation.md`.
 
-### Temas e estilos
+### Themes and styles
 
-`GUI.new({ theme = ... })`, `gui:setTheme(nome)`, `GUI.registerTheme(nome, def)`, `GUI.Theme.list()`. Cores e métricas do tema são referenciadas por `"@token"` nos estilos (`bg = "@surface"`). Propriedades explícitas de `el.style` vencem as do estilo do tema (`el.styleName`). Veja `docs/themes.md`.
+`GUI.new({ theme = ... })`, `gui:setTheme(name)`, `GUI.registerTheme(name, def)`, `GUI.Theme.list()`. Theme colors and metrics are referenced by `"@token"` in styles (`bg = "@surface"`). Explicit `el.style` properties beat the theme style's (`el.styleName`). See `docs/themes.md`.
 
-### Widgets personalizados
+### Custom widgets
 
 ```lua
 local Meter = GUI.Element:extend()
-function Meter:drawSelf(r, x, y)            -- r: Renderer; x, y: posição global
+function Meter:drawSelf(r, x, y)            -- r: Renderer; x, y: global position
     r:rect(x, y, self.w, self.h, self:getStyle("bg"))
     r:rect(x, y, self.w * self.value, self.h, self:getStyle("fg"))
 end
 local m = Meter:create({ w = 120, h = 12, value = 0.5 })
 ```
 
-Construa subclasses com `Classe:create(props)`: `Element.new` sempre cria um `Element` puro. Os ganchos estão listados em "Elemento".
+Build subclasses with `Class:create(props)`: `Element.new` always creates a plain `Element`. The hooks are listed under "Element".
 
-## Temas
-
-```lua
-local gui = GUI.new({ theme = "dark" })  -- classic | dark | light | win98css | cs2d | sproutlands | definição própria
-gui:setTheme("light")
-local bg = el:getStyle("bg")              -- instância (el.style) > tema (el.styleName) > fallback
-```
-
-Veja `docs/themes.md`. No demo (`love .`), o seletor da barra superior troca o tema.
-
-## Janelas
+## Themes and windows
 
 ```lua
+local gui = GUI.new({ theme = "dark" })      -- classic | dark | light | win98css | sproutlands | your own definition
+gui:setTheme("light")                        -- switches the theme of the whole interface
 local win = gui:createWindow({ title = "Editor", x = 40, y = 40, w = 320, h = 220, minW = 160 })
-win.content:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
-win:add(GUI.Label.new({ text = "Olá", layoutProps = { height = "auto" } }))
-win:on("close", function(ev) --[[ ev:preventDefault() cancela ]] end)
+win:on("close", function(ev) --[[ ev:preventDefault() cancels ]] end)
 ```
 
-Arrastar pela barra, redimensionar por bordas/cantos, minimizar, maximizar (também por duplo clique na barra) e fechar. Ver `docs/widgets.md`.
+`GUI.Theme.list()` returns the available themes (packages with art only show up if the files are on disk). Details in [docs/themes.md](docs/themes.md) and [docs/widgets.md](docs/widgets.md#windows). In the gallery (`love .`), the picker in the top bar switches the theme.
 
-## Créditos
+## License
 
-Ícones do pacote Farm-Fresh Web Icons (FatCow, CC BY 3.0) e Pixel Food (Henry Software, CC0) — veja [CREDITS.md](CREDITS.md).
+MIT for the code (`LICENSE`). Third-party fonts, icons and libraries have their own licenses, in `CREDITS.md`.
+
+## Credits
+
+Icons from the Farm-Fresh Web Icons package (FatCow, CC BY 3.0) and Pixel Food (Henry Software, CC0) — see [CREDITS.md](CREDITS.md).

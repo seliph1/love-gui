@@ -1,5 +1,5 @@
--- Lexer de JavaScript (ES2022 aproximado). Estado entre linhas: "c" (comentário de bloco) ou
--- "t" (template string com crases). Não interpreta `${...}` dentro do template (fica string).
+-- JavaScript lexer (approximate ES2022). State between lines: "c" (block comment) or
+-- "t" (template string with backticks). It does not interpret `${...}` inside the template (it stays a string).
 local Syntax = require((...):match("^(.*)%.[^.]+$"))
 local push, set = Syntax.push, Syntax.set
 
@@ -18,11 +18,11 @@ function M.indentAfter(line)
     return line:find("[%({%[]$") ~= nil or line:find("=>$") ~= nil
 end
 
--- Depois destes tipos de token uma "/" é divisão; depois de qualquer outro, abre uma regex.
+-- After these token kinds a "/" is a division; after any other, it opens a regex.
 local VALUE_KIND = { number = true, string = true, constant = true, builtin = true, ["function"] = true,
     type = true, ident = true }
 
--- Fim (inclusivo) da string de `quote` iniciada em `i`, ou nil se a linha termina antes do fecho.
+-- End (inclusive) of the `quote` string started at `i`, or nil if the line ends before the closing quote.
 local function stringEnd(line, i, quote)
     local j, len = i + 1, #line
     while j <= len do
@@ -34,7 +34,7 @@ local function stringEnd(line, i, quote)
     return nil
 end
 
--- Fim da regex literal iniciada em `i`, incluindo flags, ou nil.
+-- End of the regex literal started at `i`, including flags, or nil.
 local function regexEnd(line, i)
     local j, len, inClass = i + 1, #line, false
     while j <= len do
@@ -56,7 +56,7 @@ end
 function M.tokenize(line, state)
     local toks = {}
     local i, len = 1, #line
-    local last -- tipo do último token significativo (decide "/" = divisão ou regex)
+    local last -- kind of the last significant token (decides "/" = division or regex)
 
     if state == "c" then
         local _, e = line:find("*/", 1, true)
@@ -133,7 +133,7 @@ function M.tokenize(line, state)
             elseif line:find("^%s*%(", e + 1) then kind = "function"
             elseif word:find("^%u") and word:find("%l") then kind = "type" end
             if kind then push(toks, i, e, kind) end
-            -- palavras-chave como `return` e `typeof` são seguidas de expressão (regex possível)
+            -- keywords such as `return` and `typeof` are followed by an expression (regex possible)
             last = (kind == "keyword") and "keyword" or (kind or "ident")
             i = e + 1
         elseif c:find("[%+%-%*/%%=<>!&|%^~%?:%.,;]") then

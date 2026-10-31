@@ -1,23 +1,23 @@
--- Animações por interpolação baseada em `dt`.
+-- Animations by `dt`-based interpolation.
 --
 --   local tw = ctx:animate(el, { opacity = 0, x = 200 }, { duration = 0.3, easing = "quadOut" })
---   el:animate({ bg = {1, 0, 0} }, { onComplete = fn })   -- atalho de Element
+--   el:animate({ bg = {1, 0, 0} }, { onComplete = fn })   -- Element shortcut
 --
--- Propriedades animáveis: números e cores (arrays de números, interpolados por componente).
--- A animação nunca altera o widget: apenas escreve valores em campos do alvo. Em Elements,
--- x/y passam por setPosition e w/h por setSize (invalidam o layout). Cores são escritas em
--- uma tabela nova do alvo (nunca muda tabelas compartilhadas, como as do tema).
+-- Animatable properties: numbers and colors (arrays of numbers, interpolated per component).
+-- An animation never changes the widget: it only writes values into fields of the target. On Elements,
+-- x/y go through setPosition and w/h through setSize (they invalidate the layout). Colors are written into
+-- a new table on the target (shared tables, such as the theme's, are never changed).
 --
---- Ciclo de vida: tween ativo -> completo (onComplete) | cancelado (sem onComplete, valores
---- ficam como estão) | finalizado por :finish() (pula para o fim e chama onComplete).
---- Alvos destruídos são descartados sem callbacks. Uma nova animação da mesma propriedade
---- do mesmo alvo substitui a anterior apenas naquela propriedade.
+--- Lifecycle: active tween -> complete (onComplete) | cancelled (no onComplete, values
+--- stay as they are) | finished by :finish() (jumps to the end and calls onComplete).
+--- Destroyed targets are discarded without callbacks. A new animation of the same property
+--- of the same target replaces the previous one for that property only.
 ---@class GUI.Animation
 ---@field easings table<GUI.EasingName, fun(t: number): number>
 local Animation = {}
 
 ---------------------------------------------------------------------------
--- Easings: f(t) com t em [0, 1] -> [0, 1] (backOut pode passar de 1)
+-- Easings: f(t) with t in [0, 1] -> [0, 1] (backOut may exceed 1)
 ---------------------------------------------------------------------------
 
 local easings = {
@@ -41,14 +41,14 @@ Animation.easings = easings
 -- Tween
 ---------------------------------------------------------------------------
 
----Opções de uma animação.
+---Options of an animation.
 ---@class GUI.TweenOptions
----@field duration? number            # segundos (padrão 0.25)
----@field easing? GUI.EasingName|fun(t: number): number   # padrão "quadOut"
+---@field duration? number            # seconds (default 0.25)
+---@field easing? GUI.EasingName|fun(t: number): number   # default "quadOut"
 ---@field delay? number               # segundos
 ---@field onComplete? fun(target: table)
 
----Animação em andamento.
+---Running animation.
 ---@class GUI.Tween
 ---@field target table
 ---@field animator GUI.Animator
@@ -62,12 +62,12 @@ Animation.easings = easings
 local Tween = {}
 Tween.__index = Tween
 
---- Cancela: para onde está, sem onComplete.
+--- Cancels: stops where it is, without onComplete.
 function Tween:cancel()
     if self.state == "active" then self.state = "cancelled" end
 end
 
---- Pula para o valor final e chama onComplete (no máximo uma vez).
+--- Jumps to the final value and calls onComplete (at most once).
 function Tween:finish()
     if self.state ~= "active" then return end
     self.elapsed = self.duration + self.delay
@@ -83,7 +83,7 @@ local function copyColor(c)
     return o
 end
 
--- Escreve os valores atuais (t em [0,1] já com easing) no alvo.
+-- Writes the current values (t in [0,1] already eased) to the target.
 local function apply(tw, e)
     local target = tw.target
     local px, py, pw, ph
@@ -109,7 +109,7 @@ end
 -- Animator
 ---------------------------------------------------------------------------
 
----Gerenciador de tweens do contexto (`ctx.animator`).
+---Tween manager of the context (`ctx.animator`).
 ---@class GUI.Animator
 ---@field tweens GUI.Tween[]
 local Animator = {}
@@ -126,20 +126,20 @@ local function readValue(target, key)
     return v
 end
 
---- Cria uma animação de `target` para os valores finais em `props`.
---- opts: duration (s, padrão 0.25), easing (nome ou função, padrão "quadOut"),
+--- Creates an animation of `target` to the final values in `props`.
+--- opts: duration (s, default 0.25), easing (name or function, default "quadOut"),
 --- delay (s), onComplete(target).
 ---@param target table
 ---@param props table<string, number|GUI.Color>
 ---@param opts? GUI.TweenOptions
 ---@return GUI.Tween
 function Animator:to(target, props, opts)
-    assert(type(target) == "table", "animate: alvo inválido")
+    assert(type(target) == "table", "animate: invalid target")
     opts = opts or {}
     local easingOpt = opts.easing or "quadOut"
     local easing
     if type(easingOpt) == "string" then
-        easing = assert(easings[easingOpt], "animate: easing desconhecido: " .. easingOpt)
+        easing = assert(easings[easingOpt], "animate: unknown easing: " .. easingOpt)
     else
         easing = easingOpt
     end
@@ -149,7 +149,7 @@ function Animator:to(target, props, opts)
         elapsed = 0, easing = easing, onComplete = opts.onComplete,
     }, Tween)
 
-    -- Substitui, nos tweens existentes do alvo, as propriedades que este assume.
+    -- In the target's existing tweens, replaces the properties that this one takes over.
     for _, other in ipairs(self.tweens) do
         if other.target == target and other.state == "active" then
             for key in pairs(props) do other.props[key] = nil end
@@ -160,14 +160,14 @@ function Animator:to(target, props, opts)
     for key, to in pairs(props) do
         if type(to) == "table" then
             local from = target[key]
-            assert(type(from) == "table", "animate: '" .. key .. "' não é uma cor no alvo")
+            assert(type(from) == "table", "animate: '" .. key .. "' is not a color on the target")
             local start = copyColor(from)
-            -- cor sem alfa -> com alfa: assume 1 no componente que falta
+            -- color without alpha -> with alpha: assumes 1 for the missing component
             if #to > #start then for i = #start + 1, #to do start[i] = 1 end end
             tw.props[key] = { color = true, from = start, to = copyColor(to), current = {} }
         else
             local from = readValue(target, key)
-            assert(type(from) == "number", "animate: '" .. key .. "' não é numérico no alvo")
+            assert(type(from) == "number", "animate: '" .. key .. "' is not numeric on the target")
             tw.props[key] = { from = from, to = to }
         end
     end
@@ -175,7 +175,7 @@ function Animator:to(target, props, opts)
     return tw
 end
 
--- Avança um tween (e o conclui, chamando onComplete, quando o tempo acaba).
+-- Advances a tween (and completes it, calling onComplete, when time runs out).
 function Animator:_step(tw, dt)
     local target = tw.target
     if target._destroyed then tw.state = "cancelled"; return end
@@ -193,7 +193,7 @@ end
 ---@param dt number
 function Animator:update(dt)
     local list = self.tweens
-    -- Callbacks podem criar animações (anexadas ao fim); `n` fixa o que roda neste quadro.
+    -- Callbacks may create animations (appended at the end); `n` fixes what runs in this frame.
     local n = #list
     for i = 1, n do
         local tw = list[i]
@@ -210,7 +210,7 @@ function Animator:update(dt)
     for i = #list, j + 1, -1 do list[i] = nil end
 end
 
---- Cancela (sem callbacks) todas as animações de `target`; usado ao destruir elementos.
+--- Cancels (without callbacks) all animations of `target`; used when destroying elements.
 ---@param target table
 function Animator:cancelTarget(target)
     for _, tw in ipairs(self.tweens) do

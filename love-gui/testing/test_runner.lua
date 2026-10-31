@@ -1,10 +1,10 @@
 ---@diagnostic disable
--- Executor mínimo. Cada módulo de teste retorna { ["nome do teste"] = function() ... end }.
+-- Minimal runner. Each test module returns { ["test name"] = function() ... end }.
 local runner = {}
 
--- Os widgets consultam love.keyboard.isDown (Shift/Ctrl/Alt); sem isto, uma tecla
--- segurada durante a suíte muda o resultado dos testes. Testes que precisam de
--- modificadores os simulam por conta própria.
+-- Widgets query love.keyboard.isDown (Shift/Ctrl/Alt); without this, a key
+-- held down during the suite changes the tests' result. Tests that need
+-- modifiers simulate them themselves.
 local function isolateKeyboard()
     local kb = love and love.keyboard
     if not kb then return function() end end

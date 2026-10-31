@@ -1,19 +1,19 @@
--- Slider: valor numérico por arraste (com captura do mouse) ou setas do teclado.
--- Props: value, min (0), max (1), step (opcional; arredonda). Somente horizontal.
--- Evento "change" com `ev.value`, só quando o valor muda. setValue(v, silent).
+-- Slider: numeric value by dragging (with mouse capture) or keyboard arrows.
+-- Props: value, min (0), max (1), step (optional; rounds). Horizontal only.
+-- "change" event with `ev.value`, only when the value changes. setValue(v, silent).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
----Propriedades de `GUI.Slider.new`.
+---Properties of `GUI.Slider.new`.
 ---@class GUI.SliderProps : GUI.ElementProps
 ---@field value? number
----@field min? number                 # padrão 0
----@field max? number                 # padrão 1
----@field step? number                # arredonda o valor
+---@field min? number                 # default 0
+---@field max? number                 # default 1
+---@field step? number                # rounds the value
 
----Controle deslizante horizontal. Evento `"change"` (`ev.value`).
+---Horizontal slider. `"change"` event (`ev.value`).
 ---@class GUI.Slider : GUI.Widget
 ---@field new fun(props?: GUI.SliderProps): GUI.Slider
 ---@field value number
@@ -60,7 +60,7 @@ function Slider:_thumbWidth()
     return self:getStyle("thumbWidth", 12)
 end
 
--- Valor correspondente à posição local `lx` (o centro do polegar acompanha o cursor).
+-- Value corresponding to the local position `lx` (the thumb's center follows the cursor).
 function Slider:_valueAt(lx)
     local tw = self:_thumbWidth()
     local span = self.w - tw
@@ -115,9 +115,9 @@ function Slider:drawSelf(r, x, y)
     local ty = y + (self.h - th) / 2
     local px = x + (self.w - tw) * self:getFraction()
     local py = y + (self.h - ph) / 2
-    -- painters/skins `track`/`fill`/`thumb` (opcionais) substituem trilho+preenchimento e polegar
+    -- `track`/`fill`/`thumb` painters/skins (optional) replace the track+fill and the thumb
     if Style.paint(self, r, "trackPaint", x, ty, self.w, th) or Style.drawSkin(self, r, "trackSkin", x, ty, self.w, th) then
-        -- `fillSkin` (opcional) desenha o preenchimento sobre a trilha, recuado `fillInset` px
+        -- `fillSkin` (optional) draws the fill over the track, inset `fillInset` px
         local inset = self:getStyle("fillInset", 0)
         local fw = px - x + tw / 2 - inset
         if fw > 0 and not Style.paint(self, r, "fillPaint", x + inset, ty + inset, fw, th - 2 * inset) then

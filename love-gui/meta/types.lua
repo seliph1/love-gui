@@ -1,17 +1,17 @@
 ---@meta
 -- =============================================================================
--- Tipos compartilhados da biblioteca (LuaCATS / LuaLS). Nunca é carregado em runtime.
--- As classes de cada módulo ficam anotadas no próprio arquivo; aqui ficam só os
--- tipos usados por vários deles (cores, eventos, props de layout, definição de tema...).
+-- Shared library types (LuaCATS / LuaLS). Never loaded at runtime.
+-- Each module's classes are annotated in its own file; only the types used by
+-- several of them live here (colors, events, layout props, theme definition...).
 -- =============================================================================
 
----Cor `{ r, g, b [, a] }` com componentes de 0 a 1 (alfa opcional, padrão 1).
+---Color `{ r, g, b [, a] }` with components from 0 to 1 (optional alpha, default 1).
 ---@alias GUI.Color number[]
 
----Cor literal ou token do tema (`"@nome"`, resolvido por `colors`/`metrics`).
+---Literal color or theme token (`"@name"`, resolved by `colors`/`metrics`).
 ---@alias GUI.ColorRef GUI.Color|string
 
----Folgas de uma caixa. Número = todos os lados; lista = `{ left, top, right, bottom }`.
+---Spacing of a box. Number = all sides; list = `{ left, top, right, bottom }`.
 ---@class GUI.InsetsTable
 ---@field left? number
 ---@field top? number
@@ -20,14 +20,14 @@
 
 ---@alias GUI.Insets number|number[]|GUI.InsetsTable
 
----Retângulo `{ x, y, w, h }`.
+---Rectangle `{ x, y, w, h }`.
 ---@alias GUI.Rect number[]
 
 ---@alias GUI.Align "left"|"center"|"right"
 
----Eventos entregues por `el:on(tipo, fn)` / `handleEvent`. Tipos de entrada vêm do núcleo;
----os semânticos (`action`, `change`, ...) são emitidos pelos widgets e não sobem (`bubbles = false`).
----Qualquer string é aceita (eventos próprios, via `Widget:emit`).
+---Events delivered by `el:on(type, fn)` / `handleEvent`. Input types come from the core;
+---the semantic ones (`action`, `change`, ...) are emitted by the widgets and do not bubble (`bubbles = false`).
+---Any string is accepted (custom events, via `Widget:emit`).
 ---@alias GUI.EventType
 ---| "mousedown" | "mouseup" | "mousemove" | "click" | "wheel" | "mouseenter" | "mouseleave"
 ---| "keydown" | "keyup" | "textinput" | "focus" | "blur"
@@ -37,17 +37,17 @@
 
 ---@alias GUI.Listener fun(ev: GUI.Event)
 
----Opções de um filho para o engine de layout do pai (`el.layoutProps`). Veja `docs/layouts.md`.
+---Options of a child for the parent's layout engine (`el.layoutProps`). See `docs/layouts.md`.
 ---@class GUI.LayoutProps
----@field width? number|"auto"           # tamanho preferido; "auto" = medida do conteúdo
+---@field width? number|"auto"           # preferred size; "auto" = content size
 ---@field height? number|"auto"
 ---@field minW? number
 ---@field maxW? number
 ---@field minH? number
 ---@field maxH? number
----@field margin? GUI.Insets             # Flex/Grid/Anchors (`el.margin` tem precedência)
----@field grow? number                   # Flex: fração do espaço livre
----@field shrink? number                 # Flex: padrão 1
+---@field margin? GUI.Insets             # Flex/Grid/Anchors (`el.margin` takes precedence)
+---@field grow? number                   # Flex: fraction of the free space
+---@field shrink? number                 # Flex: default 1
 ---@field alignSelf? "start"|"center"|"end"|"stretch"  # Flex
 ---@field col? integer                   # Grid (1-based)
 ---@field row? integer
@@ -57,8 +57,8 @@
 ---@field valign? "stretch"|"start"|"center"|"end"     # Grid
 ---@field anchors? { left?: number, top?: number, right?: number, bottom?: number }  # Anchors
 
----Propriedades de estilo da instância (`el.style`): valores diretos ou variantes de estado.
----O vocabulário de propriedades é livre e definido por cada widget/tema (`docs/themes.md`).
+---Instance style properties (`el.style`): direct values or state variants.
+---The property vocabulary is open and defined by each widget/theme (`docs/themes.md`).
 ---@class GUI.StyleTable
 ---@field bg? GUI.ColorRef
 ---@field fg? GUI.ColorRef
@@ -75,14 +75,14 @@
 ---@field disabled? GUI.StyleTable
 ---@field [string] any
 
----Definição de tema (ver `render/theme.lua` e `docs/themes.md`).
+---Theme definition (see `render/theme.lua` and `docs/themes.md`).
 ---@class GUI.ThemeDefinition
 ---@field name? string
----@field extends? string|GUI.Theme      # tema base (nome registrado ou Theme)
----@field requires? string[]          # arquivos obrigatórios; se faltarem, o tema some de `Theme.list()`
+---@field extends? string|GUI.Theme      # base theme (registered name or Theme)
+---@field requires? string[]          # required files; if missing, the theme disappears from `Theme.list()`
 ---@field colors? table<string, GUI.Color>
 ---@field metrics? table<string, number>
----@field skins? table<string, table>      # pacotes com sprites (ver `docs/themes.md`)
+---@field skins? table<string, table>      # sprite packs (see `docs/themes.md`)
 ---@field styles? table<string, GUI.StyleTable|{ extends?: string }>
 
 ---@alias GUI.EasingName
@@ -93,18 +93,18 @@
 ---| "cubicOut"
 ---| "backOut"
 
----Item de menu / opção de dropdown.
+---Menu item / dropdown option.
 ---@class GUI.MenuItem
 ---@field text? string
----@field shortcut? string               # texto do atalho exibido à direita
+---@field shortcut? string               # shortcut text shown on the right
 ---@field action? fun(item: GUI.MenuItem)
 ---@field separator? boolean
----@field enabled? boolean               # false = não pode ser escolhido
+---@field enabled? boolean               # false = cannot be chosen
 ---@field checked? boolean
 ---@field items? GUI.MenuItem[]          # submenu
----@field [string] any                   # campos próprios
+---@field [string] any                   # custom fields
 
----Nó de `Tree`.
+---`Tree` node.
 ---@class GUI.TreeNode
 ---@field text? string
 ---@field children? GUI.TreeNode[]
@@ -112,14 +112,14 @@
 ---@field enabled? boolean
 ---@field [string] any
 
----Coluna de `Table`.
+---`Table` column.
 ---@class GUI.TableColumn
 ---@field title string
----@field key string|integer             # chave da célula na linha
----@field width? number                  # px; sem largura divide o espaço restante
+---@field key string|integer             # key of the cell in the row
+---@field width? number                  # px; without a width it shares the remaining space
 ---@field align? GUI.Align
 ---@field sortable? boolean
----@field minWidth? number               # padrão 40 (só colunas sem `width`)
+---@field minWidth? number               # default 40 (only columns without `width`)
 ---@field format? fun(value: any, row: table): string
----@field headerIcon? string                # ícone ao lado do título do cabeçalho
----@field icon? fun(row: table): string|nil  # ícone de cada célula da coluna
+---@field headerIcon? string                # icon next to the header title
+---@field icon? fun(row: table): string|nil  # icon of each cell in the column

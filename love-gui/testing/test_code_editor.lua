@@ -8,7 +8,7 @@ local Keyboard = require("love-gui.accessibility.keyboard")
 local T = {}
 local unpack = table.unpack or unpack
 
--- love.graphics falso com fontes REAIS (o InputField mede com Font:getWidth/getWrap).
+-- fake love.graphics with REAL fonts (the InputField measures with Font:getWidth/getWrap).
 local function fakeGfx()
     local g = { calls = {}, color = { 1, 1, 1, 1 }, lineWidth = 1, scissor = nil }
     g.font = love.graphics.getFont()
@@ -45,7 +45,7 @@ end
 
 local function key(ctx, k) ctx:keypressed(k, k, false) end
 
--- Substitui Keyboard.isDown durante `fn` (os testes não dependem do teclado real).
+-- Replaces Keyboard.isDown during `fn` (the tests do not depend on the real keyboard).
 local function withKeys(down, fn)
     local orig = Keyboard.isDown
     Keyboard.isDown = function(...)
@@ -57,7 +57,7 @@ local function withKeys(down, fn)
     if not ok then error(err, 0) end
 end
 
--- Lista "texto:tipo" dos tokens de uma linha; devolve também o estado de saída.
+-- "text:kind" list of a line's tokens; also returns the output state.
 local function kinds(lexer, line, state)
     local toks, out = lexer.tokenize(line, state)
     local list = {}
@@ -175,7 +175,7 @@ T["CodeEditor: fonte monoespaçada, números de linha e cor por token"] = functi
     local kw = printed["local"].color
     local num = printed["1"].color
     A.truthy(kw[1] ~= num[1] or kw[2] ~= num[2] or kw[3] ~= num[3], "keyword difere do número de linha")
-    -- o "a" sem token usa a cor padrão do texto, diferente da keyword
+    -- the "a" without a token uses the text's default color, different from the keyword
     local plain
     for _, c in ipairs(g.calls) do
         if c[1] == "print" and c[2] == " a " then plain = c.color end
@@ -298,7 +298,7 @@ T["TextArea/CodeEditor: a roda rola o campo e não o container pai (até o limit
         local lines = {}
         for i = 1, 60 do lines[i] = "linha " .. i end
         local ed = outer:add(Class.new({ text = table.concat(lines, "\n"), layoutProps = { height = 100 } }))
-        outer:add(GUI.Container.new({ h = 200 })) -- faz o pai ter o que rolar
+        outer:add(GUI.Container.new({ h = 200 })) -- gives the parent something to scroll
         ctx:update(0)
         ctx:draw()
         ctx:mousemoved(20, 20, 0, 0)
@@ -306,7 +306,7 @@ T["TextArea/CodeEditor: a roda rola o campo e não o container pai (até o limit
         A.truthy(ed.field:getScrollY() > 0, "o campo rolou")
         A.eq(outer.scrollY, 0, "o pai não rolou junto")
         ed.field:setScrollY(0)
-        ctx:wheelmoved(0, 1) -- no topo do campo, a roda sobe para o pai (aqui também no limite)
+        ctx:wheelmoved(0, 1) -- at the top of the field, the wheel goes up to the parent (here also at the limit)
         A.eq(ed.field:getScrollY(), 0)
     end
 end

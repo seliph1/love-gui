@@ -1,28 +1,28 @@
--- Grid simples em linhas e colunas.
+-- Simple grid of rows and columns.
 --
--- Opções do engine: columns, rows (listas de trilhas), gap, colGap, rowGap, padding.
--- Trilha: número (px), "auto" (maior tamanho preferido das células) ou "Nfr" (fração do
--- espaço restante). `columns` padrão {"1fr"}; linhas além de `rows` são "auto".
--- layoutProps dos filhos: col, row (1-based), colSpan, rowSpan, margin, halign/valign
--- ("stretch" padrão|"start"|"center"|"end"), width/height, minW/maxW/minH/maxH.
+-- Engine options: columns, rows (lists of tracks), gap, colGap, rowGap, padding.
+-- Track: number (px), "auto" (largest preferred size of the cells) or "Nfr" (fraction of the
+-- remaining space). `columns` defaults to {"1fr"}; rows beyond `rows` are "auto".
+-- children's layoutProps: col, row (1-based), colSpan, rowSpan, margin, halign/valign
+-- ("stretch" default|"start"|"center"|"end"), width/height, minW/maxW/minH/maxH.
 --
--- Filhos sem col/row são colocados na primeira célula livre (ordem de leitura, preenchendo
--- buracos). Filhos com span > 1 não contribuem para trilhas "auto". Se o container é medido
--- ("auto"), trilhas "fr" valem o maior preferido dos seus filhos.
+-- Children without col/row are placed in the first free cell (reading order, filling
+-- holes). Children with span > 1 do not contribute to "auto" tracks. If the container is measured
+-- ("auto"), "fr" tracks are worth the largest preferred size of their children.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Layout = require(prefix .. ".base")
 local C = require(prefix .. ".constraints")
 
----Opções do engine Grid. Trilha: número (px), `"auto"` ou `"Nfr"`.
+---Grid engine options. Track: number (px), `"auto"` or `"Nfr"`.
 ---@class GUI.GridOptions
----@field columns? (number|string)[]      # padrão `{ "1fr" }`
+---@field columns? (number|string)[]      # default `{ "1fr" }`
 ---@field rows? (number|string)[]
 ---@field gap? number
 ---@field colGap? number
 ---@field rowGap? number
 ---@field padding? GUI.Insets
 
----Grid simples em linhas e colunas.
+---Simple grid of rows and columns.
 ---@class GUI.Grid : GUI.Layout, GUI.GridOptions
 ---@field new fun(opts?: GUI.GridOptions): GUI.Grid
 local Grid = Layout:extend()
@@ -32,16 +32,16 @@ local function parseTrack(spec)
     if type(spec) == "number" then return "px", spec end
     if spec == "auto" or spec == nil then return "auto", 0 end
     local fr = type(spec) == "string" and spec:match("^([%d%.]+)fr$")
-    assert(fr, "grid: trilha inválida " .. tostring(spec))
+    assert(fr, "grid: invalid track " .. tostring(spec))
     return "fr", tonumber(fr)
 end
 
--- Posiciona cada item em (row, col, rowSpan, colSpan). Retorna o número de linhas.
+-- Positions each item at (row, col, rowSpan, colSpan). Returns the number of rows.
 local function place(items, ncols)
     local occ, nrows = {}, 0
-    -- Linhas totalmente ocupadas nunca recebem outro item: `used[r]` conta as células
-    -- ocupadas e `firstOpen` é a primeira linha com vaga. Sem isso, cada item sem linha
-    -- fixa reexaminaria a grade desde o início (custo quadrático).
+    -- Fully occupied rows never receive another item: `used[r]` counts the occupied
+    -- cells and `firstOpen` is the first row with a vacancy. Without this, each item with no fixed
+    -- row would re-examine the grid from the start (quadratic cost).
     local used, firstOpen = {}, 1
     local function free(r, c, rs, cs)
         for rr = r, r + rs - 1 do
@@ -69,7 +69,7 @@ local function place(items, ncols)
             end
             rr = rr + 1
         end
-        r = r or r0 -- posição fixa já ocupada: sobrepõe
+        r = r or r0 -- fixed position already taken: overlaps
         c = c or c0
         it.row, it.col = r, c
         for y = r, r + it.rs - 1 do
@@ -87,7 +87,7 @@ local function place(items, ncols)
     return nrows
 end
 
--- Tamanho de cada trilha. `avail == nil` => modo de medição (fr = maior preferido).
+-- Size of each track. `avail == nil` => measurement mode (fr = largest preferred).
 local function sizeTracks(specs, count, prefs, avail, gap)
     local sizes, frTotal, fixed = {}, 0, gap * math.max(count - 1, 0)
     local kinds, vals = {}, {}
@@ -113,7 +113,7 @@ local function span(sizes, from, count, gap)
     return s
 end
 
--- Posição inicial de cada trilha (acumulada uma vez; evita somar desde a primeira por item).
+-- Start position of each track (accumulated once; avoids summing from the first one per item).
 local function offsets(sizes, count, gap)
     local out, o = {}, 0
     for i = 1, count do
@@ -144,7 +144,7 @@ local function collect(self, container)
 end
 
 local function resolveAlign(a, size, cell, fixedSize)
-    -- Retorna deslocamento e tamanho dentro da célula.
+    -- Returns offset and size inside the cell.
     if a == "stretch" and not fixedSize then return 0, cell end
     if a == "center" then return (cell - size) / 2, size end
     if a == "end" then return cell - size, size end

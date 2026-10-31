@@ -1,5 +1,5 @@
 ---@diagnostic disable
--- Fase 9: Scrollbar, List, ListView, Tree, Table, Menu, Dropdown e Tabs.
+-- Scrollbar, List, ListView, Tree, Table, Menu, Dropdown and Tabs.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
@@ -13,7 +13,7 @@ local function range(n, prefix)
     return items
 end
 
--- Executa fn com as teclas modificadoras `down` (conjunto de nomes) simuladas.
+-- Runs fn with the modifier keys `down` (a set of names) simulated.
 local function withKeys(down, fn)
     local old = GUI.RowView.isDown
     GUI.RowView.isDown = function(...)
@@ -53,14 +53,14 @@ T["scrollbar: arraste do polegar com captura e clique no trilho"] = function()
     A.eq(ctx.input.captured, sb)
     ctx:mousemoved(5, 55, 0, 50)
     A.eq(sb.value, 200)
-    ctx:mousemoved(500, 500, 0, 0) -- captura: continua funcionando fora dos limites
+    ctx:mousemoved(500, 500, 0, 0) -- capture: keeps working outside the bounds
     A.eq(sb.value, 300)
     ctx:mousereleased(500, 500, 1, false, 1)
     A.eq(ctx.input.captured, nil)
     A.truthy(c.n >= 2)
 
     sb:setValue(0, true)
-    click(ctx, 5, 80) -- abaixo do polegar: uma página (page - step)
+    click(ctx, 5, 80) -- below the thumb: one page (page - step)
     A.eq(sb.value, 80)
 end
 
@@ -70,26 +70,26 @@ T["scrollbar: botões de seta rolam um passo, repetem ao segurar e podem ser des
     A.eq(sb:_buttonSize(), 14)
     local tp, tl = sb:_thumb()
     A.eq(tp, 14)
-    A.eq(tl, 18) -- trilho de 72 px * 100/400
+    A.eq(tl, 18) -- 72 px track * 100/400
     ctx:mousemoved(5, 90, 0, 0)
-    ctx:mousepressed(5, 90, 1, false, 1) -- botão do fim
+    ctx:mousepressed(5, 90, 1, false, 1) -- end button
     A.eq(sb.value, 20)
     A.eq(ctx.input.captured, sb)
-    ctx:update(0.5) -- passa o atraso inicial: repete
+    ctx:update(0.5) -- goes past the initial delay: repeats
     A.truthy(sb.value > 20)
     ctx:mousereleased(5, 90, 1, false, 1)
     local v = sb.value
     ctx:update(1)
     A.eq(sb.value, v)
     A.eq(ctx.input.captured, nil)
-    ctx:mousepressed(5, 5, 1, false, 1) -- botão do início
+    ctx:mousepressed(5, 5, 1, false, 1) -- start button
     ctx:mousereleased(5, 5, 1, false, 1)
     A.eq(sb.value, v - 20)
 
     sb:setValue(0, true)
     sb.buttons = false
     A.eq(sb:_buttonSize(), 0)
-    click(ctx, 5, 5) -- sem botões, o topo é o trilho/polegar
+    click(ctx, 5, 5) -- without buttons, the top is the track/thumb
     A.eq(sb.value, 0)
 end
 
@@ -104,7 +104,7 @@ T["list: só as linhas visíveis são desenhadas (virtualização)"] = function(
     local n = H.countCalls(g, "printf")
     A.truthy(n >= 7 and n <= 9, "desenhou " .. n .. " linhas de texto")
 
-    list:setScroll(14 * 500) -- rola para o meio
+    list:setScroll(14 * 500) -- scrolls to the middle
     for i = #g.calls, 1, -1 do g.calls[i] = nil end
     ctx:draw()
     A.truthy(H.countCalls(g, "printf") <= 9)
@@ -144,7 +144,7 @@ T["list: clique seleciona, dispara change; duplo clique ativa"] = function()
     A.eq(ch.n, 1)
     A.eq(ch.last.index, 3)
     A.truthy(list:isFocused())
-    click(ctx, 50, 10 + 14 * 2 + 5) -- mesma linha: sem novo change
+    click(ctx, 50, 10 + 14 * 2 + 5) -- same row: no new change
     A.eq(ch.n, 1)
     click(ctx, 50, 10 + 14 * 2 + 5, 2)
     A.eq(act.n, 1)
@@ -174,7 +174,7 @@ T["list: teclado navega, pula desativados e mantém a seleção visível"] = fun
     local act = counter(list, "activate")
     key(ctx, "return")
     A.eq(act.n, 1)
-    click(ctx, 50, 10 + 14 * 2 + 5) -- clicar no desativado não seleciona
+    click(ctx, 50, 10 + 14 * 2 + 5) -- clicking the disabled one does not select
     A.truthy(list:getSelectedIndex() ~= 3)
 end
 
@@ -243,7 +243,7 @@ T["listview: rola widgets arbitrários e o hit-test acompanha"] = function()
     A.eq(lv.scroll, 40)
     ctx:update(0)
     A.eq(lv.content.y, -40)
-    -- B5 ocupa y = 136..166 no conteúdo -> tela 96..126, mas a vista termina em 100
+    -- B5 occupies y = 136..166 in the content -> screen 96..126, but the view ends at 100
     click(ctx, 20, 98)
     A.eq(c.n, 1)
     lv:scrollIntoView(buttons[10])
@@ -280,18 +280,18 @@ T["tree: expandir/recolher pela seta e pelo teclado"] = function()
     ctx:update(0)
     A.eq(tree:rowCount(), 2)
     local tg = counter(tree, "toggle")
-    click(ctx, 10, 7) -- seta do nó A
+    click(ctx, 10, 7) -- arrow of node A
     A.eq(tree:rowCount(), 4)
     A.truthy(Aa.expanded)
     A.eq(tg.n, 1)
     A.eq(tg.last.node, Aa)
     A.eq(tree:getSelectedIndex(), nil, "clicar na seta não seleciona")
 
-    click(ctx, 100, 7) -- texto de A: seleciona
+    click(ctx, 100, 7) -- text of A: selects
     A.eq(tree:getSelectedNode(), Aa)
-    key(ctx, "right") -- já expandido: desce ao primeiro filho
+    key(ctx, "right") -- already expanded: goes down to the first child
     A.eq(tree:getSelectedNode(), B)
-    key(ctx, "left") -- filho: sobe ao pai
+    key(ctx, "left") -- child: goes up to the parent
     A.eq(tree:getSelectedNode(), Aa)
     key(ctx, "left") -- recolhe
     A.falsy(Aa.expanded)
@@ -318,7 +318,7 @@ T["tree: seleção sobrevive a expandir; recolher o ancestral a move para ele"] 
     A.eq(tree:getSelectedNode(), Aa)
     A.eq(ch.n, 1, "um único change, já com a seleção movida")
     A.eq(ch.last.index, 1)
-    tree:selectNode(B) -- expande ancestrais para revelar
+    tree:selectNode(B) -- expands ancestors to reveal
     A.truthy(Aa.expanded)
     A.eq(tree:getSelectedNode(), B)
     tree:collapseAll()
@@ -373,9 +373,9 @@ T["table: clicar no cabeçalho ordena; seleção acompanha a linha"] = function(
     local tbl = ctx:add(GUI.Table.new(p))
     ctx:update(0)
     local sorts = counter(tbl, "sort")
-    click(ctx, 10, 40) -- cabeçalho 18 + linha 2 (32..46): Ana
+    click(ctx, 10, 40) -- header 18 + row 2 (32..46): Ana
     A.eq(tbl:getSelectedRow().name, "Ana")
-    click(ctx, 10, 5) -- ordena por Nome asc
+    click(ctx, 10, 5) -- sorts by "Nome" asc
     A.eq(sorts.n, 1)
     A.eq(tbl:getRow(1).name, "Ana")
     A.eq(tbl:getRow(2).name, "Bruno")
@@ -443,7 +443,7 @@ T["menu: abre com captura e foco; escolher item executa e devolve tudo"] = funct
     A.eq(ctx.input.captured, menu)
     A.eq(ctx.focus.focused, menu)
     A.eq(menu.parent, ctx.root)
-    A.eq(menu.h, 16 + 7 + 16 + 16 + 2) -- itens + separador + borda
+    A.eq(menu.h, 16 + 7 + 16 + 16 + 2) -- items + separator + border
     click(ctx, 15, 10 + 1 + 16 + 7 + 8) -- item B
     A.eq(log[1], "B")
     A.eq(#log, 1)
@@ -512,7 +512,7 @@ T["menu: submenu abre ao passar o mouse e fecha junto com o pai"] = function()
     A.eq(sub.parent, menu)
     local sx, sy = sub:getGlobalPosition()
     A.truthy(sx >= menu.x + menu.w - 4)
-    ctx:mousemoved(20, 15, 0, 0) -- volta ao item "Um": o submenu fecha
+    ctx:mousemoved(20, 15, 0, 0) -- back to item "Um": the submenu closes
     A.eq(menu.submenu, nil)
     ctx:mousemoved(20, 10 + 1 + 16 + 8, 0, 0)
     sub = menu.submenu
@@ -565,7 +565,7 @@ T["menu: destruir aberto não deixa captura ou foco presos"] = function()
     menu:destroy()
     A.eq(ctx.input.captured, nil)
     A.eq(ctx.focus.focused, nil)
-    ctx:mousemoved(5, 5, 0, 0) -- não explode
+    ctx:mousemoved(5, 5, 0, 0) -- does not blow up
 end
 
 -- Dropdown ------------------------------------------------------------------
@@ -589,7 +589,7 @@ T["dropdown: clique abre o menu, escolher muda o valor e devolve o foco"] = func
     A.eq(ch.last.index, 2)
     A.eq(ctx.focus.focused, dd)
     A.eq(ctx.input.captured, nil)
-    -- reabrir com o teclado destaca a opção atual; Esc não altera
+    -- reopening with the keyboard highlights the current option; Esc does not change it
     key(ctx, "return")
     A.truthy(dd:isOpen())
     A.eq(dd.menu.highlight, 2)
@@ -643,15 +643,15 @@ T["tabs: só o conteúdo da aba selecionada fica visível e o clique troca"] = f
     A.eq(c1.y, tabs:getHeaderHeight())
     A.eq(c1.h, 200 - tabs:getHeaderHeight() - 1)
     local ch = counter(tabs, "change")
-    click(ctx, 30, 5) -- aba B (cada aba: 10 + 12 = 22 px)
+    click(ctx, 30, 5) -- tab B (each tab: 10 + 12 = 22 px)
     A.eq(tabs:getSelected(), 2)
     A.falsy(c1.visible)
     A.truthy(c2.visible)
     A.eq(ch.n, 1)
     A.eq(ch.last.index, 2)
-    click(ctx, 30, 5) -- já selecionada: sem novo change
+    click(ctx, 30, 5) -- already selected: no new change
     A.eq(ch.n, 1)
-    click(ctx, 200, 5) -- espaço vazio do cabeçalho
+    click(ctx, 200, 5) -- empty space in the header
     A.eq(tabs:getSelected(), 2)
 end
 
@@ -668,7 +668,7 @@ T["tabs: conteúdo independente mantém o estado ao trocar de aba"] = function()
     tabs:select(2)
     ctx:update(0)
     A.falsy(input:isFocused(), "foco não fica em elemento oculto")
-    ctx:textinput("x") -- não vai para o campo oculto
+    ctx:textinput("x") -- does not go to the hidden field
     tabs:select(1)
     A.eq(input:getText(), "oi")
 end
@@ -685,7 +685,7 @@ T["tabs: teclado, aba desativada e remoção"] = function()
     key(ctx, "left"); A.eq(tabs:getSelected(), 1)
     key(ctx, "end"); A.eq(tabs:getSelected(), 3)
     key(ctx, "home"); A.eq(tabs:getSelected(), 1)
-    click(ctx, 30, 5) -- clicar na desativada não troca
+    click(ctx, 30, 5) -- clicking the disabled one does not switch
     A.eq(tabs:getSelected(), 1)
 
     local content = tabs:getContent(1)
@@ -731,9 +731,9 @@ T["tabs: muitas abas rolam o cabeçalho (setas, roda e aba selecionada)"] = func
     A.truthy(m.over)
     A.eq(m.scroll, 0)
     A.truthy(rects[20].x > tabs.w, "última aba fora da vista")
-    click(ctx, 5, 5) -- seta esquerda sem espaço para rolar
+    click(ctx, 5, 5) -- left arrow with no room to scroll
     A.eq(tabs:getSelected(), 1, "seta não seleciona aba")
-    click(ctx, 200 - 5, 5) -- seta direita
+    click(ctx, 200 - 5, 5) -- right arrow
     A.truthy(tabs.headerScroll > 0)
     local before = tabs.headerScroll
     ctx:mousemoved(100, 5, 0, 0)
@@ -753,7 +753,7 @@ T["tabs: muitas abas rolam o cabeçalho (setas, roda e aba selecionada)"] = func
     A.eq(tabs:_tabAt(1), nil, "área da seta não é aba")
 end
 
--- Integração ----------------------------------------------------------------
+-- Integration ----------------------------------------------------------------
 
 T["integração: lista dentro de uma janela respeita o clipping"] = function()
     local ctx, g = newCtx({ width = 600, height = 400 })
@@ -763,7 +763,7 @@ T["integração: lista dentro de uma janela respeita o clipping"] = function()
     ctx:mousemoved(100, 100, 0, 0)
     ctx:wheelmoved(0, -1)
     A.truthy(list.scroll > 0)
-    click(ctx, 100, 20 + 200 + 20) -- fora da janela
+    click(ctx, 100, 20 + 200 + 20) -- outside the window
     A.eq(list:getSelectedIndex(), nil)
     ctx:draw()
     A.truthy(H.countCalls(g, "printf") > 5)
@@ -810,7 +810,7 @@ T["table: rolagem horizontal quando as colunas excedem a largura"] = function()
 
     tb.hscrollbar:setValue(100)
     A.eq(tb.scrollX, 100)
-    -- o clique no cabeçalho considera o deslocamento: x=60 local -> 160 no conteúdo = coluna B
+    -- the click on the header accounts for the offset: local x=60 -> 160 in the content = column B
     A.eq(tb:_columnAt(60 + tb.scrollX).key, "b")
     tb:setScrollX(9999)
     A.eq(tb.scrollX, 140)
@@ -836,7 +836,7 @@ T["table: barras vertical e horizontal convivem sem se sobrepor"] = function()
     A.truthy(bw > 0, "a tabela tem moldura")
     A.eq(tb.hscrollbar.w, 200 - tb.scrollbar.w - 2 * bw)
     A.eq(tb.scrollbar.y + tb.scrollbar.h, tb.hscrollbar.y, "a vertical termina onde a horizontal começa")
-    -- as barras ficam dentro da moldura: não cobrem a borda do pai
+    -- the bars stay inside the frame: they do not cover the parent's border
     A.eq(tb.scrollbar.x + tb.scrollbar.w, tb.w - bw)
     A.eq(tb.hscrollbar.y + tb.hscrollbar.h, tb.h - bw)
 end

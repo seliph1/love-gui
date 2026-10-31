@@ -6,7 +6,7 @@ local A = require("love-gui.testing.assertions")
 local T = {}
 local unpack = table.unpack or unpack
 
--- love.graphics falso com fontes reais (o InputField mede texto com Font).
+-- fake love.graphics with real fonts (the InputField measures text with Font).
 local function fakeGfx()
     local g = { color = { 1, 1, 1, 1 }, lineWidth = 1, scissor = nil }
     g.font = love.graphics.getFont()
@@ -26,7 +26,7 @@ local function fakeGfx()
     return g
 end
 
--- SpinBox em (10,10) 120x24, focado por um clique no texto. Botões: x 113..129; cima y 10..22.
+-- SpinBox at (10,10) 120x24, focused by a click on the text. Buttons: x 113..129; up y 10..22.
 local function setup(props)
     local ctx = GUI.new({ width = 400, height = 300, renderer = Renderer.new({ graphics = fakeGfx() }) })
     props = props or {}
@@ -106,17 +106,17 @@ end
 
 T["spinbox: botões do mouse, repetição ao segurar e captura"] = function()
     local ctx, el = setup({ value = 5 })
-    click(ctx, 120, 15) -- botão de cima
+    click(ctx, 120, 15) -- up button
     A.eq(el:getValue(), 6)
-    click(ctx, 120, 28) -- botão de baixo
+    click(ctx, 120, 28) -- down button
     A.eq(el:getValue(), 5)
     ctx:mousemoved(120, 15, 0, 0)
     ctx:mousepressed(120, 15, 1, false, 1)
     A.eq(el:getValue(), 6)
     A.eq(ctx.input.captured, el, "segurar captura o mouse")
-    ctx:update(0.5) -- passa do atraso e repete
+    ctx:update(0.5) -- goes past the delay and repeats
     A.truthy(el:getValue() > 7, "repete enquanto pressionado")
-    ctx:mousereleased(300, 200, 1, false, 1) -- solta fora do widget
+    ctx:mousereleased(300, 200, 1, false, 1) -- released outside the widget
     local v = el:getValue()
     ctx:update(1)
     A.eq(el:getValue(), v, "parou de repetir")

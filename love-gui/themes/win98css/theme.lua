@@ -1,12 +1,12 @@
--- Tema "Windows 98" desenhado só com código: sem texturas nem skins, como as recriações em CSS
--- (98.css). O desenho de cada parte (chanfros de 1-2 px em quatro cores do sistema, degradê da
--- barra de título, pixel art da marca, do rádio e dos ícones da janela) fica em `draw.lua` e
--- `pixmaps.lua`, desta pasta; os estilos abaixo só ligam cada parte ao seu painter
--- (`paint`, `arrowPaint`, `trackPaint`... ver `Style.paint`) e dão cores e medidas.
--- Trocar as cores `bevel*` (ou herdar deste tema) dá os esquemas clássicos do Windows.
--- A fonte (Roboto, em assets/fonts) é a única dependência de arquivos fora da pasta.
-local pkg = (...):gsub("%.theme$", "")                       -- ex.: "love-gui.themes.win98css"
-local libRoot = pkg:gsub("%.themes%.win98css$", ""):gsub("%.", "/") -- ex.: "love-gui"
+-- "Windows 98" theme drawn with code only: no textures or skins, like the CSS recreations
+-- (98.css). The drawing of each part (1-2 px bevels in four system colors, title bar
+-- gradient, pixel art for the mark, the radio and the window icons) lives in `draw.lua` and
+-- `pixmaps.lua`, in this folder; the styles below only connect each part to its painter
+-- (`paint`, `arrowPaint`, `trackPaint`... see `Style.paint`) and give colors and measures.
+-- Swapping the `bevel*` colors (or inheriting from this theme) gives the classic Windows schemes.
+-- The font (Roboto, in assets/fonts) is the only file dependency outside the folder.
+local pkg = (...):gsub("%.theme$", "")                       -- e.g.: "love-gui.themes.win98css"
+local libRoot = pkg:gsub("%.themes%.win98css$", ""):gsub("%.", "/") -- e.g.: "love-gui"
 local font = libRoot .. "/assets/fonts/Roboto-Regular.ttf"
 local P = require(pkg .. ".draw")
 
@@ -26,7 +26,7 @@ return {
         textDisabled = { 0.5, 0.5, 0.5 },   -- #808080
         border = { 0.04, 0.04, 0.04 },
         button = FACE,
-        buttonHover = FACE,                 -- o Windows 98 não destaca o botão no hover
+        buttonHover = FACE,                 -- Windows 98 does not highlight the button on hover
         buttonPressed = FACE,
         accent = { 0, 0, 0.5 },             -- #000080
         accentText = WHITE,
@@ -38,7 +38,7 @@ return {
         bevelShadow = { 0.5, 0.5, 0.5 },        -- #808080
         bevelDark = { 0.04, 0.04, 0.04 },       -- #0a0a0a
 
-        -- barra de título: janela ativa e inativa
+        -- title bar: active and inactive window
         titleActiveFrom = { 0, 0, 0.5 },                    -- #000080
         titleActiveTo = { 0.063, 0.518, 0.816 },            -- #1084d0
         titleInactiveFrom = { 0.5, 0.5, 0.5 },              -- #808080
@@ -53,11 +53,11 @@ return {
     styles = {
         default = {
             fontPath = font,
-            disabledShadow = "@bevelHi",    -- texto desativado em relevo
+            disabledShadow = "@bevelHi",    -- embossed disabled text
             focusPaint = P.focus(2),        -- foco pontilhado
         },
 
-        -- agrupamento: moldura "gravada"
+        -- grouping: "engraved" frame
         panel = { bg = "@surface", paint = P.panel, borderWidth = 2 },
 
         button = {
@@ -139,7 +139,7 @@ return {
         titlebar = {
             padding = 3, height = "@titlebarHeight", buttonWidth = 16,
             bg = false, paint = P.titlebar, fg = "@titleInactiveText",
-            checked = { fg = "@accentText" }, -- janela ativa
+            checked = { fg = "@accentText" }, -- active window
         },
     },
 }

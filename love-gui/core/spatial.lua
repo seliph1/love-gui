@@ -1,23 +1,23 @@
--- Índice espacial (hash em grade) dos filhos de um elemento, para desenhar e testar o mouse só
--- nos que cruzam uma região (a área visível de um container rolável com muitos filhos).
+-- Spatial index (grid hash) of an element's children, to draw and hit-test only
+-- those that cross a region (the visible area of a scrollable container with many children).
 --
--- Guarda *índices* em `children` (não os elementos), em coordenadas do pai (espaço do conteúdo):
--- `query(x, y, w, h)` devolve os índices que podem cruzar a região, sem repetição e em ordem
--- crescente, ou seja, na ordem de empilhamento. O resultado fica em cache até a região mudar ou
--- o índice ser reconstruído (`rebuild`), e a tabela devolvida é reutilizada: não a guarde.
+-- Stores *indices* into `children` (not the elements), in parent coordinates (content space):
+-- `query(x, y, w, h)` returns the indices that may cross the region, without repeats and in
+-- ascending order, i.e. in stacking order. The result is cached until the region changes or
+-- the index is rebuilt (`rebuild`), and the returned table is reused: do not keep it.
 --
--- Filhos com `layoutIgnore` (ex.: barras de rolagem) e os que cobrem muitas células vão para a
--- lista "sempre": entram em toda consulta. Filhos invisíveis não são indexados.
--- O índice vale para um estado dos filhos: quem o usa deve descartá-lo (ou ignorá-lo) enquanto o
--- layout estiver sujo, já que adicionar/remover/mover filhos invalida o layout do pai.
+-- Children with `layoutIgnore` (e.g. scrollbars) and those that cover many cells go to the
+-- "always" list: they enter every query. Invisible children are not indexed.
+-- The index is valid for one state of the children: whoever uses it must discard it (or ignore it) while the
+-- layout is dirty, since adding/removing/moving children invalidates the parent's layout.
 local Spatial = {}
 Spatial.__index = Spatial
 
 local floor, max, min = math.floor, math.max, math.min
 
-local LIMIT = 32767            -- índices de célula limitados a [-LIMIT, LIMIT]
+local LIMIT = 32767            -- cell indices clamped to [-LIMIT, LIMIT]
 local STRIDE = 65536
-local MAX_CELLS = 64           -- filho que cobre mais células que isto vai para "sempre"
+local MAX_CELLS = 64           -- a child that covers more cells than this goes to "always"
 
 ---@param cellSize? number
 ---@return table
@@ -62,10 +62,10 @@ function Spatial:rebuild(children)
     end
     self.cells, self.always, self.nalways = cells, always, na
     self.version = self.version + 1
-    self._qx = nil -- invalida o cache
+    self._qx = nil -- invalidates the cache
 end
 
--- Índices dos filhos que podem cruzar [x, x+w) x [y, y+h): devolve (lista, quantidade).
+-- Indices of the children that may cross [x, x+w) x [y, y+h): returns (list, count).
 function Spatial:query(x, y, w, h)
     if self._qx == x and self._qy == y and self._qw == w and self._qh == h then
         return self.out, self.n

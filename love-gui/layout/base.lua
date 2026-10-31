@@ -1,13 +1,13 @@
--- Interface comum dos mecanismos de layout.
+-- Common interface of the layout mechanisms.
 --
--- Um engine é atribuído a um container com `container:setLayout(engine)` e implementa:
---   engine:apply(container)    posiciona/dimensiona os filhos visíveis (x, y, w, h)
---   engine:measure(container)  tamanho de conteúdo desejado (inclui padding), usado por "auto"
+-- An engine is assigned to a container with `container:setLayout(engine)` and implements:
+--   engine:apply(container)    positions/sizes the visible children (x, y, w, h)
+--   engine:measure(container)  desired content size (includes padding), used by "auto"
 --
---- Configuração do container fica no engine (padding, gap...); configuração de cada filho
---- fica em `child.layoutProps` (ver docs/layouts.md). Alterar o engine depois de atribuído
---- exige `container:invalidateLayout()`.
----Engine de layout: atribuído a um container com `container:setLayout(engine)`.
+--- Container configuration lives in the engine (padding, gap...); each child's configuration
+--- lives in `child.layoutProps` (see docs/layouts.md). Changing the engine after it is assigned
+--- requires `container:invalidateLayout()`.
+---Layout engine: assigned to a container with `container:setLayout(engine)`.
 ---@class GUI.Layout
 ---@field new fun(opts?: table): GUI.Layout
 ---@field super GUI.Layout|nil
@@ -22,7 +22,7 @@ local function copy(t)
     return c
 end
 
---- Layout:extend() deriva um engine; Classe.new(opts) copia `opts` para a instância.
+--- Layout:extend() derives an engine; Class.new(opts) copies `opts` onto the instance.
 ---@generic T
 ---@param self T
 ---@return T
@@ -36,23 +36,23 @@ end
 
 Layout.new = function(opts) return setmetatable(copy(opts), Layout) end
 
----Posiciona/dimensiona os filhos visíveis do container.
+---Positions/sizes the container's visible children.
 ---@param container GUI.Element
-function Layout:apply(container) error("layout: apply não implementado") end
----Tamanho de conteúdo desejado (inclui padding).
+function Layout:apply(container) error("layout: apply is not implemented") end
+---Desired content size (includes padding).
 ---@param container GUI.Element
 ---@return number w
 ---@return number h
 function Layout:measure(container) return 0, 0 end
 
 ---------------------------------------------------------------------------
--- Utilitários compartilhados pelos engines
+-- Utilities shared by the engines
 ---------------------------------------------------------------------------
 
 local EMPTY = {}
 Layout.EMPTY = EMPTY
 
---- Número (todos os lados) ou {left, top, right, bottom}; ausentes valem 0.
+--- Number (all sides) or {left, top, right, bottom}; missing ones are 0.
 ---@param v GUI.Insets|nil
 ---@return number left
 ---@return number top
@@ -64,9 +64,9 @@ function Layout.insets(v)
     return v.left or 0, v.top or 0, v.right or 0, v.bottom or 0
 end
 
---- Espaço reservado dentro do container antes dos filhos: borda (`container.borderWidth`) +
---- padding. O `padding` do elemento tem precedência sobre `fallback` (o `padding` do engine).
---- Retorna left, top, right, bottom.
+--- Space reserved inside the container before the children: border (`container.borderWidth`) +
+--- padding. The element's `padding` takes precedence over `fallback` (the engine's `padding`).
+--- Returns left, top, right, bottom.
 ---@param container GUI.Element
 ---@param fallback? GUI.Insets
 ---@return number left
@@ -81,7 +81,7 @@ function Layout.boxInsets(container, fallback)
     return bl + pl, bt + pt, br + pr, bb + pb
 end
 
---- Margem externa do filho: `el.margin` tem precedência sobre `layoutProps.margin`.
+--- The child's outer margin: `el.margin` takes precedence over `layoutProps.margin`.
 ---@param el GUI.Element
 ---@param lp? GUI.LayoutProps
 ---@return number left
@@ -94,7 +94,7 @@ function Layout.margins(el, lp)
     return Layout.insets(m)
 end
 
---- Filhos que participam do layout (visíveis e sem `layoutIgnore`), na ordem da árvore.
+--- Children that take part in the layout (visible and without `layoutIgnore`), in tree order.
 ---@param container GUI.Element
 ---@return GUI.Element[]
 function Layout.items(container)
@@ -107,8 +107,8 @@ end
 
 local function round(v) return math.floor(v + 0.5) end
 
---- Aplica a caixa ao filho, arredondando as bordas (não as larguras) para não abrir
---- frestas de 1px entre vizinhos.
+--- Applies the box to the child, rounding the edges (not the widths) so as not to open
+--- 1px gaps between neighbors.
 ---@param el GUI.Element
 ---@param x number
 ---@param y number

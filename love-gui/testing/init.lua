@@ -1,5 +1,5 @@
 ---@diagnostic disable
--- Lista de suítes executadas por `love . --test`.
+-- List of suites run by `love . --test`.
 return {
     "love-gui.testing.test_element",
     "love-gui.testing.test_context",
@@ -34,4 +34,5 @@ return {
     "love-gui.testing.test_code_editor",
     "love-gui.testing.test_console",
     "love-gui.testing.test_win98css",
+    "love-gui.testing.test_tutorial",
 }

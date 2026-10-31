@@ -1,8 +1,8 @@
--- Painters do tema win98css: o desenho de cada parte dos widgets, com chanfros de 1-2 px em
--- quatro cores do sistema (`bevelHi/Light/Shadow/Dark`, definidas no tema). Cada função segue a
--- assinatura de `Style.paint`: fn(el, r, x, y, w, h, st, info). Cores e medidas continuam vindo
--- do estilo do elemento (`el:getStyle`), então um tema derivado muda a aparência só trocando
--- cores. Só usa as primitivas neutras do Renderer (rect, bitmap, gradient, dotRect).
+-- Painters of the win98css theme: the drawing of each widget part, with 1-2 px bevels in
+-- four system colors (`bevelHi/Light/Shadow/Dark`, defined in the theme). Each function follows the
+-- signature of `Style.paint`: fn(el, r, x, y, w, h, st, info). Colors and measures still come
+-- from the element's style (`el:getStyle`), so a derived theme changes the look just by swapping
+-- colors. It only uses the Renderer's neutral primitives (rect, bitmap, gradient, dotRect).
 local pkg = (...):gsub("%.draw$", "")
 local Pixmaps = require(pkg .. ".pixmaps")
 local Icons = require((pkg:gsub("%.themes%.win98css$", "")) .. ".render.icons")
@@ -15,13 +15,13 @@ local P = {}
 -- Chanfros
 ---------------------------------------------------------------------------
 
--- Papéis das cores de cada tipo: contorno externo (cima/esquerda, baixo/direita) e interno. Sem os
--- dois últimos, o chanfro tem 1 px; com `open`, a borda de baixo não é desenhada (abas).
+-- Color roles of each kind: outer outline (top/left, bottom/right) and inner. Without the last
+-- two, the bevel is 1 px; with `open`, the bottom border is not drawn (tabs).
 local KINDS = {
-    raised = { "hi", "dark", "light", "shadow" },       -- botões
-    pressed = { "dark", "hi", "shadow", "light" },      -- botão pressionado
-    sunken = { "shadow", "hi", "dark", "light" },       -- campos, listas, trilhos
-    window = { "light", "dark", "hi", "shadow" },       -- moldura de janela
+    raised = { "hi", "dark", "light", "shadow" },       -- buttons
+    pressed = { "dark", "hi", "shadow", "light" },      -- pressed button
+    sunken = { "shadow", "hi", "dark", "light" },       -- fields, lists, tracks
+    window = { "light", "dark", "hi", "shadow" },       -- window frame
     etched = { "shadow", "hi", "hi", "shadow" },        -- grupos
     soft = { "shadow", "hi" },                          -- 1 px afundado (progresso)
     tab = { "hi", "dark", "light", "shadow", open = true },
@@ -29,7 +29,7 @@ local KINDS = {
 
 local palettes = setmetatable({}, { __mode = "k" })
 
--- Cores `bevel*` do tema do elemento, montadas uma vez por tema.
+-- `bevel*` colors of the element's theme, assembled once per theme.
 local function palette(el)
     local theme = el:getContext().theme
     local p = palettes[theme]
@@ -43,8 +43,8 @@ local function palette(el)
     return p
 end
 
--- Quatro linhas de contorno. As de cima e da esquerda (tl) não cobrem o canto oposto: ele fica
--- com a cor de baixo/direita (br), como no Windows.
+-- Four outline lines. The top and left ones (tl) do not cover the opposite corner: it keeps
+-- the bottom/right color (br), as in Windows.
 local function frame(r, x, y, w, h, tl, br, open)
     if w < 1 or h < 1 then return end
     r:rect(x, y, w - 1, 1, tl)
@@ -59,19 +59,19 @@ local function bevel(el, r, kind, x, y, w, h)
     if k[3] then frame(r, x + 1, y + 1, w - 2, k.open and h - 1 or h - 2, p[k[3]], p[k[4]], k.open) end
 end
 
--- Preenche com a cor `prop` do estilo (padrão `bg`), se houver.
+-- Fills with the style's `prop` color (default `bg`), if any.
 local function fill(el, r, x, y, w, h, prop)
     local c = el:getStyle(prop or "bg")
     if c then r:rect(x, y, w, h, c) end
 end
 
--- Pixel art centralizada em (x, y, w, h), com a cor `color` no caractere "X".
+-- Pixel art centered in (x, y, w, h), with color `color` on the "X" character.
 local function glyph(r, rows, x, y, w, h, color, dx, dy)
     r:bitmap(x + floor((w - #rows[1]) / 2) + (dx or 0), y + floor((h - #rows) / 2) + (dy or 0), rows, { X = color })
 end
 
--- Xadrez de 1 px (pixels alternados de c1 e c2) ancorado à tela: trilho das barras de rolagem.
--- Usa uma imagem 2x2 repetida; sem `love.image`/`newQuad` (testes), preenche com a média.
+-- 1 px checkerboard (alternating pixels of c1 and c2) anchored to the screen: scrollbar track.
+-- Uses a repeated 2x2 image; without `love.image`/`newQuad` (tests), it fills with the average.
 local tiles = setmetatable({}, { __mode = "k" })
 
 local function checker(r, x, y, w, h, c1, c2)
@@ -101,7 +101,7 @@ local function checker(r, x, y, w, h, c1, c2)
         r:rect(x, y, w, h, { (c1[1] + c2[1]) / 2, (c1[2] + c2[2]) / 2, (c1[3] + c2[3]) / 2 })
         return
     end
-    tile.quad:setViewport(x % 2, y % 2, w, h, 2, 2) -- o viewport prende o padrão aos pixels da tela
+    tile.quad:setViewport(x % 2, y % 2, w, h, 2, 2) -- the viewport pins the pattern to the screen pixels
     gfx.setColor(1, 1, 1, r.alpha)
     gfx.draw(tile.image, tile.quad, x, y)
 end
@@ -110,7 +110,7 @@ end
 -- Fundos (`paint`)
 ---------------------------------------------------------------------------
 
--- Fábrica: preenchimento + chanfro; `pressedKind` (opcional) vale com o botão pressionado.
+-- Factory: fill + bevel; `pressedKind` (optional) applies while the button is pressed.
 local function box(kind, pressedKind)
     return function(el, r, x, y, w, h, st)
         fill(el, r, x, y, w, h)
@@ -126,11 +126,11 @@ P.window = box("window")
 P.progress = box("soft")
 P.header = box("raised")
 
--- só a moldura de um campo (`borderPaint`: redesenhada por cima dos filhos)
+-- only a field's frame (`borderPaint`: redrawn on top of the children)
 function P.fieldBorder(el, r, x, y, w, h) bevel(el, r, "sunken", x, y, w, h) end
 
--- Barra de título: degradê horizontal (azul na janela ativa, cinza na inativa) e o negrito
--- simulado do Windows (o texto de novo 1 px à direita; o normal é desenhado pela barra).
+-- Title bar: horizontal gradient (blue on the active window, gray on the inactive) and the
+-- simulated Windows bold (the text again 1 px to the right; the normal one is drawn by the bar).
 function P.titlebar(el, r, x, y, w, h, st)
     local theme = el:getContext().theme
     local from, to = "titleInactiveFrom", "titleInactiveTo"
@@ -145,7 +145,7 @@ function P.titlebar(el, r, x, y, w, h, st)
     end
     local tx, tw = x + pad + 1, max(0, right - 2 * pad)
     local native = Icons.size(win.icon)
-    if native > 0 then -- o texto começa depois do ícone (como em Titlebar:drawSelf)
+    if native > 0 then -- the text starts after the icon (as in Titlebar:drawSelf)
         local off = (win.iconSize or native) + el:getStyle("iconGap", 4)
         tx, tw = tx + off, max(0, tw - off)
     end
@@ -154,7 +154,7 @@ function P.titlebar(el, r, x, y, w, h, st)
 end
 
 ---------------------------------------------------------------------------
--- Indicadores (`indicatorPaint`): Checkbox, Radio e Toggle
+-- Indicators (`indicatorPaint`): Checkbox, Radio and Toggle
 ---------------------------------------------------------------------------
 
 function P.checkbox(el, r, x, y, w, h)
@@ -173,7 +173,7 @@ function P.radio(el, r, x, y, w, h)
     if el.checked then r:bitmap(ox + 4, oy + 4, Pixmaps.radioDot, { X = el:getStyle("mark") }) end
 end
 
--- trilho afundado (`bg`; `checked` do estilo troca a cor) e botão elevado que desliza
+-- sunken track (`bg`; the style's `checked` swaps the color) and raised knob that slides
 function P.toggle(el, r, x, y, w, h)
     fill(el, r, x, y, w, h)
     bevel(el, r, "sunken", x, y, w, h)
@@ -187,8 +187,8 @@ end
 -- Dropdown
 ---------------------------------------------------------------------------
 
--- campo afundado; com foco, o texto selecionado ganha o realce (o `fg` do estado `focused`
--- do estilo já é o texto claro)
+-- sunken field; with focus, the selected text gets the highlight (the `fg` of the style's
+-- `focused` state is already the light text)
 function P.dropdown(el, r, x, y, w, h, st)
     P.field(el, r, x, y, w, h, st)
     if st.focused and el:getSelectedItem() then
@@ -196,7 +196,7 @@ function P.dropdown(el, r, x, y, w, h, st)
     end
 end
 
--- botão da seta dentro do campo; afundado enquanto a lista está aberta
+-- arrow button inside the field; sunken while the list is open
 function P.dropdownArrow(el, r, x, y, w, h)
     local bx, by, bw, bh = x, y + 2, w - 2, h - 4
     local open = el:isOpen()
@@ -206,7 +206,7 @@ function P.dropdownArrow(el, r, x, y, w, h)
 end
 
 ---------------------------------------------------------------------------
--- Slider e ProgressBar
+-- Slider and ProgressBar
 ---------------------------------------------------------------------------
 
 function P.sliderTrack(el, r, x, y, w, h)
@@ -221,7 +221,7 @@ function P.sliderThumb(el, r, x, y, w, h)
     bevel(el, r, "raised", x, y, w, h)
 end
 
--- blocos de `fillBlock` px separados por `fillGap` px; só entram blocos inteiros
+-- blocks of `fillBlock` px separated by `fillGap` px; only whole blocks fit
 function P.progressFill(el, r, x, y, w, h)
     local block, gap = el:getStyle("fillBlock", 8), el:getStyle("fillGap", 2)
     local color = el:getStyle("fill")
@@ -231,14 +231,14 @@ function P.progressFill(el, r, x, y, w, h)
 end
 
 ---------------------------------------------------------------------------
--- Scrollbar e SpinBox
+-- Scrollbar and SpinBox
 ---------------------------------------------------------------------------
 
 function P.scrollTrack(el, r, x, y, w, h)
     checker(r, x, y, w, h, el:getStyle("bg"), el:getStyle("trackPattern"))
 end
 
--- botão de seta; `dir` -1 = início (cima/esquerda), 1 = fim (baixo/direita)
+-- arrow button; `dir` -1 = start (up/left), 1 = end (down/right)
 local function scrollButton(dir)
     return function(el, r, x, y, w, h)
         local scrollable = el:isScrollable()
@@ -261,7 +261,7 @@ function P.scrollThumb(el, r, x, y, w, h)
     bevel(el, r, "raised", x, y, w, h)
 end
 
--- os dois botões empilhados do SpinBox, dentro da moldura do campo
+-- the SpinBox's two stacked buttons, inside the field's frame
 function P.spin(el, r, x, y, w, h)
     local fb = el:getStyle("borderWidth", 2)
     local total = h - 2 * fb
@@ -278,7 +278,7 @@ function P.spin(el, r, x, y, w, h)
 end
 
 ---------------------------------------------------------------------------
--- Tabs, Table e Tree
+-- Tabs, Table and Tree
 ---------------------------------------------------------------------------
 
 function P.tabBody(el, r, x, y, w, h)
@@ -286,8 +286,8 @@ function P.tabBody(el, r, x, y, w, h)
     bevel(el, r, "raised", x, y, w, h)
 end
 
--- info: active, hover, index, minX, maxX. A aba ativa avança 2 px para os lados (dentro do
--- widget) e cobre a borda de cima do corpo; as outras terminam na linha do corpo.
+-- info: active, hover, index, minX, maxX. The active tab extends 2 px to the sides (inside the
+-- widget) and covers the body's top border; the others end at the body's line.
 function P.tab(el, r, x, y, w, h, st, info)
     local hh, bw = el:getHeaderHeight(), el:getStyle("borderWidth", 2)
     local ty, th = y, h
@@ -312,7 +312,7 @@ function P.tableHeader(el, r, x, y, w, h)
     bevel(el, r, "raised", x, y, w, h)
 end
 
--- caixa 9x9 com "-" (nó aberto) ou "+" (fechado)
+-- 9x9 box with "-" (open node) or "+" (closed)
 function P.treeArrow(el, r, x, y, w, h, st, info)
     local bx, by = x + floor((w - 9) / 2), y + floor((h - 9) / 2)
     local fg = el:getStyle("fg")
@@ -323,10 +323,10 @@ function P.treeArrow(el, r, x, y, w, h, st, info)
 end
 
 ---------------------------------------------------------------------------
--- Separador, janela e foco
+-- Separator, window and focus
 ---------------------------------------------------------------------------
 
--- linha de sombra com a linha clara colada (relevo)
+-- shadow line with the light line right next to it (emboss)
 function P.separator(el, r, x, y, w, h)
     local t, fg, hi = el.thickness, el:getStyle("fg"), el:getStyle("highlight")
     if el.vertical then
@@ -340,17 +340,17 @@ function P.separator(el, r, x, y, w, h)
     end
 end
 
--- ícones dos botões da barra de título (el.kind); descem 1 px com o botão pressionado
+-- title bar button icons (el.kind); move down 1 px with the button pressed
 function P.windowGlyph(el, r, x, y, w, h)
     local rows = Pixmaps[el.kind]
     if not rows then return end
     local off = el.pressed and 1 or 0
     local fg = el:getStyle("fg")
-    local dy = el.kind == "minimize" and (h - 5 - floor((h - #rows) / 2)) or 0 -- a barra fica embaixo
+    local dy = el.kind == "minimize" and (h - 5 - floor((h - #rows) / 2)) or 0 -- the bar stays at the bottom
     glyph(r, rows, x, y, w, h, fg, off, dy + off)
 end
 
--- foco: contorno pontilhado recuado `inset` px
+-- focus: dotted outline inset by `inset` px
 function P.focus(inset)
     return function(el, r, x, y, w, h)
         if w - 2 * inset < 2 or h - 2 * inset < 2 then return end

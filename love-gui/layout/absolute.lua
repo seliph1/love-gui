@@ -1,9 +1,9 @@
--- Layout absoluto: cada filho mantém a posição (x, y) que tem.
--- Só mexe no tamanho de quem declara `layoutProps` (width/height number|"auto", min/max).
+-- Absolute layout: each child keeps the (x, y) position it has.
+-- It only touches the size of children that declare `layoutProps` (width/height number|"auto", min/max).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Layout = require(prefix .. ".base")
 
----Cada filho mantém a posição (x, y) que tem.
+---Each child keeps the (x, y) position it has.
 ---@class GUI.Absolute : GUI.Layout
 ---@field new fun(opts?: table): GUI.Absolute
 local Absolute = Layout:extend()
@@ -18,7 +18,7 @@ function Absolute:apply(container)
     end
 end
 
---- Caixa que envolve todos os filhos visíveis (a partir da origem do container).
+--- Box that encloses all visible children (starting from the container's origin).
 ---@param container GUI.Element
 ---@return number w
 ---@return number h

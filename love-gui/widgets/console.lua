@@ -1,32 +1,32 @@
--- Console: LogView + campo de comando com histórico e registro de comandos.
+-- Console: LogView + command field with history and command registry.
 --
--- Digite uma linha e pressione Enter: ela é ecoada no log (nível "input"), guardada no histórico
--- (Cima/Baixo navegam) e executada. A primeira palavra é o nome do comando, o resto são argumentos
--- separados por espaço (aspas "..." agrupam). Comandos embutidos: help, clear.
--- Props: prompt (padrão "> "), maxLines, maxHistory (padrão 100), showTime, echo (padrão true),
+-- Type a line and press Enter: it is echoed in the log ("input" level), stored in the history
+-- (Up/Down navigate) and executed. The first word is the command name, the rest are arguments
+-- separated by spaces (quotes "..." group). Built-in commands: help, clear.
+-- Props: prompt (default "> "), maxLines, maxHistory (default 100), showTime, echo (default true),
 -- placeholder.
 -- API: register(name, fn, help), unregister(name), execute(line), print/info/warn/error/success/
--- debug (vão para o log), clear(), setHistory/getHistory. `fn(args, console)` pode devolver texto
--- (impresso) ou usar console:print. Erros de Lua no comando viram linhas "error".
--- Eventos: "command" ({ line, name, args, known }) a cada linha executada.
--- `Console.window(gui, props)` cria uma janela já com o console dentro e devolve (window, console).
+-- debug (go to the log), clear(), setHistory/getHistory. `fn(args, console)` may return text
+-- (printed) or use console:print. Lua errors in the command become "error" lines.
+-- Events: "command" ({ line, name, args, known }) on every executed line.
+-- `Console.window(gui, props)` creates a window with the console already inside and returns (window, console).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Container = require(prefix .. ".container")
 local TextInput = require(prefix .. ".text_input")
 local LogView = require(prefix .. ".log_view")
 
----Propriedades de `GUI.Console.new`.
+---Properties of `GUI.Console.new`.
 ---@class GUI.ConsoleProps : GUI.ContainerProps
 ---@field prompt? string
 ---@field maxLines? integer
 ---@field maxHistory? integer
 ---@field showTime? boolean
----@field echo? boolean                  # ecoa a linha digitada no log (padrão true)
+---@field echo? boolean                  # echoes the typed line in the log (default true)
 ---@field placeholder? string
 
 ---@alias GUI.ConsoleCommand fun(args: string[], console: GUI.Console): any
 
----Campo de comando (Cima/Baixo percorrem o histórico).
+---Command field (Up/Down walk through the history).
 ---@class GUI.ConsoleInput : GUI.TextInput
 local ConsoleInput = TextInput:extend()
 
@@ -62,19 +62,19 @@ function Console:create(props)
         maxLines = el.maxLines, showTime = el.showTime, layoutProps = { grow = 1 },
     }))
     el.input = el:add(ConsoleInput.new({
-        placeholder = el.placeholder or "Digite um comando (help)", layoutProps = { height = 26 },
+        placeholder = el.placeholder or "Type a command (help)", layoutProps = { height = 26 },
     }))
     el.input.console = el
     el.input:on("submit", function(ev) el:submit() end)
     el.input:on("change", function() el._histPos = nil end)
 
-    el:register("help", function(_, c) c:_printHelp() end, "lista os comandos")
-    el:register("clear", function(_, c) c:clear() end, "limpa o log")
+    el:register("help", function(_, c) c:_printHelp() end, "lists the commands")
+    el:register("clear", function(_, c) c:clear() end, "clears the log")
     return el
 end
 
 ---------------------------------------------------------------------------
--- Log (delegado ao LogView)
+-- Log (delegated to the LogView)
 ---------------------------------------------------------------------------
 
 ---@param text any
@@ -91,7 +91,7 @@ function Console:clear() self.log:clear() end
 -- Comandos
 ---------------------------------------------------------------------------
 
----Registra (ou substitui) um comando.
+---Registers (or replaces) a command.
 ---@param name string
 ---@param fn GUI.ConsoleCommand
 ---@param help? string
@@ -108,7 +108,7 @@ function Console:_printHelp()
     local names = {}
     for name in pairs(self.commands) do names[#names + 1] = name end
     table.sort(names)
-    self:print("Comandos:")
+    self:print("Commands:")
     for _, name in ipairs(names) do
         local help = self.commands[name].help
         self:print("  " .. name .. (help and (" - " .. help) or ""))
@@ -139,7 +139,7 @@ function Console.parse(line)
     return args
 end
 
----Executa uma linha como se tivesse sido digitada (sem tocar no campo de texto).
+---Executes a line as if it had been typed (without touching the text field).
 ---@param line string
 function Console:execute(line)
     line = line:match("^%s*(.-)%s*$")
@@ -156,12 +156,12 @@ function Console:execute(line)
             self:print(result)
         end
     else
-        self:error("comando desconhecido: " .. name .. " (digite help)")
+        self:error("unknown command: " .. name .. " (type help)")
     end
     self:emit("command", { line = line, name = name, args = args, known = cmd ~= nil })
 end
 
----Lê o campo, guarda no histórico, limpa e executa.
+---Reads the field, stores it in the history, clears and executes.
 function Console:submit()
     local line = self.input:getText():match("^%s*(.-)%s*$")
     self.input:setText("", true)
@@ -176,7 +176,7 @@ function Console:submit()
 end
 
 ---------------------------------------------------------------------------
--- Histórico
+-- History
 ---------------------------------------------------------------------------
 
 ---@return string[]
@@ -188,7 +188,7 @@ function Console:setHistory(list)
     self._histPos = nil
 end
 
--- dir = -1 (anterior) ou 1 (próximo). Devolve true se algo mudou.
+-- dir = -1 (previous) or 1 (next). Returns true if something changed.
 function Console:_historyStep(dir)
     local h = self.history
     if #h == 0 then return false end
@@ -210,13 +210,13 @@ function Console:_historyStep(dir)
     return true
 end
 
----Foco no campo de comando.
+---Focus on the command field.
 function Console:focusInput()
     local ctx = self:getContext()
     if ctx then ctx.focus:set(self.input) end
 end
 
----Cria uma janela com um Console e devolve `(janela, console)`.
+---Creates a window with a Console and returns `(window, console)`.
 ---@param gui GUI.Context
 ---@param props? { title?: string, x?: number, y?: number, w?: number, h?: number, console?: GUI.ConsoleProps }
 ---@return GUI.Window win, GUI.Console console

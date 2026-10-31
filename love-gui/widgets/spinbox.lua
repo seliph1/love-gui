@@ -1,17 +1,17 @@
--- SpinBox: campo numérico com botões de incremento/decremento (um TextInput de uma linha).
--- Props: value (min), min (0), max (100), step (1), decimals (derivado de `step` se omitido).
--- Evento "change" com `ev.value` (só quando o valor muda; o "change" de texto do TextInput não
--- é emitido aqui). "submit" (Enter) e `getText()` continuam valendo.
--- O texto digitado só vira valor ao confirmar (Enter, perder o foco, setas/botões): vira número,
--- é ajustado a `step` (a partir de `min`) e limitado a [min, max]; texto inválido volta ao valor atual.
--- Teclado (focado): Cima/Baixo somam/subtraem `step`; PageUp/PageDown, 10 passos; roda do mouse
--- (só com foco) idem. Os botões repetem enquanto pressionados.
+-- SpinBox: numeric field with increment/decrement buttons (a single-line TextInput).
+-- Props: value (min), min (0), max (100), step (1), decimals (derived from `step` if omitted).
+-- "change" event with `ev.value` (only when the value changes; TextInput's text "change" is
+-- not emitted here). "submit" (Enter) and `getText()` still work.
+-- The typed text only becomes a value on confirmation (Enter, losing focus, arrows/buttons): it becomes a number,
+-- is snapped to `step` (from `min`) and clamped to [min, max]; invalid text reverts to the current value.
+-- Keyboard (focused): Up/Down add/subtract `step`; PageUp/PageDown, 10 steps; mouse wheel
+-- (only with focus) likewise. The buttons repeat while pressed.
 -- API: getValue, setValue(v, silent), setRange(min, max), commit().
--- Estilo (`spinbox`, herda de `input`): spinWidth (largura da coluna de botões, 16), spinInset
--- (distância da borda direita, 1), button/buttonActive/arrow/borderColor (sem skin) e `spinSkin`
--- (imagem dos dois botões empilhados, no tamanho original, centralizada na altura).
--- Com `spinSplit = true` os botões ficam um em cada ponta (menos à esquerda, mais à direita),
--- com as skins `spinDecSkin`/`spinIncSkin`; o texto não é reservado: use `padding` >= spinWidth + spinInset.
+-- Style (`spinbox`, inherits from `input`): spinWidth (width of the button column, 16), spinInset
+-- (distance from the right edge, 1), button/buttonActive/arrow/borderColor (no skin) and `spinSkin`
+-- (image of the two stacked buttons, at original size, centered in height).
+-- With `spinSplit = true` the buttons sit one at each end (minus on the left, plus on the right),
+-- with the skins `spinDecSkin`/`spinIncSkin`; the text is not reserved: use `padding` >= spinWidth + spinInset.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local TextInput = require(prefix .. ".text_input")
 local Scrollbar = require(prefix .. ".scrollbar")
@@ -20,15 +20,15 @@ local Style = require(base .. ".render.style")
 
 local REPEAT_DELAY, REPEAT_INTERVAL = 0.4, 0.05
 
----Propriedades de `GUI.SpinBox.new`.
+---Properties of `GUI.SpinBox.new`.
 ---@class GUI.SpinBoxProps : GUI.TextInputProps
 ---@field value? number
----@field min? number                   # padrão 0
----@field max? number                   # padrão 100
----@field step? number                  # padrão 1
+---@field min? number                   # default 0
+---@field max? number                   # default 100
+---@field step? number                  # default 1
 ---@field decimals? integer
 
----Campo numérico com botões de incremento. Evento `"change"` (`ev.value`).
+---Numeric field with increment buttons. `"change"` event (`ev.value`).
 ---@class GUI.SpinBox : GUI.TextInput
 ---@field new fun(props?: GUI.SpinBoxProps): GUI.SpinBox
 ---@field value number
@@ -38,13 +38,13 @@ local REPEAT_DELAY, REPEAT_INTERVAL = 0.4, 0.05
 local SpinBox = TextInput:extend()
 SpinBox.styleName = "spinbox"
 
--- Casas decimais de `step` (0.25 -> 2), no máximo 6.
+-- Decimal places of `step` (0.25 -> 2), at most 6.
 local function decimalsOf(step)
     local frac = string.format("%.6f", step):match("%.(%d+)$") or ""
     return #frac:gsub("0+$", "")
 end
 
--- Só dígitos, separador decimal e sinal; o filtro do InputField devolve true para REMOVER.
+-- Only digits, decimal separator and sign; the InputField filter returns true to REMOVE.
 local function removeChar(c) return not c:find("^[%d%.,%-+]$") end
 
 function SpinBox:create(props)
@@ -61,10 +61,10 @@ function SpinBox:create(props)
 end
 
 ---------------------------------------------------------------------------
--- Valor
+-- Value
 ---------------------------------------------------------------------------
 
--- Ajusta `v` a `step` (a partir de `min`) e aos limites, sem ruído de ponto flutuante.
+-- Snaps `v` to `step` (from `min`) and to the limits, without floating-point noise.
 function SpinBox:_clamp(v)
     if self.step > 0 then v = self.min + math.floor((v - self.min) / self.step + 0.5) * self.step end
     v = math.min(math.max(v, self.min), self.max)
@@ -100,14 +100,14 @@ function SpinBox:setRange(min, max)
     self:setValue(self.value)
 end
 
---- Converte o texto digitado em valor (ou volta ao valor atual se não for um número).
----Confirma o texto digitado como valor.
+--- Converts the typed text into a value (or goes back to the current value if it is not a number).
+---Commits the typed text as the value.
 function SpinBox:commit()
     local n = tonumber((self.field:getText():gsub(",", ".")))
     if n then self:setValue(n) else self:_showValue() end
 end
 
----Soma `n` passos ao valor.
+---Adds `n` steps to the value.
 ---@param n number
 function SpinBox:stepBy(n)
     if not self:isEnabled() then return end
@@ -115,11 +115,11 @@ function SpinBox:stepBy(n)
     self:setValue(self.value + n * self.step)
 end
 
--- O texto não gera "change": o evento do SpinBox é o de valor.
+-- The text does not produce "change": the SpinBox's event is the value one.
 function SpinBox:_notify() end
 
 ---------------------------------------------------------------------------
--- Geometria dos botões
+-- Button geometry
 ---------------------------------------------------------------------------
 
 function SpinBox:_spinWidth() return self:getStyle("spinWidth", 16) end
@@ -132,7 +132,7 @@ function SpinBox:_rightInset()
     return self:_spinWidth() + self:_spinInset()
 end
 
--- Direção do botão em (lx, ly) locais: 1 (aumentar), -1 (diminuir) ou nil fora dos botões.
+-- Button direction at local (lx, ly): 1 (increase), -1 (decrease) or nil outside the buttons.
 function SpinBox:_buttonAt(lx, ly)
     if self:_split() then
         local sw, inset = self:_spinWidth(), self:_spinInset()
@@ -196,7 +196,7 @@ function SpinBox:handleEvent(ev)
     elseif t == "wheel" and self:isFocused() then
         if ev.dy ~= 0 then self:stepBy(ev.dy > 0 and 1 or -1) end
         ev:preventDefault()
-        ev:stopPropagation() -- a roda ajusta o valor; não rola o pai
+        ev:stopPropagation() -- the wheel adjusts the value; it does not scroll the parent
         return
     elseif t == "keydown" then
         local key = ev.key
@@ -209,7 +209,7 @@ function SpinBox:handleEvent(ev)
             ev:preventDefault()
             return
         elseif key == "return" or key == "kpenter" then
-            self:commit() -- antes de "submit", que então já vê o texto normalizado
+            self:commit() -- before "submit", which then already sees the normalized text
         end
     elseif t == "blur" then
         self:_release()
@@ -224,7 +224,7 @@ function SpinBox:onDestroy()
 end
 
 ---------------------------------------------------------------------------
--- Desenho
+-- Drawing
 ---------------------------------------------------------------------------
 
 function SpinBox:drawSelf(r, x, y)
@@ -236,7 +236,7 @@ function SpinBox:drawSelf(r, x, y)
         return
     end
     local bx = x + self.w - sw - inset
-    -- `spinPaint` (do tema) ou `spinSkin` (imagem): os dois botões empilhados
+    -- `spinPaint` (from the theme) or `spinSkin` (image): the two stacked buttons
     if Style.paint(self, r, "spinPaint", bx, y, sw, self.h) then return end
     if Style.drawIcon(self, r, "spinSkin", bx, y, sw, self.h) then return end
 
@@ -248,7 +248,7 @@ function SpinBox:drawSelf(r, x, y)
         local active = self.pressed and self._held == dir
         r:rect(bx, by, sw, bh, self:getStyle(active and "buttonActive" or "button"))
         if bwid > 0 then r:border(bx, by, sw, bh, self:getStyle("borderColor"), bwid) end
-        -- Scrollbar.drawArrow: -1 aponta para cima, 1 para baixo
+        -- Scrollbar.drawArrow: -1 points up, 1 points down
         if arrow then Scrollbar.drawArrow(r, bx, by, sw, bh, true, -dir, arrow) end
     end
 end

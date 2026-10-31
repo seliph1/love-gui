@@ -1,24 +1,24 @@
--- Base dos widgets: Element + construtor por classe e utilitários de texto/eventos.
+-- Widget base: Element + per-class constructor and text/event utilities.
 --
--- Convenções comuns a todos os widgets (ver docs/widgets.md):
---   * `Classe.new(props)` / `Classe:create(props)`; as props são copiadas para o objeto.
---   * `styleName` seleciona o estilo no tema; estados visuais vêm de Style.states
+-- Conventions common to all widgets (see docs/widgets.md):
+--   * `Class.new(props)` / `Class:create(props)`; props are copied onto the object.
+--   * `styleName` selects the style in the theme; visual states come from Style.states
 --     (hover, pressed, checked, focused, disabled).
---   * Ação do usuário -> evento semântico que não sobe (`bubbles = false`):
---     "action" (Button), "change" (Checkbox/Radio/Toggle/Slider, com `ev.value`).
---   * Um widget desativado nunca recebe eventos de entrada, logo não dispara ações.
+--   * User action -> semantic event that does not bubble (`bubbles = false`):
+--     "action" (Button), "change" (Checkbox/Radio/Toggle/Slider, with `ev.value`).
+--   * A disabled widget never receives input events, so it never fires actions.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local base = prefix:gsub("%.widgets$", "")
 local Element = require(base .. ".core.element")
 local Events = require(base .. ".core.events")
 local Style = require(base .. ".render.style")
 
----Base dos widgets: um `Element` com construtor por classe e utilitários de texto/eventos.
+---Widget base: an `Element` with a per-class constructor and text/event utilities.
 ---@class GUI.Widget : GUI.Element
 ---@field new fun(props?: GUI.ElementProps): GUI.Widget
 local Widget = Element:extend()
 
---- Cada subclasse ganha o seu próprio `new` (o herdado de Element criaria um Element puro).
+--- Each subclass gets its own `new` (the one inherited from Element would create a plain Element).
 ---@generic T
 ---@param self T
 ---@return T
@@ -31,14 +31,14 @@ end
 ---@return GUI.Widget
 Widget.new = function(props) return Widget:create(props) end
 
---- Fonte do estilo do widget, ou nil se ele não está numa árvore (ainda sem renderer).
+--- Style font of the widget, or nil if it is not in a tree (no renderer yet).
 ---@return love.Font|nil
 function Widget:getFont()
     local ctx = self:getContext()
     return ctx and Style.font(self, ctx:getRenderer())
 end
 
---- Largura e altura do texto numa linha, na fonte do estilo (0, 0 sem árvore ou sem texto).
+--- Width and height of the text on one line, in the style font (0, 0 without a tree or without text).
 ---@param str string|nil
 ---@return number w
 ---@return number h
@@ -49,7 +49,7 @@ function Widget:measureText(str)
     return font:getWidth(str), font:getHeight()
 end
 
---- Dispara um evento semântico no próprio widget (não sobe).
+--- Fires a semantic event on the widget itself (does not bubble).
 ---@param type GUI.EventType
 ---@param fields? table
 ---@return GUI.Event
@@ -59,7 +59,7 @@ function Widget:emit(type, fields)
     return Events.emit(type, self, fields)
 end
 
---- Atribui `self[key]` e invalida o layout se mudou (para propriedades que afetam o tamanho).
+--- Assigns `self[key]` and invalidates the layout if it changed (for properties that affect the size).
 ---@param key string
 ---@param value any
 ---@return boolean changed

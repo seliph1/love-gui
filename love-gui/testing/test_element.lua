@@ -26,9 +26,9 @@ end
 T["rejeita ciclos"] = function()
     local a, b, c = Element.new(), Element.new(), Element.new()
     a:add(b); b:add(c)
-    A.errors(function() a:add(a) end, "si mesmo")
-    A.errors(function() c:add(a) end, "ciclo")
-    A.errors(function() b:add(a) end, "ciclo")
+    A.errors(function() a:add(a) end, "itself")
+    A.errors(function() c:add(a) end, "cycle")
+    A.errors(function() b:add(a) end, "cycle")
     A.eq(a.parent, nil)
 end
 
@@ -59,7 +59,7 @@ T["destroy é recursivo, desanexa e é idempotente"] = function()
     A.eq(#destroyed, 2)
     c:destroy()
     A.eq(#destroyed, 2)
-    A.errors(function() p:add(c) end, "destruído")
+    A.errors(function() p:add(c) end, "destroyed")
 end
 
 T["coordenadas globais somam ancestrais"] = function()

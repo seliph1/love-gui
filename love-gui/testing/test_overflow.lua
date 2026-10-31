@@ -1,12 +1,12 @@
 ---@diagnostic disable
--- Container com `overflow`: rolagem, barras, layout sem compressão, hit-test e clipping.
+-- Container with `overflow`: scrolling, bars, layout without compression, hit-test and clipping.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
 
 local T = {}
 
--- Container 100x100 em (10, 20) com Flex em coluna e `n` itens `iw` x 30.
+-- 100x100 container at (10, 20) with a column Flex and `n` items `iw` x 30.
 local function column(opts, n, iw)
     local ctx, g = H.newCtx()
     opts.x, opts.y, opts.w, opts.h = 10, 20, 100, 100
@@ -119,7 +119,7 @@ T["overflow: roda do mouse rola, Shift+roda rola na horizontal e o limite deixa 
     GUI.Container.isDown = old
     A.eq(c.scrollX, 40); A.eq(c.scrollY, 0)
 
-    -- Rolagem aninhada: no limite do interno, o externo rola.
+    -- Nested scrolling: at the inner one's limit, the outer one scrolls.
     local ctx2 = H.newCtx()
     local outer = ctx2:add(GUI.Container.new({ x = 0, y = 0, w = 100, h = 100, overflowY = "auto" }))
     outer:flex({ direction = "column" })
@@ -148,11 +148,11 @@ end
 
 T["overflow: scrollIntoView mostra o item inteiro"] = function()
     local _, c, items = column({ overflow = "auto" }, 5)
-    c:scrollIntoView(items[5]) -- y 120..150, visível 86
+    c:scrollIntoView(items[5]) -- y 120..150, visible 86
     A.eq(c.scrollY, 64)
     c:scrollIntoView(items[1])
     A.eq(c.scrollY, 0)
-    c:scrollIntoView(items[3]) -- 60..90 passa de 86 por 4
+    c:scrollIntoView(items[3]) -- 60..90 goes past 86 by 4
     A.eq(c.scrollY, 4)
     A.falsy(c:scrollIntoView(GUI.Container.new({})), "fora do container")
 end
@@ -202,12 +202,12 @@ T["overflow: desligar com setOverflow volta ao layout normal"] = function()
     A.eq(items[1].w, 100)
 end
 
--- Índice espacial dos filhos ------------------------------------------------
+-- Spatial index of the children ------------------------------------------------
 
 local Spatial = require("love-gui.core.spatial")
 local Element = require("love-gui.core.element")
 
--- Container 200x100 em (0, 0) com `n` botões 50x20 em grade de 10 colunas (sem engine).
+-- 200x100 container at (0, 0) with `n` 50x20 buttons in a 10-column grid (no engine).
 local function bigPanel(n)
     local ctx, g = H.newCtx()
     local c = ctx:add(GUI.Container.new({ x = 0, y = 0, w = 200, h = 100, overflow = "auto" }))
@@ -221,7 +221,7 @@ local function bigPanel(n)
     return ctx, c, kids, g
 end
 
--- hitTest por força bruta: o mesmo percurso, sem o índice.
+-- brute-force hitTest: the same walk, without the index.
 local function bruteHit(ctx, c, x, y)
     local idx = c.childIndex
     c.childIndex = nil
@@ -233,7 +233,7 @@ end
 T["spatial: consulta devolve índices únicos, ordenados e só os que cruzam a região"] = function()
     local kids = {}
     for i = 1, 4 do kids[i] = Element.new({ x = (i - 1) * 100, y = 0, w = 50, h = 50 }) end
-    kids[5] = Element.new({ x = 0, y = 0, w = 1000, h = 1000 })           -- cobre muitas células
+    kids[5] = Element.new({ x = 0, y = 0, w = 1000, h = 1000 })           -- covers many cells
     kids[6] = Element.new({ x = 20, y = 20, w = 50, h = 50, visible = false })
     kids[7] = Element.new({ x = 20, y = 20, w = 10, h = 10, layoutIgnore = true })
     local idx = Spatial.new(64)
@@ -299,7 +299,7 @@ end
 T["spatial: mover, adicionar e remover filhos mantém o hit-test correto"] = function()
     local ctx, c, kids = bigPanel(200)
     A.eq(ctx:hitTest(10, 10), kids[1])
-    kids[1]:setPosition(1000, 1000)          -- invalida: antes do relayout, cai no percurso completo
+    kids[1]:setPosition(1000, 1000)          -- invalidates: before the relayout, it falls back to the full walk
     A.eq(ctx:hitTest(10, 10), c, "sem filho ali, o alvo é o próprio container")
     ctx:layout()
     A.eq(ctx:hitTest(10, 10), c)

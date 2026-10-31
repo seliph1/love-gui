@@ -1,5 +1,5 @@
 ---@diagnostic disable
--- Editor de shaders (examples/apps): compilador do grafo, exemplos, salvar/abrir e interface.
+-- Shader editor (examples/apps): graph compiler, examples, save/open and interface.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
@@ -8,7 +8,7 @@ local Editor = require("love-gui.examples.apps.shader_editor")
 
 local T = {}
 
--- Monta { nodes, links } no formato do GraphEditor a partir de uma lista compacta.
+-- Builds { nodes, links } in the GraphEditor's format from a compact list.
 local function build(spec)
     local nodes, links = {}, {}
     for _, s in ipairs(spec.nodes) do
@@ -175,19 +175,19 @@ T["shader: salvar e abrir devolve o mesmo grafo"] = function()
     local g, err = SG.decode(text)
     A.truthy(g, err)
     A.eq(#g.nodes, #nodes); A.eq(#g.links, #links)
-    -- reconstrói e compila: o GLSL deve ser idêntico
+    -- rebuilds and compiles: the GLSL must be identical
     local nodes2, links2 = build({ nodes = g.nodes, links = g.links })
     A.eq(SG.compile(nodes2, links2).code, SG.compile(nodes, links).code)
 end
 
 T["shader: abrir rejeita lixo e não executa código"] = function()
     A.eq((SG.decode("isto não é lua")), nil)
-    A.eq((SG.decode("return { nodes = {}, links = {}, x = os.exit() }")), nil) -- ambiente vazio: os é nil
+    A.eq((SG.decode("return { nodes = {}, links = {}, x = os.exit() }")), nil) -- empty environment: os is nil
     A.eq((SG.decode("return { nodes = { { kind = 'inexistente' } }, links = {} }")), nil)
     A.eq((SG.decode("return 42")), nil)
 end
 
--- Com o love.graphics real: todo exemplo e todo nó geram GLSL que o LÖVE aceita.
+-- With the real love.graphics: every example and every node generates GLSL that LÖVE accepts.
 T["shader: os exemplos compilam no LÖVE"] = function()
     for _, preset in ipairs(SG.presets) do
         local res = compile(preset)
@@ -202,13 +202,13 @@ T["shader: cada tipo de nó gera GLSL válido no LÖVE"] = function()
         if kind ~= "output" then
             local links = {}
             local port = 1
-            -- liga a primeira saída que cabe: float -> alfa; senão cor
+            -- connects the first output that fits: float -> alpha; otherwise color
             local out = def.outputs[1]
             local nodes = { { id = "x", kind = kind }, { id = "o", kind = "output" } }
             local t = out.type == "any" and "float" or out.type
             if t == "float" then links[1] = { "x", 1, "o", 2 }
             elseif t == "vec2" then
-                -- vec2 não liga na saída: passa por Separar
+                -- vec2 does not connect to the output: goes through "Separar" (split)
                 nodes[#nodes + 1] = { id = "s", kind = "split" }
                 links = { { "x", 1, "s", 1 }, { "s", 1, "o", 2 } }
             else links[1] = { "x", 1, "o", 1 } end
@@ -221,7 +221,7 @@ T["shader: cada tipo de nó gera GLSL válido no LÖVE"] = function()
 end
 
 ---------------------------------------------------------------------------
--- Interface do editor
+-- Editor interface
 ---------------------------------------------------------------------------
 
 local function memfs()
@@ -279,11 +279,11 @@ end
 
 T["editor: o inspetor lista os parâmetros e mexer neles muda o GLSL"] = function()
     local ctx, _, ed = newApp()
-    ed.graph:select("a") -- Cor azul do exemplo "Degradê"
+    ed.graph:select("a") -- Blue color of the "Degradê" example
     local list = sliders(ed.ui.inspector)
     A.eq(#list, 3) -- R, G, B
     local before = ed.code()
-    list[1]:setValue(255) -- vermelho ao máximo
+    list[1]:setValue(255) -- red at maximum
     ctx:update(0)
     A.truthy(ed.code() ~= before, "o GLSL não mudou")
     A.truthy(ed.code():find("vec3(1.0, 0.2", 1, true), ed.code())
@@ -309,11 +309,11 @@ T["editor: tipos incompatíveis não ligam; o inferido pinta a porta"] = functio
     local ctx, _, ed = newApp()
     ed.newGraph()
     ed.addNode("uv", 0, 0, "uv")
-    local link, reason = ed.graph:connect("uv", 1, "out", 1) -- vec2 em cor
+    local link, reason = ed.graph:connect("uv", 1, "out", 1) -- vec2 into color
     A.eq(link, nil); A.eq(reason, "type")
     ed.addNode("add", 0, 0, "add")
     ed.graph:connect("uv", 1, "add", 1)
-    ed.graph:connect("add", 1, "out", 2) -- o genérico vira vec2: não cabe no alfa (float)
+    ed.graph:connect("add", 1, "out", 2) -- the generic becomes vec2: it does not fit alpha (float)
     ctx:update(0)
     A.eq(ed.graph:getNode("add").outputs[1].type, "vec2")
     A.eq(ed.result().ok, false)
@@ -388,7 +388,7 @@ T["editor: botão da paleta só deixa um nó Saída"] = function()
     local out = find(pal, "Saída")
     A.truthy(out)
     out:emit("action")
-    A.eq(#ed.graph.nodes, n + 1) -- já existe uma saída
+    A.eq(#ed.graph.nodes, n + 1) -- an output already exists
 end
 
 T["editor: soltar a ligação no vazio abre o menu de nós compatíveis"] = function()
@@ -408,7 +408,7 @@ T["editor: soltar a ligação no vazio abre o menu de nós compatíveis"] = func
     local titles = {}
     for _, g in ipairs(m[1].items) do titles[g.text] = g.items end
     A.truthy(titles["Padrões"], "faltou a categoria Padrões (UV cabe em Ruído)")
-    A.eq(titles["Saída"], nil) -- vec2 não cabe nas entradas da saída
+    A.eq(titles["Saída"], nil) -- vec2 does not fit the output's inputs
     local noise
     for _, it in ipairs(titles["Padrões"]) do if it.text == "Ruído" then noise = it end end
     noise.action(noise)

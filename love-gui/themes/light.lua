@@ -1,4 +1,4 @@
--- Tema claro: estilos do classic, com cores claras e cantos levemente arredondados.
+-- Light theme: classic's styles, with light colors and slightly rounded corners.
 return {
     name = "light",
     extends = "classic",

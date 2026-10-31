@@ -1,8 +1,8 @@
--- Imagens geradas por código (sem arquivos) para a página "Imagens" da galeria e para testes
--- manuais: servem para ver ajuste (fit), recorte, atlas (region) e filtro.
+-- Code-generated images (no files) for the gallery's "Images" page and for manual
+-- tests: they show fitting (fit), cropping, atlas (region) and filtering.
 local M = {}
 
--- 160x80: degradê com borda, diagonais e marcas coloridas nos cantos (o recorte do "cover" fica evidente).
+-- 160x80: gradient with a border, diagonals and colored marks in the corners (the "cover" crop becomes obvious).
 function M.test()
     local W, H = 160, 80
     local d = love.image.newImageData(W, H)
@@ -18,7 +18,7 @@ function M.test()
     return love.graphics.newImage(d)
 end
 
--- 8x8 de pixel art (um rosto): com filtro linear fica borrado, com "nearest" fica nítido.
+-- 8x8 pixel art (a face): with linear filtering it looks blurry, with "nearest" it is sharp.
 function M.sprite()
     local rows = {
         "..####..", ".######.", "##.##.##", "########",
@@ -32,7 +32,7 @@ function M.sprite()
     return love.graphics.newImage(d)
 end
 
--- Atlas 64x16 com quatro ícones de 16x16 (círculo, losango, quadrado, triângulo) para `region`.
+-- 64x16 atlas with four 16x16 icons (circle, diamond, square, triangle) for `region`.
 function M.atlas()
     local colors = { { 0.95, 0.35, 0.35 }, { 0.35, 0.8, 0.45 }, { 0.35, 0.55, 0.95 }, { 0.95, 0.8, 0.3 } }
     local d = love.image.newImageData(64, 16)

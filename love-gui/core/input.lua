@@ -1,18 +1,18 @@
--- Entrada: traduz callbacks do LÖVE em eventos da GUI.
--- Cuida de hit-testing, hover, pressionamento/clique, captura do mouse e roteamento
--- do teclado para o elemento focado.
+-- Input: translates LÖVE callbacks into GUI events.
+-- Handles hit-testing, hover, press/click, mouse capture and routing of
+-- the keyboard to the focused element.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Events = require(prefix .. ".events")
 local Focus = require(prefix .. ".focus")
 
----Tradutor dos callbacks do LÖVE em eventos da GUI.
+---Translator of the LÖVE callbacks into GUI events.
 ---@class GUI.Input
 ---@field ctx GUI.Context
----@field hovered GUI.Element|nil     # elemento sob o cursor
----@field captured GUI.Element|nil    # elemento que recebe todo o mouse
----@field mx number|nil               # última posição do cursor
+---@field hovered GUI.Element|nil     # element under the cursor
+---@field captured GUI.Element|nil    # element that receives all the mouse input
+---@field mx number|nil               # last cursor position
 ---@field my number|nil
----@field pressed table<integer, GUI.Element>  # botão -> elemento sobre o qual foi pressionado
+---@field pressed table<integer, GUI.Element>  # button -> element it was pressed on
 local Input = {}
 Input.__index = Input
 
@@ -21,9 +21,9 @@ Input.__index = Input
 function Input.new(ctx)
     return setmetatable({
         ctx = ctx,
-        hovered = nil,   -- elemento sob o cursor (nil se só a raiz/nada)
-        captured = nil,  -- elemento que recebe o mouse independentemente da posição
-        pressed = {},    -- botão -> elemento sobre o qual foi pressionado
+        hovered = nil,   -- element under the cursor (nil if only the root/nothing)
+        captured = nil,  -- element that receives the mouse regardless of position
+        pressed = {},    -- button -> element it was pressed on
         mx = nil, my = nil,
     }, Input)
 end
@@ -32,14 +32,14 @@ end
 -- Hit-testing
 ---------------------------------------------------------------------------
 
--- ox, oy: origem global do pai. Filhos de cima (fim da lista) têm prioridade.
+-- ox, oy: global origin of the parent. Top children (end of the list) have priority.
 local function hit(el, px, py, ox, oy)
     if not el.visible then return nil end
     local ex, ey = ox + el.x, oy + el.y
     local inside = px >= ex and py >= ey and px < ex + el.w and py < ey + el.h
     if el.clipChildren then
         if not inside then return nil end
-        if el.borderWidth then -- filhos só recebem o mouse dentro da borda
+        if el.borderWidth then -- children only receive the mouse inside the border
             local l, t, w, h = el:getClipRect()
             if px < ex + l or py < ey + t or px >= ex + l + w or py >= ey + t + h then
                 return el.hittable and el or nil
@@ -66,7 +66,7 @@ local function hit(el, px, py, ox, oy)
     return nil
 end
 
---- Elemento mais alto na ordem visual sob (x, y) em coordenadas globais, ou nil.
+--- Topmost element in visual order under (x, y) in global coordinates, or nil.
 ---@param x number
 ---@param y number
 ---@return GUI.Element|nil
@@ -105,7 +105,7 @@ function Input:release(el)
     if el == nil or self.captured == el then self.captured = nil end
 end
 
---- Descarta referências a elementos removidos, escondidos ou destruídos.
+--- Drops references to removed, hidden or destroyed elements.
 function Input:validate()
     local h = self.hovered
     if h and not h:isShown() then self:setHover(nil) end
@@ -117,7 +117,7 @@ function Input:validate()
     self.ctx.focus:validate()
 end
 
---- Chamado por Element:destroy antes de o elemento ser marcado como destruído.
+--- Called by Element:destroy before the element is marked as destroyed.
 ---@param el GUI.Element
 function Input:forget(el)
     if self.hovered == el then self:setHover(nil) end
@@ -128,7 +128,7 @@ function Input:forget(el)
     if self.ctx.focus.focused == el then self.ctx.focus:clear() end
 end
 
---- Por quadro: mantém o hover correto mesmo se a interface mudou sob o cursor parado.
+--- Per frame: keeps hover correct even if the interface changed under a stationary cursor.
 function Input:update()
     self:validate()
     if self.mx then self:setHover(self:hitTest(self.mx, self.my)) end
@@ -138,8 +138,8 @@ end
 -- Mouse
 ---------------------------------------------------------------------------
 
--- Todos os handlers de mouse retornam true se havia um elemento da GUI sob o cursor
--- (útil para o jogo decidir se deve ignorar o clique).
+-- All mouse handlers return true if there was a GUI element under the cursor
+-- (useful for the game to decide whether to ignore the click).
 
 ---@param x number
 ---@param y number
@@ -169,7 +169,7 @@ function Input:mousepressed(x, y, button, istouch, presses)
     local h = self:hitTest(x, y)
     self:setHover(h)
     self.pressed[button] = h
-    self.ctx.focus.visible = false -- foco por mouse não exibe o indicador
+    self.ctx.focus.visible = false -- mouse focus does not show the indicator
 
     local target = self.captured or h or self.ctx.root
     local ev = Events.emit("mousedown", target, {
@@ -177,7 +177,7 @@ function Input:mousepressed(x, y, button, istouch, presses)
     })
 
     if not ev.defaultPrevented then
-        -- Ação padrão: foca o ancestral focável mais próximo; senão limpa o foco.
+        -- Default action: focuses the nearest focusable ancestor; otherwise clears focus.
         local f = h
         while f and not Focus.canFocus(f) do f = f.parent end
         if f then self.ctx.focus:set(f) else self.ctx.focus:clear() end
@@ -204,7 +204,7 @@ function Input:mousereleased(x, y, button, istouch, presses)
         x = x, y = y, button = button, istouch = istouch, presses = presses,
     })
 
-    -- Clique = soltar sobre o mesmo elemento em que foi pressionado.
+    -- Click = release over the same element it was pressed on.
     if h and pressedOn == h and not h._destroyed then
         Events.emit("click", h, { x = x, y = y, button = button, presses = presses })
     end
@@ -226,7 +226,7 @@ function Input:wheelmoved(dx, dy)
 end
 
 ---------------------------------------------------------------------------
--- Teclado (vai para o elemento focado; sem foco, para a raiz)
+-- Keyboard (goes to the focused element; with no focus, to the root)
 ---------------------------------------------------------------------------
 
 ---@return GUI.Element
@@ -234,17 +234,17 @@ function Input:keyTarget()
     return self.ctx.focus.focused or self.ctx.root
 end
 
---- Retorna true se algum handler consumiu o evento (stopPropagation/preventDefault).
+--- Returns true if some handler consumed the event (stopPropagation/preventDefault).
 ---@param key love.KeyConstant
 ---@param scancode? love.Scancode
 ---@param isrepeat? boolean
 ---@return boolean consumed
 function Input:keypressed(key, scancode, isrepeat)
     self:validate()
-    self.ctx.focus.visible = true -- teclado em uso: mostra o indicador de foco
+    self.ctx.focus.visible = true -- keyboard in use: show the focus indicator
     local ev = Events.emit("keydown", self:keyTarget(), { key = key, scancode = scancode, isrepeat = isrepeat })
     if ev.stopped or ev.defaultPrevented then return true end
-    -- Ação padrão: atalhos registrados e Tab/Shift+Tab (accessibility/keyboard.lua).
+    -- Default action: registered shortcuts and Tab/Shift+Tab (accessibility/keyboard.lua).
     return self.ctx.keyboard:handleDefault(ev)
 end
 

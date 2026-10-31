@@ -1,16 +1,16 @@
--- Radio: marcar um desmarca os outros Radios do mesmo pai com o mesmo `group`.
--- Props: text, checked, group (string; sem grupo, o rádio é independente).
--- Clicar num rádio já marcado não o desmarca. Evento "change" em cada rádio afetado.
+-- Radio: checking one unchecks the other Radios of the same parent with the same `group`.
+-- Props: text, checked, group (string; without a group, the radio is independent).
+-- Clicking an already checked radio does not uncheck it. "change" event on each affected radio.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Checkable = require(prefix .. ".checkable")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
----Propriedades de `GUI.Radio.new`.
+---Properties of `GUI.Radio.new`.
 ---@class GUI.RadioProps : GUI.CheckableProps
----@field group? string              # rádios do mesmo pai e grupo se excluem
+---@field group? string              # radios of the same parent and group exclude each other
 
----Botão de rádio. Evento `"change"` (`ev.value`) em cada rádio afetado.
+---Radio button. `"change"` event (`ev.value`) on each affected radio.
 ---@class GUI.Radio : GUI.Checkable
 ---@field new fun(props?: GUI.RadioProps): GUI.Radio
 ---@field group string|nil
@@ -35,10 +35,10 @@ function Radio:toggle()
 end
 
 function Radio:drawIndicator(r, x, y, size)
-    -- `indicatorPaint` (opcional, do tema): desenha o indicador inteiro
+    -- `indicatorPaint` (optional, from the theme): draws the whole indicator
     if Style.paint(self, r, "indicatorPaint", x, y, size, size) then return end
     if Style.drawSkin(self, r, "skin", x, y, size, size) then
-        -- com skin, a marca é um círculo (cor `mark`) por cima, a menos que a imagem já a traga
+        -- with a skin, the mark is a circle (`mark` color) on top, unless the image already includes it
         if self.checked and self:getStyle("markCircle", false) then
             local m = math.max(2, math.floor(size / 4))
             r:rect(x + m, y + m, size - 2 * m, size - 2 * m, self:getStyle("mark"), size / 2 - m)

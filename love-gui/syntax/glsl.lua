@@ -1,5 +1,5 @@
--- Lexer de GLSL (o dialeto dos shaders do LÖVE, com `extern`, `Image` e `Texel`). Estado entre
--- linhas: "c" (comentário de bloco).
+-- GLSL lexer (the dialect of LÖVE shaders, with `extern`, `Image` and `Texel`). State between
+-- lines: "c" (block comment).
 local Syntax = require((...):match("^(.*)%.[^.]+$"))
 local push, set = Syntax.push, Syntax.set
 

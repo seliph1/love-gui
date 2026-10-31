@@ -1,6 +1,6 @@
--- Base de Checkbox/Radio/Toggle: estado `checked`, texto opcional, clique/Espaço alterna.
--- Evento "change" com `ev.value` (novo valor). setChecked(v, silent) não dispara evento
--- quando `silent` é verdadeiro. Subclasses implementam drawIndicator(r, x, y, size).
+-- Base of Checkbox/Radio/Toggle: `checked` state, optional text, click/Space toggles.
+-- "change" event with `ev.value` (new value). setChecked(v, silent) fires no event
+-- when `silent` is true. Subclasses implement drawIndicator(r, x, y, size).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
@@ -9,14 +9,14 @@ local Icons = require(base .. ".render.icons")
 
 local DISABLED_ICON = { 1, 1, 1, 0.45 }
 
----Propriedades de Checkbox/Radio/Toggle.
+---Properties of Checkbox/Radio/Toggle.
 ---@class GUI.CheckableProps : GUI.ElementProps
 ---@field text? string
----@field icon? string               # ícone entre o indicador e o texto (render/icons.lua)
+---@field icon? string               # icon between the indicator and the text (render/icons.lua)
 ---@field iconSize? number
 ---@field checked? boolean
 
----Base de Checkbox/Radio/Toggle. Evento `"change"` com `ev.value`.
+---Base of Checkbox/Radio/Toggle. `"change"` event with `ev.value`.
 ---@class GUI.Checkable : GUI.Widget
 ---@field text string
 ---@field icon string|nil
@@ -42,20 +42,20 @@ function Checkable:setIcon(icon)
     self:_set("icon", icon)
 end
 
--- Lado do ícone em px (0 sem ícone válido).
+-- Icon side in px (0 without a valid icon).
 function Checkable:_iconSize()
     local n = Icons.size(self.icon)
     return n > 0 and (self.iconSize or n) or 0
 end
 
---- Tamanho do indicador (quadrado/trilho) e espaço entre ele e o texto.
+--- Size of the indicator (square/track) and space between it and the text.
 ---@return number
 function Checkable:indicatorSize()
     return self:getStyle("indicatorSize", 14)
 end
 
 ---@param checked boolean
----@param silent? boolean  # true = sem evento "change"
+---@param silent? boolean  # true = no "change" event
 ---@return boolean changed
 function Checkable:setChecked(checked, silent)
     checked = not not checked
@@ -65,7 +65,7 @@ function Checkable:setChecked(checked, silent)
     return true
 end
 
---- Ação do usuário (clique/teclado). Radio sobrescreve para não desmarcar.
+--- User action (click/keyboard). Radio overrides it so as not to uncheck.
 function Checkable:toggle()
     if self:isEnabled() then self:setChecked(not self.checked) end
 end

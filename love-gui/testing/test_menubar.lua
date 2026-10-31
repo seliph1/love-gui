@@ -20,7 +20,7 @@ local function setup()
     return ctx, bar, log
 end
 
--- Centro global do título `i`.
+-- Global center of title `i`.
 local function titleXY(bar, i)
     bar:_fit()
     local gx, gy = bar:getGlobalPosition()
@@ -47,13 +47,13 @@ T["menubar: mouse troca de menu, setas laterais circulam, itens dinâmicos"] = f
     ctx:mousemoved(x, y, 0, 0); ctx:update(0)
     A.eq(bar.openIndex, 2)
     A.eq(log[1], "calc")
-    ctx:keypressed("right") -- "Off" está desativado: volta ao 1
+    ctx:keypressed("right") -- "Off" is disabled: goes back to 1
     A.eq(bar.openIndex, 1)
     ctx:keypressed("left")
     A.eq(bar.openIndex, 2)
     x, y = titleXY(bar, 3)
     ctx:mousemoved(x, y, 0, 0)
-    A.eq(bar.openIndex, 2) -- desativado não abre
+    A.eq(bar.openIndex, 2) -- disabled does not open
 end
 
 T["menubar: clicar fora fecha e devolve o foco; destruir fecha"] = function()

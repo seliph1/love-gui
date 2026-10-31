@@ -1,50 +1,50 @@
--- Elemento base da árvore da GUI.
+-- Base element of the GUI tree.
 --
--- Convenções:
---   * Elemento.new(props) cria; Subclasse = Element:extend() para derivar.
---   * Coordenadas (x, y) são locais ao pai. Filhos[1] é o fundo, o último é o topo.
---   * `scrollX/scrollY` (opcionais) deslocam o desenho e o hit-test dos filhos (ver Container).
---   * `childIndex` (opcional, core/spatial.lua) restringe desenho e hit-test aos filhos visíveis.
---   * Hooks para subclasses: updateSelf(dt), drawSelf(), layoutSelf(), onDestroy().
---   * remove() apenas desanexa; destroy() desanexa e destrói todos os descendentes.
+-- Conventions:
+--   * Element.new(props) creates; Subclass = Element:extend() to derive.
+--   * Coordinates (x, y) are local to the parent. children[1] is the background, the last is the top.
+--   * `scrollX/scrollY` (optional) offset the drawing and hit-testing of the children (see Container).
+--   * `childIndex` (optional, core/spatial.lua) restricts drawing and hit-testing to the visible children.
+--   * Hooks for subclasses: updateSelf(dt), drawSelf(), layoutSelf(), onDestroy().
+--   * remove() only detaches; destroy() detaches and destroys all descendants.
 local styleModule = (...):gsub("core%.element$", "render.style")
 local Style = require(styleModule)
 local Constraints = require((((...):gsub("core%.element$", "layout.constraints"))))
 local layoutPrefix = (...):gsub("core%.element$", "layout")
 local Layout = require(layoutPrefix .. ".base")
 
----Propriedades aceitas por `Element.new` / `Classe.new` (copiadas para o objeto).
----Os widgets estendem esta classe com as suas (`GUI.ButtonProps`, ...).
+---Properties accepted by `Element.new` / `Class.new` (copied onto the object).
+---Widgets extend this class with their own (`GUI.ButtonProps`, ...).
 ---@class GUI.ElementProps
 ---@field x? number
 ---@field y? number
 ---@field w? number
 ---@field h? number
----@field name? string                    # rótulo para depuração
----@field visible? boolean                # padrão true
----@field enabled? boolean                # padrão true; desativado não recebe eventos
----@field focusable? boolean              # pode receber foco de teclado
----@field hittable? boolean               # participa do hit-testing (padrão true)
----@field clipChildren? boolean           # recorta os filhos (desenho e mouse)
----@field opacity? number                 # 0..1, multiplica o alfa do elemento e dos filhos
----@field padding? GUI.Insets             # modelo de caixa (ver `getInsets`)
+---@field name? string                    # label for debugging
+---@field visible? boolean                # default true
+---@field enabled? boolean                # default true; disabled elements receive no events
+---@field focusable? boolean              # can receive keyboard focus
+---@field hittable? boolean               # takes part in hit-testing (default true)
+---@field clipChildren? boolean           # clips the children (drawing and mouse)
+---@field opacity? number                 # 0..1, multiplies the alpha of the element and its children
+---@field padding? GUI.Insets             # box model (see `getInsets`)
 ---@field borderWidth? GUI.Insets
----@field margin? GUI.Insets              # aplicada pelo layout do pai
----@field style? GUI.StyleTable           # estilo explícito da instância (maior precedência)
----@field styleName? string               # estilo do tema (a classe define o padrão)
----@field layoutProps? GUI.LayoutProps    # opções para o engine de layout do pai
----@field layoutIgnore? boolean           # o engine de layout do pai ignora este filho
----@field focusScope? boolean             # Tab/Shift+Tab circulam dentro deste elemento
----@field tabStop? boolean                # false = fora da ordem de Tab
----@field focusRing? boolean              # false = sem indicador de foco
----@field [string] any                    # propriedades próprias da subclasse
+---@field margin? GUI.Insets              # applied by the parent's layout
+---@field style? GUI.StyleTable           # explicit per-instance style (highest precedence)
+---@field styleName? string               # theme style (the class defines the default)
+---@field layoutProps? GUI.LayoutProps    # options for the parent's layout engine
+---@field layoutIgnore? boolean           # the parent's layout engine ignores this child
+---@field focusScope? boolean             # Tab/Shift+Tab cycle inside this element
+---@field tabStop? boolean                # false = out of the Tab order
+---@field focusRing? boolean              # false = no focus indicator
+---@field [string] any                    # subclass-specific properties
 
----Elemento base da árvore da GUI. Coordenadas `x, y` são locais ao pai; `w, h` é a caixa externa.
----Hooks opcionais para subclasses: `updateSelf`, `drawSelf`, `drawOver`, `layoutSelf`,
+---Base element of the GUI tree. `x, y` are local to the parent; `w, h` is the outer box.
+---Optional hooks for subclasses: `updateSelf`, `drawSelf`, `drawOver`, `layoutSelf`,
 ---`measureSelf`, `handleEvent`, `onDestroy`, `onThemeChanged`.
 ---@class GUI.Element : GUI.ElementProps
 ---@field parent GUI.Element|nil
----@field children GUI.Element[]          # [1] é o fundo, o último é o topo
+---@field children GUI.Element[]          # [1] is the background, the last is the top
 ---@field x number
 ---@field y number
 ---@field w number
@@ -55,16 +55,16 @@ local Layout = require(layoutPrefix .. ".base")
 ---@field hittable boolean
 ---@field clipChildren boolean
 ---@field name string|nil
----@field gx number|nil                   # posição global gravada no último `draw`
+---@field gx number|nil                   # global position recorded on the last `draw`
 ---@field gy number|nil
----@field scrollX number|nil              # deslocamento de rolagem dos filhos (Container)
+---@field scrollX number|nil              # scroll offset of the children (Container)
 ---@field scrollY number|nil
----@field childIndex table|nil            # índice espacial (core/spatial.lua)
----@field defaultW? number                # tamanho padrão da classe quando `w` não é informado
----@field defaultH? number                # idem para `h`
+---@field childIndex table|nil            # spatial index (core/spatial.lua)
+---@field defaultW? number                # class default size when `w` is not given
+---@field defaultH? number                # same for `h`
 ---@field layoutEngine GUI.Layout|nil
----@field ctx GUI.Context|nil             # só na raiz da árvore
----@field super table                     # classe pai (em classes derivadas via `extend`)
+---@field ctx GUI.Context|nil             # only on the tree root
+---@field super table                     # parent class (in classes derived via `extend`)
 ---@field updateSelf? fun(self: GUI.Element, dt: number)
 ---@field drawSelf? fun(self: GUI.Element, r: GUI.Renderer, x: number, y: number)
 ---@field drawOver? fun(self: GUI.Element, r: GUI.Renderer, x: number, y: number)
@@ -76,7 +76,7 @@ local Layout = require(layoutPrefix .. ".base")
 local Element = {}
 Element.__index = Element
 
----Deriva uma subclasse (`local Button = Widget:extend()`).
+---Derives a subclass (`local Button = Widget:extend()`).
 ---@generic T
 ---@param self T
 ---@return T
@@ -96,7 +96,7 @@ function Element.new(props)
     return Element:create(props)
 end
 
---- Construtor compartilhado: `Classe:create(props)` funciona para qualquer subclasse.
+--- Shared constructor: `Class:create(props)` works for any subclass.
 ---@generic T
 ---@param self T
 ---@param props? table
@@ -107,15 +107,15 @@ function Element:create(props)
         children = {},
         x = 0, y = 0, w = 0, h = 0,
         visible = true,
-        enabled = true,       -- desativado: não recebe eventos, mas ainda bloqueia cliques
-        focusable = false,    -- pode receber foco de teclado
-        hittable = true,      -- participa do hit-testing
-        clipChildren = false, -- filhos fora dos limites deste elemento não recebem mouse
+        enabled = true,       -- disabled: receives no events but still blocks clicks
+        focusable = false,    -- can receive keyboard focus
+        hittable = true,      -- takes part in hit-testing
+        clipChildren = false, -- children outside this element's bounds do not receive the mouse
         name = nil,
         _destroyed = false,
         _layoutDirty = true,
     }, self)
-    -- Tamanho padrão da classe (`defaultW/defaultH`) quando `w`/`h` não são informados.
+    -- Class default size (`defaultW/defaultH`) when `w`/`h` are not given.
     ---@type GUI.Element
     local class = self
     if class.defaultW and not (props and props.w) then el.w = class.defaultW end
@@ -123,16 +123,16 @@ function Element:create(props)
     if props then
         for k, v in pairs(props) do el[k] = v end
     end
-    -- Dimensão não informada em widget que sabe se medir: usa o tamanho do conteúdo.
+    -- Size not given on a widget that can measure itself: uses the content size.
     el._autoW = not (props and props.w) and class.measureSelf ~= nil and class.defaultW == nil
     el._autoH = not (props and props.h) and class.measureSelf ~= nil and class.defaultH == nil
-    -- Tamanho pedido (não afetado pelo layout); base do tamanho preferido.
+    -- Requested size (not affected by layout); basis of the preferred size.
     el._prefW, el._prefH = el.w, el.h
     return el
 end
 
 ---------------------------------------------------------------------------
--- Árvore
+-- Tree
 ---------------------------------------------------------------------------
 
 ---@return boolean
@@ -151,7 +151,7 @@ function Element:isDescendantOf(other)
     return false
 end
 
----Raiz da árvore a que o elemento pertence.
+---Root of the tree the element belongs to.
 ---@return GUI.Element
 function Element:getRoot()
     local el = self
@@ -159,13 +159,13 @@ function Element:getRoot()
     return el
 end
 
----Contexto da GUI (nil se o elemento está fora de uma árvore ligada a um contexto).
+---GUI context (nil if the element is outside a tree attached to a context).
 ---@return GUI.Context|nil
 function Element:getContext()
     return self:getRoot().ctx
 end
 
----Posição de `child` em `children`, ou nil.
+---Position of `child` in `children`, or nil.
 ---@param child GUI.Element
 ---@return integer|nil
 function Element:indexOf(child)
@@ -175,18 +175,18 @@ function Element:indexOf(child)
     return nil
 end
 
---- Adiciona `child` ao topo (ou na posição `index`). Se já tiver outro pai, é movido.
---- Erros de uso (ciclo, elemento destruído, auto-adição) lançam erro.
+--- Adds `child` on top (or at position `index`). If it already has another parent, it is moved.
+--- Usage errors (cycle, destroyed element, self-add) raise an error.
 ---@generic T: GUI.Element
 ---@param child T
----@param index? integer  # posição (padrão: topo)
+---@param index? integer  # position (default: top)
 ---@return T child
 function Element:add(child, index)
-    assert(type(child) == "table" and child.children, "add: child deve ser um Element")
-    assert(not self._destroyed, "add: pai destruído")
-    assert(not child._destroyed, "add: child destruído")
-    assert(child ~= self, "add: elemento não pode ser filho de si mesmo")
-    assert(not self:isDescendantOf(child), "add: ciclo — child é ancestral do pai")
+    assert(type(child) == "table" and child.children, "add: child must be an Element")
+    assert(not self._destroyed, "add: parent is destroyed")
+    assert(not child._destroyed, "add: child is destroyed")
+    assert(child ~= self, "add: an element cannot be a child of itself")
+    assert(not self:isDescendantOf(child), "add: cycle — child is an ancestor of the parent")
 
     if child.parent then child.parent:remove(child) end
 
@@ -199,7 +199,7 @@ function Element:add(child, index)
     return child
 end
 
---- Desanexa `child` sem destruí-lo. Retorna true se era filho.
+--- Detaches `child` without destroying it. Returns true if it was a child.
 ---@param child GUI.Element
 ---@return boolean removed
 function Element:remove(child)
@@ -215,39 +215,39 @@ function Element:removeFromParent()
     if self.parent then self.parent:remove(self) end
 end
 
----Move o elemento para o topo entre os irmãos.
+---Moves the element to the top among its siblings.
 function Element:bringToFront()
     local p = self.parent
     if p and p.children[#p.children] ~= self then p:add(self) end
 end
 
----Move o elemento para o fundo entre os irmãos.
+---Moves the element to the bottom among its siblings.
 function Element:sendToBack()
     local p = self.parent
     if p and p.children[1] ~= self then p:add(self, 1) end
 end
 
---- Anima propriedades deste elemento (ver render/animation.lua). Requer contexto.
+--- Animates properties of this element (see render/animation.lua). Requires a context.
 ---@param props table<string, number|GUI.Color>
 ---@param opts? GUI.TweenOptions
 ---@return GUI.Tween
 function Element:animate(props, opts)
     local ctx = self:getContext()
-    assert(ctx, "animate: elemento fora de um contexto")
+    assert(ctx, "animate: element is outside a context")
     return ctx.animator:to(self, props, opts)
 end
 
--- Destrói o elemento e todos os descendentes. Idempotente.
+-- Destroys the element and all descendants. Idempotent.
 function Element:destroy()
     if self._destroyed then return end
     local ctx = self:getContext()
     if ctx then
-        ctx.input:forget(self) -- hover/captura/foco, ainda com o elemento vivo
+        ctx.input:forget(self) -- hover/capture/focus, with the element still alive
         ctx.animator:cancelTarget(self)
     end
     local children = self.children
     while #children > 0 do
-        children[#children]:destroy() -- cada filho se desanexa do pai
+        children[#children]:destroy() -- each child detaches itself from its parent
     end
     if self.onDestroy then self:onDestroy() end
     self:removeFromParent()
@@ -258,10 +258,10 @@ function Element:destroy()
 end
 
 ---------------------------------------------------------------------------
--- Estado de interação, eventos, foco e captura
+-- Interaction state, events, focus and capture
 ---------------------------------------------------------------------------
 
---- Visível (ele e todos os ancestrais) e ligado a uma árvore com contexto.
+--- Visible (it and all its ancestors) and attached to a tree with a context.
 ---@return boolean
 function Element:isShown()
     if self._destroyed then return false end
@@ -273,7 +273,7 @@ function Element:isShown()
     end
 end
 
---- Ativado de fato: ele e todos os ancestrais.
+--- Actually enabled: it and all its ancestors.
 ---@return boolean
 function Element:isEnabled()
     local el = self
@@ -289,12 +289,12 @@ function Element:setEnabled(enabled)
     self.enabled = not not enabled
 end
 
---- Registra um listener. Retorna `fn` (útil para `off`).
+--- Registers a listener. Returns `fn` (useful for `off`).
 ---@param type GUI.EventType
 ---@param fn GUI.Listener
 ---@return GUI.Listener fn
 function Element:on(type, fn)
-    assert(not self._destroyed, "on: elemento destruído")
+    assert(not self._destroyed, "on: element is destroyed")
     local ls = self._listeners
     if not ls then ls = {}; self._listeners = ls end
     local list = ls[type]
@@ -303,7 +303,7 @@ function Element:on(type, fn)
     return fn
 end
 
----Remove um listener registrado com `on`.
+---Removes a listener registered with `on`.
 ---@param type GUI.EventType
 ---@param fn GUI.Listener
 ---@return boolean removed
@@ -313,7 +313,7 @@ function Element:off(type, fn)
     if not list then return false end
     for i, f in ipairs(list) do
         if f == fn then
-            -- copy-on-write: um despacho em andamento continua iterando a lista antiga
+            -- copy-on-write: a dispatch in progress keeps iterating the old list
             local new = {}
             for j, g in ipairs(list) do
                 if j ~= i then new[#new + 1] = g end
@@ -325,14 +325,14 @@ function Element:off(type, fn)
     return false
 end
 
----Dá o foco de teclado ao elemento.
+---Gives the element keyboard focus.
 ---@return boolean focused
 function Element:focus()
     local ctx = self:getContext()
     return ctx ~= nil and ctx.focus:set(self)
 end
 
----Remove o foco se for este elemento.
+---Removes focus if it is this element.
 function Element:blur()
     local ctx = self:getContext()
     if ctx and ctx.focus.focused == self then ctx.focus:clear() end
@@ -344,7 +344,7 @@ function Element:isFocused()
     return ctx ~= nil and ctx.focus.focused == self
 end
 
---- Faz todo o mouse ir para este elemento até releaseMouse() (arraste, redimensionamento).
+--- Sends all mouse input to this element until releaseMouse() (dragging, resizing).
 ---@return boolean captured
 function Element:captureMouse()
     local ctx = self:getContext()
@@ -360,30 +360,30 @@ end
 -- Geometria
 ---------------------------------------------------------------------------
 
----Define a posição local.
+---Sets the local position.
 ---@param x number
 ---@param y number
 function Element:setPosition(x, y)
     if self.x == x and self.y == y then return end
     self.x, self.y = x, y
-    -- Posição de um filho não altera o layout do próprio elemento, só o do pai.
+    -- A child's position does not change the element's own layout, only the parent's.
     if self.parent then self.parent:invalidateLayout() end
 end
 
---- Define o tamanho pedido. Layouts podem sobrescrever w/h, mas o pedido é preservado
---- em _prefW/_prefH (use sempre setSize, não atribua `el.w` diretamente).
+--- Sets the requested size. Layouts may overwrite w/h, but the request is preserved
+--- in _prefW/_prefH (always use setSize, do not assign `el.w` directly).
 ---@param w number
 ---@param h number
 function Element:setSize(w, h)
     self._prefW, self._prefH = w, h
     if self.w == w and self.h == h then return end
     self.w, self.h = w, h
-    self:invalidateLayout() -- também sobe até os ancestrais
+    self:invalidateLayout() -- also goes up to the ancestors
 end
 
---- Uso interno dos layouts: aplica a caixa calculada sem alterar o tamanho pedido e sem
---- invalidar os ancestrais (o pai está no meio do próprio layout). Se o tamanho mudou, o
---- elemento fica sujo para refazer o layout dos filhos na mesma passada.
+--- Internal use by layouts: applies the computed box without changing the requested size and
+--- without invalidating the ancestors (the parent is in the middle of its own layout). If the size
+--- changed, the element becomes dirty to redo its children's layout in the same pass.
 ---@param x number
 ---@param y number
 ---@param w number
@@ -404,8 +404,8 @@ function Element:setVisible(visible)
     if self.parent then self.parent:invalidateLayout() end
 end
 
---- Posição global (soma dos x/y dos ancestrais, menos o deslocamento de rolagem `scrollX/scrollY`
---- de cada pai: um pai rolado em (sx, sy) desenha e testa os filhos deslocados em (-sx, -sy)).
+--- Global position (sum of the ancestors' x/y, minus the scroll offset `scrollX/scrollY`
+--- of each parent: a parent scrolled to (sx, sy) draws and tests its children shifted by (-sx, -sy)).
 ---@return number gx
 ---@return number gy
 function Element:getGlobalPosition()
@@ -427,7 +427,7 @@ function Element:getGlobalBounds()
     return gx, gy, self.w, self.h
 end
 
----Converte uma posição global para coordenadas locais deste elemento.
+---Converts a global position to this element's local coordinates.
 ---@param gx number
 ---@param gy number
 ---@return number lx
@@ -446,13 +446,13 @@ function Element:containsGlobalPoint(gx, gy)
 end
 
 ---------------------------------------------------------------------------
--- Modelo de caixa
+-- Box model
 --
--- `w/h` é sempre a caixa externa (como `box-sizing: border-box`). De fora para dentro:
--- margem (fora de w/h, aplicada pelo layout do pai), borda, padding, conteúdo.
---   borderWidth, padding, margin: número (todos os lados) ou { left, top, right, bottom }.
--- `borderWidth` e `padding` do elemento reduzem a área de conteúdo usada pelos engines e o
--- recorte dos filhos; sem eles (nil) nada muda. Valores só do tema não ocupam espaço.
+-- `w/h` is always the outer box (like `box-sizing: border-box`). From outside in:
+-- margin (outside w/h, applied by the parent's layout), border, padding, content.
+--   borderWidth, padding, margin: a number (all sides) or { left, top, right, bottom }.
+-- The element's `borderWidth` and `padding` shrink the content area used by the engines and the
+-- clipping of the children; without them (nil) nothing changes. Theme-only values take no space.
 ---------------------------------------------------------------------------
 
 local function setBox(self, key, value, parentToo)
@@ -473,7 +473,7 @@ function Element:setBorderWidth(v) return setBox(self, "borderWidth", v) end
 ---@return self
 function Element:setMargin(v) return setBox(self, "margin", v, true) end
 
---- Espaços da borda + padding: left, top, right, bottom.
+--- Border + padding spaces: left, top, right, bottom.
 ---@return number left
 ---@return number top
 ---@return number right
@@ -482,7 +482,7 @@ function Element:getInsets()
     return Layout.boxInsets(self)
 end
 
---- Área de conteúdo em coordenadas locais: x, y, w, h (w/h nunca negativos).
+--- Content area in local coordinates: x, y, w, h (w/h never negative).
 ---@return number x
 ---@return number y
 ---@return number w
@@ -492,7 +492,7 @@ function Element:getContentRect()
     return l, t, math.max(self.w - l - r, 0), math.max(self.h - t - b, 0)
 end
 
----Área de conteúdo em coordenadas globais.
+---Content area in global coordinates.
 ---@return number x
 ---@return number y
 ---@return number w
@@ -503,7 +503,7 @@ function Element:getGlobalContentRect()
     return gx + x, gy + y, w, h
 end
 
---- Retângulo (local) que recorta os filhos quando `clipChildren`: dentro da borda, incluindo o padding.
+--- (Local) rectangle that clips the children when `clipChildren`: inside the border, including the padding.
 ---@return number x
 ---@return number y
 ---@return number w
@@ -514,10 +514,10 @@ function Element:getClipRect()
 end
 
 ---------------------------------------------------------------------------
--- Estilo (ver render/style.lua para a precedência)
+-- Style (see render/style.lua for precedence)
 ---------------------------------------------------------------------------
 
---- Valor resolvido da propriedade de estilo `prop` (instância > tema > `fallback`).
+--- Resolved value of the style property `prop` (instance > theme > `fallback`).
 ---@param prop string
 ---@param fallback? any
 ---@return any
@@ -526,42 +526,42 @@ function Element:getStyle(prop, fallback)
 end
 
 ---------------------------------------------------------------------------
--- Layout, atualização e desenho
+-- Layout, update and drawing
 ---------------------------------------------------------------------------
 
--- Marca este elemento e os ancestrais como precisando de layout.
--- Invariante: todo elemento sujo tem pai sujo, então a subida pode parar cedo.
+-- Marks this element and its ancestors as needing layout.
+-- Invariant: every dirty element has a dirty parent, so the climb can stop early.
 function Element:invalidateLayout()
     local el = self
     while el and not el._layoutDirty do
         el._layoutDirty = true
         el = el.parent
     end
-    -- Mesmo se parou cedo, garante que a raiz avise o contexto.
+    -- Even if it stopped early, make sure the root notifies the context.
     local ctx = self:getContext()
     if ctx then ctx.needsLayout = true end
 end
 
--- Engines acessíveis pelo nome em setLayout("flex", opts) (carregados sob demanda).
+-- Engines reachable by name in setLayout("flex", opts) (loaded on demand).
 local layoutNames = {
     absolute = "absolute", anchors = "anchors", flex = "flex", grid = "grid",
 }
 
---- Define o engine de layout dos filhos (layout/*.lua); nil volta ao posicionamento manual.
---- Aceita um engine pronto (`GUI.layout.Flex.new{...}`) ou o nome + opções:
+--- Sets the layout engine of the children (layout/*.lua); nil goes back to manual positioning.
+--- Accepts a ready engine (`GUI.layout.Flex.new{...}`) or the name + options:
 --- setLayout("flex", { direction = "column", gap = 6 }).
 ---@overload fun(self: GUI.Element, engine: "flex", opts?: GUI.FlexOptions): self
 ---@overload fun(self: GUI.Element, engine: "grid", opts?: GUI.GridOptions): self
 ---@overload fun(self: GUI.Element, engine: "anchors"|"absolute", opts?: table): self
 ---@overload fun(self: GUI.Element, engine: GUI.Layout|nil): self
 ---@param engine GUI.Layout|"absolute"|"anchors"|"flex"|"grid"|nil
----@param opts? GUI.FlexOptions|GUI.GridOptions|table  # opções do engine quando `engine` é um nome
+---@param opts? GUI.FlexOptions|GUI.GridOptions|table  # engine options when `engine` is a name
 ---@return self
 function Element:setLayout(engine, opts)
     if type(engine) == "string" then
         local name = layoutNames[engine]
         if not name then
-            error("engine de layout desconhecido: '" .. engine .. "'", 2)
+            error("unknown layout engine: '" .. engine .. "'", 2)
         end
         local cls = require(layoutPrefix .. "." .. name)
         engine = cls.new(opts)
@@ -571,7 +571,7 @@ function Element:setLayout(engine, opts)
     return self
 end
 
---- Atalhos: container:flex({ direction = "column" }) == setLayout("flex", {...}).
+--- Shortcuts: container:flex({ direction = "column" }) == setLayout("flex", {...}).
 ---@param opts? GUI.FlexOptions
 ---@return self
 function Element:flex(opts) return self:setLayout("flex", opts) end
@@ -585,7 +585,7 @@ function Element:anchors(opts) return self:setLayout("anchors", opts) end
 ---@return self
 function Element:absolute(opts) return self:setLayout("absolute", opts) end
 
---- Mescla `props` em layoutProps (opções do filho para o engine do pai; nil remove a chave).
+--- Merges `props` into layoutProps (child options for the parent's engine; nil removes the key).
 ---@param props GUI.LayoutProps
 function Element:setLayoutProps(props)
     local lp = self.layoutProps
@@ -595,8 +595,8 @@ function Element:setLayoutProps(props)
     if self.parent then self.parent:invalidateLayout() end
 end
 
---- Tamanho desejado pelo layout: layoutProps.width/height (number ou "auto" = medida do
---- conteúdo via measureSelf()/engine), senão o tamanho pedido; limitado por min/max.
+--- Size wanted by the layout: layoutProps.width/height (number or "auto" = content size via
+--- measureSelf()/engine), otherwise the requested size; clamped by min/max.
 ---@return number w
 ---@return number h
 function Element:getPreferredSize()
@@ -624,13 +624,13 @@ function Element:getPreferredSize()
     return w, h
 end
 
--- Aplica o engine de layout aos filhos. Container sobrescreve para `overflow`.
+-- Applies the layout engine to the children. Container overrides it for `overflow`.
 function Element:applyLayout()
     if self.layoutEngine then
         self.layoutEngine:apply(self)
         return
     end
-    -- Sem engine: filhos sem tamanho informado ganham o tamanho do conteúdo.
+    -- No engine: children without a given size get the content size.
     for _, child in ipairs(self.children) do
         if (child._autoW or child._autoH) and child.visible and not child.layoutIgnore then
             local w, h = child:getPreferredSize()
@@ -639,13 +639,13 @@ function Element:applyLayout()
     end
 end
 
----Refaz o layout deste elemento e dos descendentes sujos.
+---Redoes the layout of this element and of the dirty descendants.
 function Element:layout()
     if not self._layoutDirty then return end
     self._layoutDirty = false
     self:applyLayout()
     if self.layoutSelf then self:layoutSelf() end
-    -- layoutSelf pode ter redimensionado/alterado filhos; percorre o estado atual.
+    -- layoutSelf may have resized/changed children; walk the current state.
     for _, child in ipairs(self.children) do
         child:layout()
     end
@@ -654,7 +654,7 @@ end
 ---@param dt number
 function Element:update(dt)
     if self.updateSelf then self:updateSelf(dt) end
-    -- Itera tolerando que um filho se remova durante o update.
+    -- Iterates tolerating a child removing itself during the update.
     local children = self.children
     local i = 1
     while i <= #children do
@@ -664,13 +664,13 @@ function Element:update(dt)
     end
 end
 
---- Indicador de foco visual: contorno de 1px por dentro do elemento (estilo `focusColor`).
---- Desativável por instância com `focusRing = false` (ex.: campos de texto, que têm cursor).
+--- Visual focus indicator: 1px outline inside the element (style `focusColor`).
+--- Can be disabled per instance with `focusRing = false` (e.g. text fields, which have a caret).
 ---@param r GUI.Renderer
 ---@param x number
 ---@param y number
 function Element:drawFocusRing(r, x, y)
-    -- `focusPaint` (opcional, do tema): painter que desenha o indicador no lugar do padrão
+    -- `focusPaint` (optional, from the theme): painter that draws the indicator instead of the default
     local paint = self:getStyle("focusPaint")
     if type(paint) == "function" then
         paint(self, r, x, y, self.w, self.h)
@@ -681,10 +681,10 @@ function Element:drawFocusRing(r, x, y)
     r:border(x + 2, y + 2, self.w - 4, self.h - 4, color, 1, 0)
 end
 
---- r: Renderer (opcional — sem ele não há clipping nem controle de estado gráfico);
---- ox, oy: origem global do pai. Guarda a posição global em self.gx/self.gy.
---- drawSelf(r, gx, gy) desenha dentro de (gx, gy, self.w, self.h).
----@param r GUI.Renderer  # pode ser nil em testes (sem clipping nem controle de estado)
+--- r: Renderer (optional — without it there is no clipping or graphics-state control);
+--- ox, oy: global origin of the parent. Stores the global position in self.gx/self.gy.
+--- drawSelf(r, gx, gy) draws inside (gx, gy, self.w, self.h).
+---@param r GUI.Renderer  # may be nil in tests (no clipping or state control)
 ---@param ox? number
 ---@param oy? number
 function Element:draw(r, ox, oy)
@@ -692,7 +692,7 @@ function Element:draw(r, ox, oy)
     local gx, gy = (ox or 0) + self.x, (oy or 0) + self.y
     self.gx, self.gy = gx, gy
 
-    -- `opacity` (0..1, padrão 1) multiplica o alfa deste elemento e dos descendentes.
+    -- `opacity` (0..1, default 1) multiplies the alpha of this element and its descendants.
     local prevAlpha
     local opacity = self.opacity
     if r and opacity and opacity < 1 then
@@ -720,14 +720,14 @@ function Element:draw(r, ox, oy)
         end
     end
     if clipped and not pushed then
-        r:popClip() -- recorte vazio: nada dos filhos seria visível
+        r:popClip() -- empty clip: nothing of the children would be visible
         if prevAlpha then r.alpha = prevAlpha end
         return
     end
     local cx, cy = gx - (self.scrollX or 0), gy - (self.scrollY or 0)
     local index = self.childIndex
     if index and not self._layoutDirty then
-        -- `childIndex` (core/spatial.lua): só os filhos que cruzam a área visível, em ordem
+        -- `childIndex` (core/spatial.lua): only the children that cross the visible area, in order
         local children = self.children
         local list, n = index:query(self.scrollX or 0, self.scrollY or 0, self.w, self.h)
         for k = 1, n do children[list[k]]:draw(r, cx, cy) end
@@ -737,7 +737,7 @@ function Element:draw(r, ox, oy)
         end
     end
     if clipped then r:popClip() end
-    -- `drawOver(r, gx, gy)` (opcional): desenha por cima dos filhos (ex.: borda coberta por eles)
+    -- `drawOver(r, gx, gy)` (optional): draws on top of the children (e.g. a border covered by them)
     if self.drawOver and (not r or r:isVisible(gx, gy, self.w, self.h)) then
         if r then r:resetState() end
         self:drawOver(r, gx, gy)

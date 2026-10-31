@@ -1,28 +1,28 @@
--- Resolução de estilo de um elemento.
+-- Style resolution of an element.
 --
--- Precedência (da maior para a menor), para a propriedade `prop` de um elemento:
---   1. `el.style[estado][prop]`  — variante de estado explícita da instância
---   2. `el.style[prop]`          — valor explícito da instância
---   3. tema, estilo `el.styleName` e seus `extends`, depois `default`; em cada um,
---      variante de estado antes do valor base
---   4. `fallback` passado por quem chama
--- Estados ativos, do mais ao menos prioritário: disabled, pressed, checked, focused, hover.
--- Um valor explícito de instância vence também as variantes de estado do tema
--- (para mudar só um estado, use `el.style.hover = { ... }`).
+-- Precedence (highest to lowest), for the property `prop` of an element:
+--   1. `el.style[state][prop]`  — explicit state variant of the instance
+--   2. `el.style[prop]`          — explicit value of the instance
+--   3. theme, style `el.styleName` and its `extends`, then `default`; in each one,
+--      state variant before the base value
+--   4. `fallback` passed by the caller
+-- Active states, from highest to lowest priority: disabled, pressed, checked, focused, hover.
+-- An explicit instance value also beats the theme's state variants
+-- (to change just one state, use `el.style.hover = { ... }`).
 --
--- `el.styleName` costuma ser definido pela classe do widget ("button"); a instância pode
--- sobrescrevê-lo. Sem nome, vale `default`. O tema vem de `ctx.theme`.
+-- `el.styleName` is usually set by the widget class ("button"); the instance may
+-- override it. Without a name, `default` applies. The theme comes from `ctx.theme`.
 local themeModule = (...):gsub("%.style$", ".theme")
 local Theme = require(themeModule)
 
----Resolução de estilo de um elemento (instância > tema > fallback).
+---Style resolution of an element (instance > theme > fallback).
 local Style = {}
 
 local STATES = Theme.STATES
 
--- Preenche `list` com os estados ativos de `el` (por prioridade) e limpa as sobras de um
--- uso anterior, de `prev` entradas. Fontes: desativado (herdado), `el.pressed`, `el.checked`
--- (flags definidas pelo widget), foco e hover do contexto. Retorna `list`.
+-- Fills `list` with the active states of `el` (by priority) and clears the leftovers of a
+-- previous use, of `prev` entries. Sources: disabled (inherited), `el.pressed`, `el.checked`
+-- (flags set by the widget), focus and hover of the context. Returns `list`.
 local function fillStates(list, prev, el, ctx)
     local n = 0
     ctx = ctx or el:getContext()
@@ -37,7 +37,7 @@ local function fillStates(list, prev, el, ctx)
     return list, n
 end
 
---- Lista dos estados ativos de `el`, por prioridade (tabela nova, pode ser guardada).
+--- List of the active states of `el`, by priority (new table, may be kept).
 ---@param el GUI.Element
 ---@param ctx GUI.Context|nil
 ---@return string[]
@@ -45,8 +45,8 @@ function Style.states(el, ctx)
     return (fillStates({}, 0, el, ctx))
 end
 
--- Lista reaproveitada pelos caminhos internos (resolve/skin rodam várias vezes por elemento
--- por quadro). Só vale até a próxima chamada: nunca é guardada nem devolvida a quem chama.
+-- List reused by the internal paths (resolve/skin run several times per element
+-- per frame). Only valid until the next call: never kept or returned to the caller.
 local scratch, scratchN = {}, 0
 
 local function scratchStates(el, ctx)
@@ -55,7 +55,7 @@ local function scratchStates(el, ctx)
     return list
 end
 
---- Valor resolvido de `prop` para `el`. `fallback` é usado se ninguém define a propriedade.
+--- Resolved value of `prop` for `el`. `fallback` is used if nobody defines the property.
 ---@param el GUI.Element
 ---@param prop string
 ---@param fallback? any
@@ -83,10 +83,10 @@ function Style.resolve(el, prop, fallback)
     return fallback
 end
 
---- A instância define o próprio fundo? É verdade quando `el.style.bg` (ou o `bg` da variante de um
---- estado ativo) existe e a instância não escolheu `skin`/`paint`. Nesse caso o `bg` explícito vence
---- a skin e o painter do tema no fundo do elemento (a precedência instância > tema vale também
---- para o tipo de desenho, não só para a cor). `bg = false` conta: pede um elemento sem fundo.
+--- Does the instance define its own background? True when `el.style.bg` (or the `bg` of the variant of an
+--- active state) exists and the instance did not choose `skin`/`paint`. In that case the explicit `bg` beats
+--- the theme's skin and painter for the element's background (the instance > theme precedence also applies
+--- to the kind of drawing, not just the color). `bg = false` counts: it asks for an element with no background.
 ---@param el GUI.Element
 ---@return boolean
 function Style.hasOwnBackground(el)
@@ -101,11 +101,11 @@ function Style.hasOwnBackground(el)
     return false
 end
 
---- NinePatch da skin do elemento para os estados atuais, ou nil. O nome da skin vem da
---- propriedade de estilo `prop` (padrão `skin`); partes extras de um widget (trilho, polegar,
---- seta...) usam outras propriedades, ex. `trackSkin`.
+--- NinePatch of the element's skin for the current states, or nil. The skin name comes from the
+--- style property `prop` (default `skin`); extra parts of a widget (track, thumb,
+--- arrow...) use other properties, e.g. `trackSkin`.
 ---@param el GUI.Element
----@param prop? string  # padrão "skin"
+---@param prop? string  # default "skin"
 ---@return GUI.NinePatch|nil
 function Style.skin(el, prop)
     local ctx = el:getContext()
@@ -116,7 +116,7 @@ function Style.skin(el, prop)
     return theme:getSkin(name, scratchStates(el, ctx))
 end
 
---- Desenha a skin `prop` esticada em (x, y, w, h). Retorna false se o tema não a define.
+--- Draws the skin `prop` stretched to (x, y, w, h). Returns false if the theme does not define it.
 ---@param el GUI.Element
 ---@param r GUI.Renderer
 ---@param prop string
@@ -132,8 +132,8 @@ function Style.drawSkin(el, r, prop, x, y, w, h)
     return true
 end
 
---- Desenha a skin `prop` no tamanho original da imagem, centralizada em (x, y, w, h) (ícones).
---- Retorna false se o tema não a define.
+--- Draws the skin `prop` at the image's original size, centered in (x, y, w, h) (icons).
+--- Returns false if the theme does not define it.
 ---@param el GUI.Element
 ---@param r GUI.Renderer
 ---@param prop string
@@ -150,15 +150,15 @@ function Style.drawIcon(el, r, prop, x, y, w, h)
     return true
 end
 
--- Estado passado aos painters: tabela reaproveitada (só vale durante a chamada).
+-- State passed to the painters: a reused table (only valid during the call).
 local paintState = {}
 
---- Painters: funções que o tema põe no estilo para desenhar uma parte do widget no lugar do
---- desenho padrão (`paint` para o fundo, `arrowPaint`, `trackPaint`... para as partes, tal como as
---- skins `skin`/`arrowSkin`/...). Assinatura: `fn(el, r, x, y, w, h, st, info)`, em que `st` tem
---- os flags `disabled`, `pressed`, `checked`, `focused` e `hover` do elemento e `info` é uma tabela
---- opcional do widget com detalhes da parte (aba ativa, nó expandido...). Cores e medidas vêm de
---- `el:getStyle(...)`, como no desenho padrão. Retorna true se há painter e ele desenhou.
+--- Painters: functions the theme puts in the style to draw a part of the widget in place of the
+--- default drawing (`paint` for the background, `arrowPaint`, `trackPaint`... for the parts, just like the
+--- skins `skin`/`arrowSkin`/...). Signature: `fn(el, r, x, y, w, h, st, info)`, where `st` has
+--- the flags `disabled`, `pressed`, `checked`, `focused` and `hover` of the element and `info` is an optional
+--- table from the widget with details of the part (active tab, expanded node...). Colors and measures come from
+--- `el:getStyle(...)`, as in the default drawing. Returns true if there is a painter and it drew.
 ---@param el GUI.Element
 ---@param r GUI.Renderer
 ---@param prop string
@@ -182,10 +182,10 @@ function Style.paint(el, r, prop, x, y, w, h, info)
     return true
 end
 
---- Fundo padrão do elemento em (x, y, w, h) (padrão: tamanho do elemento): o painter `paint` do
---- tema, se houver; senão a skin, se o estilo tiver uma; senão `bg` (omitido se false/nil) e a
---- borda (`borderWidth`/`borderColor`), com `radius`. Exceção: um `bg` explícito na instância
---- (`el.style.bg`, ver `Style.hasOwnBackground`) pula o painter e a skin do tema.
+--- Default background of the element at (x, y, w, h) (default: the element's size): the theme's `paint`
+--- painter, if any; otherwise the skin, if the style has one; otherwise `bg` (omitted if false/nil) and the
+--- border (`borderWidth`/`borderColor`), with `radius`. Exception: an explicit `bg` on the instance
+--- (`el.style.bg`, see `Style.hasOwnBackground`) skips the theme's painter and skin.
 ---@param el GUI.Element
 ---@param r GUI.Renderer
 ---@param x number
@@ -207,9 +207,9 @@ function Style.drawBackground(el, r, x, y, w, h)
     if bw > 0 then r:border(x, y, w, h, Style.resolve(el, "borderColor"), bw, radius) end
 end
 
---- Espessura da moldura do elemento: a maior margem da skin (se houver) ou `borderWidth` (um tema
---- com painter declara aqui a largura da moldura que ele desenha).
---- Filhos que ficam junto à borda (barras de rolagem) devem se recuar por esse valor.
+--- Thickness of the element's frame: the largest margin of the skin (if any) or `borderWidth` (a theme
+--- with a painter declares here the width of the frame it draws).
+--- Children that sit against the border (scrollbars) should inset themselves by this value.
 ---@param el GUI.Element
 ---@return number
 function Style.inset(el)
@@ -218,7 +218,7 @@ function Style.inset(el)
     return Style.resolve(el, "borderWidth", 0)
 end
 
---- Só a borda (sem skin): usada por quem precisa redesenhá-la por cima dos filhos.
+--- Border only (no skin): used by those who need to redraw it over the children.
 ---@param el GUI.Element
 ---@param r GUI.Renderer
 ---@param x number
@@ -226,7 +226,7 @@ end
 ---@param w? number
 ---@param h? number
 function Style.drawBorder(el, r, x, y, w, h)
-    -- com painter, só o `borderPaint` (se houver) redesenha a moldura
+    -- with a painter, only `borderPaint` (if any) redraws the frame
     if Style.resolve(el, "paint") then
         Style.paint(el, r, "borderPaint", x, y, w or el.w, h or el.h)
         return
@@ -238,7 +238,7 @@ function Style.drawBorder(el, r, x, y, w, h)
     end
 end
 
---- Fonte do elemento (`fontSize`/`fontPath` do estilo) a partir do cache do renderer.
+--- Font of the element (style `fontSize`/`fontPath`) from the renderer's cache.
 ---@param el GUI.Element
 ---@param r GUI.Renderer
 ---@return love.Font

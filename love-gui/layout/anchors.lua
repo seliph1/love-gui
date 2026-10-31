@@ -1,17 +1,17 @@
--- Âncoras: `child.layoutProps.anchors = { left, top, right, bottom }` fixa a distância (px)
--- do filho às bordas do container. Com duas âncoras opostas (left+right / top+bottom) o filho
--- estica; com uma só, mantém o tamanho preferido; sem âncora no eixo, a posição não muda.
+-- Anchors: `child.layoutProps.anchors = { left, top, right, bottom }` fixes the distance (px)
+-- from the child to the container's edges. With two opposite anchors (left+right / top+bottom) the child
+-- stretches; with just one, it keeps its preferred size; with no anchor on an axis, the position does not change.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Layout = require(prefix .. ".base")
 local Absolute = require(prefix .. ".absolute")
 local C = require(prefix .. ".constraints")
 
----Fixa a distância dos filhos às bordas do container (`layoutProps.anchors`).
+---Fixes the distance from the children to the container's edges (`layoutProps.anchors`).
 ---@class GUI.Anchors : GUI.Absolute
 ---@field new fun(opts?: table): GUI.Anchors
 local Anchors = Absolute:extend()
 
--- Resolve um eixo: devolve posição e tamanho.
+-- Resolves one axis: returns position and size.
 local function axis(start, stop, size, pos, length)
     if start and stop then return start, length - start - stop end
     if stop then return length - stop - size, size end
@@ -27,7 +27,7 @@ function Anchors:apply(container)
         local a = el.layoutProps and el.layoutProps.anchors
         local pw, ph = el:getPreferredSize()
         if a then
-            -- a margem do filho afasta o elemento de cada âncora declarada
+            -- the child's margin pushes the element away from each declared anchor
             local ml, mt, mr, mb = Layout.margins(el, el.layoutProps)
             local al, at = a.left and a.left + ml, a.top and a.top + mt
             local ar, ab = a.right and a.right + mr, a.bottom and a.bottom + mb

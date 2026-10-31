@@ -1,7 +1,7 @@
--- WindowManager: dono da ordem visual das janelas (o último filho é a janela da frente) e
--- da janela ativa. É transparente ao mouse (hittable = false) e acompanha o tamanho do pai.
--- Criado sob demanda por `ctx:getWindowManager()` e colocado acima dos filhos da raiz
--- existentes; elementos adicionados à raiz depois (ex.: tooltips) ficam acima das janelas.
+-- WindowManager: owner of the windows' visual order (the last child is the front window) and
+-- of the active window. It is transparent to the mouse (hittable = false) and follows its parent's size.
+-- Created on demand by `ctx:getWindowManager()` and placed above the root's existing
+-- children; elements added to the root later (e.g. tooltips) sit above the windows.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local base = prefix:gsub("%.window$", "")
 local Widget = require(base .. ".widgets.widget")
@@ -9,7 +9,7 @@ local Window = require(prefix .. ".window")
 local Backdrop = require(prefix .. ".backdrop")
 local Navigation = require(base .. ".accessibility.navigation")
 
----Dono da ordem visual das janelas e da janela ativa (`ctx:getWindowManager()`).
+---Owner of the windows' visual order and of the active window (`ctx:getWindowManager()`).
 ---@class GUI.WindowManager : GUI.Widget
 ---@field new fun(props?: GUI.ElementProps): GUI.WindowManager
 ---@field isWindowManager boolean
@@ -19,7 +19,7 @@ Manager.isWindowManager = true
 function Manager:create(props)
     local el = Widget.create(self, props)
     el.hittable = false
-    el.modals = {} -- pilha de { win, backdrop, prevFocus }; a última é a modal ativa
+    el.modals = {} -- stack of { win, backdrop, prevFocus }; the last one is the active modal
     return el
 end
 
@@ -32,11 +32,11 @@ function Manager:updateSelf()
         end
     end
     for _, m in ipairs(self.modals) do
-        m.backdrop.visible = m.win.visible -- esconder a janela modal esconde o véu
+        m.backdrop.visible = m.win.visible -- hiding the modal window hides the veil
     end
 end
 
---- Cria uma janela (props de Window), adiciona-a no topo e a ativa.
+--- Creates a window (Window props), adds it on top and activates it.
 ---@param props? GUI.WindowProps
 ---@return GUI.Window
 function Manager:createWindow(props)
@@ -46,14 +46,14 @@ function Manager:createWindow(props)
         win.modal = nil
         self:showModal(win)
     elseif #self.modals > 0 then
-        self:_raiseModals() -- janelas novas não passam por cima de uma modal aberta
+        self:_raiseModals() -- new windows do not go over an open modal
     else
         self:activate(win)
     end
     return win
 end
 
---- Modal aberta mais acima, ou nil.
+--- Topmost open modal, or nil.
 ---@return GUI.Window|nil
 function Manager:getModal()
     local top = self.modals[#self.modals]
@@ -67,9 +67,9 @@ function Manager:_raiseModals()
     end
 end
 
---- Torna `win` modal: um véu bloqueia o mouse nas janelas de trás, a janela vai para a frente,
---- ativa e recebe o foco de teclado (o foco anterior volta quando ela deixa de ser modal).
---- Eventos extras da janela: "outsideclick" (clique no véu).
+--- Makes `win` modal: a veil blocks the mouse on the windows behind, the window goes to the front,
+--- becomes active and receives keyboard focus (the previous focus returns when it stops being modal).
+--- Extra window events: "outsideclick" (click on the veil).
 ---@param win GUI.Window
 ---@return boolean
 function Manager:showModal(win)
@@ -89,7 +89,7 @@ function Manager:showModal(win)
     return true
 end
 
---- Remove o caráter modal de `win` (a janela continua aberta). Retorna true se era modal.
+--- Removes the modal nature of `win` (the window stays open). Returns true if it was modal.
 ---@param win GUI.Window
 ---@return boolean
 function Manager:hideModal(win)
@@ -110,7 +110,7 @@ function Manager:hideModal(win)
     return true
 end
 
---- Janela ativa, ou nil.
+--- Active window, or nil.
 ---@return GUI.Window|nil
 function Manager:getActive()
     local a = self.active
@@ -137,18 +137,18 @@ function Manager:_setActive(win)
     end
 end
 
---- Ativa `win` e a traz para a frente.
+--- Activates `win` and brings it to the front.
 ---@param win GUI.Window
 function Manager:activate(win)
     if win.parent ~= self or win._destroyed or not win.visible then return false end
     local modal = self:getModal()
-    if modal and win ~= modal then return false end -- com uma modal aberta, só ela pode ser ativada
+    if modal and win ~= modal then return false end -- with a modal open, only it can be activated
     win:bringToFront()
     self:_setActive(win)
     return true
 end
 
---- Janela visível mais à frente, excluindo `except`.
+--- Frontmost visible window, excluding `except`.
 ---@param except? GUI.Window
 ---@return GUI.Window|nil
 function Manager:getTopWindow(except)
@@ -159,7 +159,7 @@ function Manager:getTopWindow(except)
     return nil
 end
 
--- Chamado por Window:onDestroy: passa a ativação para a janela mais à frente que restar.
+-- Called by Window:onDestroy: passes activation to the frontmost window that remains.
 function Manager:_windowGone(win)
     self:hideModal(win)
     if self.active == win then

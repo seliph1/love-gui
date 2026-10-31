@@ -1,8 +1,8 @@
--- Dropdown: campo de seleção que abre um Menu com as opções.
--- Props: options (strings ou `{ text = "...", value = ..., enabled = false, icon = "nome" }`), selected (índice),
---        placeholder (texto sem seleção), maxHeight (altura do menu; rola se passar).
--- Evento "change" com `ev.index`, `ev.item`, `ev.value` quando a escolha muda.
--- Teclado (focado): Enter/Espaço/Alt+Baixo abrem; Cima/Baixo trocam a opção sem abrir.
+-- Dropdown: selection field that opens a Menu with the options.
+-- Props: options (strings or `{ text = "...", value = ..., enabled = false, icon = "name" }`), selected (index),
+--        placeholder (text with no selection), maxHeight (menu height; scrolls if exceeded).
+-- "change" event with `ev.index`, `ev.item`, `ev.value` when the choice changes.
+-- Keyboard (focused): Enter/Space/Alt+Down open; Up/Down change the option without opening.
 -- API: setOptions, setSelected(i, silent), getSelected(), getSelectedItem(), getValue(), open(), close().
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
@@ -12,14 +12,14 @@ local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 local Icons = require(base .. ".render.icons")
 
----Propriedades de `GUI.Dropdown.new`.
+---Properties of `GUI.Dropdown.new`.
 ---@class GUI.DropdownProps : GUI.ElementProps
 ---@field options? (string|{ text?: string, value?: any, enabled?: boolean, icon?: string })[]
 ---@field selected? integer
 ---@field placeholder? string
 ---@field maxHeight? number
 
----Campo de seleção que abre um Menu. Evento `"change"` (`ev.index`, `ev.item`, `ev.value`).
+---Selection field that opens a Menu. `"change"` event (`ev.index`, `ev.item`, `ev.value`).
 ---@class GUI.Dropdown : GUI.Widget
 ---@field new fun(props?: GUI.DropdownProps): GUI.Dropdown
 ---@field options (string|table)[]
@@ -126,7 +126,7 @@ function Dropdown:open()
     local menu = Menu.new({ items = items, minWidth = self.w, maxHeight = self.maxHeight })
     self.menu = menu
     menu:popup(ctx, gx, gy + self.h)
-    -- realça a opção atual
+    -- highlights the current option
     if self.selected then
         menu.highlight = self.selected
         menu:_ensureVisible(self.selected)
@@ -164,7 +164,7 @@ end
 function Dropdown:handleEvent(ev)
     local t = ev.type
     if t == "mousedown" and ev.button == 1 then
-        self:focus() -- antes de abrir: o menu aberto é quem fica com o foco
+        self:focus() -- before opening: the open menu is the one that keeps focus
         self:open()
         ev:preventDefault()
     elseif t == "keydown" and ev.target == self then
@@ -192,7 +192,7 @@ function Dropdown:drawSelf(r, x, y)
             nil, self:getStyle("iconGap", 4))
     end
     r:popClip()
-    -- `arrowPaint` (do tema) ou `arrowSkin` (imagem): botão com a seta, à direita
+    -- `arrowPaint` (from the theme) or `arrowSkin` (image): button with the arrow, on the right
     if Style.paint(self, r, "arrowPaint", x + self.w - arrow, y, arrow, self.h) then return end
     if Style.drawIcon(self, r, "arrowSkin", x + self.w - arrow - 2, y, arrow, self.h) then return end
     local open = self:isOpen()

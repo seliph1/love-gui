@@ -1,51 +1,51 @@
-# Realce de sintaxe e `CodeEditor`
+# Syntax highlighting and `CodeEditor`
 
-`GUI.CodeEditor` é um `TextInput` multilinha (cursor, seleção, histórico, clipboard e UTF-8 do
-`InputField`) com fonte monoespaçada, calha de números de linha e realce por linguagem.
+`GUI.CodeEditor` is a multiline `TextInput` (cursor, selection, history, clipboard and UTF-8 from the
+`InputField`) with a monospaced font, a line-number gutter and per-language highlighting.
 
 ```lua
 local ed = gui:add(GUI.CodeEditor.new({ x = 10, y = 10, w = 500, h = 300, language = "lua", text = src }))
-ed:setLanguage("json")           -- troca o realce
+ed:setLanguage("json")           -- switches the highlighting
 ed:on("change", function(ev) ... end)
 ```
 
-Props: as do `TextInput` mais `language`, `lexer`, `showLineNumbers`, `tabSize`, `autoIndent`,
-`highlightCurrentLine`. Não há quebra automática de linha (uma linha lógica = uma linha visual).
+Props: those of `TextInput` plus `language`, `lexer`, `showLineNumbers`, `tabSize`, `autoIndent`,
+`highlightCurrentLine`. There is no automatic line wrapping (one logical line = one visual line).
 
-Teclas: **Tab** insere espaços até a próxima coluna múltipla de `tabSize` (nunca `\t`); com várias
-linhas selecionadas recua todas; **Shift+Tab** desrecua; **Enter** repete o recuo (e entra um nível
-após `{`, `then`, `do`...); **Ctrl+/** comenta/descomenta. Em `readOnly` o Tab segue para a
-navegação de foco.
+Keys: **Tab** inserts spaces up to the next column that is a multiple of `tabSize` (never `\t`); with
+several lines selected it indents them all; **Shift+Tab** unindents; **Enter** repeats the indent (and
+goes one level in after `{`, `then`, `do`...); **Ctrl+/** comments/uncomments. In `readOnly` mode Tab
+goes on to focus navigation.
 
-## Estilo (`code`, herda de `textarea`)
+## Style (`code`, inherits from `textarea`)
 
-Fonte: `assets/fonts/NotoSansMono-Regular.ttf` (`fontPath` no estilo `code` do tema `classic`).
-Cores de token: `syntaxKeyword`, `syntaxString`, `syntaxComment`, `syntaxNumber`, `syntaxConstant`,
+Font: `assets/fonts/NotoSansMono-Regular.ttf` (`fontPath` in the `classic` theme's `code` style).
+Token colors: `syntaxKeyword`, `syntaxString`, `syntaxComment`, `syntaxNumber`, `syntaxConstant`,
 `syntaxBuiltin`, `syntaxFunction`, `syntaxType`, `syntaxOperator`, `syntaxProperty`, `syntaxTag`,
-`syntaxAttr`, `syntaxPunct`, `syntaxEscape`, `syntaxMeta`. Sem elas vale uma paleta escura ou clara
-embutida, escolhida pela luminância de `bg`. Também: `currentLine`, `gutterBg`, `gutterFg`,
+`syntaxAttr`, `syntaxPunct`, `syntaxEscape`, `syntaxMeta`. Without them, a built-in dark or light
+palette applies, chosen by the luminance of `bg`. Also: `currentLine`, `gutterBg`, `gutterFg`,
 `gutterActiveFg`, `gutterBorder`.
 
-## Linguagens
+## Languages
 
-| Nome | Aliases |
+| Name | Aliases |
 |---|---|
 | `lua` | |
 | `javascript` | `js`, `mjs`, `jsx` |
-| `json` | `jsonc` (aceita comentários) |
+| `json` | `jsonc` (accepts comments) |
 | `xml` | `html`, `xhtml`, `svg`, `xaml` |
 | `bbcode` | `bb` |
-| `glsl` | `frag`, `vert`, `shader` (dialeto do LÖVE: `extern`, `Image`, `Texel`) |
+| `glsl` | `frag`, `vert`, `shader` (LÖVE's dialect: `extern`, `Image`, `Texel`) |
 
-`GUI.Syntax.get(nome)` devolve o lexer, `GUI.Syntax.forFile("a.lua")` escolhe pela extensão.
+`GUI.Syntax.get(name)` returns the lexer, `GUI.Syntax.forFile("a.lua")` picks one by extension.
 
-## Criar uma linguagem
+## Creating a language
 
-Um lexer é uma tabela com `tokenize(line, state) -> tokens, stateOut`. `tokens` é um array plano
-`{início, fim, tipo, ...}` em bytes (fim inclusivo); o que não tem token usa a cor padrão. `state`
-(nil, string ou número) é o estado ao entrar na linha, o que permite comentários de bloco e
-strings multilinha. Campos opcionais: `comment` (prefixo para Ctrl+/) e `indentAfter(linha)`.
-Tipos: `keyword string comment number constant builtin function type operator property tag attr punct
+A lexer is a table with `tokenize(line, state) -> tokens, stateOut`. `tokens` is a flat array
+`{start, end, kind, ...}` in bytes (end inclusive); whatever has no token uses the default color.
+`state` (nil, string or number) is the state on entering the line, which allows block comments and
+multiline strings. Optional fields: `comment` (prefix for Ctrl+/) and `indentAfter(line)`.
+Kinds: `keyword string comment number constant builtin function type operator property tag attr punct
 escape meta`.
 
 ```lua
@@ -61,13 +61,13 @@ GUI.Syntax.register("ini", {
 ed:setLanguage("ini")
 ```
 
-## Funcionamento e limitações
+## How it works and limitations
 
-- Os tokens são calculados por linha, sob demanda (só até a última linha visível) e guardados em
-  cache; editar uma linha só reprocessa a partir dela, e o trabalho para quando linha e estado
-  de entrada voltam a coincidir com o cache.
-- Linhas com mais de 1000 bytes (JS minificado) não são realçadas.
-- Os lexers são aproximações, não parsers: não interpretam `${}` em templates JS, nem
-  `<script>`/`<style>` dentro de HTML; regex literais em JS usam uma heurística (token anterior).
-- Abrir um arquivo enorme e rolar direto ao fim lexa todas as linhas anteriores uma vez.
-- Sem fechamento automático de colchetes, destaque de par de colchetes, busca ou dobra de código.
+- Tokens are computed per line, on demand (only up to the last visible line) and cached; editing a line
+  only reprocesses from it onward, and the work stops when the line and the input state match the cache
+  again.
+- Lines longer than 1000 bytes (minified JS) are not highlighted.
+- The lexers are approximations, not parsers: they do not interpret `${}` in JS templates, nor
+  `<script>`/`<style>` inside HTML; JS regex literals use a heuristic (the previous token).
+- Opening a huge file and scrolling straight to the end lexes all the previous lines once.
+- No automatic bracket closing, bracket-pair highlighting, search or code folding.

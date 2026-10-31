@@ -1,23 +1,23 @@
--- CodeEditor: editor de código com realce de sintaxe, sobre o TextInput multilinha
--- (cursor, seleção, histórico, clipboard e UTF-8 vêm do InputField; ver text_input.lua).
+-- CodeEditor: code editor with syntax highlighting, on top of the multiline TextInput
+-- (cursor, selection, history, clipboard and UTF-8 come from the InputField; see text_input.lua).
 --
--- Props: as do TextInput (text, readOnly, maxLength, filter, scrollbars, rows...) mais
---   language          nome ou alias da linguagem ("lua", "js", "json", "xml", "html", "bbcode");
---                     nil = texto simples. Ver syntax/init.lua.
---   lexer             lexer próprio (tem precedência sobre `language`; contrato em syntax/init.lua)
---   showLineNumbers   calha com números de linha (padrão true)
---   tabSize           colunas por recuo (padrão 4); Tab insere espaços, nunca "\t"
---   autoIndent        Enter repete o recuo da linha (e entra um nível após `{`, `then`...) (padrão true)
---   highlightCurrentLine  realça a linha do cursor (padrão true)
--- Sem quebra automática de linha (`wrap` é sempre false): uma linha lógica = uma linha visual.
--- API: setLanguage(name), getLanguage(), toggleComment(), além da do TextInput.
--- Teclas: Tab / Shift+Tab (recuar/desrecuar a(s) linha(s)), Enter (recuo automático),
--- Ctrl+/ (comentar/descomentar a(s) linha(s) se a linguagem define `comment`).
--- Estilo (`code`, herda de `textarea`): fontPath/fontSize (monoespaçada), mais
+-- Props: those of TextInput (text, readOnly, maxLength, filter, scrollbars, rows...) plus
+--   language          language name or alias ("lua", "js", "json", "xml", "html", "bbcode");
+--                     nil = plain text. See syntax/init.lua.
+--   lexer             custom lexer (takes precedence over `language`; contract in syntax/init.lua)
+--   showLineNumbers   gutter with line numbers (default true)
+--   tabSize           columns per indent (default 4); Tab inserts spaces, never "\t"
+--   autoIndent        Enter repeats the line's indent (and goes one level in after `{`, `then`...) (default true)
+--   highlightCurrentLine  highlights the cursor line (default true)
+-- No automatic line wrapping (`wrap` is always false): one logical line = one visual line.
+-- API: setLanguage(name), getLanguage(), toggleComment(), besides TextInput's.
+-- Keys: Tab / Shift+Tab (indent/unindent the line(s)), Enter (automatic indent),
+-- Ctrl+/ (comment/uncomment the line(s) if the language defines `comment`).
+-- Style (`code`, inherits from `textarea`): fontPath/fontSize (monospaced), plus
 --   syntaxKeyword, syntaxString, syntaxComment, syntaxNumber, syntaxConstant, syntaxBuiltin,
 --   syntaxFunction, syntaxType, syntaxOperator, syntaxProperty, syntaxTag, syntaxAttr,
---   syntaxPunct, syntaxEscape, syntaxMeta  (cores; sem elas vale a paleta escura ou clara
---   embutida, escolhida pela luminância de `bg`), currentLine, gutterBg, gutterFg,
+--   syntaxPunct, syntaxEscape, syntaxMeta  (colors; without them the built-in dark or light palette
+--   applies, chosen by the luminance of `bg`), currentLine, gutterBg, gutterFg,
 --   gutterActiveFg, gutterBorder.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local TextInput = require(prefix .. ".text_input")
@@ -27,7 +27,7 @@ local Syntax = require(base .. ".syntax")
 local Keyboard = require(base .. ".accessibility.keyboard")
 local utf8 = require("utf8")
 
----Propriedades de `GUI.CodeEditor.new`.
+---Properties of `GUI.CodeEditor.new`.
 ---@class GUI.CodeEditorProps : GUI.TextInputProps
 ---@field language? string
 ---@field lexer? GUI.Lexer
@@ -36,7 +36,7 @@ local utf8 = require("utf8")
 ---@field autoIndent? boolean
 ---@field highlightCurrentLine? boolean
 
----Editor de código com realce de sintaxe. Eventos `"change"` (`ev.text`).
+---Code editor with syntax highlighting. `"change"` events (`ev.text`).
 ---@class GUI.CodeEditor : GUI.TextInput
 ---@field new fun(props?: GUI.CodeEditorProps): GUI.CodeEditor
 ---@field language string|nil
@@ -55,8 +55,8 @@ CodeEditor.showLineNumbers = true
 CodeEditor.autoIndent = true
 CodeEditor.highlightCurrentLine = true
 
-local MAX_HIGHLIGHT = 1000 -- bytes; linhas maiores (ex.: JS minificado) ficam sem realce
-local GUTTER_PAD = 8 -- px nas duas pontas dos números
+local MAX_HIGHLIGHT = 1000 -- bytes; longer lines (e.g. minified JS) get no highlighting
+local GUTTER_PAD = 8 -- px at both ends of the numbers
 local MIN_DIGITS = 2
 local EMPTY = {}
 
@@ -98,7 +98,7 @@ end
 -- Linguagem
 ---------------------------------------------------------------------------
 
----@param name string|nil  # nome ou alias; nil/"text" = texto simples
+---@param name string|nil  # name or alias; nil/"text" = plain text
 function CodeEditor:setLanguage(name)
     self.language = name
     self.lexer = Syntax.get(name)
@@ -109,7 +109,7 @@ function CodeEditor:getLanguage()
     return self.lexer and self.lexer.name or nil
 end
 
--- Tokens da linha lógica `index` (cache por linha; só lexa até a linha pedida). nil = sem realce.
+-- Tokens of logical line `index` (cached per line; only lexes up to the requested line). nil = no highlighting.
 function CodeEditor:_tokens(index)
     local lexer = self.lexer
     if not lexer then return nil end
@@ -120,7 +120,7 @@ function CodeEditor:_tokens(index)
     end
     local text = self.field:getText()
     if h.text ~= text then
-        -- só as linhas a partir da primeira alterada precisam ser conferidas de novo
+        -- only the lines from the first changed one need to be checked again
         h.text = text
         local k = 0
         while k < h.valid and h.src[k + 1] == lines[k + 1] do k = k + 1 end
@@ -132,7 +132,7 @@ function CodeEditor:_tokens(index)
         if not line then return nil end
         local stateIn = k > 1 and h.out[k - 1] or nil
         if h.toks[k] and h.src[k] == line and h.inn[k] == stateIn then
-            -- linha e estado de entrada iguais: o resultado anterior continua valendo
+            -- same line and entry state: the previous result still holds
         elseif #line > MAX_HIGHLIGHT then
             h.toks[k], h.out[k] = EMPTY, stateIn
         else
@@ -145,10 +145,10 @@ function CodeEditor:_tokens(index)
 end
 
 ---------------------------------------------------------------------------
--- Geometria e desenho
+-- Geometry and drawing
 ---------------------------------------------------------------------------
 
--- A calha dos números de linha ocupa o espaço à esquerda da área de edição.
+-- The line-number gutter takes the space to the left of the editing area.
 function CodeEditor:_leftInset()
     if not self.showLineNumbers then return 0 end
     local font = self:getFont()
@@ -161,14 +161,14 @@ function CodeEditor:_leftInset()
     return self._gutterW
 end
 
-local lineColor = { 0, 0, 0, 0 } -- reaproveitado a cada desenho
+local lineColor = { 0, 0, 0, 0 } -- reused on every draw
 
 local function withAlpha(color, alpha)
     lineColor[1], lineColor[2], lineColor[3], lineColor[4] = color[1], color[2], color[3], alpha
     return lineColor
 end
 
--- Atualiza a paleta com o estilo atual (cores explícitas valem mais que a paleta embutida).
+-- Updates the palette with the current style (explicit colors beat the built-in palette).
 function CodeEditor:_refreshPalette()
     local bg = self:getStyle("bg")
     local dark = true
@@ -206,7 +206,7 @@ function CodeEditor:_drawLine(r, font, index, line, lx, ly, cx, cy, cw, fg)
     local left, right = cx, cx + cw
     for k = 1, #toks, 3 do
         local s, e, kind = toks[k], toks[k + 1], toks[k + 2]
-        if s > pos then -- trecho sem token: cor padrão (espaços só avançam o x)
+        if s > pos then -- span without a token: default color (spaces only advance x)
             local gap = line:sub(pos, s - 1)
             local w = font:getWidth(gap)
             if x + w > left and gap:find("%S") then r:print(gap, x, y, fg, font) end
@@ -246,12 +246,12 @@ function CodeEditor:_drawOver(r, font, x, y, cy, ch)
 end
 
 ---------------------------------------------------------------------------
--- Edição
+-- Editing
 ---------------------------------------------------------------------------
 
--- Reescreve as linhas inteiras tocadas pela seleção (ou a linha do cursor) com
--- `fn(lines) -> lines`. Sem seleção o cursor acompanha o deslocamento; com seleção, o bloco
--- resultante fica selecionado.
+-- Rewrites the whole lines touched by the selection (or the cursor line) with
+-- `fn(lines) -> lines`. Without a selection the cursor follows the shift; with a selection, the block
+-- the resulting one stays selected.
 function CodeEditor:_mapLines(fn)
     local field = self.field
     local text = field:getText()
@@ -259,7 +259,7 @@ function CodeEditor:_mapLines(fn)
     local byteA, byteB = utf8.offset(text, a + 1), utf8.offset(text, b + 1)
     local first = byteA
     while first > 1 and text:byte(first - 1) ~= 10 do first = first - 1 end
-    -- seleção terminando no início de uma linha não inclui essa linha
+    -- a selection ending at the start of a line does not include that line
     local scanFrom = (b > a and byteB > 1 and text:byte(byteB - 1) == 10) and byteB - 1 or byteB
     local stop = text:find("\n", scanFrom, true) or (#text + 1)
 
@@ -287,8 +287,8 @@ function CodeEditor:_unit()
     return (" "):rep(math.max(self.tabSize or 4, 1))
 end
 
--- Tab: insere espaços até o próximo múltiplo de `tabSize` (ou recua as linhas selecionadas);
--- Shift+Tab: desrecua.
+-- Tab: inserts spaces up to the next multiple of `tabSize` (or unindents the selected lines);
+-- Shift+Tab: unindents.
 function CodeEditor:_tab(shift)
     local field = self.field
     local unit = self:_unit()
@@ -322,7 +322,7 @@ function CodeEditor:_tab(shift)
     self:_notify()
 end
 
--- Enter: quebra a linha repetindo o recuo (e entrando um nível se a linguagem pedir).
+-- Enter: breaks the line repeating the indent (and going one level in if the language asks for it).
 function CodeEditor:_newline()
     local field = self.field
     local text = field:getText()
@@ -341,7 +341,7 @@ function CodeEditor:_newline()
     self:_notify()
 end
 
--- Ctrl+/: comenta as linhas (ou remove o comentário se todas as não vazias já o têm).
+-- Ctrl+/: comments the lines (or removes the comment if all the non-empty ones already have it).
 function CodeEditor:toggleComment()
     local marker = self.lexer and self.lexer.comment
     if not marker or self.readOnly or not self:isEnabled() then return false end

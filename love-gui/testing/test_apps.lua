@@ -1,5 +1,5 @@
 ---@diagnostic disable
--- Aplicativos de exemplo (examples/apps): lógica pura e interação básica.
+-- Example apps (examples/apps): pure logic and basic interaction.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
@@ -8,7 +8,7 @@ local Picker = require("love-gui.examples.apps.color_picker")
 
 local T = {}
 
--- Sistema de arquivos em memória.
+-- In-memory file system.
 local function memfs(files)
     local fs = { files = files or {} }
     function fs.createDirectory() return true end
@@ -36,13 +36,13 @@ T["editor: find com volta, caixa e Unicode"] = function()
     local text = "Olá mundo, olá MUNDO"
     local s, e = Editor.find(text, "mundo", 0)
     A.eq(s, 4); A.eq(e, 9)
-    s, e = Editor.find(text, "mundo", 9)               -- próximo, ignora caixa
+    s, e = Editor.find(text, "mundo", 9)               -- next, ignores case
     A.eq(s, 15)
-    s = Editor.find(text, "mundo", 20)                 -- volta ao início
+    s = Editor.find(text, "mundo", 20)                 -- wraps to the start
     A.eq(s, 4)
-    s = Editor.find(text, "mundo", 4, true)            -- anterior volta ao fim
+    s = Editor.find(text, "mundo", 4, true)            -- previous wraps to the end
     A.eq(s, 15)
-    A.eq(Editor.find(text, "mundo", 0, false, true), 4) -- caixa: só o primeiro casa
+    A.eq(Editor.find(text, "mundo", 0, false, true), 4) -- case-sensitive: only the first matches
     A.eq(Editor.find(text, "MUNDO", 0, false, true), 15)
     A.eq(Editor.find(text, "xyz", 0), nil)
     A.eq(Editor.find(text, "", 0), nil)
@@ -132,17 +132,17 @@ T["picker: sliders, hex e plano sincronizados"] = function()
     p.ui.hex:emit("submit")
     near(p.state.h, 1 / 3)
     A.eq(p.ui.hex:getText(), "#00ff00")
-    -- alterar o G pelo slider mexe na cor sem perder o matiz em cinza
+    -- changing G through the slider changes the color without losing the hue in gray
     p.set(0.5, 0, 0.5, 1)
     near(p.state.h, 0.5)
     p.ui.hex:setText("#808080", true); p.ui.hex:emit("submit")
-    near(p.state.h, 0.5) -- acromático preserva o matiz
-    -- plano: ponto no canto superior direito = saturação e valor máximos
+    near(p.state.h, 0.5) -- achromatic preserves the hue
+    -- plane: a point at the top-right corner = maximum saturation and value
     local x, y, w = p.ui.plane:getGlobalBounds()
     H.click(ctx, x + w - 1, y)
     ctx:update(0)
     near(p.state.s, 1); near(p.state.v, 1)
-    -- hex inválido não altera a cor
+    -- invalid hex does not change the color
     local before = p.state.h
     p.ui.hex:setText("#xyz", true); p.ui.hex:emit("submit")
     near(p.state.h, before)
@@ -171,11 +171,11 @@ T["editor e seletor abrem como janelas; atalhos só valem com o foco nelas"] = f
     A.truthy(ew.editor.textarea:getText():find("Bem-vindo", 1, true))
     A.truthy(pw.picker)
     A.truthy(ew.w > 0 and pw.w > 0)
-    -- fechar o editor sujo pergunta antes e a janela continua aberta
+    -- closing a dirty editor asks first and the window stays open
     ew.editor.textarea:setText("alterado")
     ew:close()
     A.truthy(not ew:isDestroyed())
-    -- janela limpa fecha direto
+    -- a clean window closes right away
     pw:close()
     A.truthy(pw:isDestroyed())
 end

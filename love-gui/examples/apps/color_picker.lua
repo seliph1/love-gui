@@ -1,14 +1,14 @@
--- Seletor de cores: plano saturação/valor + barras de matiz e alfa (widgets próprios desenhados
--- com shader), sliders RGB/HSV, campo hexadecimal, formatos copiáveis, harmonias, contraste WCAG
--- e uma paleta de cores guardadas.
--- Uso: local app = require("love-gui.examples.apps.color_picker").build(gui); app:resize(w, h)
--- Como janela: build(gui, { window = { x = 80, y = 60 } }) cria uma `GUI.Window` e a devolve.
+-- Color picker: saturation/value plane + hue and alpha bars (custom widgets drawn
+-- with shaders), RGB/HSV sliders, hex field, copyable formats, harmonies, WCAG contrast
+-- and a palette of saved colors.
+-- Use: local app = require("love-gui.examples.apps.color_picker").build(gui); app:resize(w, h)
+-- As a window: build(gui, { window = { x = 80, y = 60 } }) creates a `GUI.Window` and returns it.
 local GUI = require("love-gui")
 
 local Picker = {}
 
 ---------------------------------------------------------------------------
--- Conversões de cor (puras, testáveis). Componentes em 0..1; h em 0..1.
+-- Color conversions (pure, testable). Components in 0..1; h in 0..1.
 ---------------------------------------------------------------------------
 
 ---@return number r, number g, number b
@@ -52,14 +52,14 @@ end
 
 local function byte(x) return math.floor(math.min(math.max(x, 0), 1) * 255 + 0.5) end
 
----@return string  # "#rrggbb" ou "#rrggbbaa" se `withAlpha`
+---@return string  # "#rrggbb" or "#rrggbbaa" if `withAlpha`
 function Picker.toHex(r, g, b, a, withAlpha)
     local s = string.format("#%02x%02x%02x", byte(r), byte(g), byte(b))
     if withAlpha then s = s .. string.format("%02x", byte(a or 1)) end
     return s
 end
 
----Aceita "#rgb", "#rrggbb", "#rrggbbaa" (o # é opcional). Retorna r, g, b, a ou nil.
+---Accepts "#rgb", "#rrggbb", "#rrggbbaa" (the # is optional). Returns r, g, b, a or nil.
 ---@param str string
 ---@return number|nil r, number|nil g, number|nil b, number|nil a
 function Picker.parseHex(str)
@@ -73,18 +73,18 @@ end
 
 local function lin(c) return c <= 0.03928 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4 end
 
----Luminância relativa (WCAG).
+---Relative luminance (WCAG).
 function Picker.luminance(r, g, b)
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 end
 
----Razão de contraste (WCAG) entre duas luminâncias.
+---Contrast ratio (WCAG) between two luminances.
 function Picker.contrast(l1, l2)
     if l1 < l2 then l1, l2 = l2, l1 end
     return (l1 + 0.05) / (l2 + 0.05)
 end
 
----Esquemas de harmonia: lista de deslocamentos de matiz em graus.
+---Harmony schemes: list of hue offsets in degrees.
 Picker.harmonies = {
     { name = "Complementar", offsets = { 180 } },
     { name = "Análoga", offsets = { -30, 30 } },
@@ -94,11 +94,11 @@ Picker.harmonies = {
 }
 
 ---------------------------------------------------------------------------
--- Widgets próprios
+-- Custom widgets
 ---------------------------------------------------------------------------
 
 local Widget = GUI.Widget
-local WHITE_IMG -- imagem 2x2 branca onde os shaders desenham
+local WHITE_IMG -- white 2x2 image where the shaders draw
 
 local function canvasImage()
     if not WHITE_IMG then
@@ -110,7 +110,7 @@ local function canvasImage()
     return WHITE_IMG
 end
 
--- Funções GLSL compartilhadas.
+-- Shared GLSL functions.
 local HSV = [[
 vec3 hsv2rgb(vec3 c) {
     vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
@@ -124,7 +124,7 @@ local function shader(name, body)
     return shaders[name]
 end
 
--- Plano saturação (x) × valor (y, de cima para baixo) para o matiz `hue`.
+-- Saturation (x) × value (y, top to bottom) plane for the hue `hue`.
 local function svShader()
     return shader("sv", [[
         extern float hue;
@@ -140,7 +140,7 @@ local function hueShader()
         }]])
 end
 
--- Barra de alfa: xadrez com a cor `rgb` indo de transparente a opaca. `cell` em pixels.
+-- Alpha bar: checkerboard with color `rgb` going from transparent to opaque. `cell` in pixels.
 local function alphaShader()
     return shader("alpha", [[
         extern vec3 rgb;
@@ -166,8 +166,8 @@ end
 local MARK_DARK, MARK_LIGHT = { 0, 0, 0, 0.9 }, { 1, 1, 1, 1 }
 local EDGE_DIM = { 0, 0, 0, 0.5 }
 
--- Base de um controle por arraste: captura o mouse e chama `self:pick(lx, ly)`.
----Campos extras dos eventos "action" (Swatch) e "change" (SVPlane) deste arquivo.
+-- Base of a drag control: captures the mouse and calls `self:pick(lx, ly)`.
+---Extra fields of this file's "action" (Swatch) and "change" (SVPlane) events.
 ---@class Picker.Event : GUI.Event
 ---@field color number[]
 ---@field s number
@@ -210,7 +210,7 @@ end
 
 local function clamp01(x) return math.min(math.max(x, 0), 1) end
 
----Plano saturação × valor. Props: hue (0..1), s, v. Evento "change" (`ev.s`, `ev.v`).
+---Saturation × value plane. Props: hue (0..1), s, v. "change" event (`ev.s`, `ev.v`).
 ---@class Picker.SVPlane : Picker.Drag
 ---@field new fun(props?: table): Picker.SVPlane
 ---@field hue number
@@ -246,7 +246,7 @@ function SVPlane:drawSelf(r, x, y)
     if self:isFocused() then r:border(x, y, self.w, self.h, MARK_LIGHT, 1) end
 end
 
----Barra horizontal de matiz (value 0..1) ou de alfa (kind = "alpha", com `rgb`).
+---Horizontal hue bar (value 0..1) or alpha bar (kind = "alpha", with `rgb`).
 ---@class Picker.Bar : Picker.Drag
 ---@field new fun(props?: table): Picker.Bar
 ---@field value number
@@ -285,7 +285,7 @@ function Bar:drawSelf(r, x, y)
     if self:isFocused() then r:border(x, y, self.w, self.h, MARK_LIGHT, 1) end
 end
 
----Amostra de cor. Props: color {r,g,b,a}, selectable. Evento "action" ao clicar.
+---Color swatch. Props: color {r,g,b,a}, selectable. "action" event on click.
 ---@class Picker.Swatch : GUI.Widget
 ---@field new fun(props?: table): Picker.Swatch
 ---@field color number[]
@@ -310,7 +310,7 @@ function Swatch:drawSelf(r, x, y)
     local c = self.color
     local sh = checkerShader()
     local rgba = self._rgba
-    if not rgba then rgba = {}; self._rgba = rgba end -- reaproveitada: evita uma tabela por quadro
+    if not rgba then rgba = {}; self._rgba = rgba end -- reused: avoids a table per frame
     rgba[1], rgba[2], rgba[3], rgba[4] = c[1], c[2], c[3], c[4] or 1
     sh:send("rgba", rgba)
     sh:send("cell", 6)
@@ -327,7 +327,7 @@ end
 local AUTO = { width = "auto", height = "auto" }
 
 ---@param gui GUI.Context
----@param opts? { window?: table|boolean }  # `window`: props da janela
+---@param opts? { window?: table|boolean }  # `window`: window props
 function Picker.build(gui, opts)
     local win
     local app = GUI.Container.new({ transparent = true, w = gui.root.w, h = gui.root.h })
@@ -343,23 +343,23 @@ function Picker.build(gui, opts)
         gui:add(app)
     end
 
-    -- Estado: HSV + alfa são a fonte da verdade (preserva o matiz quando s = 0 ou v = 0).
+    -- State: HSV + alpha are the source of truth (preserves the hue when s = 0 or v = 0).
     local c = { h = 0.58, s = 0.65, v = 0.9, a = 1 }
-    local initial = { 0, 0, 0, 1 } -- cor "anterior" (para comparar)
+    local initial = { 0, 0, 0, 1 } -- "previous" color (to compare)
     local updating = false
     local ui = {}
 
     local function rgb() return Picker.hsvToRgb(c.h, c.s, c.v) end
     local function say(text, kind) GUI.Toast.show(gui, text, { kind = kind or "info", duration = 1.5 }) end
 
-    ---------------------------------------------------------------- coluna esquerda
+    ---------------------------------------------------------------- left column
     local left = app:add(GUI.Container.new({ transparent = true, layoutProps = { grow = 3 } }))
     left:setLayout("flex", { direction = "column", gap = 10 })
     ui.plane = left:add(SVPlane.new({ layoutProps = { grow = 1 } }))
     ui.hue = left:add(Bar.new({ layoutProps = { height = 22 } }))
     ui.alpha = left:add(Bar.new({ kind = "alpha", layoutProps = { height = 22 } }))
 
-    -- Comparação nova × anterior
+    -- New × previous comparison
     local cmp = left:add(GUI.Container.new({ transparent = true, layoutProps = { height = 44 } }))
     cmp:setLayout("flex", { direction = "row", gap = 0, align = "stretch" })
     ui.newSwatch = cmp:add(Swatch.new({ layoutProps = { grow = 1 } }))
@@ -370,11 +370,11 @@ function Picker.build(gui, opts)
         ui.set(h, s, v, ev.color[4])
     end)
 
-    ---------------------------------------------------------------- coluna direita
+    ---------------------------------------------------------------- right column
     local right = app:add(GUI.Container.new({ transparent = true, layoutProps = { grow = 2 } }))
     right:setLayout("flex", { direction = "column", gap = 6 })
 
-    -- Sliders com rótulo e valor
+    -- Sliders with label and value
     local sliders = {}
     local function sliderRow(key, label, max, fmt, apply)
         local row = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 20 } }))
@@ -390,7 +390,7 @@ function Picker.build(gui, opts)
             local rgbv = { rgb() }
             rgbv[idx] = value / 255
             local h, s, v = Picker.rgbToHsv(rgbv[1], rgbv[2], rgbv[3])
-            -- preserva o matiz quando a cor fica acromática
+            -- preserves the hue when the color becomes achromatic
             if s == 0 or v == 0 then h = c.h end
             ui.set(h, s, v)
         end
@@ -418,7 +418,7 @@ function Picker.build(gui, opts)
     ui.hex:on("submit", applyHex)
     ui.hex:on("blur", applyHex)
 
-    -- Formatos copiáveis
+    -- Copyable formats
     ui.formats = {}
     local function formatRow(label, build)
         local row = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 24 } }))
@@ -499,13 +499,13 @@ function Picker.build(gui, opts)
     -- Atalhos
     gui.keyboard:bind("ctrl+s", ui.save, { scope = win })
     gui.keyboard:bind("ctrl+c", function()
-        if gui.focus.focused and gui.focus.focused.field then return false end -- deixa o campo copiar
+        if gui.focus.focused and gui.focus.focused.field then return false end -- lets the field copy
         love.system.setClipboardText(Picker.toHex(rgb()) .. (c.a < 1 and string.format("%02x", byte(c.a)) or ""))
         say("Hex copiado")
     end, { scope = win })
 
-    ---------------------------------------------------------------- sincronização
-    -- Atualiza todos os controles a partir de `c` (sem disparar eventos).
+    ---------------------------------------------------------------- synchronization
+    -- Updates all the controls from `c` (without firing events).
     function ui.refresh()
         updating = true
         local r, g, b = rgb()
@@ -521,13 +521,13 @@ function Picker.build(gui, opts)
             s = math.floor(c.s * 100 + 0.5), v = math.floor(c.v * 100 + 0.5), a = math.floor(c.a * 100 + 0.5) }
         for key, sl in pairs(sliders) do
             sl.slider:setValue(vals[key], true)
-            sl.label.text = string.format(sl.fmt, vals[key]) -- largura fixa: sem relayout
+            sl.label.text = string.format(sl.fmt, vals[key]) -- fixed width: no relayout
         end
         local hex = Picker.toHex(r, g, b, c.a, c.a < 1)
         if ui.hex:getText() ~= hex and not ui.hex:isFocused() then ui.hex:setText(hex, true) end
         for _, f in ipairs(ui.formats) do f.field:setText(f.build(), true) end
 
-        -- contraste com branco e preto
+        -- contrast with white and black
         local lum = Picker.luminance(r, g, b)
         local function grade(ratio)
             return ratio >= 7 and "AAA" or ratio >= 4.5 and "AA" or ratio >= 3 and "AA grande" or "falha"
@@ -569,7 +569,7 @@ function Picker.build(gui, opts)
     ui.hue:on("change", function(ev) if not updating then ui.set(ev.value, c.s, c.v) end end)
     ui.alpha:on("change", function(ev) if not updating then ui.set(c.h, c.s, c.v, ev.value) end end)
 
-    -- Cor "anterior" = a cor inicial; ao guardar na paleta ela não muda.
+    -- "Previous" color = the initial color; it does not change when saving to the palette.
     initial = { rgb() }
     initial[4] = c.a
     ui.refresh()

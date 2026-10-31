@@ -1,12 +1,12 @@
 ---@diagnostic disable
--- Accordion: seções recolhíveis, transição de altura, modos exclusivo/múltiplo e teclado.
+-- Accordion: collapsible sections, height transition, exclusive/multiple modes and keyboard.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
 
 local T = {}
 
--- Accordion em (10,10) com largura 200; 3 seções com corpo de altura 40 (cabeçalho: 28).
+-- Accordion at (10,10) with width 200; 3 sections with a body of height 40 (header: 28).
 local function setup(props)
     local ctx = H.newCtx()
     props = props or {}
@@ -113,7 +113,7 @@ end
 
 T["accordion: clique no cabeçalho alterna a seção"] = function()
     local ctx, acc = setup()
-    click(ctx, 50, 10 + 28 + 10) -- cabeçalho da seção 2
+    click(ctx, 50, 10 + 28 + 10) -- header of section 2
     A.truthy(acc:isOpen(2))
     settle(ctx)
     click(ctx, 50, 10 + 28 + 10)
@@ -124,7 +124,7 @@ end
 T["accordion: clique no corpo não alterna"] = function()
     local ctx, acc = setup({ firstOpen = true })
     settle(ctx)
-    click(ctx, 50, 10 + 28 + 10) -- dentro do corpo da seção 1
+    click(ctx, 50, 10 + 28 + 10) -- inside the body of section 1
     A.truthy(acc:isOpen(1))
 end
 

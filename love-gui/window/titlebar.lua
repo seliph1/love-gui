@@ -1,7 +1,7 @@
--- Barra de título de uma janela: desenha o título e move a janela ao arrastar (botão esquerdo).
--- O arraste usa captura do mouse e um deslocamento fixo entre o cursor e a janela (sem saltos).
--- Duplo clique alterna maximizar/restaurar. `checked` indica janela ativa (estado "checked"
--- do estilo "titlebar"). Os botões de controle são filhos da barra.
+-- Title bar of a window: draws the title and moves the window when dragged (left button).
+-- Dragging uses mouse capture and a fixed offset between the cursor and the window (no jumps).
+-- Double click toggles maximize/restore. `checked` marks the active window (the "checked" state
+-- of the "titlebar" style). The control buttons are children of the bar.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local base = prefix:gsub("%.window$", "")
 local Widget = require(base .. ".widgets.widget")
@@ -34,7 +34,7 @@ end
 function Titlebar:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
     local pad = self:getStyle("padding", 6)
-    if self.window and self.window:getFloatOffset() > 0 then -- banner: texto centralizado, botões fora dele
+    if self.window and self.window:getFloatOffset() > 0 then -- banner: centered text, buttons outside it
         r:iconText(self.window.icon, self.window.title, x + pad, y, math.max(0, self.w - 2 * pad), self.h,
             "center", self:getStyle("fg"), Style.font(self, r), self.window.iconSize, self:getStyle("iconGap", 4))
         return

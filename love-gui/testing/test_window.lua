@@ -6,7 +6,7 @@ local A = require("love-gui.testing.assertions")
 local T = {}
 local unpack = table.unpack or unpack
 
--- Substituto mínimo de love.graphics (fontes de 10 px por caractere).
+-- Minimal love.graphics substitute (10 px per character fonts).
 local function fakeGfx()
     local g = { color = { 1, 1, 1, 1 }, lineWidth = 1, scissor = nil, font = { name = "default" } }
     function g.getColor() return unpack(g.color) end
@@ -60,7 +60,7 @@ T["window: layout posiciona barra de título e conteúdo"] = function()
     local ctx = newCtx()
     local w = ctx:createWindow({ x = 10, y = 10, w = 150, h = 100 })
     ctx:update(0)
-    local bw = w.titlebar.x -- largura da borda do tema
+    local bw = w.titlebar.x -- theme border width
     A.eq(w.titlebar.h, 22)
     A.eq(w.titlebar.w, 150 - 2 * bw)
     A.eq(w.content.y, bw + 22)
@@ -72,7 +72,7 @@ T["window: clique traz a janela de trás para a frente"] = function()
     local a = ctx:createWindow({ x = 10, y = 10, w = 150, h = 100 })
     local b = ctx:createWindow({ x = 60, y = 40, w = 150, h = 100 })
     ctx:update(0)
-    -- (20, 60) só está sobre A; (100, 80) está na sobreposição, onde B (a da frente) vence
+    -- (20, 60) is only over A; (100, 80) is in the overlap, where B (the front one) wins
     A.eq(ctx:hitTest(100, 80), b.content)
     press(ctx, 20, 60); release(ctx, 20, 60)
     local m = ctx:getWindowManager()
@@ -100,16 +100,16 @@ T["window: arraste pela barra de título sem saltos, com captura"] = function()
     local ctx = newCtx()
     local w = ctx:createWindow({ x = 50, y = 50, w = 150, h = 100 })
     ctx:update(0)
-    press(ctx, 80, 60) -- barra de título; deslocamento (30, 10)
+    press(ctx, 80, 60) -- title bar; offset (30, 10)
     A.eq(ctx.input.captured, w.titlebar)
     ctx:mousemoved(100, 90, 20, 30)
     A.eq(w.x, 70); A.eq(w.y, 80)
-    ctx:mousemoved(380, 250, 0, 0) -- fora da janela: a captura mantém o arraste
+    ctx:mousemoved(380, 250, 0, 0) -- outside the window: capture keeps the drag going
     A.eq(w.x, 350); A.eq(w.y, 240)
     release(ctx, 380, 250)
     A.eq(ctx.input.captured, nil)
     ctx:mousemoved(10, 10, 0, 0)
-    A.eq(w.x, 350) -- parou de arrastar
+    A.eq(w.x, 350) -- stopped dragging
 end
 
 T["window: arraste mantém a barra de título dentro da área"] = function()
@@ -159,7 +159,7 @@ T["window: conteúdo fora da janela é recortado no hit-test"] = function()
     ctx:update(0)
     local gx, gy = btn:getGlobalPosition()
     A.eq(ctx:hitTest(gx + 5, gy + 5), btn)
-    A.eq(ctx:hitTest(gx + 95, gy + 5), nil) -- parte do botão fora da janela
+    A.eq(ctx:hitTest(gx + 95, gy + 5), nil) -- part of the button outside the window
 end
 
 T["window: close dispara evento, destrói e reativa a anterior"] = function()
@@ -191,14 +191,14 @@ T["window: destruir direto limpa captura, hover e janela ativa"] = function()
     local w = ctx:createWindow({ x = 50, y = 50, w = 150, h = 100 })
     local btn = w:add(GUI.Button.new({ x = 5, y = 5, w = 60, h = 30 }))
     ctx:update(0)
-    press(ctx, 80, 60) -- inicia arraste (captura)
+    press(ctx, 80, 60) -- starts the drag (capture)
     A.eq(ctx.input.captured, w.titlebar)
     w:destroy()
     A.eq(ctx.input.captured, nil)
     A.eq(ctx.input.hovered, nil)
     A.eq(ctx:getWindowManager():getActive(), nil)
     A.truthy(btn:isDestroyed())
-    ctx:mousemoved(90, 70, 0, 0) -- não deve falhar
+    ctx:mousemoved(90, 70, 0, 0) -- must not fail
     release(ctx, 90, 70)
 end
 
@@ -258,7 +258,7 @@ T["window: barra de título muda de cor entre ativa e inativa"] = function()
     A.truthy(ca[1] ~= cb[1] or ca[2] ~= cb[2] or ca[3] ~= cb[3])
 end
 
--- Redimensionamento, limites, estados e botões ---------------------------------
+-- Resizing, limits, states and buttons ---------------------------------
 
 local function newWin(props)
     local ctx = newCtx()
@@ -273,23 +273,23 @@ local function drag(ctx, x1, y1, x2, y2)
     press(ctx, x1, y1)
     ctx:mousemoved(x2, y2, 0, 0)
     release(ctx, x2, y2)
-    ctx:update(0) -- o layout (alças) é refeito a cada quadro
+    ctx:update(0) -- the layout (grips) is redone every frame
 end
 
 T["window: redimensiona pela borda direita e inferior, sem saltos"] = function()
     local ctx, w = newWin()
-    drag(ctx, 198, 100, 230, 100) -- borda leste
+    drag(ctx, 198, 100, 230, 100) -- east edge
     A.eq(w.w, 182); A.eq(w.x, 50)
-    drag(ctx, 100, 148, 100, 120) -- borda sul (y = 50 + 100 - 2)
+    drag(ctx, 100, 148, 100, 120) -- south edge (y = 50 + 100 - 2)
     A.eq(w.h, 72)
     A.eq(ctx.input.captured, nil)
 end
 
 T["window: borda esquerda e superior mantêm o lado oposto parado"] = function()
     local ctx, w = newWin({ x = 100, y = 100 })
-    drag(ctx, 102, 150, 82, 150) -- borda oeste, 20 px para a esquerda
+    drag(ctx, 102, 150, 82, 150) -- west edge, 20 px to the left
     A.eq(w.x, 80); A.eq(w.w, 170)
-    drag(ctx, 150, 102, 150, 90) -- borda norte, 12 px para cima
+    drag(ctx, 150, 102, 150, 90) -- north edge, 12 px up
     A.eq(w.y, 88); A.eq(w.h, 112)
 end
 
@@ -306,7 +306,7 @@ T["window: respeita tamanhos mínimo e máximo"] = function()
     A.eq(w.w, 200)
     drag(ctx, 248, 100, -500, 100)
     A.eq(w.w, 120)
-    -- esquerda com mínimo: a borda direita não se move
+    -- left with minimum: the right edge does not move
     local right = w.x + w.w
     drag(ctx, w.x + 2, 100, w.x + 400, 100)
     A.eq(w.x + w.w, right)
@@ -371,10 +371,10 @@ T["window: maximizar, restaurar e duplo clique na barra"] = function()
     A.eq(w.x, 0); A.eq(w.y, 0); A.eq(w.w, 400); A.eq(w.h, 300)
     A.eq(w.maxButton.kind, "restore")
     A.falsy(w.grips.e.visible)
-    -- arrastar a barra de uma janela maximizada não a move
+    -- dragging the bar of a maximized window does not move it
     drag(ctx, 100, 10, 200, 100)
     A.eq(w.x, 0)
-    -- duplo clique na barra restaura
+    -- double click on the bar restores
     ctx:mousemoved(100, 10, 0, 0)
     ctx:mousepressed(100, 10, 1, false, 2)
     ctx:mousereleased(100, 10, 1, false, 2)
@@ -401,7 +401,7 @@ T["window: minimizar recolhe à barra e restaura o tamanho"] = function()
     A.eq(w.state, "minimized")
     A.eq(w.h, w:getBarHeight() + 2 * w:getStyle("borderWidth", 0))
     A.falsy(w.content.visible)
-    A.eq(ctx:hitTest(60, 90), nil) -- onde ficava o conteúdo
+    A.eq(ctx:hitTest(60, 90), nil) -- where the content used to be
     A.falsy(w.grips.s.visible)
     w:toggleMinimize()
     A.eq(w.state, "normal")
@@ -434,7 +434,7 @@ T["window: clique numa alça ativa a janela de trás"] = function()
     local a = ctx:createWindow({ x = 10, y = 10, w = 150, h = 100 })
     ctx:createWindow({ x = 200, y = 10, w = 150, h = 100 })
     ctx:update(0)
-    drag(ctx, 158, 60, 160, 60) -- borda leste de A
+    drag(ctx, 158, 60, 160, 60) -- east edge of A
     A.eq(ctx:getWindowManager():getActive(), a)
 end
 
@@ -464,7 +464,7 @@ T["modal: véu bloqueia janelas de trás e só a modal é ativa"] = function()
     press(ctx, 20, 60); release(ctx, 20, 60)
     A.eq(m:getActive(), d, "A não é ativada")
     A.falsy(a:activate() or m:activate(a))
-    -- janela criada com a modal aberta fica atrás do véu
+    -- a window created with the modal open stays behind the veil
     local c = ctx:createWindow({ x = 10, y = 150, w = 100, h = 100 })
     ctx:update(0)
     A.eq(m.children[#m.children], d)

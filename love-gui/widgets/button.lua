@@ -1,22 +1,22 @@
--- Button: dispara "action" ao clicar (botão esquerdo) ou com Enter/Espaço quando focado.
--- Props: text, align, icon (nome em render/icons.lua), iconPosition ("left"|"right"), iconSize. Estado `pressed` enquanto o mouse está pressionado (com captura).
--- Estilo opcional `glowSkin` (+ `glowColor`, `glowAlpha`, `glowSpeed`): brilho em degradê que
--- sobe e desce gradualmente (`self.glow`, 0..1) conforme o mouse entra e sai do botão.
+-- Button: fires "action" on click (left button) or with Enter/Space when focused.
+-- Props: text, align, icon (name in render/icons.lua), iconPosition ("left"|"right"), iconSize. `pressed` state while the mouse is held down (with capture).
+-- Optional style `glowSkin` (+ `glowColor`, `glowAlpha`, `glowSpeed`): gradient glow that
+-- rises and falls gradually (`self.glow`, 0..1) as the mouse enters and leaves the button.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 local Icons = require(base .. ".render.icons")
 
----Propriedades de `GUI.Button.new`.
+---Properties of `GUI.Button.new`.
 ---@class GUI.ButtonProps : GUI.ElementProps
 ---@field text? string
----@field align? GUI.Align           # padrão "center"
----@field icon? string               # ícone (render/icons.lua): "nome" ou "conjunto:nome"
----@field iconPosition? "left"|"right"  # padrão "left"
----@field iconSize? number           # lado em px (padrão: o do atlas)
+---@field align? GUI.Align           # default "center"
+---@field icon? string               # icon (render/icons.lua): "name" or "set:name"
+---@field iconPosition? "left"|"right"  # default "left"
+---@field iconSize? number           # side in px (default: the atlas')
 
----Botão. Evento `"action"` ao clicar (botão esquerdo) ou com Enter/Espaço quando focado.
+---Button. `"action"` event on click (left button) or with Enter/Space when focused.
 ---@class GUI.Button : GUI.Widget
 ---@field new fun(props?: GUI.ButtonProps): GUI.Button
 ---@field text string
@@ -24,8 +24,8 @@ local Icons = require(base .. ".render.icons")
 ---@field icon string|nil
 ---@field iconPosition "left"|"right"|nil
 ---@field iconSize number|nil
----@field pressed boolean|nil         # enquanto o mouse está pressionado
----@field glow number|nil             # 0..1, brilho do estilo `glowSkin`
+---@field pressed boolean|nil         # while the mouse is held down
+---@field glow number|nil             # 0..1, glow of the `glowSkin` style
 local Button = Widget:extend()
 Button.styleName = "button"
 
@@ -52,7 +52,7 @@ function Button:setIcon(icon)
     self:_set("icon", icon)
 end
 
--- Lado do ícone em px (0 sem ícone válido).
+-- Icon side in px (0 without a valid icon).
 function Button:_iconSize()
     local n = Icons.size(self.icon)
     if n == 0 then return 0 end
@@ -64,14 +64,14 @@ function Button:_cancelPress()
     self:releaseMouse()
 end
 
---- Dispara a ação (também útil para acionar o botão por código). Ignorado se desativado.
+--- Fires the action (also useful to trigger the button from code). Ignored if disabled.
 function Button:activate()
     if self:isEnabled() then self:emit("action") end
 end
 
 local WHITE = { 1, 1, 1 }
 local DISABLED_ICON = { 1, 1, 1, 0.45 }
-local glowColor = { 1, 1, 1, 1 } -- reaproveitada em todo desenho (evita alocar por quadro)
+local glowColor = { 1, 1, 1, 1 } -- reused on every draw (avoids allocating per frame)
 
 ---@param dt number
 function Button:updateSelf(dt)
@@ -95,7 +95,7 @@ function Button:drawGlow(r, x, y)
     local c = self:getStyle("glowColor", WHITE)
     glowColor[1], glowColor[2], glowColor[3] = c[1], c[2], c[3]
     glowColor[4] = (c[4] or 1) * self:getStyle("glowAlpha", 0.4) * glow
-    -- com cantos arredondados o brilho entra 1px para não vazar pelas pontas
+    -- with rounded corners the glow goes in 1px so it does not leak out of the tips
     local inset = (self:getStyle("radius", 0) or 0) > 0 and 1 or 0
     r:ninePatch(patch, x + inset, y + inset, self.w - 2 * inset, self.h - 2 * inset, glowColor)
 end
@@ -136,7 +136,7 @@ function Button:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
     self:drawGlow(r, x, y)
     local pad = self:getStyle("padding", 6)
-    -- `pressedOffset` (px): o texto desce junto com o botão; `disabledShadow`: relevo do texto desativado
+    -- `pressedOffset` (px): the text moves down with the button; `disabledShadow`: embossed disabled text
     local off = self.pressed and self:isEnabled() and self:getStyle("pressedOffset", 0) or 0
     local shadow = not self:isEnabled() and self:getStyle("disabledShadow") or nil
     local is = self:_iconSize()
@@ -145,7 +145,7 @@ function Button:drawSelf(r, x, y)
             self:getStyle("fg"), Style.font(self, r), shadow)
         return
     end
-    -- ícone + texto formam um bloco alinhado por `align` dentro da área de conteúdo
+    -- icon + text form a block aligned by `align` inside the content area
     local font = Style.font(self, r)
     local tw = self.text ~= "" and font:getWidth(self.text) or 0
     local gap = tw > 0 and self:getStyle("iconGap", 4) or 0

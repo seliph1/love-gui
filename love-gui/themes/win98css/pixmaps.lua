@@ -1,7 +1,7 @@
--- Glifos em pixel art do tema win98css, desenhados por `Renderer:bitmap` (sem imagens): cada linha
--- é uma string e cada caractere escolhe uma cor da paleta passada ao desenhar; "." é transparente.
+-- Pixel-art glyphs of the win98css theme, drawn by `Renderer:bitmap` (no images): each row
+-- is a string and each character picks a color from the palette passed when drawing; "." is transparent.
 return {
-    -- marca de seleção, 7x7 ("X" = cor da marca)
+    -- check mark, 7x7 ("X" = mark color)
     check = {
         "......X",
         ".....XX",
@@ -12,7 +12,7 @@ return {
         "..X....",
     },
 
-    -- rádio 12x12: g = sombra externa, w = brilho externo, k = sombra interna, l = brilho interno,
+    -- radio 12x12: g = outer shadow, w = outer highlight, k = inner shadow, l = inner highlight,
     -- f = miolo
     radio = {
         "....gggg....",
@@ -28,7 +28,7 @@ return {
         "..wwllllww..",
         "....wwww....",
     },
-    -- ponto do rádio marcado (4x4, desenhado em (4, 4) do rádio)
+    -- dot of the checked radio (4x4, drawn at (4, 4) of the radio)
     radioDot = {
         ".XX.",
         "XXXX",
@@ -36,7 +36,7 @@ return {
         ".XX.",
     },
 
-    -- botões da barra de título ("X" = cor do glifo)
+    -- title bar buttons ("X" = glyph color)
     close = {
         "XX....XX",
         "XXX..XXX",
@@ -70,7 +70,7 @@ return {
         "XXXXXX..",
     },
 
-    -- setas (triângulos) dos botões de rolagem, do dropdown e do spin
+    -- arrows (triangles) of the scroll buttons, dropdown and spin
     arrowUp = { "...X...", "..XXX..", ".XXXXX.", "XXXXXXX" },
     arrowDown = { "XXXXXXX", ".XXXXX.", "..XXX..", "...X..." },
     arrowLeft = { "...X", "..XX", ".XXX", "XXXX", ".XXX", "..XX", "...X" },

@@ -1,32 +1,32 @@
--- Toast: notificação temporária no canto da tela. Uso: Toast.show(ctx, "texto" [, opts]).
--- opts: kind ("info"|"success"|"warning"|"error"), duration (s, padrão 3; 0 = fica até ser
--- dispensado), position ("top-left"|"top"|"top-right"|"bottom-left"|"bottom"|"bottom-right",
--- padrão), maxWidth (320), margin (12), gap (6). Aparece e some com fade, empilha com os outros
--- da mesma posição, pausa o tempo sob o cursor e some ao clicar. Vive como filho da raiz.
--- Emite "dismiss" ao ser removido (por tempo, clique ou :dismiss()).
+-- Toast: temporary notification in the corner of the screen. Use: Toast.show(ctx, "text" [, opts]).
+-- opts: kind ("info"|"success"|"warning"|"error"), duration (s, default 3; 0 = stays until
+-- dismissed), position ("top-left"|"top"|"top-right"|"bottom-left"|"bottom"|"bottom-right",
+-- default), maxWidth (320), margin (12), gap (6). Fades in and out, stacks with the others
+-- in the same position, pauses its timer under the cursor and disappears on click. Lives as a child of the root.
+-- Emits "dismiss" when removed (by time, click or :dismiss()).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 local Text = require(base .. ".render.text")
 
----Opções de `Toast.show`.
+---Options of `Toast.show`.
 ---@class GUI.ToastOptions
 ---@field kind? "info"|"success"|"warning"|"error"
----@field duration? number            # segundos (padrão 3; 0 = até ser dispensado)
+---@field duration? number            # seconds (default 3; 0 = until dismissed)
 ---@field position? "top-left"|"top"|"top-right"|"bottom-left"|"bottom"|"bottom-right"
----@field maxWidth? number            # padrão 320
----@field margin? number              # padrão 12
----@field gap? number                 # padrão 6
+---@field maxWidth? number            # default 320
+---@field margin? number              # default 12
+---@field gap? number                 # default 6
 
----Notificação temporária. Emite `"dismiss"` ao ser removida.
+---Temporary notification. Emits `"dismiss"` when removed.
 ---@class GUI.Toast : GUI.Widget
 ---@field new fun(props?: table): GUI.Toast
 local Toast = Widget:extend()
 Toast.styleName = "toast"
 
 local FADE = 0.2
-local STRIPE = 4 -- largura da faixa colorida do tipo
+local STRIPE = 4 -- width of the colored stripe of the kind
 
 function Toast:create(props)
     local el = Widget.create(self, props)
@@ -38,7 +38,7 @@ function Toast:create(props)
     el.margin = el.margin or 12
     el.gap = el.gap or 6
     el.opacity = 0
-    el._left = el.duration -- tempo restante; só conta com duration > 0
+    el._left = el.duration -- remaining time; only counts with duration > 0
     return el
 end
 
@@ -58,13 +58,13 @@ function Toast:_fit()
     self:setSize(w + 2 * pad + STRIPE, h + 2 * pad)
 end
 
--- Coloca o toast no canto, abaixo/acima dos anteriores da mesma posição.
+-- Puts the toast in the corner, below/above the previous ones of the same position.
 function Toast:_place()
     local ctx = self:getContext()
     ---@cast ctx -nil
     local root = ctx.root
     local pos, m = self.position, self.margin
-    ---@cast m number # `margin` do toast é a distância ao canto, não a margem de layout
+    ---@cast m number # the toast's `margin` is the distance to the corner, not the layout margin
     local offset = 0
     for _, other in ipairs(ctx._toasts) do
         if other == self then break end
@@ -125,7 +125,7 @@ function Toast:drawSelf(r, x, y)
         self:getStyle("fg"), Style.font(self, r))
 end
 
---- Cria e exibe um toast; retorna o Toast.
+--- Creates and shows a toast; returns the Toast.
 ---@param ctx GUI.Context
 ---@param text string
 ---@param opts? GUI.ToastOptions

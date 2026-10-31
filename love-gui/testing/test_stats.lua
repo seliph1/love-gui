@@ -1,5 +1,5 @@
 ---@diagnostic disable
--- render/stats.lua: FPS, tempo de quadro, memória e alocação.
+-- render/stats.lua: FPS, frame time, memory and allocation.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
@@ -9,7 +9,7 @@ local T = {}
 
 T["stats: FPS e tempo de quadro são a média da janela"] = function()
     local s = Stats.new({ interval = 0.5 })
-    for _ = 1, 31 do s:tick(1 / 60) end -- passa de 0,5 s e fecha a janela
+    for _ = 1, 31 do s:tick(1 / 60) end -- goes past 0.5 s and closes the window
     A.truthy(math.abs(s.fps - 60) < 0.01, "fps " .. s.fps)
     A.truthy(math.abs(s.frameMs - 1000 / 60) < 0.01)
 end
@@ -24,7 +24,7 @@ end
 T["stats: alocação soma só aumentos de memória"] = function()
     local s = Stats.new({ interval = 0.1 })
     local keep = {}
-    for i = 1, 2000 do keep[i] = { i } end -- aloca bastante entre dois ticks
+    for i = 1, 2000 do keep[i] = { i } end -- allocates a lot between two ticks
     s:tick(0.1)
     A.truthy(s.allocKBs > 0, "alocação detectada")
     A.truthy(#keep == 2000)

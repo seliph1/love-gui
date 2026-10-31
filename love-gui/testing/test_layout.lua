@@ -35,7 +35,7 @@ T["flex: cabeçalho, conteúdo e rodapé se reorganizam ao redimensionar"] = fun
     eqb(content, 0, 30, 200, 450)
     eqb(footer, 0, 480, 200, 20)
 
-    -- Voltar ao tamanho original reproduz o resultado (sem deriva do tamanho base).
+    -- Going back to the original size reproduces the result (no drift of the base size).
     ctx:resize(400, 300)
     ctx:layout()
     eqb(content, 0, 30, 400, 250)
@@ -59,7 +59,7 @@ T["flex: grow proporcional, gap, padding e margin"] = function()
     local b = box(0, 0, { grow = 2, margin = { left = 0, right = 0 } })
     c:add(a); c:add(b)
     c:layout()
-    -- disponível: 210 - 10 (padding) - 10 (gap) = 190 → 63.33 / 126.67
+    -- available: 210 - 10 (padding) - 10 (gap) = 190 → 63.33 / 126.67
     eqb(a, 5, 5, 63, 40)
     eqb(b, 78, 5, 127, 40)
 end
@@ -70,7 +70,7 @@ T["flex: shrink respeita o mínimo"] = function()
     local a, b = box(80, 10), box(80, 10, { minW = 70 })
     c:add(a); c:add(b)
     c:layout()
-    -- falta 60: b trava em 70 (perde 10), a absorve o resto (50)
+    -- 60 short: b locks at 70 (loses 10), a absorbs the rest (50)
     eqb(b, 30, 0, 70, 20)
     eqb(a, 0, 0, 30, 20)
 end
@@ -124,11 +124,11 @@ end
 T["flex: container vazio e dimensões-limite"] = function()
     local c = box(0, 0)
     c:setLayout(Flex.new({ gap = 5, padding = 3 }))
-    c:layout() -- sem filhos: não deve falhar
+    c:layout() -- no children: must not fail
     A.eq(#c.children, 0)
 
     local a = box(50, 50)
-    c:add(a) -- container de 0x0: nada de tamanho negativo
+    c:add(a) -- 0x0 container: no negative sizes
     c:layout()
     A.truthy(a.w >= 0 and a.h >= 0)
     A.eq(a.h, 0)
@@ -143,7 +143,7 @@ T["auto: container mede o conteúdo e o pai respeita"] = function()
     local after = box(30, 30)
     root:add(inner); root:add(after)
     root:layout()
-    -- inner: largura 60+8, altura 10+2+20+8 (height "auto" declarado: não estica)
+    -- inner: width 60+8, height 10+2+20+8 (declared height "auto": does not stretch)
     eqb(inner, 0, 0, 68, 40)
     eqb(after, 78, 0, 30, 500)
 end
@@ -160,7 +160,7 @@ T["min/max limitam o tamanho preferido"] = function()
     local w, h = a:getPreferredSize()
     A.eq(w, 20); A.eq(h, 5)
     local b = box(0, 0, { width = 100, maxW = 60, minW = 80 })
-    A.eq((b:getPreferredSize()), 80) -- mínimo vence o máximo
+    A.eq((b:getPreferredSize()), 80) -- minimum wins over the maximum
 end
 
 T["grid: colunas fixas, auto e fr, com gap e padding"] = function()
@@ -170,7 +170,7 @@ T["grid: colunas fixas, auto e fr, com gap e padding"] = function()
     for i = 1, 6 do cells[i] = box(i == 2 and 30 or 0, 0) end
     for _, e in ipairs(cells) do c:add(e) end
     c:layout()
-    -- colunas: 50, 30 (auto), fr = 190 - 80 - 20 = 80 ; linhas: 20, fr = 90 - 20 - 10 = 60
+    -- columns: 50, 30 (auto), fr = 190 - 80 - 20 = 80 ; rows: 20, fr = 90 - 20 - 10 = 60
     eqb(cells[1], 5, 5, 50, 20)
     eqb(cells[2], 65, 5, 30, 20)
     eqb(cells[3], 105, 5, 90, 20)
@@ -188,7 +188,7 @@ T["grid: posição explícita e span"] = function()
     c:layout()
     eqb(wide, 0, 0, 100, 50)
     eqb(low, 50, 50, 50, 50)
-    eqb(auto, 0, 50, 50, 50) -- primeira célula livre
+    eqb(auto, 0, 50, 50, 50) -- first free cell
 end
 
 T["grid: item sem posição preenche buraco deixado por um span"] = function()
@@ -198,8 +198,8 @@ T["grid: item sem posição preenche buraco deixado por um span"] = function()
     c:add(a); c:add(wide); c:add(b)
     c:layout()
     eqb(a, 0, 0, 10, 10)
-    eqb(wide, 0, 10, 30, 10) -- não cabe na linha 1 (já tem `a`)
-    eqb(b, 10, 0, 10, 10)    -- ocupa o buraco da linha 1
+    eqb(wide, 0, 10, 30, 10) -- does not fit on row 1 (it already has `a`)
+    eqb(b, 10, 0, 10, 10)    -- takes the hole on row 1
 end
 
 T["grid: muitas células sem posição seguem a ordem de leitura"] = function()
@@ -225,7 +225,7 @@ T["grid: container vazio e alinhamento na célula"] = function()
     c:layout()
     eqb(a, 40, 90, 20, 10)
     local w, h = c:getPreferredSize()
-    A.eq(w, 100) -- sem "auto": tamanho pedido
+    A.eq(w, 100) -- without "auto": requested size
 end
 
 T["grid: medição em modo auto"] = function()
@@ -304,7 +304,7 @@ T["mudar filho invalida o pai e dispara novo layout"] = function()
 end
 
 T["flex coluna: altura que depende da largura (tipo Label wrap) sai certa na primeira passada"] = function()
-    -- 300 px de texto: 1 linha de 10 px se couber em 300+, senão uma linha a cada 100 px de largura.
+    -- 300 px of text: 1 row of 10 px if it fits in 300+, otherwise one row per 100 px of width.
     local Wrapper = Element:extend()
     function Wrapper:measureSelf()
         if self.w <= 0 then return 0, 0 end
@@ -312,7 +312,7 @@ T["flex coluna: altura que depende da largura (tipo Label wrap) sai certa na pri
     end
     local c = Element.new({ w = 400, h = 200 })
     c:setLayout(Flex.new({ direction = "column" }))
-    -- w inicial estreito e antigo: antes da correção a altura era medida com ele (30 px de altura).
+    -- initial narrow and stale w: before the fix the height was measured with it (30 px tall).
     local label = Wrapper:create({ w = 100, layoutProps = { height = "auto" } })
     c:add(label)
     c:layout()
@@ -334,7 +334,7 @@ T["flex coluna: cartão aninhado com texto que quebra tem largura e altura certa
     card:add(text); card:add(field)
     page:add(card)
     page:layout()
-    eqb(card, 10, 10, 380, 40)  -- 5 + 10 (texto em 1 linha) + 20 + 5
+    eqb(card, 10, 10, 380, 40)  -- 5 + 10 (text on 1 line) + 20 + 5
     eqb(text, 5, 5, 370, 10)
     A.eq(field.w, 370, "filho do cartão esticado")
 end
@@ -345,7 +345,7 @@ T["flex wrap: quebra em linhas com gap e altura por linha"] = function()
     local a, b, d, e = box(40, 10), box(40, 20), box(40, 15), box(40, 5)
     c:add(a); c:add(b); c:add(d); c:add(e)
     c:layout()
-    -- 40 + 10 + 40 = 90 cabe; o terceiro quebra
+    -- 40 + 10 + 40 = 90 fits; the third wraps
     eqb(a, 0, 0, 40, 10)
     eqb(b, 50, 0, 40, 20)
     eqb(d, 0, 30, 40, 15)
@@ -365,7 +365,7 @@ T["flex wrap: sem wrap nada muda e com crossGap separado"] = function()
     local x, y = box(80, 10), box(80, 10)
     n:add(x); n:add(y)
     n:layout()
-    eqb(y, 50, 0, 50, 10) -- encolhe em vez de quebrar
+    eqb(y, 50, 0, 50, 10) -- shrinks instead of wrapping
 end
 
 T["flex wrap: item maior que a linha fica sozinho e encolhe"] = function()
@@ -384,8 +384,8 @@ T["flex wrap: grow por linha, stretch na linha e column"] = function()
     local a, b, d = box(60, 10, { grow = 1 }), box(30, 20), box(30, 10, { grow = 1 })
     c:add(a); c:add(b); c:add(d)
     c:layout()
-    -- linha 1: a(60) + b(30) = 90; a cresce 10. d quebra e ocupa a linha 2 inteira
-    eqb(a, 0, 0, 70, 20) -- stretch até a altura da linha (20)
+    -- row 1: a(60) + b(30) = 90; a grows 10. d wraps and takes the whole of row 2
+    eqb(a, 0, 0, 70, 20) -- stretch to the row's height (20)
     eqb(b, 70, 0, 30, 20)
     eqb(d, 0, 20, 100, 10)
 
@@ -395,14 +395,14 @@ T["flex wrap: grow por linha, stretch na linha e column"] = function()
     col:add(p); col:add(q); col:add(r)
     col:layout()
     eqb(p, 0, 0, 10, 30)
-    eqb(q, 10, 0, 20, 30) -- não cabe sob p (60 > 50): nova coluna
+    eqb(q, 10, 0, 20, 30) -- does not fit under p (60 > 50): new column
     eqb(r, 10, 30, 15, 10)
 end
 
 T["flex wrap: alignContent, container vazio e altura automática"] = function()
     local c = box(100, 100)
     c:setLayout(Flex.new({ wrap = true, align = "start", alignContent = "end" }))
-    c:layout() -- vazio não quebra
+    c:layout() -- empty does not wrap
     local a, b = box(60, 10), box(60, 10)
     c:add(a); c:add(b)
     c:layout()
@@ -430,7 +430,7 @@ T["atalhos: setLayout por nome e container:flex/grid/anchors/absolute"] = functi
     A.truthy(getmetatable(el.layoutEngine) == Absolute, "engine Absolute")
     el:flex({ direction = "row" })
     A.eq(el.layoutEngine.direction, "row")
-    A.errors(function() el:setLayout("nope") end, "desconhecido")
+    A.errors(function() el:setLayout("nope") end, "unknown")
 end
 
 return T

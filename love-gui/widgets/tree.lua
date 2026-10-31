@@ -1,21 +1,21 @@
--- Tree: árvore rolável (virtualizada) com expansão/recolhimento e seleção única (ou múltipla).
--- Nós: tabelas `{ text = "...", icon = "folder", children = { ... }, expanded = false, enabled = true }`
--- (qualquer outro campo é seu). Props: nodes, indent (estilo `indent`, 16), rowHeight.
--- Eventos: "change" (seleção; `ev.index`), "activate" (duplo clique/Enter),
--- "toggle" (`ev.node`, `ev.expanded`). A seleção é por nó, e sobrevive a expandir/recolher.
--- Teclado: ↑/↓/Home/End/PageUp/PageDown, → expande ou desce ao 1º filho, ← recolhe ou sobe ao pai.
--- Mude a estrutura com setNodes/expand/collapse/... (ou chame `refresh()` após alterar `nodes`).
+-- Tree: scrollable (virtualized) tree with expand/collapse and single (or multiple) selection.
+-- Nodes: tables `{ text = "...", icon = "folder", children = { ... }, expanded = false, enabled = true }`
+-- (any other field is yours). Props: nodes, indent (style `indent`, 16), rowHeight.
+-- Events: "change" (selection; `ev.index`), "activate" (double click/Enter),
+-- "toggle" (`ev.node`, `ev.expanded`). Selection is per node, and survives expanding/collapsing.
+-- Keyboard: ↑/↓/Home/End/PageUp/PageDown, → expands or goes down to the 1st child, ← collapses or goes up to the parent.
+-- Change the structure with setNodes/expand/collapse/... (or call `refresh()` after changing `nodes`).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
----Propriedades de `GUI.Tree.new`.
+---Properties of `GUI.Tree.new`.
 ---@class GUI.TreeProps : GUI.RowViewProps
 ---@field nodes? GUI.TreeNode[]
 ---@field indent? number
 
----Árvore rolável (virtualizada). Eventos `"change"`, `"activate"` e `"toggle"` (`ev.node`, `ev.expanded`).
+---Scrollable (virtualized) tree. `"change"`, `"activate"` and `"toggle"` events (`ev.node`, `ev.expanded`).
 ---@class GUI.Tree : GUI.RowView
 ---@field new fun(props?: GUI.TreeProps): GUI.Tree
 ---@field nodes GUI.TreeNode[]
@@ -35,7 +35,7 @@ local function hasChildren(node)
     return node.children ~= nil and #node.children > 0
 end
 
--- Recalcula a lista plana das linhas visíveis (nós sob ancestrais expandidos).
+-- Recomputes the flat list of visible rows (nodes under expanded ancestors).
 function Tree:_rebuild()
     local rows, depth, parent, index = {}, {}, {}, {}
     local function visit(list, d, p)
@@ -87,7 +87,7 @@ function Tree:isExpanded(node)
     return node.expanded == true and hasChildren(node)
 end
 
---- Seleciona `node` (expandindo os ancestrais para ele ficar visível) e o rola para a vista.
+--- Selects `node` (expanding the ancestors so it becomes visible) and scrolls it into view.
 ---@param node GUI.TreeNode
 ---@return boolean
 function Tree:selectNode(node)
@@ -95,7 +95,7 @@ function Tree:selectNode(node)
     ---@type GUI.TreeNode|nil
     local p = node
     while true do
-        -- ancestrais do nó, mesmo recolhidos: busca na estrutura
+        -- ancestors of the node, even collapsed ones: searches the structure
         p = self:_findParent(p)
         if not p then break end
         chain[#chain + 1] = p
@@ -131,7 +131,7 @@ function Tree:setExpanded(node, expanded)
     expanded = expanded and hasChildren(node) or false
     if (node.expanded or false) == expanded then return false end
     node.expanded = expanded
-    -- se a linha atual ficará escondida, a seleção passa para o nó recolhido
+    -- if the current row will be hidden, the selection moves to the collapsed node
     local moveTo
     if not expanded then
         local c = self.cursor
@@ -141,7 +141,7 @@ function Tree:setExpanded(node, expanded)
         end
     end
     if moveTo then
-        -- troca a seleção antes do refresh, para não emitir um "change" intermediário sem seleção
+        -- changes the selection before the refresh, so as not to emit an intermediate "change" with no selection
         self.sel, self.cursor, self.anchor = { [moveTo] = true }, moveTo, moveTo
     end
     self:refresh()
@@ -175,7 +175,7 @@ function Tree:collapseAll() setAll(self.nodes, false); self:refresh() end
 
 function Tree:_indent() return self:getStyle("indent", 16) end
 
--- Clique na seta alterna a expansão sem alterar a seleção.
+-- Clicking the arrow toggles expansion without changing the selection.
 function Tree:onRowMouseDown(i, ev)
     local node = self._rows[i]
     if not hasChildren(node) then return false end
@@ -217,9 +217,9 @@ function Tree:drawRow(r, i, x, y, w, h, fg)
     local nx = x + pad + self._depth[node] * indent
     local font = Style.font(self, r)
     if hasChildren(node) then
-        -- setas por imagem (estilo `arrowSkin`/`arrowCollapsedSkin`), com fallback em texto
+        -- image arrows (style `arrowSkin`/`arrowCollapsedSkin`), with a text fallback
         local prop = node.expanded and "arrowSkin" or "arrowCollapsedSkin"
-        -- painter `arrowPaint` (do tema; info.expanded) ou skin; senão, texto
+        -- `arrowPaint` painter (from the theme; info.expanded) or skin; otherwise, text
         arrowInfo.expanded = node.expanded and true or false
         if not Style.paint(self, r, "arrowPaint", nx, y, indent, h, arrowInfo)
             and not Style.drawIcon(self, r, prop, nx, y, indent, h) then

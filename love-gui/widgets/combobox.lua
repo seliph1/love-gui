@@ -1,17 +1,17 @@
--- ComboBox: campo de texto editável com botão de seta que abre um Menu de sugestões (um TextInput).
--- Diferente do Dropdown, o valor é o texto: dá para digitar algo fora da lista.
--- Props: as do TextInput mais options (strings ou `{ text = "...", value = ..., enabled = false }`)
---        e maxHeight (altura do menu; rola se passar).
--- Eventos: "change" (`ev.text`, como no TextInput; também ao escolher uma opção), "submit" (Enter) e
--- "select" (`ev.index`, `ev.item`, `ev.value`) só quando uma opção é escolhida na lista.
--- Teclado (focado): Baixo/Alt+Baixo abrem a lista; dentro dela valem as teclas do Menu (Enter escolhe,
--- Esc fecha e devolve o foco ao campo). Enquanto a lista está aberta o Menu captura o teclado, então
--- não se digita nela: fechar para continuar editando.
--- API: setOptions, getSelected() (índice da opção igual ao texto, ou nil), getValue(), open(), close(),
--- isOpen(); getText/setText/selectAll vêm do TextInput.
--- Estilo (`combobox`, herda de `input`): arrowWidth (largura do botão, 20), button/buttonActive/arrow/
--- borderColor (sem skin), `arrowPaint` (do tema) ou `arrowSkin` (imagem) para o botão, ou só o símbolo
--- `arrowText`/`arrowTextOpen` (como no Dropdown).
+-- ComboBox: editable text field with an arrow button that opens a Menu of suggestions (a TextInput).
+-- Unlike Dropdown, the value is the text: you can type something outside the list.
+-- Props: those of TextInput plus options (strings or `{ text = "...", value = ..., enabled = false }`)
+--        and maxHeight (menu height; scrolls if exceeded).
+-- Events: "change" (`ev.text`, as in TextInput; also when an option is chosen), "submit" (Enter) and
+-- "select" (`ev.index`, `ev.item`, `ev.value`) only when an option is chosen from the list.
+-- Keyboard (focused): Down/Alt+Down open the list; inside it the Menu keys apply (Enter chooses,
+-- Esc closes and returns focus to the field). While the list is open the Menu captures the keyboard, so
+-- you cannot type in it: close it to keep editing.
+-- API: setOptions, getSelected() (index of the option equal to the text, or nil), getValue(), open(), close(),
+-- isOpen(); getText/setText/selectAll come from TextInput.
+-- Style (`combobox`, inherits from `input`): arrowWidth (button width, 20), button/buttonActive/arrow/
+-- borderColor (no skin), `arrowPaint` (from the theme) or `arrowSkin` (image) for the button, or just the symbol
+-- `arrowText`/`arrowTextOpen` (as in Dropdown).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local TextInput = require(prefix .. ".text_input")
 local Menu = require(prefix .. ".menu")
@@ -20,12 +20,12 @@ local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
----Propriedades de `GUI.ComboBox.new`.
+---Properties of `GUI.ComboBox.new`.
 ---@class GUI.ComboBoxProps : GUI.TextInputProps
 ---@field options? (string|{ text?: string, value?: any, enabled?: boolean, icon?: string })[]
 ---@field maxHeight? number
 
----Campo editável com lista de opções. Eventos `"change"` (`ev.text`) e `"select"` (`ev.index`, `ev.item`, `ev.value`).
+---Editable field with a list of options. `"change"` (`ev.text`) and `"select"` (`ev.index`, `ev.item`, `ev.value`) events.
 ---@class GUI.ComboBox : GUI.TextInput
 ---@field new fun(props?: GUI.ComboBoxProps): GUI.ComboBox
 ---@field options (string|table)[]
@@ -52,7 +52,7 @@ function ComboBox:create(props)
 end
 
 ---------------------------------------------------------------------------
--- Opções
+-- Options
 ---------------------------------------------------------------------------
 
 ---@param options (string|table)[]|nil
@@ -61,7 +61,7 @@ function ComboBox:setOptions(options)
     self.options = options or {}
 end
 
----Índice da primeira opção cujo texto é igual ao do campo, ou nil.
+---Index of the first option whose text equals the field's, or nil.
 ---@return integer|nil
 function ComboBox:getSelected()
     local text = self.field:getText()
@@ -71,7 +71,7 @@ function ComboBox:getSelected()
     return nil
 end
 
----Valor da opção igual ao texto (`value`, ou o texto); sem correspondência, o próprio texto digitado.
+---Value of the option equal to the text (`value`, or the text); with no match, the typed text itself.
 ---@return any
 function ComboBox:getValue()
     local opt = self.options[self:getSelected() or 0]
@@ -117,7 +117,7 @@ function ComboBox:close()
     if self.menu then self.menu:close() end
 end
 
--- Escolhe a opção `i`: troca o texto ("change" se mudou) e avisa com "select".
+-- Chooses option `i`: changes the text ("change" if it changed) and notifies with "select".
 function ComboBox:_pick(i)
     local opt = self.options[i]
     if not opt then return end
@@ -139,7 +139,7 @@ function ComboBox:setEnabled(enabled)
 end
 
 ---------------------------------------------------------------------------
--- Geometria e eventos
+-- Geometry and events
 ---------------------------------------------------------------------------
 
 function ComboBox:_arrowWidth() return self:getStyle("arrowWidth", 20) end
@@ -150,7 +150,7 @@ function ComboBox:handleEvent(ev)
     local t = ev.type
     if t == "mousedown" and ev.button == 1 and ev.target == self
         and ev.lx >= self.w - self:_arrowWidth() then
-        self:focus() -- antes de abrir: a lista aberta é quem fica com o foco
+        self:focus() -- before opening: the open list is the one that keeps focus
         self:open()
         ev:preventDefault()
         return
@@ -164,20 +164,20 @@ function ComboBox:handleEvent(ev)
 end
 
 ---------------------------------------------------------------------------
--- Desenho
+-- Drawing
 ---------------------------------------------------------------------------
 
 function ComboBox:drawSelf(r, x, y)
     TextInput.drawSelf(self, r, x, y)
     local aw = self:_arrowWidth()
     local bx = x + self.w - aw
-    -- `arrowPaint` (do tema) ou `arrowSkin` (imagem): o botão com a seta, à direita
+    -- `arrowPaint` (from the theme) or `arrowSkin` (image): the button with the arrow, on the right
     if Style.paint(self, r, "arrowPaint", bx, y, aw, self.h) then return end
     if Style.drawIcon(self, r, "arrowSkin", bx - 2, y, aw, self.h) then return end
 
     local open = self:isOpen()
     local glyph = open and self:getStyle("arrowTextOpen") or self:getStyle("arrowText")
-    if glyph then -- tema sem botão: só o símbolo (ex.: cs2d)
+    if glyph then -- theme without a button: only the symbol (e.g. cs2d)
         r:printIn(glyph, bx, y, aw, self.h, "center", self:getStyle("fg"), Style.font(self, r))
         return
     end

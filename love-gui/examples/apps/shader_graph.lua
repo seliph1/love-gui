@@ -1,13 +1,13 @@
--- Grafo de shader: biblioteca de nós, inferência de tipos e geração de GLSL (lógica pura, sem
--- widgets; o editor visual está em shader_editor.lua).
+-- Shader graph: node library, type inference and GLSL generation (pure logic, without
+-- widgets; the visual editor is in shader_editor.lua).
 --
--- Modelo (o mesmo que o GraphEditor guarda): cada nó tem `id`, `data = { kind, params, values }` e
--- as ligações são { fromNode, fromPort, toNode, toPort }. `compile(nodes, links)` percorre o grafo
--- a partir do nó "output" e devolve o código de um shader de imagem do LÖVE.
+-- Model (the same one the GraphEditor stores): each node has `id`, `data = { kind, params, values }` and
+-- links are { fromNode, fromPort, toNode, toPort }. `compile(nodes, links)` walks the graph
+-- from the "output" node and returns the code of a LÖVE image shader.
 --
--- Tipos de porta: "float", "vec2", "vec3", "color" (vec3 com outra cor na porta) e "any" (genérico:
--- as entradas "any" de um nó se promovem ao maior tipo ligado; um float vira vec2/vec3 por
--- replicação). Um vec2 nunca vira vec3 (e vice-versa); vec3 e color são intercambiáveis.
+-- Port types: "float", "vec2", "vec3", "color" (vec3 with another color on the port) and "any" (generic:
+-- a node's "any" inputs get promoted to the largest linked type; a float becomes vec2/vec3 by
+-- replication). A vec2 never becomes vec3 (and vice versa); vec3 and color are interchangeable.
 local SG = {}
 
 local RANK = { float = 1, vec2 = 2, vec3 = 3, color = 3 }
@@ -21,7 +21,7 @@ SG.typeColors = {
     any = { 0.62, 0.62, 0.66 },
 }
 
----Uma saída do tipo `from` pode ser ligada a uma entrada do tipo `to`?
+---Can an output of type `from` be linked to an input of type `to`?
 ---@param from string
 ---@param to string
 ---@return boolean
@@ -32,11 +32,11 @@ function SG.convertible(from, to)
 end
 
 ---------------------------------------------------------------------------
--- Funções GLSL de apoio (incluídas só quando algum nó usa)
+-- Supporting GLSL functions (included only when some node uses them)
 ---------------------------------------------------------------------------
 
 local HELPERS = {
-    -- hashes sem seno (D. Hoskins): estáveis em coordenadas grandes
+    -- sine-free hashes (D. Hoskins): stable at large coordinates
     hash = { code = [[
 float sg_hash(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -99,15 +99,15 @@ vec3 sg_hsv(float h, float s, float v) {
 local HELPER_ORDER = { "hash", "hash2", "noise", "fbm", "voronoi", "rotate", "hsv" }
 
 ---------------------------------------------------------------------------
--- Biblioteca de nós
+-- Node library
 ---------------------------------------------------------------------------
--- Entrada: { name, type, default, min, max }
---   default: número (replicado conforme o tipo), tabela {r,g,b}/{x,y} ou "uv" (coordenada do pixel).
--- Saída:   { name, type } ("any" = o tipo genérico do nó).
+-- Input: { name, type, default, min, max }
+--   default: number (replicated according to the type), table {r,g,b}/{x,y} or "uv" (pixel coordinate).
+-- Output:  { name, type } ("any" = the node's generic type).
 -- param:   { key, label, kind = "float"|"color"|"int"|"choice", default, min, max, options }
--- emit(a, p, ctx): `a[i]` é a expressão da entrada i (já convertida); `p` são os parâmetros;
---   devolve uma expressão (uma saída) ou uma lista de expressões (uma por saída).
---   ctx.gen = tipo genérico, ctx.use("helper"), ctx.needTime(), ctx.texture(índice) -> uniform.
+-- emit(a, p, ctx): `a[i]` is the expression of input i (already converted); `p` are the parameters;
+--   returns an expression (one output) or a list of expressions (one per output).
+--   ctx.gen = generic type, ctx.use("helper"), ctx.needTime(), ctx.texture(index) -> uniform.
 
 local CATEGORY_COLORS = {
     ["Entrada"] = { 0.55, 0.38, 0.12 },
@@ -119,7 +119,7 @@ local CATEGORY_COLORS = {
 }
 SG.categories = { "Entrada", "Matemática", "Vetor", "Padrões", "Cor", "Saída" }
 
-SG.textures = { "Teste", "Sprite", "Atlas" } -- nomes; as imagens são criadas pelo editor
+SG.textures = { "Teste", "Sprite", "Atlas" } -- names; the images are created by the editor
 
 local function F(name, default, min, max) return { name = name, type = "float", default = default, min = min or -10, max = max or 10 } end
 local function G(name, default, min, max) return { name = name, type = "any", default = default, min = min or -10, max = max or 10 } end
@@ -156,7 +156,7 @@ N.texture = { title = "Textura", category = "Entrada",
         return { "Texel(" .. u .. ", " .. a[1] .. ").rgb", "Texel(" .. u .. ", " .. a[1] .. ").a" }
     end }
 
--- Matemática
+-- Math
 N.add = { title = "Somar", category = "Matemática", inputs = { G("A", 0), G("B", 0) },
     outputs = { { name = "Resultado", type = "any" } }, emit = binary("+") }
 N.sub = { title = "Subtrair", category = "Matemática", inputs = { G("A", 0), G("B", 0) },
@@ -208,7 +208,7 @@ N.rotate = { title = "Rotacionar", category = "Vetor",
     outputs = { { name = "UV", type = "vec2" } },
     emit = function(a, _, ctx) ctx.use("rotate") return "sg_rotate(" .. a[1] .. ", " .. a[2] .. ", " .. a[3] .. ")" end }
 
--- Padrões
+-- Patterns
 N.noise = { title = "Ruído", category = "Padrões", inputs = { UV, F("Escala", 5, 0.1, 50) },
     outputs = { { name = "Valor", type = "float" } },
     params = { { key = "octaves", label = "Oitavas", kind = "int", default = 4, min = 1, max = 8 } },
@@ -230,7 +230,7 @@ N.checker = { title = "Xadrez", category = "Padrões", inputs = { UV, F("Escala"
         return "mod(floor(" .. a[1] .. ".x * " .. a[2] .. ") + floor(" .. a[1] .. ".y * " .. a[2] .. "), 2.0)"
     end }
 
--- Cor
+-- Color
 N.hsv = { title = "HSV", category = "Cor", inputs = { F("Matiz", 0.6, 0, 1), F("Saturação", 0.7, 0, 1), F("Valor", 1, 0, 1) },
     outputs = { { name = "Cor", type = "color" } },
     emit = function(a, _, ctx) ctx.use("hsv") return "sg_hsv(" .. a[1] .. ", " .. a[2] .. ", " .. a[3] .. ")" end }
@@ -241,7 +241,7 @@ N.invert = { title = "Inverter", category = "Cor", inputs = { { name = "Cor", ty
     outputs = { { name = "Cor", type = "color" } },
     emit = function(a) return "(vec3(1.0) - " .. a[1] .. ")" end }
 
--- Saída
+-- Output
 N.output = { title = "Saída", category = "Saída",
     inputs = { { name = "Cor", type = "color", default = { 0, 0, 0 }, min = 0, max = 1 }, F("Alfa", 1, 0, 1) },
     unique = true }
@@ -254,7 +254,7 @@ for kind, def in pairs(N) do
     def.color = CATEGORY_COLORS[def.category]
 end
 
----Tipo de saída de um nó "gen" (ou fixo) -> lista de tipos por porta.
+---Output type of a "gen" node (or fixed) -> list of types per port.
 ---@param def table
 ---@param gen string
 ---@return string[]
@@ -265,7 +265,7 @@ local function outputTypes(def, gen)
 end
 
 ---------------------------------------------------------------------------
--- Dados dos nós
+-- Node data
 ---------------------------------------------------------------------------
 
 local function copy(v)
@@ -276,7 +276,7 @@ local function copy(v)
 end
 SG.copy = copy
 
----Dados iniciais (parâmetros nos valores padrão) de um nó do tipo `kind`.
+---Initial data (parameters at the default values) of a node of type `kind`.
 ---@param kind string
 ---@return { kind: string, params: table, values: table }
 function SG.newData(kind)
@@ -286,9 +286,9 @@ function SG.newData(kind)
     return { kind = kind, params = params, values = {} }
 end
 
----Definição para `GraphEditor:addNode` (portas, cor e dados).
+---Definition for `GraphEditor:addNode` (ports, color and data).
 ---@param kind string
----@param extra? table  # campos que sobrescrevem (id, x, y...)
+---@param extra? table  # fields that override (id, x, y...)
 ---@return table
 function SG.nodeDef(kind, extra)
     local def = assert(N[kind], "nó desconhecido: " .. tostring(kind))
@@ -300,7 +300,7 @@ function SG.nodeDef(kind, extra)
     return d
 end
 
----Valor de uma entrada não ligada: o do nó (se alterado) ou o padrão da definição.
+---Value of an unlinked input: the node's (if changed) or the definition's default.
 ---@param data table
 ---@param i integer
 ---@return any
@@ -311,7 +311,7 @@ function SG.inputValue(data, i)
 end
 
 ---------------------------------------------------------------------------
--- Compilação
+-- Compilation
 ---------------------------------------------------------------------------
 
 local function num(v)
@@ -332,14 +332,14 @@ local function vecLiteral(glslType, v)
     return glslType .. "(" .. num(v) .. ")"
 end
 
--- Converte `expr` de `from` para `to`; devolve a expressão ou nil.
+-- Converts `expr` from `from` to `to`; returns the expression or nil.
 local function convert(expr, from, to)
     if to == from or (RANK[from] == 3 and RANK[to] == 3) then return expr end
     if from == "float" then return GLSL_TYPE[to] .. "(" .. expr .. ")" end
     return nil
 end
 
--- Expressão do valor padrão de uma entrada, convertida para `to`.
+-- Expression of an input's default value, converted to `to`.
 local function defaultExpr(v, to)
     if v == "uv" then return convert("uv", "vec2", to) or "uv" end
     if to == "float" then return num(type(v) == "table" and v[1] or v) end
@@ -357,12 +357,12 @@ end
 ---@field ok boolean
 ---@field code string|nil
 ---@field errors { node: string|nil, message: string }[]
----@field types table<string, string[]>   # tipos de saída inferidos, por nó
+---@field types table<string, string[]>   # inferred output types, per node
 ---@field textures { uniform: string, index: integer }[]
 ---@field usesTime boolean
 ---@field glslError string|nil
 
----Compila o grafo em GLSL. Não altera `nodes`/`links`.
+---Compiles the graph into GLSL. Does not change `nodes`/`links`.
 ---@param nodes table[]
 ---@param links table[]
 ---@return ShaderGraph.Result
@@ -381,7 +381,7 @@ function SG.compile(nodes, links)
         return res
     end
 
-    -- ligação que alimenta cada entrada
+    -- link feeding each input
     local incoming = {}
     for _, l in ipairs(links) do
         incoming[l.toNode] = incoming[l.toNode] or {}
@@ -417,7 +417,7 @@ function SG.compile(nodes, links)
             return false
         end
 
-        -- 1. resolve as entradas (compila as origens antes)
+        -- 1. resolve the inputs (compile the sources first)
         local ins = {} -- { expr, type, linked }
         local ok = true
         for i = 1, #def.inputs do
@@ -438,13 +438,13 @@ function SG.compile(nodes, links)
         end
         if not ok then state[node.id] = nil return false end
 
-        -- 2. tipo genérico = o maior tipo ligado às entradas "any"
+        -- 2. generic type = the largest type linked to the "any" inputs
         local gen, genRank = "float", 1
         for i, port in ipairs(def.inputs) do
             local x = ins[i]
             if port.type == "any" and x then
                 local rank = RANK[x.type]
-                -- o maior tipo vence; entre vec3 e color, color
+                -- the largest type wins; between vec3 and color, color
                 if rank > genRank or (rank == genRank and rank == 3 and x.type == "color") then
                     gen, genRank = x.type, rank
                 end
@@ -452,7 +452,7 @@ function SG.compile(nodes, links)
         end
         if def.kind == "output" then gen = "color" end
 
-        -- 3. converte cada entrada ao tipo da porta
+        -- 3. convert each input to the port's type
         local args = {}
         for i, port in ipairs(def.inputs) do
             local target = port.type == "any" and gen or port.type
@@ -479,7 +479,7 @@ function SG.compile(nodes, links)
             return ok
         end
 
-        -- 4. emite as saídas
+        -- 4. emit the outputs
         ctx.gen = gen
         local exprs = def.emit(args, node.data.params or {}, ctx)
         if type(exprs) == "string" then exprs = { exprs } end
@@ -493,12 +493,12 @@ function SG.compile(nodes, links)
     local okAll = visit(out)
     if not okAll or #res.errors > 0 then return res end
 
-    -- cabeçalho
+    -- header
     local head = {}
     if usesTime then head[#head + 1] = "extern float time;" end
     table.sort(res.textures, function(a, b) return a.index < b.index end)
     for _, t in ipairs(res.textures) do head[#head + 1] = "extern Image " .. t.uniform .. ";" end
-    -- ajudantes em ordem de dependência
+    -- helpers in dependency order
     local want = {}
     local function need(name)
         if want[name] then return end
@@ -525,7 +525,7 @@ end
 ---------------------------------------------------------------------------
 -- Exemplos
 ---------------------------------------------------------------------------
--- { name, nodes = { { id, kind, x, y, params?, values? } }, links = { { de, porta, para, porta } } }
+-- { name, nodes = { { id, kind, x, y, params?, values? } }, links = { { from, port, to, port } } }
 
 SG.presets = {
     { name = "Degradê",
@@ -620,7 +620,7 @@ local function encodeValue(v, indent)
     error("valor não serializável: " .. t)
 end
 
----Texto Lua (carregável com `SG.decode`) do grafo: posições, parâmetros, valores e ligações.
+---Lua text (loadable with `SG.decode`) of the graph: positions, parameters, values and links.
 ---@param nodes table[]
 ---@param links table[]
 ---@return string
@@ -635,7 +635,7 @@ function SG.encode(nodes, links)
     return "return " .. encodeValue(out, "") .. "\n"
 end
 
----Lê o texto de `SG.encode` (sem executar código além de uma tabela literal).
+---Reads the text from `SG.encode` (without running code beyond a literal table).
 ---@param text string
 ---@return { nodes: table[], links: table[] }|nil graph
 ---@return string|nil err

@@ -1,10 +1,10 @@
--- Navegação de foco por teclado (Tab / Shift+Tab).
+-- Keyboard focus navigation (Tab / Shift+Tab).
 --
--- Ordem: a da árvore (em profundidade, filhos na ordem de desenho), considerando só
--- elementos `focusable`, habilitados e visíveis; `tabStop = false` exclui um elemento da
--- ordem de Tab (ele continua focável por clique/código). A navegação é circular.
--- Escopo: o ancestral mais próximo do elemento focado com `focusScope = true` (janelas
--- têm); sem foco, a janela ativa; senão a raiz.
+-- Order: the tree's (depth-first, children in draw order), considering only
+-- `focusable`, enabled and visible elements; `tabStop = false` excludes an element from the
+-- Tab order (it is still focusable by click/code). Navigation is circular.
+-- Scope: the nearest ancestor of the focused element with `focusScope = true` (windows
+-- have it); with no focus, the active window; otherwise the root.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local base = prefix:gsub("%.accessibility$", "")
 local Focus = require(base .. ".core.focus")
@@ -17,7 +17,7 @@ local function collect(el, list)
     for _, child in ipairs(el.children) do collect(child, list) end
 end
 
---- Raiz do escopo de navegação para o foco atual `from` (pode ser nil).
+--- Root of the navigation scope for the current focus `from` (may be nil).
 ---@param ctx GUI.Context
 ---@param from GUI.Element|nil
 ---@return GUI.Element
@@ -35,7 +35,7 @@ function Navigation.scope(ctx, from)
     return ctx.root
 end
 
---- Elementos navegáveis por Tab dentro de `scope`, na ordem.
+--- Elements navigable by Tab inside `scope`, in order.
 ---@param scope GUI.Element
 ---@return GUI.Element[]
 function Navigation.order(scope)
@@ -44,7 +44,7 @@ function Navigation.order(scope)
     return list
 end
 
---- Move o foco para o próximo (ou anterior, se `backwards`). Retorna o elemento focado ou nil.
+--- Moves focus to the next (or previous, if `backwards`) element. Returns the focused element or nil.
 ---@param ctx GUI.Context
 ---@param backwards? boolean
 ---@return GUI.Element|nil focused

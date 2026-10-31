@@ -1,31 +1,31 @@
--- Image: desenha uma imagem do LÖVE. Transparente ao mouse.
--- Props: image (Image do LÖVE) ou path (carregado com love.graphics.newImage), filter
--- ("linear" | "nearest", aplicado à imagem; use "nearest" em pixel art), region ({ x, y, w, h }:
--- trecho da imagem a mostrar, útil com atlas), fit, align, tint (cor).
--- fit: "stretch" (padrão, preenche distorcendo), "contain" (cabe inteira, mantém proporção),
--- "cover" (preenche mantendo proporção e recorta o excesso), "none" (tamanho original).
--- align: "center" (padrão) | "start" | "end" — posição quando a imagem não preenche a caixa
--- (contain/none) ou qual parte sobra no recorte (cover/none), nos dois eixos.
--- shader (Shader do LÖVE aplicado só a esta imagem; o anterior é restaurado) e uniforms (tabela
--- { nome = valor } ou função (shader, el)) enviados a cada desenho. Se o shader declara os uniforms
--- `time` (segundos desde a criação) e `size` ({ w, h } do widget), eles são enviados sozinhos.
--- Sem tamanho pedido, usa o tamanho da imagem (ou da region).
+-- Image: draws a LÖVE image. Transparent to the mouse.
+-- Props: image (LÖVE Image) or path (loaded with love.graphics.newImage), filter
+-- ("linear" | "nearest", applied to the image; use "nearest" for pixel art), region ({ x, y, w, h }:
+-- part of the image to show, useful with atlases), fit, align, tint (color).
+-- fit: "stretch" (default, fills while distorting), "contain" (fits whole, keeps aspect ratio),
+-- "cover" (fills keeping aspect ratio and crops the excess), "none" (original size).
+-- align: "center" (default) | "start" | "end" — position when the image does not fill the box
+-- (contain/none) or which part is left over in the crop (cover/none), on both axes.
+-- shader (LÖVE Shader applied only to this image; the previous one is restored) and uniforms (table
+-- { name = value } or function (shader, el)) sent on every draw. If the shader declares the uniforms
+-- `time` (seconds since creation) and `size` ({ w, h } of the widget), they are sent automatically.
+-- Without a requested size, it uses the image's size (or the region's).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 
----Propriedades de `GUI.Image.new`.
+---Properties of `GUI.Image.new`.
 ---@class GUI.ImageProps : GUI.ElementProps
 ---@field image? love.Image
----@field path? string                # carregado com `love.graphics.newImage`
+---@field path? string                # loaded with `love.graphics.newImage`
 ---@field filter? "linear"|"nearest"
----@field region? GUI.Rect            # `{ x, y, w, h }` da imagem (atlas)
+---@field region? GUI.Rect            # `{ x, y, w, h }` of the image (atlas)
 ---@field fit? "stretch"|"contain"|"cover"|"none"
 ---@field align? "center"|"start"|"end"
 ---@field tint? GUI.Color
 ---@field shader? love.Shader
 ---@field uniforms? table<string, any>|fun(shader: love.Shader, el: GUI.Image)
 
----Desenha uma imagem do LÖVE. Transparente ao mouse.
+---Draws a LÖVE image. Transparent to the mouse.
 ---@class GUI.Image : GUI.Widget
 ---@field new fun(props?: GUI.ImageProps): GUI.Image
 ---@field image love.Image|nil
@@ -70,7 +70,7 @@ function Image:updateSelf(dt)
     if self.shader then self.time = (self.time or 0) + dt end
 end
 
--- Envia uniforms ao shader e devolve-o (nil se não há shader).
+-- Sends uniforms to the shader and returns it (nil if there is no shader).
 function Image:_prepareShader()
     local sh = self.shader
     if not sh then return nil end
@@ -109,7 +109,7 @@ function Image:measureSelf()
     return img:getWidth(), img:getHeight()
 end
 
--- Posição de um trecho de tamanho `size` numa caixa de tamanho `box`, segundo `align`.
+-- Position of a span of size `size` in a box of size `box`, according to `align`.
 local function place(box, size, align)
     if align == "start" then return 0 end
     if align == "end" then return box - size end
@@ -127,22 +127,22 @@ function Image:drawSelf(r, x, y)
     local shader = self:_prepareShader()
 
     local fit, bw, bh = self.fit, self.w, self.h
-    local kx, ky -- escala em cada eixo
+    local kx, ky -- scale on each axis
     if fit == "contain" then kx = math.min(bw / sw, bh / sh); ky = kx
     elseif fit == "cover" then kx = math.max(bw / sw, bh / sh); ky = kx
     elseif fit == "none" then kx, ky = 1, 1
     else kx, ky = bw / sw, bh / sh end
 
-    local dw, dh = sw * kx, sh * ky -- tamanho do trecho na tela
+    local dw, dh = sw * kx, sh * ky -- size of the span on screen
     local dx, dy = x + place(bw, dw, self.align), y + place(bh, dh, self.align)
-    -- a imagem inteira é desenhada deslocada para que o trecho caia em (dx, dy)
+    -- the whole image is drawn shifted so the span lands at (dx, dy)
     local ix, iy = dx - sx * kx, dy - sy * ky
     local overflow = dw > bw or dh > bh
     if not overflow and not rg then
         r:image(img, ix, iy, iw * kx, ih * ky, self.tint, shader)
         return
     end
-    -- trecho/excesso: recorta à interseção da caixa com o trecho
+    -- span/excess: clips to the intersection of the box and the span
     local cx, cy = math.max(x, dx), math.max(y, dy)
     local cw, ch = math.min(x + bw, dx + dw) - cx, math.min(y + bh, dy + dh) - cy
     if r:pushClip(cx, cy, cw, ch) then

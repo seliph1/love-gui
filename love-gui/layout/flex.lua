@@ -1,39 +1,39 @@
--- Flex básico (com wrap opcional), inspirado no CSS.
+-- Basic flex (with optional wrap), inspired by CSS.
 --
--- Opções do engine: direction "row"|"column", gap, padding, justify
+-- Engine options: direction "row"|"column", gap, padding, justify
 -- ("start"|"center"|"end"|"between"|"around"), align ("start"|"center"|"end"|"stretch"),
--- wrap (true|"wrap"), crossGap e alignContent ("start"|"center"|"end"|"stretch", só com wrap).
--- layoutProps dos filhos: grow, shrink (padrão 1), alignSelf, margin, width/height
+-- wrap (true|"wrap"), crossGap and alignContent ("start"|"center"|"end"|"stretch", only with wrap).
+-- children's layoutProps: grow, shrink (default 1), alignSelf, margin, width/height
 -- (number|"auto"), minW/maxW/minH/maxH.
 --
--- Tamanho base no eixo principal = tamanho preferido (el:getPreferredSize()). O espaço livre
--- é dividido por `grow`; se faltar espaço, encolhe por `shrink` * base, respeitando min/max.
--- No eixo cruzado, "stretch" (padrão) só vale se o filho não declara tamanho nesse eixo
--- em layoutProps (number ou "auto").
+-- Base size on the main axis = preferred size (el:getPreferredSize()). Free space
+-- is divided by `grow`; if there is not enough space, it shrinks by `shrink` * base, respecting min/max.
+-- On the cross axis, "stretch" (default) only applies if the child does not declare a size on that axis
+-- in layoutProps (number or "auto").
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Layout = require(prefix .. ".base")
 local C = require(prefix .. ".constraints")
 
----Opções do engine Flex.
+---Flex engine options.
 ---@class GUI.FlexOptions
 ---@field direction? "row"|"column"
 ---@field gap? number
 ---@field padding? GUI.Insets
 ---@field justify? "start"|"center"|"end"|"between"|"around"
 ---@field align? "start"|"center"|"end"|"stretch"
----@field wrap? boolean|"nowrap"|"wrap" quebra em novas linhas (ou colunas) quando não couber
----@field crossGap? number espaço entre linhas com wrap (padrão: `gap`)
----@field alignContent? "start"|"center"|"end"|"stretch" posição das linhas no eixo cruzado (wrap)
+---@field wrap? boolean|"nowrap"|"wrap" breaks into new rows (or columns) when it does not fit
+---@field crossGap? number space between rows with wrap (default: `gap`)
+---@field alignContent? "start"|"center"|"end"|"stretch" position of the rows on the cross axis (wrap)
 
----Flex básico (com wrap opcional), inspirado no CSS.
+---Basic flex (with optional wrap), inspired by CSS.
 ---@class GUI.Flex : GUI.Layout, GUI.FlexOptions
 ---@field new fun(opts?: GUI.FlexOptions): GUI.Flex
 local Flex = Layout:extend()
 local EMPTY = Layout.EMPTY
 
--- Distribui `remaining` (>0 cresce, <0 encolhe) entre os itens, congelando os que
--- batem em min/max e redistribuindo a sobra.
--- `row and a or b` cairia em `b` quando `a` é nil; por isso um seletor explícito.
+-- Distributes `remaining` (>0 grows, <0 shrinks) among the items, freezing those that
+-- hit min/max and redistributing the leftover.
+-- `row and a or b` would fall to `b` when `a` is nil; hence an explicit selector.
 local function pick(cond, a, b)
     if cond then return a end
     return b
@@ -58,13 +58,13 @@ local function distribute(items, remaining, growing)
             if got == want then nextActive[#nextActive + 1] = it end
         end
         remaining = remaining - used
-        if #nextActive == #active then break end -- ninguém travou: tudo distribuído
+        if #nextActive == #active then break end -- nobody locked: everything distributed
         active = nextActive
     end
 end
 
--- Posiciona uma linha (itens já medidos) no eixo principal e cruzado.
--- `cstart`/`csize`: início e tamanho da linha no eixo cruzado.
+-- Positions a row (already measured items) on the main and cross axes.
+-- `cstart`/`csize`: start and size of the row on the cross axis.
 function Flex:placeLine(line, row, mainStart, avail, cstart, csize)
     local n = #line
     local gap = self.gap or 0
@@ -75,7 +75,7 @@ function Flex:placeLine(line, row, mainStart, avail, cstart, csize)
     if free > 0 then distribute(line, free, true)
     elseif free < 0 then distribute(line, free, false) end
 
-    -- Sobra após crescer (ou nenhuma, se houve overflow): alimenta o justify.
+    -- Leftover after growing (or none, if there was overflow): feeds justify.
     local left = avail - gap * (n - 1)
     for _, it in ipairs(line) do left = left - it.size - it.mStart - it.mEnd end
     left = math.max(left, 0)
@@ -116,10 +116,10 @@ function Flex:placeLine(line, row, mainStart, avail, cstart, csize)
     end
 end
 
--- Mede os filhos (base no eixo principal, tamanho no cruzado, margens).
--- `stretchW`: largura cruzada disponível numa coluna. Itens que serão esticados recebem essa
--- largura antes de medir, para que a altura de conteúdo que depende dela (Label com `wrap`)
--- já saia certa na primeira passada, e não só no relayout seguinte (a largura é restaurada depois).
+-- Measures the children (base on the main axis, size on the cross axis, margins).
+-- `stretchW`: available cross width in a column. Items that will be stretched receive that
+-- width before measuring, so that the content height that depends on it (Label with `wrap`)
+-- already comes out right on the first pass, and not only on the next relayout (the width is restored afterwards).
 local function buildItems(els, row, stretchW, align)
     local items = {}
     for i, el in ipairs(els) do
@@ -130,7 +130,7 @@ local function buildItems(els, row, stretchW, align)
             oldW, el.w = el.w, math.max(stretchW - ml - mr, 0)
         end
         local pw, ph = el:getPreferredSize()
-        -- Só durante a medição: `place` precisa ver a mudança de tamanho para invalidar o layout do item.
+        -- Only during measurement: `place` needs to see the size change to invalidate the item's layout.
         if oldW then el.w = oldW end
         local it = {
             el = el, lp = lp,
@@ -149,8 +149,8 @@ local function buildItems(els, row, stretchW, align)
     return items
 end
 
--- Divide os itens em linhas. Sem wrap (ou avail desconhecido) há uma única linha.
--- Um item que não cabe sozinho fica numa linha própria.
+-- Splits the items into rows. Without wrap (or unknown avail) there is a single row.
+-- An item that does not fit alone goes on its own row.
 local function splitLines(items, avail, gap, wrap)
     if not wrap then return { items } end
     local lines, line, used = {}, {}, 0
@@ -225,7 +225,7 @@ function Flex:measure(container)
     local items = buildItems(els, row, not row and (container.w - pl - pr) or nil, self.align)
 
     local wrap = self.wrap == true or self.wrap == "wrap"
-    -- Com wrap, o espaço principal é o tamanho atual do container (se já conhecido).
+    -- With wrap, the main space is the container's current size (if already known).
     local avail = row and (container.w - pl - pr) or (container.h - pt - pb)
     if wrap and avail <= 0 then wrap = false end
 

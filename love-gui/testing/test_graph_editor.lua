@@ -1,5 +1,5 @@
 ---@diagnostic disable
--- GraphEditor: modelo (nós/ligações), regras de conexão, seleção, vista e interação com o mouse.
+-- GraphEditor: model (nodes/links), connection rules, selection, view and mouse interaction.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
@@ -8,9 +8,9 @@ local T = {}
 
 local function near(a, b, eps) A.truthy(math.abs(a - b) <= eps, a .. " != " .. b) end
 
--- Editor em (10,10) 380x280, sem pan e zoom 1. Nó "a" (x=20,y=20) com saída "color"; nó "b"
--- (x=220,y=40) com entrada "color"; nó "c" (x=220,y=160) com entrada "float". Altura dos nós de
--- 1 porta: 24 + 22 + 8 = 54; centro da porta i: y + 24 + (i-0.5)*22.
+-- Editor at (10,10) 380x280, no pan and zoom 1. Node "a" (x=20,y=20) with a "color" output; node "b"
+-- (x=220,y=40) with a "color" input; node "c" (x=220,y=160) with a "float" input. Height of nodes with
+-- 1 port: 24 + 22 + 8 = 54; center of port i: y + 24 + (i-0.5)*22.
 local function setup(props)
     local ctx = H.newCtx()
     props = props or {}
@@ -23,7 +23,7 @@ local function setup(props)
     return ctx, ge
 end
 
--- Posição global do centro de uma porta.
+-- Global position of a port's center.
 local function port(ge, id, index, output)
     local n = ge:getNode(id)
     local px, py = ge:_portPos(n, index, output)
@@ -185,7 +185,7 @@ end
 T["graph: arrastar um nó o move e emite nodemove"] = function()
     local ctx, ge = setup()
     local moved = H.counter(ge, "nodemove")
-    drag(ctx, 10 + 60, 10 + 30, 10 + 100, 10 + 70) -- cabeçalho de A
+    drag(ctx, 10 + 60, 10 + 30, 10 + 100, 10 + 70) -- header of A
     local a = ge:getNode("a")
     A.eq(a.x, 60)
     A.eq(a.y, 60)
@@ -220,11 +220,11 @@ end
 T["graph: seleção em caixa e Shift soma"] = function()
     local ctx, ge = setup()
     local sel = H.counter(ge, "select")
-    drag(ctx, 15, 15, 150, 120) -- só pega A
+    drag(ctx, 15, 15, 150, 120) -- only grabs A
     A.eq(#ge:getSelection(), 1)
     A.eq(ge:getSelection()[1].id, "a")
     A.truthy(sel.n >= 1)
-    drag(ctx, 15, 200, 380, 285) -- pega C; sem Shift troca a seleção
+    drag(ctx, 15, 200, 380, 285) -- grabs C; without Shift it replaces the selection
     A.eq(#ge:getSelection(), 1)
     A.eq(ge:getSelection()[1].id, "c")
 end
@@ -262,17 +262,17 @@ end
 T["graph: clicar no editor dá o foco do teclado (Delete e Home funcionam sem forçar foco)"] = function()
     local ctx, ge = setup()
     ge:connect("a", 1, "b", 1)
-    H.click(ctx, 10 + 60, 10 + 30) -- clique no cabeçalho de A
+    H.click(ctx, 10 + 60, 10 + 30) -- click on A's header
     A.eq(ctx.focus.focused, ge)
     ctx:keypressed("delete", "delete", false)
     A.eq(ge:getNode("a"), nil)
     A.eq(#ge:getLinks(), 0)
     ge:setView(500, 500, 1)
-    H.click(ctx, 12, 280) -- clique no fundo também foca
+    H.click(ctx, 12, 280) -- a click on the background also focuses
     A.eq(ctx.focus.focused, ge)
     ctx:keypressed("home", "home", false)
     A.truthy(ge.panX < 500 and ge.panY < 500, "Home enquadrou o grafo")
-    -- pan e arraste de ligação também focam
+    -- pan and link drag also focus
     ctx.focus:clear()
     ctx:mousemoved(200, 250, 0, 0)
     ctx:mousepressed(200, 250, 3, false, 1)

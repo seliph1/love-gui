@@ -1,10 +1,10 @@
--- Editor de texto: barra de menus, TextArea, localizar/substituir, abrir/salvar (love.filesystem),
--- zoom, quebra de linha, tema e barra de status (linha, coluna, palavras).
--- Uso: local app = require("love-gui.examples.apps.text_editor").build(gui); app:resize(w, h)
--- Como janela: build(gui, { window = { x = 80, y = 60 } }) cria uma `GUI.Window` (atalhos valem só
--- com o foco dentro dela; fechar com alterações pergunta antes) e devolve a janela.
--- Atalhos: Ctrl+N/O/S, Ctrl+Shift+S, Ctrl+F (localizar), Ctrl+H (substituir), F3 / Shift+F3,
--- Ctrl+= / Ctrl+- / Ctrl+0 (zoom), Esc fecha a barra de busca.
+-- Text editor: menu bar, TextArea, find/replace, open/save (love.filesystem),
+-- zoom, line wrapping, theme and status bar (line, column, words).
+-- Use: local app = require("love-gui.examples.apps.text_editor").build(gui); app:resize(w, h)
+-- As a window: build(gui, { window = { x = 80, y = 60 } }) creates a `GUI.Window` (shortcuts only apply
+-- with focus inside it; closing with changes asks first) and returns the window.
+-- Shortcuts: Ctrl+N/O/S, Ctrl+Shift+S, Ctrl+F (find), Ctrl+H (replace), F3 / Shift+F3,
+-- Ctrl+= / Ctrl+- / Ctrl+0 (zoom), Esc closes the search bar.
 local GUI = require("love-gui")
 local utf8 = require("utf8")
 
@@ -28,16 +28,16 @@ local AUTO = { width = "auto", height = "auto" }
 local GROW = { grow = 1, height = "auto" }
 
 ---------------------------------------------------------------------------
--- Funções de texto (puras, testáveis)
+-- Text functions (pure, testable)
 ---------------------------------------------------------------------------
 
--- Posição (caracteres, 0 = antes do 1º) de um índice em bytes.
+-- Position (characters, 0 = before the 1st) of a byte index.
 local function charPos(text, bytePos)
     return utf8.len(text, 1, bytePos - 1) or (bytePos - 1)
 end
 
----Acha `needle` em `text` a partir da posição em caracteres `from` (0 = início), com volta ao
----início/fim. Retorna início e fim (em caracteres, para setSelection) ou nil.
+---Finds `needle` in `text` from the character position `from` (0 = start), wrapping around to the
+---start/end. Returns start and end (in characters, for setSelection) or nil.
 ---@param text string
 ---@param needle string
 ---@param from integer
@@ -47,7 +47,7 @@ end
 ---@return integer|nil to
 function Editor.find(text, needle, from, backward, matchCase)
     if needle == "" then return nil end
-    if not matchCase then text, needle = text:lower(), needle:lower() end -- só ASCII: preserva bytes
+    if not matchCase then text, needle = text:lower(), needle:lower() end -- ASCII only: preserves bytes
     local nlen = utf8.len(needle) or #needle
     local function hit(s) return charPos(text, s), charPos(text, s) + nlen end
     if not backward then
@@ -55,7 +55,7 @@ function Editor.find(text, needle, from, backward, matchCase)
         local s = text:find(needle, startByte, true) or text:find(needle, 1, true)
         if s then return hit(s) end
     else
-        -- último achado que termina antes de `from`
+        -- last match that ends before `from`
         local limit = utf8.offset(text, from + 1) or (#text + 1)
         local last, lastAny, init = nil, nil, 1
         while true do
@@ -71,7 +71,7 @@ function Editor.find(text, needle, from, backward, matchCase)
     return nil
 end
 
----Troca todas as ocorrências (sem distinguir caixa se `matchCase` for falso). Retorna texto e contagem.
+---Replaces all occurrences (case-insensitive if `matchCase` is false). Returns text and count.
 ---@param text string
 ---@param needle string
 ---@param repl string
@@ -95,7 +95,7 @@ function Editor.replaceAll(text, needle, repl, matchCase)
     return table.concat(out), count
 end
 
----Linha, coluna (base 1) de uma posição em caracteres, e quantidade de linhas.
+---Line, column (1-based) of a character position, and number of lines.
 ---@param text string
 ---@param pos integer
 ---@return integer line
@@ -123,7 +123,7 @@ end
 ---------------------------------------------------------------------------
 
 ---@param gui GUI.Context
----@param opts? { fs?: table, window?: table|boolean }  # `fs` substitui love.filesystem (testes); `window`: props da janela
+---@param opts? { fs?: table, window?: table|boolean }  # `fs` replaces love.filesystem (tests); `window`: window props
 function Editor.build(gui, opts)
     local fs = (opts and opts.fs) or love.filesystem
     fs.createDirectory(DIR)
@@ -143,9 +143,9 @@ function Editor.build(gui, opts)
         gui:add(app)
     end
 
-    local doc = { name = nil, dirty = false } -- name: nil = sem título
+    local doc = { name = nil, dirty = false } -- name: nil = untitled
     local fontSize = 14
-    local ta, status, info, findBar -- definidos abaixo
+    local ta, status, info, findBar -- defined below
     local matchCase = false
 
     local function say(text, kind) GUI.Toast.show(gui, text, { kind = kind or "info", duration = 2 }) end
@@ -163,7 +163,7 @@ function Editor.build(gui, opts)
         refreshTitle()
     end
 
-    ---------------------------------------------------------------- arquivos
+    ---------------------------------------------------------------- files
     local function path(name) return DIR .. "/" .. name end
 
     local function load(name)
@@ -188,7 +188,7 @@ function Editor.build(gui, opts)
         return true
     end
 
-    -- Janela modal com um corpo em coluna; devolve a janela e o conteúdo.
+    -- Modal window with a column body; returns the window and the content.
     local function dialog(title, w, h)
         local win = gui:createWindow({ title = title, w = w, h = h, modal = true, resizable = false,
             minimizable = false, maximizable = false,
@@ -228,7 +228,7 @@ function Editor.build(gui, opts)
         end
     end
 
-    -- Executa `go` depois de resolver alterações não salvas.
+    -- Runs `go` after resolving unsaved changes.
     local function guard(go)
         if not doc.dirty then go() return end
         local win = dialog("Alterações não salvas", 340, 130)
@@ -329,10 +329,10 @@ function Editor.build(gui, opts)
     end
 
     ---------------------------------------------------------------- interface
-    -- Barra de menus
+    -- Menu bar
     local THEMES = GUI.Theme.list()
 
-    -- Atalhos: numa janela, só valem com o foco dentro dela.
+    -- Shortcuts: in a window, they only apply with focus inside it.
     local function bind(combo, fn, o)
         o = o or {}
         o.scope = win
@@ -387,7 +387,7 @@ function Editor.build(gui, opts)
         bind("alt+" .. m.mnemonic, function() menubar:openByMnemonic(m.mnemonic) end)
     end
 
-    -- Barra de busca (oculta até Ctrl+F / Ctrl+H)
+    -- Search bar (hidden until Ctrl+F / Ctrl+H)
     findBar = app:add(GUI.Container.new({ visible = false, layoutProps = { height = "auto" } }))
     findBar:setLayout("flex", { direction = "column", gap = 4, padding = 6 })
     local row1 = findBar:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
@@ -417,19 +417,19 @@ function Editor.build(gui, opts)
     rep1:on("action", replaceOne)
     repAll:on("action", replaceAll)
 
-    -- Área de edição
+    -- Editing area
     ta = app:add(GUI.TextArea.new({ placeholder = "Comece a digitar...", layoutProps = { grow = 1 },
         style = { fontSize = fontSize } }))
     ta:on("change", function() setDirty(true) end)
 
-    -- Barra de status
+    -- Status bar
     local bar = app:add(GUI.Container.new({ layoutProps = { height = 24 } }))
     bar:setLayout("flex", { direction = "row", gap = 12, padding = { left = 10, top = 3, right = 10, bottom = 3 }, align = "center" })
     status = bar:add(GUI.Label.new({ text = "", layoutProps = GROW }))
     local pos = bar:add(GUI.Label.new({ text = "", align = "right", layoutProps = { width = 330, height = "auto" },
         style = { fg = "@textDisabled" } }))
 
-    -- Posição do cursor e contagens (só recalcula quando algo mudou).
+    -- Cursor position and counts (only recomputed when something changed).
     local lastText, lastCursor
     function pos:updateSelf()
         local text = ta:getText()
@@ -463,7 +463,7 @@ function Editor.build(gui, opts)
         findBar = findBar, load = load, save = save, saveAs = saveAs, newDoc = newDoc,
         findNext = findNext, replaceAll = replaceAll, openDoc = openDoc, showFind = showFind, setZoom = setZoom }
     if win then
-        -- fechar com alterações não salvas: pergunta primeiro
+        -- closing with unsaved changes: ask first
         win:on("close", function(ev)
             if not doc.dirty then return end
             ev:preventDefault()

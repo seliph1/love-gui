@@ -1,26 +1,26 @@
--- Carousel: apresentação de slides (estilo SwipeView + PageIndicator do Qt). Cada slide é um
--- elemento (filho do Carousel) do tamanho da área visível; uma faixa de indicadores (bolinhas) fica
--- embaixo, no centro, e os slides podem ser arrastados para o lado.
+-- Carousel: slide presentation (like Qt's SwipeView + PageIndicator). Each slide is an
+-- element (child of the Carousel) the size of the visible area; a strip of indicators (dots) sits
+-- at the bottom, centered, and the slides can be dragged sideways.
 --
 --   local show = GUI.Carousel.new({ x = 10, y = 10, w = 360, h = 220, autoplay = true, interval = 4 })
 --   local first = show:addSlide(GUI.Container.new({ transparent = true }))
 --   show:addSlide(GUI.Image.new({ path = "foto.png" }))
 --   show:on("change", function(ev) print(ev.index) end)
 --
--- Props: autoplay (padrão false), interval (s entre slides, 4), loop (o autoplay volta ao 1º ao
---        chegar no fim, true), pauseOnHover (true), indicators (true), arrows (false),
---        duration (s da transição, 0.35), dragThreshold (px antes de começar o arraste, 6).
+-- Props: autoplay (default false), interval (s between slides, 4), loop (autoplay goes back to the 1st on
+--        reaching the end, true), pauseOnHover (true), indicators (true), arrows (false),
+--        duration (transition s, 0.35), dragThreshold (px before the drag starts, 6).
 -- API: addSlide(el [, index]) -> el, removeSlide(i [, destroy]), getSlide(i), getCount(),
 --      select(i [, animated]), next(), prev(), getIndex(), play(), pause()/stop().
--- Evento "change" (`ev.index`) quando o slide atual muda. Teclado (focado): ←/→/Home/End.
--- Arrastar: segue o mouse (com resistência nas pontas) e, ao soltar, vai para o slide mais próximo;
--- um arremesso rápido também troca de slide. O arraste não rouba o mouse de widgets dentro do slide
--- que já o capturaram (botões, sliders). O autoplay pausa com o mouse em cima, durante o arraste e
--- com `pause()`.
+-- "change" event (`ev.index`) when the current slide changes. Keyboard (focused): ←/→/Home/End.
+-- Drag: follows the mouse (with resistance at the ends) and, on release, goes to the nearest slide;
+-- a quick fling also switches slides. The drag does not steal the mouse from widgets inside the slide
+-- that already captured it (buttons, sliders). Autoplay pauses with the mouse over it, during the drag and
+-- with `pause()`.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 
----Propriedades de `GUI.Carousel.new`.
+---Properties of `GUI.Carousel.new`.
 ---@class GUI.CarouselProps : GUI.ElementProps
 ---@field autoplay? boolean
 ---@field interval? number
@@ -31,7 +31,7 @@ local Widget = require(prefix .. ".widget")
 ---@field duration? number
 ---@field dragThreshold? number
 
----Apresentação de slides arrastável com indicadores e autoplay. Evento `"change"` (`ev.index`).
+---Draggable slide presentation with indicators and autoplay. `"change"` event (`ev.index`).
 ---@class GUI.Carousel : GUI.Widget
 ---@field new fun(props?: GUI.CarouselProps): GUI.Carousel
 ---@field slides GUI.Element[]
@@ -40,8 +40,8 @@ local Carousel = Widget:extend()
 Carousel.styleName = "carousel"
 Carousel.defaultW, Carousel.defaultH = 320, 200
 
-local FLICK = 400 -- px/s: arremesso que basta para trocar de slide
-local ARROW = 28  -- lado do botão de seta
+local FLICK = 400 -- px/s: fling that is enough to switch slides
+local ARROW = 28  -- side of the arrow button
 
 function Carousel:create(props)
     local el = Widget.create(self, props)
@@ -58,7 +58,7 @@ function Carousel:create(props)
     el.duration = el.duration or 0.35
     el.dragThreshold = el.dragThreshold or 6
     el._timer = 0
-    el._clock = 0 -- segundos de `update`, usado para medir a velocidade do arraste
+    el._clock = 0 -- seconds of `update`, used to measure the drag speed
     el._paused = false
     return el
 end
@@ -73,13 +73,13 @@ function Carousel:getIndex() return self.index end
 ---@return GUI.Element|nil
 function Carousel:getSlide(i) return self.slides[i] end
 
--- Altura da faixa de indicadores (0 sem indicadores ou com um só slide).
+-- Height of the indicator strip (0 without indicators or with a single slide).
 function Carousel:_barHeight()
     if not self.indicators or #self.slides < 2 then return 0 end
     return self:getStyle("barHeight", 24)
 end
 
--- Largura de uma página = largura da área dos slides.
+-- Width of one page = width of the slides area.
 function Carousel:_pageW() return math.max(1, self.w) end
 
 ---@param el GUI.Element
@@ -119,17 +119,17 @@ function Carousel:layoutSelf()
     for i, s in ipairs(self.slides) do
         s:_setBounds((i - 1) * pw, 0, pw, sh)
     end
-    -- sem animação nem arraste em curso, recoloca a faixa no slide atual (ex.: ao redimensionar)
+    -- with no animation or drag in progress, puts the strip back on the current slide (e.g. when resizing)
     if not self._tween and not self.dragging then
         self.scrollX = (self.index - 1) * pw
     end
 end
 
--- Posição atual da faixa em unidades de slide (0 = primeiro).
+-- Current position of the strip in slide units (0 = first).
 function Carousel:_pos() return (self.scrollX or 0) / self:_pageW() end
 
 ---@param i integer
----@param animated? boolean  # padrão true
+---@param animated? boolean  # default true
 ---@return boolean changed
 function Carousel:select(i, animated)
     local n = #self.slides
@@ -193,7 +193,7 @@ end
 -- Entrada
 ---------------------------------------------------------------------------
 
--- Retângulos (locais) das bolinhas: devolve x do primeiro centro, espaçamento, y do centro, raio.
+-- (Local) rectangles of the dots: returns x of the first center, spacing, y of the center, radius.
 function Carousel:_dotMetrics()
     local n = #self.slides
     local r = self:getStyle("dotSize", 5)
@@ -223,7 +223,7 @@ function Carousel:_arrowAt(lx, ly)
     return nil
 end
 
--- Arraste elástico: além das pontas a faixa anda só uma fração do movimento.
+-- Elastic drag: beyond the ends the strip moves only a fraction of the motion.
 local function rubber(pos, max)
     if pos < 0 then return pos * 0.35 end
     if pos > max then return max + (pos - max) * 0.35 end
@@ -237,11 +237,11 @@ function Carousel:_endDrag(velocity)
     local from, pos = self._dragFrom, self:_pos()
     local target = math.floor(pos + 0.5) + 1
     if velocity and math.abs(velocity) > FLICK then
-        -- velocity > 0: o ponteiro foi para a direita, então volta um slide
+        -- velocity > 0: the pointer went right, so go back one slide
         target = (velocity > 0 and math.floor(pos) or math.ceil(pos)) + 1
     end
-    target = math.max(from - 1, math.min(from + 1, target)) -- no máximo um slide por gesto
-    self.index = from -- para `select` detectar a troca e animar a partir da posição solta
+    target = math.max(from - 1, math.min(from + 1, target)) -- at most one slide per gesture
+    self.index = from -- so `select` detects the switch and animates from the released position
     self:select(math.max(1, math.min(n, target)))
 end
 
@@ -272,7 +272,7 @@ function Carousel:handleEvent(ev)
         if not self.dragging then
             if math.abs(ev.x - p.x) < self.dragThreshold then return end
             local cap = ctx and ctx.input.captured
-            if cap and cap ~= self then self._press = nil return end -- um widget interno já capturou
+            if cap and cap ~= self then self._press = nil return end -- an inner widget already captured it
             self:_cancelTween()
             self.dragging = true
             self._dragFrom = math.floor(self:_pos() + 0.5) + 1
@@ -281,7 +281,7 @@ function Carousel:handleEvent(ev)
         local pw, n = self:_pageW(), #self.slides
         local raw = (p.startScroll - (ev.x - p.x)) / pw
         self.scrollX = rubber(raw, n - 1) * pw
-        -- velocidade suavizada (px/s) a partir dos deslocamentos recentes
+        -- smoothed velocity (px/s) from the recent displacements
         local now = self._clock
         if p.t1 and now > p.t1 then
             local inst = (ev.x - p.x1) / (now - p.t1)
@@ -309,7 +309,7 @@ function Carousel:handleEvent(ev)
 end
 
 ---------------------------------------------------------------------------
--- Desenho
+-- Drawing
 ---------------------------------------------------------------------------
 
 local function drawArrow(self, r, x, y, dir)
@@ -336,7 +336,7 @@ function Carousel:drawOver(r, x, y)
     local pos = self:_pos()
     local off, on = self:getStyle("dotColor"), self:getStyle("dotActiveColor")
     for i = 1, n do
-        -- a bolinha acende gradualmente conforme a faixa passa por ela
+        -- the dot lights up gradually as the strip passes over it
         local k = math.max(0, 1 - math.abs(pos - (i - 1)))
         local size = dr + k * 1.5
         r:rect(x + x0 + (i - 1) * gap - size, y + cy - size, size * 2, size * 2, k > 0.5 and on or off, size)

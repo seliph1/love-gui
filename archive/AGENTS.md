@@ -1,4 +1,10 @@
+<!-- ARCHIVED 2026-10-31: the original project plan and progress log, kept as a historical record in its
+original language (Portuguese). It is no longer maintained and no longer acts as the agent instructions file.
+The current documentation is in love-gui/docs/ (index: love-gui/docs/README.md). -->
+
 # Plano de Projeto — Biblioteca GUI Reutilizável para LÖVE2D
+
+> **Status (2026-10-31): projeto concluído na versão `0.0.1`.** Todas as fases (0 a 14), o MVP e os itens do checklist (§13) foram entregues e verificados; o balanço final, as divergências em relação ao plano e o que ficou como backlog estão no [§16](#16-encerramento-do-projeto). Este documento está **fechado**: trabalho novo deve abrir um novo plano, sem reabrir as fases abaixo.
 
 > **Objetivo deste documento:** orientar um agente de programação a implementar uma biblioteca GUI modular, reutilizável e extensível para aplicações feitas com LÖVE2D e Lua. Este arquivo é a especificação inicial do projeto e deve ser mantido atualizado conforme decisões técnicas forem tomadas.
 
@@ -763,7 +769,7 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 ### Preparação
 - [x] Inspecionar repositório e ambiente.
 - [x] Definir versões suportadas de LÖVE/Lua (LÖVE 12.0, LuaJIT).
-- [x] Registrar decisões arquiteturais (parcial — ver `love-gui/docs/architecture.md`).
+- [x] Registrar decisões arquiteturais (38 decisões e as pendências em `love-gui/docs/architecture.md`; o gerenciamento de imagens segue como pendência registrada).
 - [x] Criar exemplo mínimo executável (`love .`).
 - [x] Documentar comandos de teste (`love . --test`).
 
@@ -810,14 +816,16 @@ Mantenha este checklist atualizado durante o desenvolvimento. Marque uma tarefa 
 - [x] Testes de integração.
 - [x] Modo de depuração.
 - [x] Benchmark.
-- [ ] Documentação.
-- [ ] Exemplos.
-- [ ] Teste em projeto externo.
-- [ ] Changelog e versão inicial (`CHANGELOG.md` e `LICENSE` MIT criados; falta decidir e publicar a primeira versão).
+- [x] Documentação (`love-gui/docs/`: índice, primeiros passos, tutorial, FAQ, widgets, layouts, eventos, temas, teclado, animação, sintaxe, editor, arquitetura, testes, desempenho; referência da API no README).
+- [x] Exemplos (galeria, 11 programas do tutorial, editor de texto, seletor de cores e editor de shaders).
+- [x] Teste em projeto externo (copiado para outro projeto, com a pasta renomeada e empacotado em `.love`; ver `love-gui/docs/testing.md`).
+- [x] Changelog e versão inicial (`CHANGELOG.md`, `LICENSE` MIT e versão `0.0.1` definidos; criar o commit e a tag do release fica a critério do usuário, regra 15).
 
 ---
 
 ## 14. Primeira tarefa para o agente
+
+> *Registro histórico: esta tarefa foi concluída há muito tempo (ver §15).*
 
 **Não implemente a biblioteca inteira imediatamente.**
 
@@ -929,3 +937,47 @@ Ao terminar, informe:
 **Passada visual da galeria (light, win98css, sproutlands) e correção do Flex:** as 11 páginas foram capturadas nos três temas e conferidas (Início, Botões, Entradas, Listas, Menus, Layout, Imagens, Ícones, Grafos, Janelas e Núcleo em `light`; as demais em `win98css`/`sproutlands` por amostragem). Achado: na primeira exibição de uma página, `Label` com `wrap` e altura `auto` em coluna Flex ganhava uma linha a mais (a altura era medida com o `w` antigo e só o relayout seguinte corrigia). Correção em `layout/flex.lua` (`buildItems` recebe a largura cruzada e a aplica só durante a medição, restaurando `el.w` depois para o `place` ainda invalidar o item; vale em `apply` e `measure`). 2 testes novos em `testing/test_layout.lua` (533 passando). Lição: gravar `el.w` sem restaurar escondia a mudança do `place` e deixava filhos sem relayout. Limitação: só colunas Flex; Grid e `row` com texto que quebra seguem dependendo da largura anterior.
 
 **Referência da API no README:** `love-gui/README.md` ganhou a seção "Referência da API" (módulo `GUI`, contexto, `Element`, layouts, tabela de todos os widgets com propriedades/métodos/eventos, janelas, teclado, animações, temas e widgets personalizados). Os nomes saíram das anotações LuaCATS e dos `emit` do código; os trechos de exemplo (widget próprio com `Classe:create`, `keyboard:bind/unbind`, `animate`, `silent`) foram executados num projeto externo. Limitações: é um resumo (os detalhes de cada widget continuam em `docs/widgets.md`); `GraphEditor` e `Theme` não têm todos os métodos listados; as seções antigas "Temas" e "Janelas" do README repetem em parte a referência. A referência é escrita à mão, sem verificação automática contra o código.
+
+**Fechamento — documentação, tutorial e exemplos (2026-10-31):** `love-gui/examples/tutorial/` (11 programas completos e conferidos por captura de tela em dark: `ola`, `contador`, `login`, `configuracoes`, `tarefas`, `calculadora`, `painel`, `bloco_de_notas`, `contatos`, `widget_proprio`, `temas_animacao`; `love . tutorial <nome>` no `main.lua`) e `docs/tutorial.md` reescrito do zero (20 capítulos em 4 partes: projeto mínimo, aplicativos, temas/estilos/animação/widget próprio e referência rápida com erros comuns). O código mostrado no tutorial é injetado dos arquivos, e `testing/test_tutorial.lua` (13 testes) monta cada exemplo, simula a entrada e confere que o texto do tutorial é idêntico aos arquivos e que todo trecho lua do tutorial e do README compila. Novos: `docs/getting_started.md`, `docs/faq.md`, `docs/README.md` (índice); atualizados `README.md` (uso, estrutura, comandos), `docs/widgets.md` e `docs/architecture.md` (decisões 32 a 38, pendências reais), `docs/testing.md` (suítes novas e verificação externa) e `CHANGELOG.md`. Verificação em projeto externo: os esqueletos do README, de `getting_started.md` e do tutorial com cada um dos 11 exemplos, todos os temas de `Theme.list()` e o pacote `.love` rodaram sem erro, inclusive com a pasta renomeada (`libs.ui`) e sem `testing/`, `docs/`, `examples/` e pacotes de tema opcionais. Achados nessa passada: o tema `sproutlands` tinha o caminho da fonte fixo em `love-gui/` (corrigido; quebraria com a pasta renomeada) e o exemplo de contatos removia a linha errada quando a tabela estava ordenada (corrigido; o tutorial explica a diferença entre a linha exibida e o índice dos dados). 546 testes passando (`love . --test`). Links relativos e âncoras da documentação conferidos por script (0 quebrados). Limitações: tutorial e exemplos só foram conferidos visualmente no tema dark (o bloco de notas também no light); só o bloco de notas usa `love.filesystem` (arquivo `nota.txt` na pasta de dados).
+
+---
+
+## 16. Encerramento do projeto
+
+**Encerrado em 2026-10-31, versão `0.0.1`.** Este é o balanço final; o documento não será mais atualizado a cada tarefa.
+
+### Resultado
+
+| Item | Estado |
+|---|---|
+| Fases 0 a 14 (§6) | Concluídas, com os critérios de aceitação verificados (detalhes por fase no §15) |
+| MVP (§8) | Concluído: janela arrastável e redimensionável com título, label, campo de texto e botão (`testing/test_integration.lua`) |
+| Checklist (§13) | Todos os itens marcados |
+| Testes | 546 passando (`love . --test`); benchmark em `love . --bench` |
+| Documentação | `love-gui/docs/README.md` (índice), tutorial com 11 programas executáveis, FAQ, referência da API no README |
+| Exemplos | Galeria (`love .`), tutorial (`love . tutorial <nome>`), editor de texto (`love . editor`), seletor de cores (`love . picker`), editor de shaders (`love . shader`) |
+| Projeto externo | Verificado (pasta renomeada, sem `testing/docs/examples`, empacotado em `.love`) |
+
+### Divergências em relação ao plano
+
+- **Estrutura de arquivos (§3):** não foram criados `core/state.lua`, `core/utils.lua`, `core/scheduler.lua` (sem necessidade; o agendamento ficou em `render/animation.lua`), `render/clipping.lua` (o clipping está em `render/renderer.lua`) e `widgets/canvas.lua` (um widget próprio com `drawSelf` cobre o caso). Os exemplos planejados (`examples/desktop.lua`, `layout.lua`, `menus.lua`, `custom_widget.lua`...) viraram a galeria (`showcase.lua`), os programas de `examples/tutorial/` e os aplicativos de `examples/apps/`. Surgiram módulos não previstos: `core/spatial.lua`, `render/{icons,debug,stats,markup,ninepatch}.lua`, `syntax/`, `meta/`, `assets/`, `third-party/`.
+- **Widgets além do plano:** SpinBox, ComboBox, MenuBar, FileDialog, Toast, CodeEditor, LogView, Console, Carousel, Accordion e GraphEditor, mais `overflow`, modelo de caixa, índice espacial, Flex `wrap`, ícones, shaders em imagens e janelas modais.
+- **Temas:** `classic`, `dark`, `light`, `win98css` (só código) e `sproutlands`/`cs2d` (pacotes com arte que não é redistribuída; só o manifesto do `sproutlands` é versionado e o `cs2d` é local). Os temas `flat` e `win98` (sprites) foram removidos por licença.
+
+### Antes de distribuir (ações do usuário)
+
+- **Commit e tag:** as mudanças estão no working tree, sem commit (regra 15). O release `0.0.1` precisa de um commit e de uma tag, quando o usuário decidir.
+- **Arte de terceiros:** o `sproutlands` (Cup Nooble) não permite redistribuição e só uso não comercial; o `cs2d` (Unreal Software) está fora do repositório (somente local, sem rastreamento). Conferir `CREDITS.md` ao publicar.
+
+### Backlog (não bloqueia a versão 0.0.1)
+
+- **Janelas:** sempre-no-topo, barra de tarefas interna, persistência de geometria, botões da barra de título por teclado, skins de barra ativa/inativa nos temas com sprites.
+- **Texto:** pré-edição de IME e clipboard sem teste automatizado, menu de contexto nos campos, autocompletar no `Console`, quebra de linha no `CodeEditor`, filtro enquanto se digita no `ComboBox`.
+- **Layout e estilo:** ladrilhamento no 9-patch, herança de estilo pela árvore, `content-box`, colapso de margens, spans em trilhas `auto` do Grid, medição de texto dependente da largura anterior em Grid e `row`, cantos arredondados com clipping (o scissor é retangular).
+- **Widgets:** Table sem redimensionar/reordenar colunas, `MenuBar` que não abre com Alt sozinho, seleção por arraste e arrastar-e-soltar, `GraphEditor` sem desfazer/agrupamento/minimapa, `Slider` só horizontal, `Tree`/`Table`/`Scrollbar`/`SpinBox` sem skins no `sproutlands`.
+- **Plataforma:** touch e gamepad sem tratamento próprio, alto DPI não testado.
+- **Qualidade:** cache de medição de texto e de estilo resolvido (só se um benchmark mostrar gargalo), conferência visual dos exemplos novos nos temas com sprites, anotar `third-party/` e `testing/` para o editor, tipar os painters em `meta/types.lua`, verificação automática da referência de API do README contra o código.
+
+### Como continuar
+
+Novas funcionalidades devem partir de um plano novo (copie a estrutura do §1 se quiser manter as regras de trabalho), registrar decisões em `love-gui/docs/architecture.md`, atualizar `CHANGELOG.md` e `docs/` junto com o código e manter `love . --test` verde (a suíte inclui a conferência do tutorial).

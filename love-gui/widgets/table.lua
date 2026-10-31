@@ -1,29 +1,29 @@
--- Table: tabela rolável (virtualizada) com cabeçalho fixo, colunas e seleção de linhas.
--- Props: columns = { { title = "Nome", key = "name", width = 120, align = "left", sortable = true,
+-- Table: scrollable (virtualized) table with a fixed header, columns and row selection.
+-- Props: columns = { { title = "Name", key = "name", width = 120, align = "left", sortable = true,
 --                      format = fn(value, row) }, ... }
---        rows = { { name = "x", ... }, ... }  (tabelas indexadas pela `key` da coluna;
---        `key` pode ser número para linhas-array), rowHeight, headerHeight.
--- `width`: número em px; sem `width`, as colunas restantes dividem o espaço que sobra.
--- Clicar no cabeçalho de uma coluna `sortable` ordena (asc → desc → asc ...), sem alterar `rows`;
--- a seleção é por linha (objeto), então acompanha a ordenação. Evento "sort" (`ev.column`, `ev.desc`),
--- além de "change" e "activate" (`ev.index` é a posição exibida; use `getRow(i)`).
--- Colunas sem `width` têm largura mínima `minWidth` (40). Se as colunas somam mais que a largura
--- visível, aparece uma barra de rolagem horizontal (o cabeçalho rola junto; `hscroll = false` a
--- desativa e o excesso é recortado). O texto de cada célula é recortado na coluna. Mude os dados com
--- setRows/addRow/removeRow (ou `refresh()` após alterar `rows`).
+--        rows = { { name = "x", ... }, ... }  (tables indexed by the column's `key`;
+--        `key` may be a number for array rows), rowHeight, headerHeight.
+-- `width`: number in px; without `width`, the remaining columns share the leftover space.
+-- Clicking the header of a `sortable` column sorts (asc → desc → asc ...), without changing `rows`;
+-- selection is per row (object), so it follows the sorting. "sort" event (`ev.column`, `ev.desc`),
+-- plus "change" and "activate" (`ev.index` is the displayed position; use `getRow(i)`).
+-- Columns without `width` have a minimum width `minWidth` (40). If the columns add up to more than the
+-- visible width, a horizontal scrollbar appears (the header scrolls along; `hscroll = false`
+-- disables it and the excess is clipped). Each cell's text is clipped to the column. Change the data with
+-- setRows/addRow/removeRow (or `refresh()` after changing `rows`).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
----Propriedades de `GUI.Table.new`.
+---Properties of `GUI.Table.new`.
 ---@class GUI.TableProps : GUI.RowViewProps
 ---@field columns? GUI.TableColumn[]
----@field rows? table[]                 # linhas indexadas pela `key` de cada coluna
+---@field rows? table[]                 # rows indexed by each column's `key`
 ---@field headerHeight? number
 
----Tabela rolável (virtualizada) com cabeçalho, colunas e ordenação. Eventos `"change"`,
----`"activate"` e `"sort"` (`ev.column`, `ev.desc`).
+---Scrollable (virtualized) table with header, columns and sorting. `"change"`,
+---`"activate"` and `"sort"` (`ev.column`, `ev.desc`).
 ---@class GUI.Table : GUI.RowView
 ---@field new fun(props?: GUI.TableProps): GUI.Table
 ---@field columns GUI.TableColumn[]
@@ -42,7 +42,7 @@ function Table:create(props)
     return el
 end
 
--- Recalcula a ordem de exibição (índices de `rows`) e o mapa linha -> posição exibida.
+-- Recomputes the display order (indices of `rows`) and the row -> displayed position map.
 function Table:_reorder()
     local order = {}
     for i = 1, #self.rows do order[i] = i end
@@ -51,7 +51,7 @@ function Table:_reorder()
         local rows, key, desc = self.rows, col.key, self.sortDesc
         table.sort(order, function(a, b)
             local va, vb = rows[a][key], rows[b][key]
-            if va == vb then return a < b end -- estável
+            if va == vb then return a < b end -- stable
             local lt
             if type(va) == type(vb) and (type(va) == "number" or type(va) == "string") then
                 lt = va < vb
@@ -104,8 +104,8 @@ function Table:setColumns(columns)
     self:refresh()
 end
 
---- Linha exibida na posição `i` (após a ordenação).
----Linha exibida na posição `i` (respeita a ordenação).
+--- Row displayed at position `i` (after sorting).
+---Row displayed at position `i` (respects sorting).
 ---@param i integer
 ---@return table|nil
 function Table:getRow(i)
@@ -119,8 +119,8 @@ function Table:getSelectedRow()
     return i and self:getRow(i) or nil
 end
 
---- Ordena por `column` (tabela de self.columns) ou limpa a ordenação com nil.
----@param column GUI.TableColumn|nil  # coluna de `columns`; nil remove a ordenação
+--- Sorts by `column` (table from self.columns) or clears sorting with nil.
+---@param column GUI.TableColumn|nil  # column of `columns`; nil removes sorting
 ---@param desc? boolean
 function Table:sortBy(column, desc)
     self.sortColumn, self.sortDesc = column, column ~= nil and desc == true
@@ -136,7 +136,7 @@ function Table:headerHeight()
     return self.headerH or self:getStyle("headerHeight") or (self:getRowHeight() + 4)
 end
 
---- Larguras das colunas (px) para a largura de conteúdo atual.
+--- Column widths (px) for the current content width.
 ---@return number[]
 function Table:getColumnWidths()
     local cw = self:getContentWidth()
@@ -151,7 +151,7 @@ function Table:getColumnWidths()
     return widths
 end
 
--- Soma das larguras das colunas com o espaço mínimo das flexíveis (para a rolagem horizontal).
+-- Sum of the column widths with the minimum space of the flexible ones (for horizontal scrolling).
 function Table:getContentFullWidth()
     local total = 0
     for _, c in ipairs(self.columns) do total = total + (c.width or c.minWidth or 40) end
@@ -183,12 +183,12 @@ local function cellText(col, row)
     return v == nil and "" or tostring(v)
 end
 
-local headerInfo = {} -- `index` e `sorted` da coluna, para o painter do cabeçalho
+local headerInfo = {} -- column `index` and `sorted`, for the header painter
 
 function Table:drawHeader(r, x, y, w, h)
     local bg = self:getStyle("headerBg")
     if bg then r:rect(x, y, w, h, bg) end
-    local anyPainted = false -- com `headerPaint` (do tema) cada título é pintado por ele, sem divisórias
+    local anyPainted = false -- with `headerPaint` (from the theme) each title is painted by it, without dividers
     local fg = self:getStyle("headerFg", self:getStyle("fg"))
     local pad = self:getStyle("padding", 6)
     local font = Style.font(self, r)

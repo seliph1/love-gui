@@ -12,7 +12,7 @@ end
 function A.truthy(v, msg) if not v then error(msg or "esperado valor verdadeiro", 2) end end
 function A.falsy(v, msg) if v then error(msg or "esperado valor falso", 2) end end
 
--- Espera que fn() lance erro (opcionalmente contendo `pattern`, busca literal).
+-- Expects fn() to raise an error (optionally containing `pattern`, literal search).
 function A.errors(fn, pattern, msg)
     local ok, err = pcall(fn)
     if ok then error(msg or "esperado erro, mas nada foi lançado", 2) end

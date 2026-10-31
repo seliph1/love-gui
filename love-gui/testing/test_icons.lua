@@ -1,5 +1,5 @@
 ---@diagnostic disable
--- Ícones: resolução por nome, atlas/quads em cache, Renderer:icon, Button e Menu com ícone.
+-- Icons: resolution by name, cached atlas/quads, Renderer:icon, Button and Menu with an icon.
 local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
@@ -7,7 +7,7 @@ local H = require("love-gui.testing.helpers")
 local T = {}
 local Icons = GUI.Icons
 
--- Context com love.graphics falso que também cria texturas e quads (g.images conta as texturas).
+-- Context with a fake love.graphics that also creates textures and quads (g.images counts the textures).
 local function newCtx()
     local ctx, g = H.newCtx()
     function g.newImage(path)
@@ -18,7 +18,7 @@ local function newCtx()
     return ctx, g
 end
 
--- Chamadas de draw que usam um quad (as de ícone): { img, quad, x, y, rot, sx, sy }.
+-- Draw calls that use a quad (the icon ones): { img, quad, x, y, rot, sx, sy }.
 local function iconDraws(g)
     local out = {}
     for _, c in ipairs(g.calls) do
@@ -64,12 +64,12 @@ T["renderer: icon desenha com quad, cacheia textura e quad"] = function()
     A.truthy(r:icon("accept_button", 30, 20, 32))
     A.truthy(r:icon("folder", 0, 0))
     A.falsy(r:icon("nao_existe", 0, 0))
-    A.eq(g.images, 1) -- uma textura para o conjunto inteiro
+    A.eq(g.images, 1) -- one texture for the whole set
     local d = iconDraws(g)
     A.eq(#d, 3)
     A.eq(d[1][4], 10); A.eq(d[1][5], 20); A.eq(d[1][7], 1)
-    A.eq(d[2][7], 2) -- 32 px = escala 2 sobre o ícone de 16
-    A.eq(d[1][3], d[2][3]) -- mesmo quad reaproveitado
+    A.eq(d[2][7], 2) -- 32 px = scale 2 over the 16 icon
+    A.eq(d[1][3], d[2][3]) -- same quad reused
     A.eq(d[1][3][1], 64); A.eq(d[1][3][2], 0)
 end
 
@@ -102,7 +102,7 @@ T["button: só ícone, sem texto; ícone inválido é ignorado"] = function()
     ctx:update(0)
     A.eq(b:measureSelf(), 16 + 12)
     local w = bad:measureSelf()
-    A.eq(w, 10 + 12) -- como sem ícone
+    A.eq(w, 10 + 12) -- as without an icon
     g.calls = {}
     ctx:draw()
     local d = iconDraws(g)
@@ -135,7 +135,7 @@ T["menu: itens com ícone alargam a coluna e desenham o ícone"] = function()
     plain:close()
 end
 
--- Com o love.graphics real: o atlas carrega e o recorte do quad bate com o PNG do ícone.
+-- With the real love.graphics: the atlas loads and the quad's crop matches the icon's PNG.
 T["renderer: icon real desenha o pixel certo do atlas"] = function()
     local lg = love.graphics
     local Renderer = require("love-gui.render.renderer")
@@ -164,7 +164,7 @@ T["renderer: icon real desenha o pixel certo do atlas"] = function()
     A.truthy(seen > 20, "ícone opaco desenhado")
 end
 
--- Desenha a árvore e devolve os ícones desenhados: { x, y } por chamada.
+-- Draws the tree and returns the drawn icons: { x, y } per call.
 local function drawn(ctx, g)
     g.calls = {}
     ctx:update(0)
@@ -189,7 +189,7 @@ T["list: item.icon e getIcon"] = function()
         items = { { text = "a", icon = "folder" }, "b", { text = "c", icon = "nao_existe" } } }))
     A.eq(#drawn(ctx, g), 1)
     l.getIcon = function(item) return "folder" end
-    A.eq(#drawn(ctx, g), 3) -- getIcon tem prioridade e vale para todas as linhas
+    A.eq(#drawn(ctx, g), 3) -- getIcon takes priority and applies to all rows
 end
 
 T["tree: ícone do nó fica depois da seta"] = function()
@@ -207,7 +207,7 @@ T["table: ícone por célula e no cabeçalho"] = function()
         columns = { { key = "name", title = "Nome", width = 150, headerIcon = "folder",
             icon = function(row) return row.icon end }, { key = "n", title = "N" } },
         rows = { { name = "a", n = 1, icon = "accept_button" }, { name = "b", n = 2 } } }))
-    A.eq(#drawn(ctx, g), 2) -- cabeçalho + 1 célula
+    A.eq(#drawn(ctx, g), 2) -- header + 1 cell
 end
 
 T["tabs: ícone alarga a aba e é desenhado"] = function()
@@ -253,11 +253,11 @@ T["dropdown: ícone da opção no campo, na medida e no menu"] = function()
     local d = ctx:add(GUI.Dropdown.new({ y = 40, selected = 1,
         options = { { text = "Um", icon = "folder" }, "Dois" } }))
     ctx:update(0)
-    A.eq(d:measureSelf(), plain:measureSelf() + 0) -- "Dois" (40) já é maior que "Um" + ícone (20 + 16 + 4 = 40)
+    A.eq(d:measureSelf(), plain:measureSelf() + 0) -- "Dois" (40) is already larger than "Um" + icon (20 + 16 + 4 = 40)
     A.eq(#drawn(ctx, g), 1)
     d:open()
     ctx:update(0)
-    A.eq(#drawn(ctx, g), 2) -- campo + item do menu
+    A.eq(#drawn(ctx, g), 2) -- field + menu item
     d:close()
 end
 

@@ -1,4 +1,4 @@
--- Contexto da GUI: dono da raiz da árvore e do ciclo update -> layout -> draw.
+-- GUI context: owner of the tree root and of the update -> layout -> draw cycle.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Element = require(prefix .. ".element")
 local Focus = require(prefix .. ".focus")
@@ -11,16 +11,16 @@ local Keyboard = require(base .. ".accessibility.keyboard")
 local Debug = require(base .. ".render.debug")
 local Stats = require(base .. ".render.stats")
 
----Opções de `GUI.new`.
+---Options for `GUI.new`.
 ---@class GUI.ContextOptions
----@field theme? string|GUI.ThemeDefinition|GUI.Theme   # padrão "dark"
----@field width? number                   # padrão: largura da janela do LÖVE
+---@field theme? string|GUI.ThemeDefinition|GUI.Theme   # default "dark"
+---@field width? number                   # default: width of the LÖVE window
 ---@field height? number
 ---@field renderer? GUI.Renderer
 
----Instância da GUI: dona da raiz da árvore e do ciclo entrada → update → layout → draw.
+---GUI instance: owner of the tree root and of the input → update → layout → draw cycle.
 ---@class GUI.Context
----@field root GUI.Element                # raiz da árvore (não recebe mouse)
+---@field root GUI.Element                # tree root (does not receive the mouse)
 ---@field theme GUI.Theme
 ---@field renderer GUI.Renderer|nil       # criado sob demanda (use `getRenderer`)
 ---@field focus GUI.Focus
@@ -46,8 +46,8 @@ function Context.new(opts)
 
     local self = setmetatable({
         needsLayout = true,
-        theme = Theme.resolve(opts.theme or "dark"), -- nome, definição ou Theme
-        renderer = opts.renderer, -- criado sob demanda no primeiro draw
+        theme = Theme.resolve(opts.theme or "dark"), -- name, definition or Theme
+        renderer = opts.renderer, -- created on demand on the first draw
     }, Context)
     self.root = Element.new({ name = "root", w = w or 0, h = h or 0, hittable = false })
     self.root.ctx = self
@@ -58,7 +58,7 @@ function Context.new(opts)
     return self
 end
 
---- Encaminhamento dos callbacks do LÖVE (ver core/input.lua).
+--- Forwarding of the LÖVE callbacks (see core/input.lua).
 ---@param x number
 ---@param y number
 ---@param dx number
@@ -97,7 +97,7 @@ function Context:keyreleased(key, scancode) return self.input:keyreleased(key, s
 ---@return boolean consumed
 function Context:textinput(text) return self.input:textinput(text) end
 
----Elemento mais ao topo sob a posição global (x, y), ou nil.
+---Topmost element under the global position (x, y), or nil.
 ---@param x number
 ---@param y number
 ---@return GUI.Element|nil
@@ -105,15 +105,15 @@ function Context:hitTest(x, y)
     return self.input:hitTest(x, y)
 end
 
----Redimensiona a raiz (chame em `love.resize`).
+---Resizes the root (call it in `love.resize`).
 ---@param w number
 ---@param h number
 function Context:resize(w, h)
     self.root:setSize(w, h)
 end
 
---- Troca o tema (nome registrado, definição ou Theme). Os elementos são relayoutados e
---- recebem `onThemeChanged(theme)` (se definido), para descartar caches dependentes do tema.
+--- Switches the theme (registered name, definition or Theme). Elements are re-laid out and
+--- receive `onThemeChanged(theme)` (if defined), so they can drop theme-dependent caches.
 ---@param theme string|GUI.ThemeDefinition|GUI.Theme
 ---@return GUI.Theme
 function Context:setTheme(theme)
@@ -121,7 +121,7 @@ function Context:setTheme(theme)
     if theme == self.theme then return theme end
     self.theme = theme
     local function visit(el)
-        el._layoutDirty = true -- métricas podem mudar tamanhos; preserva o invariante filho⇒pai
+        el._layoutDirty = true -- metrics may change sizes; preserves the child⇒parent invariant
         if el.onThemeChanged then el:onThemeChanged(theme) end
         for _, child in ipairs(el.children) do visit(child) end
     end
@@ -130,7 +130,7 @@ function Context:setTheme(theme)
     return theme
 end
 
----Atalho para `ctx.root:add`.
+---Shortcut for `ctx.root:add`.
 ---@generic T: GUI.Element
 ---@param child T
 ---@param index? integer
@@ -139,7 +139,7 @@ function Context:add(child, index)
     return self.root:add(child, index)
 end
 
---- Gerenciador de janelas (criado no primeiro uso, acima dos filhos atuais da raiz).
+--- Window manager (created on first use, above the root's current children).
 ---@return GUI.WindowManager
 function Context:getWindowManager()
     local m = self.windowManager
@@ -153,14 +153,14 @@ function Context:getWindowManager()
     return m
 end
 
---- Atalho para ctx:getWindowManager():createWindow(props).
+--- Shortcut for ctx:getWindowManager():createWindow(props).
 ---@param props? GUI.WindowProps
 ---@return GUI.Window
 function Context:createWindow(props)
     return self:getWindowManager():createWindow(props)
 end
 
---- Anima campos numéricos/cores de `target` (ver render/animation.lua). Retorna o Tween.
+--- Animates numeric/color fields of `target` (see render/animation.lua). Returns the Tween.
 ---@param target table
 ---@param props table<string, number|GUI.Color>
 ---@param opts? GUI.TweenOptions
@@ -169,8 +169,8 @@ function Context:animate(target, props, opts)
     return self.animator:to(target, props, opts)
 end
 
---- Ordem do quadro: entrada -> update dos elementos -> animações -> layout -> (draw).
---- As animações rodam antes do layout para que mudanças de geometria valham no mesmo quadro.
+--- Frame order: input -> element update -> animations -> layout -> (draw).
+--- Animations run before layout so geometry changes take effect in the same frame.
 ---@param dt number
 function Context:update(dt)
     if self.debugOptions and self.debugOptions.stats then
@@ -184,14 +184,14 @@ function Context:update(dt)
     self:layout()
 end
 
---- Recalcula apenas se algo foi invalidado.
+--- Recomputes only if something was invalidated.
 function Context:layout()
     if not self.needsLayout then return end
     self.needsLayout = false
     self.root:layout()
 end
 
---- Renderer do contexto (criado sob demanda; também serve à medição de texto dos widgets).
+--- The context's renderer (created on demand; also used for the widgets' text measurement).
 ---@return GUI.Renderer
 function Context:getRenderer()
     local r = self.renderer
@@ -206,7 +206,7 @@ function Context:draw()
     local r = self:getRenderer()
     r:begin()
     local focus = self.focus
-    r.focusEl = focus.visible and focus.focused or nil -- ver Element:draw
+    r.focusEl = focus.visible and focus.focused or nil -- see Element:draw
     self.root:draw(r, 0, 0)
     r.focusEl = nil
     if self.debugOptions then
@@ -216,7 +216,7 @@ function Context:draw()
     r:finish()
 end
 
---- Liga/desliga o overlay de depuração (ver render/debug.lua). `v`: true, false ou tabela de opções.
+--- Turns the debug overlay on/off (see render/debug.lua). `v`: true, false or an options table.
 ---@param v boolean|table
 function Context:setDebug(v)
     self.debugOptions = Debug.options(v)

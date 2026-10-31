@@ -1,36 +1,36 @@
--- Renderer: primitivas de desenho, pilha de clipping aninhado e controle do estado gráfico.
+-- Renderer: drawing primitives, nested clipping stack and graphics-state control.
 --
--- Uso por quadro: r:begin() ... r:finish().
---   * begin/finish salvam e restauram cor, espessura de linha, fonte e scissor do aplicativo.
---     Um scissor já ativo no begin vira o recorte externo (a GUI nunca desenha fora dele).
---   * Antes de cada drawSelf, Element:draw chama r:resetState(): cor branca, linha 1 e a
---     fonte original — assim um elemento não herda o que o anterior deixou configurado.
---   * O recorte usa love.graphics.setScissor (retângulos alinhados aos eixos, em
---     coordenadas de tela). Por isso a GUI não usa love.graphics.translate/scale.
+-- Per-frame use: r:begin() ... r:finish().
+--   * begin/finish save and restore the application's color, line width, font and scissor.
+--     A scissor already active at begin becomes the outer clip (the GUI never draws outside it).
+--   * Before each drawSelf, Element:draw calls r:resetState(): white color, line 1 and the
+--     original font — so an element does not inherit what the previous one left configured.
+--   * Clipping uses love.graphics.setScissor (axis-aligned rectangles, in
+--     screen coordinates). That is why the GUI does not use love.graphics.translate/scale.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Text = require(prefix .. ".text")
 local Icons = require(prefix .. ".icons")
 
----Primitivas de desenho com pilha de clipping e controle do estado gráfico.
----Cores são `{ r, g, b [, a] }`; `nil` mantém a cor atual.
+---Drawing primitives with a clipping stack and graphics-state control.
+---Colors are `{ r, g, b [, a] }`; `nil` keeps the current color.
 ---@class GUI.Renderer
----@field gfx table                   # love.graphics (ou substituto)
+---@field gfx table                   # love.graphics (or a replacement)
 ---@field text GUI.TextCache
 ---@field alpha number                # opacidade acumulada (Element.opacity)
----@field focusEl GUI.Element|nil     # elemento que desenha o indicador de foco
----@field cx number[]                 # pilha de recortes (arrays paralelos)
+---@field focusEl GUI.Element|nil     # element that draws the focus indicator
+---@field cx number[]                 # clip stack (parallel arrays)
 ---@field cy number[]
 ---@field cw number[]
 ---@field ch number[]
----@field n integer                   # profundidade atual da pilha
+---@field n integer                   # current stack depth
 ---@field baseN integer
----@field meshes table|nil            # cache de degradês (cor inicial -> cor final -> malha)
+---@field meshes table|nil            # gradient cache (start color -> end color -> mesh)
 ---@field saved table|nil
----@field iconCache table            # texturas e quads de ícones (render/icons.lua)
+---@field iconCache table            # icon textures and quads (render/icons.lua)
 local Renderer = {}
 Renderer.__index = Renderer
 
---- opts.graphics: substituto de love.graphics (para testes).
+--- opts.graphics: replacement for love.graphics (for tests).
 ---@param opts? { graphics?: table }
 ---@return GUI.Renderer
 function Renderer.new(opts)
@@ -39,16 +39,16 @@ function Renderer.new(opts)
     return setmetatable({
         gfx = gfx,
         text = Text.new(gfx),
-        -- pilha de recortes (arrays paralelos, sem alocar por push)
+        -- clip stack (parallel arrays, no allocation per push)
         cx = {}, cy = {}, cw = {}, ch = {}, n = 0, baseN = 0,
         saved = nil,
-        iconCache = {}, -- texturas e quads de render/icons.lua
-        alpha = 1, -- opacidade acumulada (Element.opacity), multiplica o alfa de toda cor
+        iconCache = {}, -- textures and quads of render/icons.lua
+        alpha = 1, -- accumulated opacity (Element.opacity), multiplies the alpha of every color
     }, Renderer)
 end
 
 ---------------------------------------------------------------------------
--- Ciclo do quadro e estado
+-- Frame cycle and state
 ---------------------------------------------------------------------------
 
 function Renderer:begin()
@@ -70,7 +70,7 @@ end
 function Renderer:finish()
     local s, gfx = self.saved, self.gfx
     if not s then return end
-    gfx.setScissor(s.sx, s.sy, s.sw, s.sh) -- sem argumentos (nil) desativa o scissor
+    gfx.setScissor(s.sx, s.sy, s.sw, s.sh) -- no arguments (nil) disables the scissor
     gfx.setColor(s.r, s.g, s.b, s.a)
     gfx.setLineWidth(s.lineWidth)
     gfx.setFont(s.font)
@@ -88,11 +88,11 @@ end
 -- Clipping aninhado
 ---------------------------------------------------------------------------
 
---- Empilha o recorte (x, y, w, h) interseccionado com o recorte atual e o ativa.
---- Retorna false se a interseção é vazia (nada será desenhado). Todo pushClip deve
---- ter um popClip correspondente, mesmo quando retorna false.
----Empilha um recorte (interseção com o atual). Retorna false se o resultado é vazio
----(chame `popClip` mesmo assim).
+--- Pushes the clip (x, y, w, h) intersected with the current clip and activates it.
+--- Returns false if the intersection is empty (nothing will be drawn). Every pushClip must
+--- have a matching popClip, even when it returns false.
+---Pushes a clip (intersection with the current one). Returns false if the result is empty
+---(call `popClip` anyway).
 ---@param x number
 ---@param y number
 ---@param w number
@@ -128,7 +128,7 @@ function Renderer:popClip()
     end
 end
 
---- Recorte atual: x, y, w, h — ou nil se não há recorte.
+--- Current clip: x, y, w, h — or nil if there is no clip.
 ---@return number? x
 ---@return number? y
 ---@return number? w
@@ -139,7 +139,7 @@ function Renderer:getClip()
     return self.cx[n], self.cy[n], self.cw[n], self.ch[n]
 end
 
---- O retângulo toca a região visível? Retângulos sem área nunca são descartados.
+--- Does the rectangle touch the visible region? Rectangles with no area are never discarded.
 ---@param x number
 ---@param y number
 ---@param w number
@@ -153,7 +153,7 @@ function Renderer:isVisible(x, y, w, h)
 end
 
 ---------------------------------------------------------------------------
--- Primitivas. `color` = { r, g, b [, a] }; nil mantém a cor atual.
+-- Primitives. `color` = { r, g, b [, a] }; nil keeps the current color.
 ---------------------------------------------------------------------------
 
 local WHITE = { 1, 1, 1 }
@@ -174,7 +174,7 @@ function Renderer:rect(x, y, w, h, color, radius)
     gfx.rectangle("fill", x, y, w, h, radius, radius)
 end
 
---- Borda desenhada para dentro de (x, y, w, h), com `width` de espessura (padrão 1).
+--- Border drawn inward from (x, y, w, h), with `width` thickness (default 1).
 ---@param x number
 ---@param y number
 ---@param w number
@@ -191,7 +191,7 @@ function Renderer:border(x, y, w, h, color, width, radius)
     gfx.rectangle("line", x + half, y + half, w - width, h - width, radius, radius)
 end
 
---- Polilinha pelos pontos `{ x1, y1, x2, y2, ... }` (ao menos dois pontos) com espessura `width`.
+--- Polyline through the points `{ x1, y1, x2, y2, ... }` (at least two points) with thickness `width`.
 ---@param points number[]
 ---@param color? GUI.Color
 ---@param width? number
@@ -203,7 +203,7 @@ function Renderer:line(points, color, width)
     gfx.line(points)
 end
 
---- Círculo preenchido de raio `radius` centrado em (cx, cy); com `lineWidth`, só o contorno.
+--- Filled circle of radius `radius` centered at (cx, cy); with `lineWidth`, outline only.
 ---@param cx number
 ---@param cy number
 ---@param radius number
@@ -221,11 +221,11 @@ function Renderer:circle(cx, cy, radius, color, lineWidth)
 end
 
 ---------------------------------------------------------------------------
--- Pixel art, degradê e contornos tracejados (primitivas neutras, usadas pelos temas)
+-- Pixel art, gradients and dashed outlines (neutral primitives, used by the themes)
 ---------------------------------------------------------------------------
 
---- Pixel art: `rows` é uma lista de strings; cada caractere (exceto ".") escolhe a cor
---- `palette[char]`. Sequências do mesmo caractere viram um único retângulo. (x, y) é o canto
+--- Pixel art: `rows` is a list of strings; each character (except ".") picks the color
+--- `palette[char]`. Runs of the same character become a single rectangle. (x, y) is the corner
 --- superior esquerdo; use coordenadas inteiras.
 ---@param x number
 ---@param y number
@@ -250,8 +250,8 @@ function Renderer:bitmap(x, y, rows, palette)
     end
 end
 
---- Contorno tracejado de 1 px (pixels alternados), por dentro de (x, y, w, h): indicador de foco
---- do Windows. Alterna a partir do canto superior esquerdo.
+--- 1 px dashed outline (alternating pixels), inside (x, y, w, h): the Windows focus indicator.
+--- Alternates starting from the top-left corner.
 ---@param x number
 ---@param y number
 ---@param w number
@@ -272,8 +272,8 @@ end
 
 local function lerp(a, b, t) return a + (b - a) * t end
 
---- Degradê horizontal de `c1` (esquerda) a `c2` (direita). Usa uma malha em cache (uma por
---- par de cores) quando o `love.graphics` a oferece; senão, faixas de 1 px.
+--- Horizontal gradient from `c1` (left) to `c2` (right). Uses a cached mesh (one per
+--- color pair) when `love.graphics` offers it; otherwise, 1 px strips.
 ---@param x number
 ---@param y number
 ---@param w number
@@ -317,7 +317,7 @@ function Renderer:getFont(size, path)
     return self.text:getFont(size, path)
 end
 
--- Texto é sempre desenhado em pixels inteiros: posições fracionárias deixam a fonte borrada.
+-- Text is always drawn at integer pixels: fractional positions blur the font.
 local function snap(v) return math.floor(v + 0.5) end
 
 ---@param str string|table
@@ -332,7 +332,7 @@ function Renderer:print(str, x, y, color, font)
     gfx.print(str, snap(x), snap(y))
 end
 
---- Texto alinhado ("left" | "center" | "right") numa caixa de largura `w`, com quebra de linha.
+--- Aligned text ("left" | "center" | "right") in a box of width `w`, with line wrapping.
 ---@param str string|table
 ---@param x number
 ---@param y number
@@ -347,8 +347,8 @@ function Renderer:printBox(str, x, y, w, align, color, font)
     gfx.printf(str, snap(x), snap(y), w, align or "left")
 end
 
---- Como `printIn`, mas com a sombra clara deslocada 1 px para baixo e à direita (texto
---- desativado em relevo do Windows) quando `shadow` é dado.
+--- Like `printIn`, but with the light shadow offset 1 px down and to the right (Windows'
+--- embossed disabled text) when `shadow` is given.
 ---@param str string
 ---@param x number
 ---@param y number
@@ -363,7 +363,7 @@ function Renderer:printInShadow(str, x, y, w, h, align, color, font, shadow)
     self:printIn(str, x, y, w, h, align, color, font)
 end
 
---- Texto de uma linha alinhado horizontalmente e centralizado na vertical em (x, y, w, h).
+--- Single-line text aligned horizontally and centered vertically in (x, y, w, h).
 ---@param str string
 ---@param x number
 ---@param y number
@@ -376,8 +376,8 @@ function Renderer:printIn(str, x, y, w, h, align, color, font)
     local gfx = self.gfx
     font = font or gfx.getFont()
     local ty = y + (h - font:getHeight()) / 2
-    -- Centralizado/à direita e cabendo na caixa: calcula o x inteiro aqui (printf deixaria
-    -- a sobra fracionária para o LÖVE).
+    -- Centered/right-aligned and fitting in the box: computes the integer x here (printf would leave
+    -- the fractional remainder to LÖVE).
     if align == "center" or align == "right" then
         local tw = font:getWidth(str)
         if tw <= w then
@@ -388,8 +388,8 @@ function Renderer:printIn(str, x, y, w, h, align, color, font)
     self:printBox(str, x, ty, w, align, color, font)
 end
 
---- Imagem esticada para (w, h); sem w/h usa o tamanho original.
---- `shader` (opcional): Shader do LÖVE usado só neste desenho; o shader anterior é restaurado.
+--- Image stretched to (w, h); without w/h it uses the original size.
+--- `shader` (optional): LÖVE Shader used for this draw only; the previous shader is restored.
 ---@param img love.Image|love.Canvas
 ---@param x number
 ---@param y number
@@ -413,8 +413,8 @@ function Renderer:image(img, x, y, w, h, color, shader)
     if shader then gfx.setShader(prev) end
 end
 
---- Ícone de render/icons.lua por nome (`"nome"` ou `"conjunto:nome"`), com lado `size` (padrão: o do atlas).
---- Devolve false se o ícone não existe. `color` tinge o ícone (padrão: sem tingir).
+--- Icon from render/icons.lua by name (`"name"` or `"set:name"`), with side `size` (default: the atlas').
+--- Returns false if the icon does not exist. `color` tints the icon (default: no tint).
 ---@param ref string
 ---@param x number
 ---@param y number
@@ -431,9 +431,9 @@ function Renderer:icon(ref, x, y, size, color)
     return true
 end
 
---- Ícone seguido de texto, como um bloco alinhado por `align` dentro de (x, y, w, h). Sem ícone válido
---- é o mesmo que `printIn`. Se o bloco não cabe, encosta à esquerda e o texto é recortado em `w`.
---- `size` (padrão: o do atlas) e `gap` (padrão 4) em px.
+--- Icon followed by text, as a block aligned by `align` inside (x, y, w, h). Without a valid icon
+--- it is the same as `printIn`. If the block does not fit, it hugs the left and the text is clipped to `w`.
+--- `size` (default: the atlas') and `gap` (default 4) in px.
 ---@param ref string|nil
 ---@param str string
 ---@param x number
@@ -449,7 +449,7 @@ end
 function Renderer:iconText(ref, str, x, y, w, h, align, color, font, size, gap, iconColor)
     local native = Icons.size(ref)
     if native == 0 then return self:printIn(str, x, y, w, h, align, color, font) end
-    ---@cast ref string # `native ~= 0` só ocorre com um ícone resolvido
+    ---@cast ref string # `native ~= 0` only happens with a resolved icon
     local is = size or native
     font = font or self.gfx.getFont()
     local tw = str ~= "" and font:getWidth(str) or 0
@@ -465,7 +465,7 @@ function Renderer:iconText(ref, str, x, y, w, h, align, color, font, size, gap, 
     end
 end
 
---- 9-patch (render/ninepatch.lua) esticado para (x, y, w, h).
+--- 9-patch (render/ninepatch.lua) stretched to (x, y, w, h).
 ---@param np GUI.NinePatch
 ---@param x number
 ---@param y number
@@ -474,7 +474,7 @@ end
 ---@param color? GUI.Color
 function Renderer:ninePatch(np, x, y, w, h, color)
     local gfx = self.gfx
-    setColor(gfx, color or WHITE, self.alpha) -- sem cor, a imagem sai como é (não herda a cor anterior)
+    setColor(gfx, color or WHITE, self.alpha) -- without a color, the image comes out as is (it does not inherit the previous color)
     np:draw(x, y, w, h, gfx)
 end
 

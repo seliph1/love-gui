@@ -1,20 +1,20 @@
--- List: lista rolável (virtualizada) de itens com seleção única ou múltipla (`multiple = true`).
--- Itens: strings ou tabelas `{ text = "...", enabled = false, ... }` (qualquer outro campo é seu).
--- Props: items, rowHeight, getText(item) (texto de um item), getIcon(item) (ícone; padrão: item.icon), renderItem(r, item, i, x, y, w, h, fg)
--- (desenho próprio da linha). Usa os eventos/seleção de RowView ("change", "activate").
--- Mude os itens com setItems/addItem/removeItem (ou chame `refresh()` após alterar `items`).
+-- List: scrollable (virtualized) list of items with single or multiple selection (`multiple = true`).
+-- Items: strings or tables `{ text = "...", enabled = false, ... }` (any other field is yours).
+-- Props: items, rowHeight, getText(item) (text of an item), getIcon(item) (icon; default: item.icon), renderItem(r, item, i, x, y, w, h, fg)
+-- (custom row drawing). Uses RowView's events/selection ("change", "activate").
+-- Change the items with setItems/addItem/removeItem (or call `refresh()` after changing `items`).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
----Propriedades de `GUI.List.new`.
+---Properties of `GUI.List.new`.
 ---@class GUI.ListProps : GUI.RowViewProps
----@field items? (string|table)[]       # strings ou `{ text = "...", enabled = false, ... }`
+---@field items? (string|table)[]       # strings or `{ text = "...", enabled = false, ... }`
 ---@field getText? fun(item: any): any
 ---@field renderItem? fun(r: GUI.Renderer, item: any, i: integer, x: number, y: number, w: number, h: number, fg: GUI.Color)
 
----Lista rolável (virtualizada) com seleção única ou múltipla.
+---Scrollable (virtualized) list with single or multiple selection.
 ---@class GUI.List : GUI.RowView
 ---@field new fun(props?: GUI.ListProps): GUI.List
 ---@field items (string|table)[]
@@ -76,7 +76,7 @@ function List:getItemText(item)
     return tostring(item)
 end
 
---- Ícone de um item: `getIcon(item)` se existir, senão o campo `icon` de itens-tabela.
+--- Icon of an item: `getIcon(item)` if it exists, otherwise the `icon` field of table items.
 ---@param item string|table
 ---@return string|nil
 function List:getItemIcon(item)

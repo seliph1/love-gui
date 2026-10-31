@@ -1,6 +1,6 @@
--- Galeria de widgets: barra superior (tema), categorias à esquerda, uma página por assunto e
--- barra de status. Cada página é um Container rolável com "cartões" (um por widget/grupo).
--- Uso: local app = require("love-gui.examples.showcase").build(gui); app:resize(w, h)
+-- Widget gallery: top bar (theme), categories on the left, one page per topic and
+-- status bar. Each page is a scrollable Container with "cards" (one per widget/group).
+-- Use: local app = require("love-gui.examples.showcase").build(gui); app:resize(w, h)
 local GUI = require("love-gui")
 local Samples = require("love-gui.examples.sample_images")
 local Shaders = require("love-gui.examples.sample_shaders")
@@ -10,7 +10,7 @@ local Showcase = {}
 
 local AUTO = { height = "auto" }
 
--- Título na cor de destaque do tema (legível em qualquer tema).
+-- Title in the theme's accent color (readable in any theme).
 local function heading(text, size, props)
     props = props or {}
     props.text = text
@@ -19,7 +19,7 @@ local function heading(text, size, props)
     return GUI.Label.new(props)
 end
 
--- Palco do exemplo "Modelo de caixa": Container que pinta as camadas da caixa (estilo devtools).
+-- Stage of the "Box model" example: a Container that paints the box layers (devtools style).
 local BoxStage = GUI.Container:extend()
 BoxStage.colors = {
     border = { 0.95, 0.80, 0.25 }, padding = { 0.35, 0.80, 0.40 },
@@ -30,7 +30,7 @@ local function fill(r, x, y, w, h, c, a)
     if w > 0 and h > 0 then r:rect(x, y, w, h, { c[1], c[2], c[3], a }) end
 end
 
--- Moldura com espessuras l, t, rt, b por dentro do retângulo (x, y, w, h).
+-- Frame with thicknesses l, t, rt, b inside the rectangle (x, y, w, h).
 local function frame(r, x, y, w, h, l, t, rt, b, c, a)
     fill(r, x, y, w, t, c, a)
     fill(r, x, y + h - b, w, b, c, a)
@@ -50,7 +50,7 @@ function BoxStage:drawSelf(r, x, y)
     frame(r, x + b.x - m, y + b.y - m, b.w + 2 * m, b.h + 2 * m, m, m, m, m, C.margin, 0.55)
 end
 
--- Mostra as medidas calculadas pelo layout (atualiza só quando mudam).
+-- Shows the measures computed by the layout (updates only when they change).
 function BoxStage:updateSelf()
     local _, _, cw, ch = self:getContentRect()
     local b = self.itemB
@@ -63,9 +63,9 @@ function BoxStage:updateSelf()
 end
 
 -- ---------------------------------------------------------------------------------------------
--- Construtores de layout
+-- Layout builders
 
--- Linha horizontal transparente (filhos com altura própria, centralizados na vertical).
+-- Transparent horizontal row (children with their own height, vertically centered).
 local function row(parent, gap)
     local r = GUI.Container.new({ transparent = true, layoutProps = AUTO })
     r:setLayout("flex", { direction = "row", gap = gap or 8, align = "center" })
@@ -78,7 +78,7 @@ local function autoW(props)
     return props
 end
 
--- Cartão: painel com título, descrição curta e um corpo em coluna.
+-- Card: panel with a title, short description and a column body.
 local function card(parent, title, hint)
     local c = GUI.Container.new({ layoutProps = AUTO })
     c:setLayout("flex", { direction = "column", gap = 8, padding = 12 })
@@ -91,7 +91,7 @@ local function card(parent, title, hint)
     return c
 end
 
--- Página rolável (coluna de cartões).
+-- Scrollable page (column of cards).
 local function page(title, subtitle)
     local p = GUI.Container.new({ transparent = true, overflow = "auto", layoutProps = { grow = 1 }, visible = false })
     p:setLayout("flex", { direction = "column", gap = 12, padding = 14 })
@@ -133,7 +133,7 @@ function Showcase.build(gui)
     themeDD:on("change", function(ev) gui:setTheme(ev.item); say("Tema: " .. ev.item) end)
     app:add(top)
 
-    -- Corpo: categorias | páginas --------------------------------------------------------------
+    -- Body: categories | pages --------------------------------------------------------------
     local body = GUI.Container.new({ transparent = true, layoutProps = { grow = 1 } })
     body:setLayout("flex", { direction = "row", gap = 0 })
     app:add(body)
@@ -151,7 +151,7 @@ function Showcase.build(gui)
         stage:add(p)
     end
 
-    -- Página: Início -------------------------------------------------------------------------
+    -- Page: Home -----------------------------------------------------------------------------
     do
         local p = page("Início", "Biblioteca GUI para LÖVE 12. Escolha uma categoria à esquerda; troque o tema pela barra superior e use F12 para o modo de depuração.")
         local c = card(p, "O que há aqui")
@@ -174,7 +174,7 @@ function Showcase.build(gui)
         addPage(p, "Início")
     end
 
-    -- Página: Botões e seleção ---------------------------------------------------------------
+    -- Page: Buttons and selection ------------------------------------------------------------
     do
         local p = page("Botões e seleção", "Controles de ação e de escolha. Todos têm estados normal, hover, pressionado, foco e desativado.")
 
@@ -205,13 +205,13 @@ function Showcase.build(gui)
             local rd = r:add(GUI.Radio.new(autoW({ text = q, group = "quality", checked = i == 2 })))
             rd:on("change", function(ev) if ev.value then say("Qualidade: " .. q) end end)
         end
-        -- Segundo grupo, independente do primeiro
+        -- Second group, independent from the first
         r = row(c, 16)
         for i, d in ipairs({ "Fácil", "Normal", "Difícil", "Pesadelo" }) do
             local rd = r:add(GUI.Radio.new(autoW({ text = d, group = "difficulty", checked = i == 1 })))
             rd:on("change", function(ev) if ev.value then say("Dificuldade: " .. d) end end)
         end
-        -- Terceiro grupo, com uma opção desativada e sem seleção inicial
+        -- Third group, with a disabled option and no initial selection
         r = row(c, 16)
         for _, s in ipairs({ "Pequeno", "Médio", "Grande" }) do
             local rd = r:add(GUI.Radio.new(autoW({ text = s, group = "size" })))
@@ -221,7 +221,7 @@ function Showcase.build(gui)
         addPage(p, "Botões e seleção")
     end
 
-    -- Página: Entradas -----------------------------------------------------------------------
+    -- Page: Inputs ---------------------------------------------------------------------------
     do
         local p = page("Entradas", "Texto, números e valores contínuos.")
 
@@ -285,7 +285,7 @@ function Showcase.build(gui)
         addPage(p, "Entradas")
     end
 
-    -- Página: Listas e dados -----------------------------------------------------------------
+    -- Page: Lists and data -------------------------------------------------------------------
     do
         local p = page("Listas e dados", "Widgets de linhas com altura fixa e virtualização: só as linhas visíveis são desenhadas.")
 
@@ -327,7 +327,7 @@ function Showcase.build(gui)
         addPage(p, "Listas e dados")
     end
 
-    -- Página: Menus e avisos -----------------------------------------------------------------
+    -- Page: Menus and notices ----------------------------------------------------------------
     do
         local p = page("Menus e avisos", "Popups, notificações e organização em abas.")
 
@@ -434,7 +434,7 @@ function Showcase.build(gui)
         addPage(p, "Menus e avisos")
     end
 
-    -- Página: Layout -------------------------------------------------------------------------
+    -- Page: Layout ---------------------------------------------------------------------------
     do
         local p = page("Layout", "Flex, Grid, âncoras e rolagem. Redimensione a janela para ver os containers se reorganizarem.")
 
@@ -595,14 +595,14 @@ function Showcase.build(gui)
         addPage(p, "Layout")
     end
 
-    -- Página: Imagens ------------------------------------------------------------------------
+    -- Page: Images ---------------------------------------------------------------------------
     do
         local p = page("Imagens", "Widget Image: modos de ajuste, alinhamento, trechos de atlas, filtro e tint.")
         local test, atlas = Samples.test(), Samples.atlas()
         local ok, logo = pcall(love.graphics.newImage, "love-gui/examples/cs2d1024px.png")
 
-        -- Coluna rotulada: a imagem dentro de uma caixa fixa (a borda mostra os limites do widget).
-        -- Retorna o widget Image.
+        -- Labeled column: the image inside a fixed box (the border shows the widget's limits).
+        -- Returns the Image widget.
         local function sample(parent, label, props, w, h)
             local col = GUI.Container.new({ transparent = true, layoutProps = { width = w + 4, height = "auto" } })
             col:setLayout("flex", { direction = "column", gap = 4, align = "center" })
@@ -705,7 +705,7 @@ function Showcase.build(gui)
         addPage(p, "Imagens")
     end
 
-    -- Página: Ícones -------------------------------------------------------------------------
+    -- Page: Icons ----------------------------------------------------------------------------
     do
         local p = page("Ícones", "Ícones 16×16 por nome: icon = \"folder\" ou \"food:Apple\". Créditos: Farm-Fresh Web Icons (CC BY 3.0) e Pixel Food (CC0).")
 
@@ -823,13 +823,13 @@ function Showcase.build(gui)
         addPage(p, "Ícones")
     end
 
-    -- Página: Grafos --------------------------------------------------------------------------
+    -- Page: Graphs ---------------------------------------------------------------------------
     do
         local p = page("Grafos de nós", "GraphEditor: nós com portas, ligações em curva, pan e zoom (estilo Blender / Shader Graph).")
         local c = card(p, "GraphEditor", "Arraste de uma porta a outra para ligar (só tipos compatíveis; sem ciclos). Arraste o fundo para selecionar em caixa (Shift soma); botão do meio ou direito move a vista; a roda dá zoom. Delete remove; Ctrl+A seleciona tudo; Home enquadra. Soltar uma ligação no vazio cria um nó.")
         local ge = c:add(GUI.GraphEditor.new({ snap = 4, layoutProps = { height = 360 } }))
 
-        -- Corpo de um nó que mostra uma amostra de cor.
+        -- Body of a node that shows a color sample.
         local function swatch(col)
             return function(r, _, x, y, w, h, z)
                 r:rect(x + 8 * z, y + 2 * z, w - 16 * z, h - 4 * z, col, 3 * z)
@@ -865,7 +865,7 @@ function Showcase.build(gui)
         addPage(p, "Grafos")
     end
 
-    -- Página: Janelas ------------------------------------------------------------------------
+    -- Page: Windows --------------------------------------------------------------------------
     do
         local p = page("Janelas", "Janelas independentes: arraste pela barra, redimensione pelas bordas, clique para trazer à frente.")
         local n = 0
@@ -969,7 +969,7 @@ function Showcase.build(gui)
         addPage(p, "Janelas")
     end
 
-    -- Página: Núcleo -------------------------------------------------------------------------
+    -- Page: Core -----------------------------------------------------------------------------
     do
         local p = page("Núcleo", "Comportamentos do sistema de elementos: captura do mouse, propagação de eventos, clipping e foco.")
 
@@ -994,8 +994,8 @@ function Showcase.build(gui)
         drag:on("mousemove", function(ev)
             if drag.dragging then
                 local sx, sy = dragStage:getGlobalPosition()
-                -- O palco recorta os filhos: sem limitar, a caixa sumiria ao passar da borda
-                -- (o mouse continua capturado, só a caixa fica restrita ao palco).
+                -- The stage clips the children: without a limit, the box would vanish when going past the edge
+                -- (the mouse stays captured, only the box is restricted to the stage).
                 local nx = math.max(0, math.min(dragStage.w - drag.w, ev.x - sx - drag.grabX))
                 local ny = math.max(0, math.min(dragStage.h - drag.h, ev.y - sy - drag.grabY))
                 drag:setPosition(nx, ny)
@@ -1005,8 +1005,8 @@ function Showcase.build(gui)
         dragStage:add(drag)
 
         local bubbleStage = stage(p, "Propagação", "O clique no filho também chega ao pai (bubbling).", 130)
-        -- O texto do pai fica centralizado na vertical; o filho ocupa só a metade de baixo
-        -- (e o texto do pai à direita) para um não cobrir o outro.
+        -- The parent's text stays vertically centered; the child takes only the bottom half
+        -- (and the parent's text on the right) so one does not cover the other.
         local parent = box("pai", 20, 10, 260, 110)
         parent.align = "right"
         local child = box("filho", 10, 60, 120, 40)
@@ -1019,13 +1019,13 @@ function Showcase.build(gui)
         local clipStage = stage(p, "Clipping aninhado", "O filho maior que o painel é recortado pelas bordas dele.", 130)
         local clip = GUI.Container.new({ x = 20, y = 15, w = 180, h = 100 })
         local big = box("filho maior que o painel", 70, 30, 220, 90)
-        big.align = "left" -- o início do texto fica visível; o fim é cortado pelo painel
+        big.align = "left" -- the start of the text stays visible; the end is cut off by the panel
         clip:add(big)
         clipStage:add(clip)
         addPage(p, "Núcleo")
     end
 
-    -- Navegação ------------------------------------------------------------------------------
+    -- Navigation -----------------------------------------------------------------------------
     nav:setItems(names)
     local function show(i)
         for k, pg in ipairs(pages) do pg.visible = (k == i) end
@@ -1035,19 +1035,19 @@ function Showcase.build(gui)
     nav:select(1)
     show(1)
 
-    -- Barra de status ------------------------------------------------------------------------
+    -- Status bar -----------------------------------------------------------------------------
     local bar = GUI.Container.new({ layoutProps = { height = 24 } })
     bar:setLayout("flex", { direction = "row", gap = 8, padding = { left = 12, top = 3, right = 12, bottom = 3 }, align = "center" })
     status = bar:add(GUI.Label.new({ text = "Pronto", layoutProps = { grow = 1, height = "auto" } }))
-    -- FPS e memória do GC (render/stats.lua); largura fixa para o texto não deslocar o resto da barra.
+    -- FPS and GC memory (render/stats.lua); fixed width so the text does not shift the rest of the bar.
     local perf = bar:add(GUI.Label.new({ text = "", align = "right", layoutProps = { width = 330, height = "auto" },
         style = { fg = "@textDisabled" } }))
     local stats = Stats.new()
     function perf:updateSelf(dt)
         stats:tick(dt)
         local text = stats:format()
-        -- Largura fixa e uma linha: o texto novo não muda o layout. `setText` invalidaria a árvore
-        -- inteira (relayout de centenas de KB) a cada atualização do medidor, falseando a leitura.
+        -- Fixed width and one line: the new text does not change the layout. `setText` would invalidate the whole
+        -- tree (relayout of hundreds of KB) on every update of the meter, skewing the reading.
         self.text = text
     end
     bar:add(GUI.Label.new({ text = "F12 depuração", layoutProps = { width = "auto", height = "auto" },

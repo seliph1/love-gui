@@ -11,7 +11,7 @@ local function newGui(theme)
     return GUI.new({ width = 200, height = 200, theme = theme })
 end
 
--- Pacotes com arte fora do repositório (cs2d, sproutlands) só existem se os arquivos estiverem aqui.
+-- Packages with art outside the repository (cs2d, sproutlands) only exist if the files are here.
 local function packAvailable(name)
     local ok, th = pcall(Theme.find, name)
     return ok and th ~= nil
@@ -58,10 +58,10 @@ T["extends: funde em profundidade sem alterar o pai"] = function()
 end
 
 T["extends cíclico ou desconhecido lança erro"] = function()
-    A.errors(function() Theme.new({ extends = "nao-existe" }) end, "desconhecido")
+    A.errors(function() Theme.new({ extends = "nao-existe" }) end, "unknown")
     local a = { name = "a" }
     a.extends = a
-    A.errors(function() Theme.new(a) end, "cíclica")
+    A.errors(function() Theme.new(a) end, "cyclic")
 end
 
 T["estilo: cadeia extends -> default e variantes de estado"] = function()
@@ -78,7 +78,7 @@ T["estilo: cadeia extends -> default e variantes de estado"] = function()
     A.eq(th:get("button", "pad"), 2, "herdado de base")
     A.eq(th:get("button", "pad", { "hover" }), 2, "o estilo mais específico vence a variante do geral")
     A.eq(th:get("button", "fg")[1], 1, "default ao fim da cadeia")
-    A.eq(th:get("desconhecido", "pad", { "hover" }), 9, "nome sem estilo cai em default")
+    A.eq(th:get("unknown", "pad", { "hover" }), 9, "nome sem estilo cai em default")
     A.eq(th:get(nil, "pad"), 1)
     A.eq(th:get("button", "nada"), nil)
 end
@@ -155,7 +155,7 @@ T["troca de tema: mesma interface, novos valores, hooks e relayout"] = function(
 
     gui:setTheme({ name = "inline", styles = { button = { bg = "inline" } } })
     A.eq(el:getStyle("bg"), "inline")
-    A.errors(function() gui:setTheme("nao-existe") end, "desconhecido")
+    A.errors(function() gui:setTheme("nao-existe") end, "unknown")
 end
 
 T["registerTheme e tema padrão"] = function()
@@ -177,11 +177,11 @@ T["Style.font usa fontSize/fontPath do estilo e o cache do renderer"] = function
     A.eq(asked[2], nil)
 end
 
--- Skins (temas com sprites) --------------------------------------------------------
+-- Skins (themes with sprites) --------------------------------------------------------
 
 local function fakeImage() return { getWidth = function() return 20 end, getHeight = function() return 20 end } end
 
--- Troca o carregador de imagens por um que registra os caminhos; devolve (lista, restaurar).
+-- Swaps the image loader for one that records the paths; returns (list, restore).
 local function stubLoader()
     local loaded, orig = {}, Theme.loadImage
     Theme.loadImage = function(path) loaded[#loaded + 1] = path; return fakeImage() end
@@ -331,10 +331,10 @@ T["bg explícito da instância vence a skin e o painter do tema; skin/paint da i
         A.eq(#select(1, draw("skinned", { bg = false })), 0, "bg = false: elemento sem fundo")
         c = draw("skinned", { bg = "RED", skin = "b" })
         A.eq(c[1][1], "skin", "a instância que escolhe a skin a mantém")
-        -- variante de estado explícita também conta (hover aqui não está ativo: não vale)
+        -- an explicit state variant also counts (hover here is not active: does not apply)
         c, el = draw("skinned", { hover = { bg = "H" } })
         A.eq(c[1][1], "skin", "variante de estado inativa não troca o fundo")
-        -- painter do tema também cede
+        -- the theme's painter also yields
         painted = 0
         draw("painted")
         A.eq(painted, 1, "sem bg na instância: o painter do tema")
@@ -381,7 +381,7 @@ T["Toggle: com skin desenha trilho+botão como imagem do estado; sem skin, retâ
 end
 
 T["cs2d: pacote carrega, skins com máscara e arquivos existem"] = function()
-    if not packAvailable("cs2d") then return end -- arte fora do repositório
+    if not packAvailable("cs2d") then return end -- art outside the repository
     local th = Theme.find("cs2d")
     A.truthy(th, "cs2d")
     A.truthy(th.styles.label, "herdou os estilos do classic")
@@ -405,7 +405,7 @@ T["cs2d: pacote carrega, skins com máscara e arquivos existem"] = function()
 end
 
 T["sproutlands: pacote carrega, skins válidas e arquivos existem"] = function()
-    if not packAvailable("sproutlands") then return end -- arte fora do repositório
+    if not packAvailable("sproutlands") then return end -- art outside the repository
     local th = Theme.find("sproutlands")
     A.eq(th.styles.button.skin, "button")
     A.truthy(th.styles.label, "herdou os estilos do classic")
@@ -414,7 +414,7 @@ T["sproutlands: pacote carrega, skins válidas e arquivos existem"] = function()
         for state, spec in pairs(skin) do
             A.truthy(spec.image:find("^love%-gui/themes/sproutlands/"), "caminho do pacote: " .. spec.image)
             A.truthy(love.filesystem.getInfo(spec.image), "arquivo existe: " .. spec.image)
-            -- NinePatch valida margens e região contra a imagem real
+            -- NinePatch validates margins and region against the real image
             local states = { state ~= "normal" and state or nil }
             A.truthy(th:getSkin(skinName, states), skinName .. "." .. state)
             count = count + 1
@@ -450,7 +450,7 @@ T["cs2d: brilho do botão sobe e desce gradualmente com o mouse"] = function()
     A.truthy(b.glow > 0 and b.glow < 1, "desce aos poucos")
     gui:update(5)
     A.eq(b.glow, 0)
-    -- desativado não acende; tema sem `glowSkin` (classic) nunca anima
+    -- disabled does not light up; a theme without `glowSkin` (classic) never animates
     b:setEnabled(false)
     gui:mousemoved(20, 20, 0, 0)
     gui:update(1)
@@ -460,7 +460,7 @@ T["cs2d: brilho do botão sobe e desce gradualmente com o mouse"] = function()
     plain:mousemoved(20, 20, 0, 0)
     plain:update(1)
     A.eq(pb.glow, nil, "classic não tem brilho")
-    -- o desenho do brilho não falha com a imagem real
+    -- drawing the glow does not fail with the real image
     gui:mousemoved(150, 150, 0, 0)
     b:setEnabled(true)
     gui:mousemoved(20, 20, 0, 0)

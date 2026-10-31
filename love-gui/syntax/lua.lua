@@ -1,5 +1,5 @@
--- Lexer de Lua 5.1/LuaJIT/LÖVE. Estado entre linhas: "c:N" (comentário longo de nível N)
--- ou "s:N" (string longa de nível N).
+-- Lua 5.1/LuaJIT/LÖVE lexer. State between lines: "c:N" (long comment of level N)
+-- or "s:N" (long string of level N).
 local Syntax = require((...):match("^(.*)%.[^.]+$"))
 local push, set = Syntax.push, Syntax.set
 
@@ -14,7 +14,7 @@ local BUILTINS = set { "self", "_G", "_ENV", "_VERSION", "require", "print", "pa
 
 local M = { name = "lua", comment = "--" }
 
--- A linha (sem espaços nas pontas) abre um bloco? Usado para recuar a linha seguinte no Enter.
+-- Does the line (without leading/trailing spaces) open a block? Used to indent the next line on Enter.
 function M.indentAfter(line)
     return line:find("[%({%[]$") ~= nil
         or line:find("%f[%w_]then$") ~= nil or line:find("%f[%w_]do$") ~= nil
@@ -22,7 +22,7 @@ function M.indentAfter(line)
         or line:find("%f[%w_]function%s*[%w_%.:]*%s*%b()$") ~= nil
 end
 
--- Último byte do fecho "]==]" de nível `level` a partir de `from`, ou nil.
+-- Last byte of the closing "]==]" of level `level` starting from `from`, or nil.
 local function closeLong(line, from, level)
     local _, e = line:find("]" .. ("="):rep(level) .. "]", from, true)
     return e
@@ -33,7 +33,7 @@ end
 function M.tokenize(line, state)
     local toks = {}
     local i, len = 1, #line
-    local prev -- última palavra (para "function nome")
+    local prev -- last word (for "function name")
 
     if state then
         local kind, level = state:match("^(%a):(%d+)$")
@@ -109,7 +109,7 @@ function M.tokenize(line, state)
             prev = nil
             i = e + 1
         else
-            i = i + 1 -- parênteses, chaves e bytes UTF-8: cor padrão
+            i = i + 1 -- parentheses, braces and UTF-8 bytes: default color
             prev = nil
         end
     end

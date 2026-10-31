@@ -1,14 +1,14 @@
--- Modo de depuração: contornos dos elementos, coordenadas, clipping, foco e elemento sob o cursor.
+-- Debug mode: element outlines, coordinates, clipping, focus and the element under the cursor.
 --
---   gui:setDebug(true)        -- liga o overlay (Context:draw o desenha por último)
+--   gui:setDebug(true)        -- turns the overlay on (Context:draw draws it last)
 --   gui:setDebug({ bounds = true, clip = true, info = true, labels = false, stats = true })
---     stats: primeira linha do painel com FPS, tempo de quadro, memória do Lua e alocação (render/stats.lua)
---   Debug.dump(gui)           -- árvore em texto (para logs e testes)
---   Debug.describe(el)        -- uma linha com tipo, nome, posição local/global, tamanho e flags
+--     stats: first line of the panel with FPS, frame time, Lua memory and allocation (render/stats.lua)
+--   Debug.dump(gui)           -- tree as text (for logs and tests)
+--   Debug.describe(el)        -- one line with type, name, local/global position, size and flags
 --
---- Cores: cinza = limites; laranja = área de clipping efetiva do elemento sob o cursor;
---- amarelo = elemento sob o cursor; verde = foco de teclado; magenta = captura do mouse.
----Modo de depuração (overlay e descrição da árvore).
+--- Colors: gray = bounds; orange = effective clipping area of the element under the cursor;
+--- yellow = element under the cursor; green = keyboard focus; magenta = mouse capture.
+---Debug mode (overlay and tree description).
 local Debug = {}
 
 local COLORS = {
@@ -24,7 +24,7 @@ Debug.COLORS = COLORS
 
 local DEFAULTS = { bounds = true, clip = true, info = true, labels = false, stats = true }
 
---- true -> opções padrão; tabela -> padrão + sobrescritas; false/nil -> desligado.
+--- true -> default options; table -> defaults + overrides; false/nil -> off.
 ---@param v boolean|table|nil
 ---@return table|nil
 function Debug.options(v)
@@ -36,11 +36,11 @@ function Debug.options(v)
 end
 
 ---------------------------------------------------------------------------
--- Descrição em texto
+-- Text description
 ---------------------------------------------------------------------------
 
 local function className(el)
-    return el.styleName or "element" -- ex.: "button"
+    return el.styleName or "element" -- e.g.: "button"
 end
 
 local function label(el)
@@ -51,11 +51,11 @@ local function label(el)
 end
 Debug.label = label
 
---- Recorte efetivo do elemento em coordenadas globais: interseção dos retângulos dos
---- ancestrais com `clipChildren` (o próprio elemento não conta: seu recorte vale
---- para os filhos). Retorna x, y, w, h ou nil se não há recorte.
+--- Effective clip of the element in global coordinates: intersection of the rectangles of the
+--- ancestors with `clipChildren` (the element itself does not count: its clip applies
+--- to the children). Returns x, y, w, h or nil if there is no clip.
 ---@param el GUI.Element
----@return number x  # nil se não há recorte
+---@return number x  # nil if there is no clip
 ---@return number y
 ---@return number w
 ---@return number h
@@ -86,19 +86,19 @@ end
 function Debug.describe(el)
     local gx, gy = el:getGlobalPosition()
     local flags = {}
-    if not el.visible then flags[#flags + 1] = "oculto" end
-    if not el:isEnabled() then flags[#flags + 1] = "desativado" end
-    if el.focusable then flags[#flags + 1] = "focável" end
+    if not el.visible then flags[#flags + 1] = "hidden" end
+    if not el:isEnabled() then flags[#flags + 1] = "disabled" end
+    if el.focusable then flags[#flags + 1] = "focusable" end
     if el.clipChildren then flags[#flags + 1] = "clip" end
-    if not el.hittable then flags[#flags + 1] = "sem-mouse" end
-    if el._layoutDirty then flags[#flags + 1] = "layout-sujo" end
-    local s = ("%s local=(%g,%g) global=(%g,%g) tam=%gx%g"):format(label(el), el.x, el.y, gx, gy, el.w, el.h)
+    if not el.hittable then flags[#flags + 1] = "no-mouse" end
+    if el._layoutDirty then flags[#flags + 1] = "layout-dirty" end
+    local s = ("%s local=(%g,%g) global=(%g,%g) size=%gx%g"):format(label(el), el.x, el.y, gx, gy, el.w, el.h)
     if #flags > 0 then s = s .. " [" .. table.concat(flags, ",") .. "]" end
     return s
 end
 
---- Árvore indentada, uma linha por elemento. Marca foco (*), hover (>) e captura (#).
----Árvore em texto (para logs e testes).
+--- Indented tree, one line per element. Marks focus (*), hover (>) and capture (#).
+---Tree as text (for logs and tests).
 ---@param ctx GUI.Context
 ---@return string
 function Debug.dump(ctx)
@@ -138,7 +138,7 @@ local function outline(r, el, ox, oy, o)
             r:print(label(el), gx + 2, gy + 1, COLORS.bounds, r:getFont(12))
         end
     end
-    -- Mesmas regras de Element:draw: recorte, deslocamento de rolagem e índice espacial.
+    -- Same rules as Element:draw: clipping, scroll offset and spatial index.
     local clipped = el.clipChildren
     if clipped then
         local cx, cy, cw, ch = el:getClipRect()
@@ -159,7 +159,7 @@ local function outline(r, el, ox, oy, o)
     if clipped then r:popClip() end
 end
 
---- Desenha o overlay usando `r` (já dentro de begin/finish). Não altera a árvore.
+--- Draws the overlay using `r` (already inside begin/finish). Does not change the tree.
 ---@param ctx GUI.Context
 ---@param r GUI.Renderer
 ---@param o table
@@ -190,16 +190,16 @@ function Debug.draw(ctx, r, o)
         if o.stats and ctx.debugStats then lines[#lines + 1] = ctx.debugStats:format() end
         lines[#lines + 1] = ("mouse: %s"):format(mx and ("%d,%d"):format(mx, my) or "-")
         if hovered and not hovered._destroyed then
-            lines[#lines + 1] = "sob o cursor: " .. Debug.describe(hovered)
+            lines[#lines + 1] = "under cursor: " .. Debug.describe(hovered)
             local cx, cy, cw, ch = Debug.effectiveClip(hovered)
-            lines[#lines + 1] = cx and ("clip: (%g,%g) %gx%g"):format(cx, cy, cw, ch) or "clip: nenhum"
-            lines[#lines + 1] = "caminho: " .. Debug.path(hovered)
+            lines[#lines + 1] = cx and ("clip: (%g,%g) %gx%g"):format(cx, cy, cw, ch) or "clip: none"
+            lines[#lines + 1] = "path: " .. Debug.path(hovered)
         else
-            lines[#lines + 1] = "sob o cursor: nenhum"
+            lines[#lines + 1] = "under cursor: none"
         end
-        lines[#lines + 1] = "foco: " .. (focused and label(focused) or "nenhum")
-            .. (ctx.focus.visible and " (visível)" or "")
-        lines[#lines + 1] = "captura: " .. (captured and label(captured) or "nenhuma")
+        lines[#lines + 1] = "focus: " .. (focused and label(focused) or "none")
+            .. (ctx.focus.visible and " (visible)" or "")
+        lines[#lines + 1] = "capture: " .. (captured and label(captured) or "none")
 
         local font = r:getFont(12)
         local lh = font:getHeight() + 2

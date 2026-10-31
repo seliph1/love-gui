@@ -106,7 +106,7 @@ end
 T["easing inválido e alvo não numérico são rejeitados"] = function()
     local ctx = H.newCtx()
     A.errors(function() ctx:animate({ v = 0 }, { v = 1 }, { easing = "nada" }) end, "easing")
-    A.errors(function() ctx:animate({ v = "a" }, { v = 1 }) end, "numérico")
+    A.errors(function() ctx:animate({ v = "a" }, { v = 1 }) end, "numeric")
 end
 
 T["easings começam em 0 e terminam em 1"] = function()
@@ -131,7 +131,7 @@ T["opacity multiplica o alfa do elemento e descendentes e é restaurada"] = func
     near(seen.parent, 0.5); near(seen.child, 0.25); near(seen.sibling, 1, "irmão não afetado")
     local r = ctx:getRenderer()
     near(r.alpha, 1, "alfa restaurado")
-    -- cores desenhadas saem com alfa multiplicado
+    -- drawn colors come out with alpha multiplied
     r:begin(); r.alpha = 0.5; r:rect(0, 0, 1, 1, { 1, 0, 0, 0.5 }); r:finish()
     near(g.color[4], 1, "finish restaura a cor do chamador")
 end

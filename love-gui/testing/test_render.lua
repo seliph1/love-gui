@@ -7,7 +7,7 @@ local T = {}
 local Element = GUI.Element
 local unpack = table.unpack or unpack
 
--- Substituto de love.graphics que registra o estado e as chamadas.
+-- love.graphics substitute that records the state and the calls.
 local function fakeGfx()
     local g = { calls = {}, color = { 1, 1, 1, 1 }, lineWidth = 1, scissor = nil, font = { name = "default" } }
     local function log(name, ...) g.calls[#g.calls + 1] = { name, ... } end
@@ -87,7 +87,7 @@ T["scissor do aplicativo é o recorte externo e é restaurado"] = function()
     r:pushClip(0, 0, 100, 100)
     eqScissor(g, 10, 10, 50, 50)
     r:popClip()
-    r:popClip() -- extra: nunca desce abaixo do recorte do aplicativo
+    r:popClip() -- extra: never goes below the application's clip
     eqScissor(g, 10, 10, 50, 50)
     r:pushClip(0, 0, 20, 20)
     r:finish()
@@ -107,7 +107,7 @@ T["isVisible: culling contra o recorte atual"] = function()
     r:finish()
 end
 
--- Estado gráfico -----------------------------------------------------------
+-- Graphics state -----------------------------------------------------------
 
 T["estado gráfico não vaza entre elementos nem para o aplicativo"] = function()
     local g = fakeGfx()
@@ -135,7 +135,7 @@ T["estado gráfico não vaza entre elementos nem para o aplicativo"] = function(
     A.eq(g.font.name, "default")
 end
 
--- Árvore ---------------------------------------------------------------------
+-- Tree ---------------------------------------------------------------------
 
 T["clipChildren recorta filhos, em coordenadas globais e aninhado"] = function()
     local g = fakeGfx()
@@ -168,7 +168,7 @@ T["elemento fora do recorte é descartado, mas filhos dentro dele são desenhado
     local clip = Probe:create({ name = "clip", w = 100, h = 100, clipChildren = true })
     local out = Probe:create({ name = "out", x = 200, y = 0, w = 10, h = 10 })
     local back = Probe:create({ name = "back", x = -190, y = 0, w = 10, h = 10 })
-    out:add(back) -- global 10,0: dentro do recorte
+    out:add(back) -- global 10,0: inside the clip
     clip:add(out)
     r:begin(); clip:draw(r, 0, 0); r:finish()
     A.eq(table.concat(drawn, ","), "clip,back")
@@ -211,7 +211,7 @@ T["Context:draw usa begin/finish do renderer"] = function()
     eqScissor(g, 1, 2, 3, 4)
 end
 
--- Integração com o love.graphics real: desenha num Canvas e confere os pixels.
+-- Integration with the real love.graphics: draws on a Canvas and checks the pixels.
 T["integração: clipping real recorta pixels e restaura o estado"] = function()
     local lg = love.graphics
     local canvas = lg.newCanvas(100, 100)
@@ -245,7 +245,7 @@ T["integração: clipping real recorta pixels e restaura o estado"] = function()
     A.eq(scissor, nil, "scissor restaurado")
 end
 
--- Primitivas e texto -----------------------------------------------------------
+-- Primitives and text -----------------------------------------------------------
 
 T["primitivas: rect, border (inset), texto e imagem"] = function()
     local g = fakeGfx()
@@ -285,7 +285,7 @@ T["cache de fontes reutiliza instâncias e mede texto"] = function()
     A.eq(g.fontsCreated, 3)
 end
 
--- Bibliotecas de terceiros -------------------------------------------------------
+-- Third-party libraries -------------------------------------------------------
 
 T["third-party/bump carrega e responde a point/rect query"] = function()
     local bump = require("love-gui.third-party.bump")
@@ -322,9 +322,9 @@ T["texto é desenhado em coordenadas inteiras"] = function()
     r:print("ab", 10.4, 20.5)
     r:printBox("ab", 3.7, 4.2, 50, "left")
     local font = r:getFont(10)
-    r:printIn("abc", 0.3, 0.3, 51, 25, "center", nil, font) -- sobra fracionária
+    r:printIn("abc", 0.3, 0.3, 51, 25, "center", nil, font) -- fractional remainder
     r:printIn("abc", 0, 0, 51, 25, "right", nil, font)
-    r:printIn("abcdefgh", 0.3, 0.3, 51, 25, "center", nil, font) -- não cabe: printf
+    r:printIn("abcdefgh", 0.3, 0.3, 51, 25, "center", nil, font) -- does not fit: printf
     r:finish()
     for _, c in ipairs(g.calls) do
         if c[1] == "print" or c[1] == "printf" then

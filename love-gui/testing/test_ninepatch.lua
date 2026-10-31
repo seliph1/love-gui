@@ -48,8 +48,8 @@ T["margens aceitam número, nomeadas e região de atlas"] = function()
     atlas:draw(0, 0, 20, 20)
     local first = g.draws[1].quad
     A.eq(first.x, 60); A.eq(first.y, 10)
-    A.errors(function() NinePatch.new(fakeImage(10, 10), 6, { graphics = g }) end, "margens")
-    A.errors(function() NinePatch.new(fakeImage(10, 10), 1, { graphics = g, region = { 5, 5, 10, 10 } }) end, "região")
+    A.errors(function() NinePatch.new(fakeImage(10, 10), 6, { graphics = g }) end, "margins")
+    A.errors(function() NinePatch.new(fakeImage(10, 10), 1, { graphics = g, region = { 5, 5, 10, 10 } }) end, "region")
 end
 
 T["margem zero omite células; destino menor encolhe as margens"] = function()
@@ -60,7 +60,7 @@ T["margem zero omite células; destino menor encolhe as margens"] = function()
 
     g.draws = {}
     local np = NinePatch.new(fakeImage(20, 20), { 8, 8, 8, 8 }, { graphics = g })
-    np:draw(0, 0, 8, 20) -- largura menor que 16: margens horizontais viram 4 cada
+    np:draw(0, 0, 8, 20) -- width smaller than 16: horizontal margins become 4 each
     for _, d in ipairs(g.draws) do
         A.truthy(d.sx * d.quad.w <= 4 + 1e-9, "nenhuma coluna passa de 4 px")
     end
@@ -79,13 +79,13 @@ T["Renderer:ninePatch usa o gfx do renderer e aplica a cor"] = function()
     A.eq(#g.draws, 9)
 end
 
--- Integração: imagem real 6x6 (cantos coloridos), esticada para 30x30.
+-- Integration: real 6x6 image (colored corners), stretched to 30x30.
 T["integração: pixels reais — cantos preservados, centro esticado"] = function()
     local lg = love.graphics
     local data = love.image.newImageData(6, 6)
     data:mapPixel(function(x, y)
-        if x < 2 and y < 2 then return 1, 0, 0, 1 end   -- canto superior esquerdo: vermelho
-        if x >= 4 and y >= 4 then return 0, 0, 1, 1 end -- canto inferior direito: azul
+        if x < 2 and y < 2 then return 1, 0, 0, 1 end   -- top-left corner: red
+        if x >= 4 and y >= 4 then return 0, 0, 1, 1 end -- bottom-right corner: blue
         return 0, 1, 0, 1                               -- resto: verde
     end)
     local img = lg.newImage(data)

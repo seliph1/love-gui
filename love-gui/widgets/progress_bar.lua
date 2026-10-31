@@ -1,26 +1,26 @@
--- ProgressBar: barra de progresso. Props: value, min (0), max (1). Não interativa.
--- `lerp` (opcional): velocidade da suavização do preenchimento até `value` (true = 8; maior = mais
--- rápido). Sem `lerp` o preenchimento acompanha `value` na hora. `shown` é o valor desenhado.
--- Sem tamanho pedido usa a altura `indicatorSize` do estilo; a largura vem do layout.
+-- ProgressBar: progress bar. Props: value, min (0), max (1). Not interactive.
+-- `lerp` (optional): speed of the fill's smoothing toward `value` (true = 8; higher = faster).
+-- Without `lerp` the fill follows `value` instantly. `shown` is the drawn value.
+-- Without a requested size it uses the style's `indicatorSize` height; the width comes from the layout.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
----Propriedades de `GUI.ProgressBar.new`.
+---Properties of `GUI.ProgressBar.new`.
 ---@class GUI.ProgressBarProps : GUI.ElementProps
 ---@field value? number
----@field min? number                 # padrão 0
----@field max? number                 # padrão 1
----@field lerp? number|boolean        # suaviza o preenchimento (true = 8)
+---@field min? number                 # default 0
+---@field max? number                 # default 1
+---@field lerp? number|boolean        # smooths the fill (true = 8)
 
----Barra de progresso (não interativa).
+---Progress bar (not interactive).
 ---@class GUI.ProgressBar : GUI.Widget
 ---@field new fun(props?: GUI.ProgressBarProps): GUI.ProgressBar
 ---@field value number
 ---@field min number
 ---@field max number
----@field shown number                # valor desenhado (difere de `value` com `lerp`)
+---@field shown number                # drawn value (differs from `value` with `lerp`)
 ---@field lerp number|boolean|nil
 local ProgressBar = Widget:extend()
 ProgressBar.styleName = "progress"
@@ -54,7 +54,7 @@ function ProgressBar:setValue(v)
     self.value = math.min(math.max(v, self.min), self.max)
 end
 
---- Fração preenchida, de 0 a 1.
+--- Filled fraction, from 0 to 1.
 ---@return number fraction  # 0..1
 function ProgressBar:getFraction()
     local range = self.max - self.min
@@ -70,17 +70,17 @@ end
 
 function ProgressBar:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
-    -- `fillSkin` (opcional) desenha o preenchimento com imagem, recuado `fillInset` px
+    -- `fillSkin` (optional) draws the fill with an image, inset `fillInset` px
     local bw = self:getStyle("fillInset", self:getStyle("borderWidth", 0))
     local fw = (self.w - 2 * bw) * self:getFraction()
     if fw <= 0 then return end
     local fx, fy, fh = x + bw, y + bw, self.h - 2 * bw
-    if Style.paint(self, r, "fillPaint", fx, fy, fw, fh) then return end -- painter do tema
+    if Style.paint(self, r, "fillPaint", fx, fy, fw, fh) then return end -- theme painter
     local patch = Style.skin(self, "fillSkin")
     if not patch then
         r:rect(fx, fy, fw, fh, self:getStyle("fill"), math.max(0, self:getStyle("radius", 0) - bw))
     elseif self:getStyle("fillTile", false) then
-        -- ladrilha a imagem no tamanho original e recorta no valor (blocos do Windows 98)
+        -- tiles the image at its original size and clips at the value (Windows 98 blocks)
         local tw = patch.sourceWidth
         if r:pushClip(fx, fy, fw, fh) then
             for tx = fx, fx + fw - 1, tw do r:ninePatch(patch, tx, fy, tw, fh) end

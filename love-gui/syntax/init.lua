@@ -1,19 +1,19 @@
--- Realce de sintaxe: registro de linguagens e contrato dos lexers.
+-- Syntax highlighting: language registry and the lexer contract.
 --
--- Um lexer é uma tabela com `tokenize(line, state) -> tokens, stateOut`:
---   * `line`  : uma linha lógica (sem "\n");
---   * `state` : estado ao entrar na linha (nil, string ou número; só valores comparáveis com ==),
---               o que permite construções que atravessam linhas (comentário de bloco, template);
---   * `tokens`: array plano {início, fim, tipo, início, fim, tipo, ...} em bytes (1-based,
---               fim inclusivo), em ordem. O que não está coberto por um token usa a cor padrão.
--- Campos opcionais: `comment` (prefixo de comentário de linha, p. ex. "--"), `indentAfter`
--- (`fun(line): boolean`; recebe a linha sem espaços nas pontas e diz se a próxima entra um nível).
+-- A lexer is a table with `tokenize(line, state) -> tokens, stateOut`:
+--   * `line`  : one logical line (without "\n");
+--   * `state` : state on entering the line (nil, string or number; only values comparable with ==),
+--               which allows constructs that span lines (block comment, template);
+--   * `tokens`: flat array {start, end, kind, start, end, kind, ...} in bytes (1-based,
+--               end inclusive), in order. Whatever is not covered by a token uses the default color.
+-- Optional fields: `comment` (line-comment prefix, e.g. "--"), `indentAfter`
+-- (`fun(line): boolean`; receives the line without leading/trailing spaces and says whether the next one gains a level).
 --
--- Tipos de token (`Syntax.KINDS`): keyword, string, comment, number, constant, builtin,
+-- Token kinds (`Syntax.KINDS`): keyword, string, comment, number, constant, builtin,
 -- function, type, operator, property, tag, attr, punct, escape, meta.
 --
--- Uso:  local lexer = Syntax.get("lua")   -- aceita aliases ("js", "json", "html", ...)
---       Syntax.register("toml", meuLexer, { "tml" })
+-- Use:  local lexer = Syntax.get("lua")   -- accepts aliases ("js", "json", "html", ...)
+--       Syntax.register("toml", myLexer, { "tml" })
 local prefix = (...)
 
 ---@class GUI.Lexer
@@ -30,9 +30,9 @@ Syntax.KINDS = {
     "operator", "property", "tag", "attr", "punct", "escape", "meta",
 }
 
-local lexers = {}  -- nome canônico -> lexer
-local aliases = {} -- alias -> nome canônico
-local builtin = {  -- módulos carregados só quando a linguagem é pedida
+local lexers = {}  -- canonical name -> lexer
+local aliases = {} -- alias -> canonical name
+local builtin = {  -- modules loaded only when the language is requested
     lua = { "lua" },
     javascript = { "javascript", "js", "mjs", "jsx" },
     json = { "json", "jsonc" },
@@ -44,7 +44,7 @@ for name, names in pairs(builtin) do
     for _, alias in ipairs(names) do aliases[alias] = name end
 end
 
----Registra uma linguagem (substitui a de mesmo nome).
+---Registers a language (replaces one with the same name).
 ---@param name string
 ---@param lexer GUI.Lexer
 ---@param extra? string[]  # aliases adicionais
@@ -56,7 +56,7 @@ function Syntax.register(name, lexer, extra)
     for _, alias in ipairs(extra or {}) do aliases[alias:lower()] = name end
 end
 
----Lexer de uma linguagem pelo nome ou alias (sem diferenciar maiúsculas). nil = texto simples.
+---Lexer of a language by name or alias (case-insensitive). nil = plain text.
 ---@param name string|nil
 ---@return GUI.Lexer|nil
 function Syntax.get(name)
@@ -73,14 +73,14 @@ function Syntax.get(name)
     return lexer
 end
 
----Lexer pela extensão do arquivo ("main.lua" -> lua). nil se desconhecida.
+---Lexer by file extension ("main.lua" -> lua). nil if unknown.
 ---@param path string
 ---@return GUI.Lexer|nil
 function Syntax.forFile(path)
     return Syntax.get(path:match("%.([%w_]+)$"))
 end
 
----Tokeniza um texto inteiro (útil em testes e ferramentas): devolve, por linha, os tokens.
+---Tokenizes a whole text (useful in tests and tools): returns, per line, the tokens.
 ---@param lexer GUI.Lexer
 ---@param text string
 ---@return table[]
@@ -103,7 +103,7 @@ function Syntax.push(toks, s, e, kind)
     toks[n + 1], toks[n + 2], toks[n + 3] = s, e, kind
 end
 
----Conjunto a partir de uma lista de palavras.
+---Set from a list of words.
 ---@param words string[]
 ---@return table<string, true>
 function Syntax.set(words)

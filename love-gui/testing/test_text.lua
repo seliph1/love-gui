@@ -7,8 +7,8 @@ local T = {}
 local unpack = table.unpack or unpack
 local utf8 = require("utf8")
 
--- Substituto de love.graphics que registra o desenho, mas com fontes REAIS: o InputField
--- mede texto com Font:getWidth/getKerning/getWrap.
+-- love.graphics substitute that records drawing, but with REAL fonts: the InputField
+-- measures text with Font:getWidth/getKerning/getWrap.
 local function fakeGfx()
     local g = { calls = {}, color = { 1, 1, 1, 1 }, lineWidth = 1, scissor = nil }
     g.font = love.graphics.getFont()
@@ -73,7 +73,7 @@ T["text_input: clique foca e digitar edita o texto"] = function()
     A.eq(c.text, "ola")
     key(ctx, "backspace")
     A.eq(el:getText(), "ol")
-    A.eq(c.n, 2) -- um textinput + um backspace
+    A.eq(c.n, 2) -- one textinput + one backspace
 end
 
 T["text_input: unicode apaga por caractere, não por byte"] = function()
@@ -107,7 +107,7 @@ end
 
 T["text_input: clique no começo posiciona o cursor ali"] = function()
     local ctx, el = setup(GUI.TextInput, { text = "abc" })
-    ctx:mousemoved(11, 20, 0, 0) -- bem à esquerda do conteúdo
+    ctx:mousemoved(11, 20, 0, 0) -- far to the left of the content
     ctx:mousepressed(11, 20, 1, false, 1)
     ctx:mousereleased(11, 20, 1, false, 1)
     type_(ctx, "X")
@@ -119,7 +119,7 @@ T["text_input: arrastar seleciona e captura o mouse fora dos limites"] = functio
     ctx:mousemoved(11, 20, 0, 0)
     ctx:mousepressed(11, 20, 1, false, 1)
     A.eq(ctx.input.captured, el)
-    ctx:mousemoved(300, 200, 0, 0) -- bem fora do campo
+    ctx:mousemoved(300, 200, 0, 0) -- far outside the field
     ctx:mousereleased(300, 200, 1, false, 1)
     A.eq(el:getSelectedText(), "abcdef")
     A.eq(ctx.input.captured, nil)
@@ -189,7 +189,7 @@ T["text_input: texto longo fica dentro do clipping e o cursor rola"] = function(
     A.truthy(font:getWidth(el:getText()) > cw)
     local kx = el.field:getCursorLayout()
     A.truthy(kx <= cw and kx >= 0)
-    -- o scissor ficou restrito à área de conteúdo enquanto o texto era desenhado
+    -- the scissor stayed restricted to the content area while the text was drawn
     A.falsy(g.scissor)
 end
 
@@ -286,7 +286,7 @@ T["text_input: linha longa com acentos desenha só um trecho válido em UTF-8"] 
     for _, k in ipairs({ "end", "home", "end" }) do
         key(ctx, k)
         g.calls = {}
-        ctx:draw() -- um corte no meio de um caractere faria getWidth falhar
+        ctx:draw() -- a cut in the middle of a character would make getWidth fail
         for _, line in ipairs(printed(g)) do
             A.truthy(utf8.len(line) ~= nil, "trecho impresso é UTF-8 válido")
             A.truthy(#line < 2000, "não imprime a linha inteira")
