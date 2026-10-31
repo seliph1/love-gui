@@ -15,7 +15,7 @@ local function heading(text, size, props)
     props = props or {}
     props.text = text
     props.layoutProps = props.layoutProps or AUTO
-    props.style = { fg = "@accent", fontSize = size }
+    props.style = { fg = "@heading", fontSize = size }
     return GUI.Label.new(props)
 end
 

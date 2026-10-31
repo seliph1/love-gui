@@ -1,6 +1,7 @@
 # Arte de terceiros sem licença de redistribuição: fica no disco local, fora do repositório.
 # (ver love-gui/CREDITS.md)
-love-gui/themes/cs2d/*.bmp
+love-gui/themes/cs2d/
+love-gui/examples/cs2d1024px.png
 love-gui/themes/sproutlands/emojis-free/
 love-gui/themes/sproutlands/fonts/
 love-gui/themes/sproutlands/Sprite sheets/

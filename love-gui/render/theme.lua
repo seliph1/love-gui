@@ -216,6 +216,9 @@ end
 function Theme:token(name)
     local v = self.colors[name] --[[@as GUI.Color|number|nil]]
     if v == nil then v = self.metrics[name] end
+    -- `heading` (cor de títulos) cai em `accent` quando o tema não define; temas em que o
+    -- destaque é claro demais para texto (sproutlands) definem a própria.
+    if v == nil and name == "heading" then v = self.colors.accent end
     return v
 end
 

@@ -27,6 +27,7 @@ Primeira versão (`GUI._VERSION = "0.0.1"`). A API pública ainda pode mudar.
 - Exemplos: galeria de widgets, editor de texto, seletor de cores, editor de shaders por nós.
 
 ### Alterado
+- Cor de tema `heading` (títulos da galeria), com fallback para `accent`; o `sproutlands` define uma verde escura e ajusta o estilo `graph` (fonte 14, cabeçalho branco).
 - Tema `win98css`: a fonte MS Sans Serif (proprietária) foi substituída pela Roboto.
 - O executor de testes fixa `love.keyboard.isDown` em `false`, para que Shift/Ctrl pressionados
   durante a suíte não alterem o resultado dos testes de Tab e atalhos.

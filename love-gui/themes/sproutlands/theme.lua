@@ -36,6 +36,7 @@ return {
         border = { 0.667, 0.475, 0.349 },        -- #aa7959
         borderDim = { 0.565, 0.384, 0.365 },     -- #90625d
         accent = { 0.74, 0.82, 0.4 },            -- verde do pack
+        heading = { 0.3, 0.5, 0.2 },             -- verde escuro: o accent é claro demais para texto
         accentText = { 0.36, 0.24, 0.2 },
         focus = { 0.36, 0.24, 0.2 },
         selection = { 0.91, 0.812, 0.651 },
@@ -81,6 +82,8 @@ return {
     styles = {
         default = { fontPath = "love-gui/assets/fonts/Jersey10-Regular.ttf" },
         panel = { skin = "panel" },
+        -- fonte do pack é larga: com 18 px os rótulos das portas quebram; cabeçalhos coloridos pedem texto claro
+        graph = { fontSize = 14, headerFg = { 1, 1, 1 } },
         button = { skin = "button", padding = 10, pressedOffset = 1 },
         input = { skin = "input", padding = 6 },
         textarea = { skin = "input", padding = 6 },

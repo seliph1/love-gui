@@ -48,7 +48,7 @@ Em Windows, use `lovec.exe` para ver a saída dos testes no terminal.
 - `themes/` — `classic`, `dark`, `light` `win98css/` (só código) e os pacotes com sprites `cs2d/` e `sproutlands/` (arte fora do repositório; ver `CREDITS.md`).
 - `third-party/` — `input.lua` (InputField) e `bump.lua`.
 - `testing/` — executor, asserções, `benchmark.lua` e as suítes (lista em `testing/init.lua`).
-- `docs/architecture.md` — decisões arquiteturais; `docs/themes.md` — temas, estilos e 9-patch; `docs/layouts.md`; `docs/widgets.md` — widgets e janelas; `docs/testing.md` — testes e modo de depuração. `docs/tutorial.md` — tutorial passo a passo. `docs/editor.md` — autocompletar e tipos no VSCode/LuaLS (anotações LuaCATS).
+- `docs/architecture.md` — decisões arquiteturais; `docs/themes.md` — temas, estilos e 9-patch; `docs/layouts.md`; `docs/widgets.md` — widgets e janelas; `docs/testing.md` — testes e modo de depuração. `docs/tutorial.md` — tutorial passo a passo (instalação e primeira janela incluídas). `docs/events.md` — eventos, propagação e eventos de cada widget. `docs/editor.md` — autocompletar e tipos no VSCode/LuaLS (anotações LuaCATS).
 
 ## Entrada e eventos
 
