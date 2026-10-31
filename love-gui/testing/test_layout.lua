@@ -303,6 +303,42 @@ T["mudar filho invalida o pai e dispara novo layout"] = function()
     eqb(b, 0, 25, 100, 10)
 end
 
+T["flex coluna: altura que depende da largura (tipo Label wrap) sai certa na primeira passada"] = function()
+    -- 300 px de texto: 1 linha de 10 px se couber em 300+, senão uma linha a cada 100 px de largura.
+    local Wrapper = Element:extend()
+    function Wrapper:measureSelf()
+        if self.w <= 0 then return 0, 0 end
+        return self.w, math.ceil(300 / self.w) * 10
+    end
+    local c = Element.new({ w = 400, h = 200 })
+    c:setLayout(Flex.new({ direction = "column" }))
+    -- w inicial estreito e antigo: antes da correção a altura era medida com ele (30 px de altura).
+    local label = Wrapper:create({ w = 100, layoutProps = { height = "auto" } })
+    c:add(label)
+    c:layout()
+    eqb(label, 0, 0, 400, 10)
+end
+
+T["flex coluna: cartão aninhado com texto que quebra tem largura e altura certas na primeira passada"] = function()
+    local Wrapper = Element:extend()
+    function Wrapper:measureSelf()
+        if self.w <= 0 then return 0, 0 end
+        return self.w, math.ceil(300 / self.w) * 10
+    end
+    local page = Element.new({ w = 400, h = 300 })
+    page:setLayout(Flex.new({ direction = "column", padding = 10 }))
+    local card = Element.new({ w = 50, layoutProps = { height = "auto" } })
+    card:setLayout(Flex.new({ direction = "column", padding = 5 }))
+    local text = Wrapper:create({ w = 100, layoutProps = { height = "auto" } })
+    local field = box(0, 20)
+    card:add(text); card:add(field)
+    page:add(card)
+    page:layout()
+    eqb(card, 10, 10, 380, 40)  -- 5 + 10 (texto em 1 linha) + 20 + 5
+    eqb(text, 5, 5, 370, 10)
+    A.eq(field.w, 370, "filho do cartão esticado")
+end
+
 T["flex wrap: quebra em linhas com gap e altura por linha"] = function()
     local c = box(100, 200)
     c:setLayout(Flex.new({ wrap = true, gap = 10, align = "start" }))

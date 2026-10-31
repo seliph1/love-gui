@@ -33,6 +33,7 @@ Primeira versão (`GUI._VERSION = "0.0.1"`). A API pública ainda pode mudar.
   durante a suíte não alterem o resultado dos testes de Tab e atalhos.
 
 ### Corrigido
+- Flex em coluna: itens esticados na horizontal (como `Label` com `wrap`) eram medidos com a largura antiga na primeira passada e ganhavam altura a mais até o próximo relayout; agora o `apply` e o `measure` medem com a largura final.
 - Um `bg` explícito em `el.style` agora vence a skin e o painter do tema no fundo do elemento
   (antes, em temas com sprites, o painel do tema cobria a cor escolhida, p. ex. nos slides do
   Carousel da galeria).

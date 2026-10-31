@@ -117,12 +117,21 @@ function Flex:placeLine(line, row, mainStart, avail, cstart, csize)
 end
 
 -- Mede os filhos (base no eixo principal, tamanho no cruzado, margens).
-local function buildItems(els, row)
+-- `stretchW`: largura cruzada disponível numa coluna. Itens que serão esticados recebem essa
+-- largura antes de medir, para que a altura de conteúdo que depende dela (Label com `wrap`)
+-- já saia certa na primeira passada, e não só no relayout seguinte (a largura é restaurada depois).
+local function buildItems(els, row, stretchW, align)
     local items = {}
     for i, el in ipairs(els) do
         local lp = el.layoutProps or EMPTY
         local ml, mt, mr, mb = Layout.margins(el, lp)
+        local oldW
+        if stretchW and stretchW > 0 and lp.width == nil and (lp.alignSelf or align or "stretch") == "stretch" then
+            oldW, el.w = el.w, math.max(stretchW - ml - mr, 0)
+        end
         local pw, ph = el:getPreferredSize()
+        -- Só durante a medição: `place` precisa ver a mudança de tamanho para invalidar o layout do item.
+        if oldW then el.w = oldW end
         local it = {
             el = el, lp = lp,
             basis = row and pw or ph,
@@ -176,7 +185,7 @@ function Flex:apply(container)
     local crossAvail = row and (container.h - pt - pb) or (container.w - pl - pr)
     local mainStart, crossStart = row and pl or pt, row and pt or pl
 
-    local items = buildItems(els, row)
+    local items = buildItems(els, row, not row and crossAvail or nil, self.align)
     local wrap = self.wrap == true or self.wrap == "wrap"
     if not wrap then
         self:placeLine(items, row, mainStart, avail, crossStart, crossAvail)
@@ -213,7 +222,7 @@ function Flex:measure(container)
     local row = self.direction ~= "column"
     local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)
     local gap = self.gap or 0
-    local items = buildItems(els, row)
+    local items = buildItems(els, row, not row and (container.w - pl - pr) or nil, self.align)
 
     local wrap = self.wrap == true or self.wrap == "wrap"
     -- Com wrap, o espaço principal é o tamanho atual do container (se já conhecido).
