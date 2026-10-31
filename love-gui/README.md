@@ -109,7 +109,7 @@ end
 
 A summary of the public API (version `0.0.1`, which may still change). Each widget's fields are annotated in LuaCATS (`GUI.<Widget>Props`, see `docs/editor.md`) and the details are in `docs/widgets.md`. Common conventions:
 
-- Constructors: `GUI.Widget.new({ ...props })`, with a table of properties. `x, y` are local to the parent and `w, h` is the outer box (border included).
+- Constructors: `GUI.Widget.new({ ...props })` or, equivalently, `GUI.Widget({ ...props })`, with a table of properties. `x, y` are local to the parent and `w, h` is the outer box (border included).
 - Setters (`setText`, `setValue`, ...) invalidate the layout when they need to. Value ones accept `silent = true` so as not to fire the event.
 - Changes fire semantic events (`change`, `action`, `select`, ...), registered with `el:on(type, fn)` (`docs/events.md`).
 

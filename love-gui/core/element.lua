@@ -96,6 +96,15 @@ function Element.new(props)
     return Element:create(props)
 end
 
+-- Classes are callable: `GUI.Button({ text = "OK" })` is the same as `GUI.Button.new({ text = "OK" })`.
+-- `extend` copies `__` keys, so every subclass inherits it.
+function Element.__call(class, props)
+    -- instances inherit `__call` through their metatable; only classes (`__index == self`) may construct
+    if rawget(class, "__index") ~= class then error("attempt to call an element instance", 2) end
+    return class:create(props)
+end
+setmetatable(Element, { __call = Element.__call })
+
 --- Shared constructor: `Class:create(props)` works for any subclass.
 ---@generic T
 ---@param self T
