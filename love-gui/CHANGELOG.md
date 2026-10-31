@@ -31,6 +31,11 @@ Primeira versão (`GUI._VERSION = "0.0.1"`). A API pública ainda pode mudar.
 - O executor de testes fixa `love.keyboard.isDown` em `false`, para que Shift/Ctrl pressionados
   durante a suíte não alterem o resultado dos testes de Tab e atalhos.
 
+### Corrigido
+- Um `bg` explícito em `el.style` agora vence a skin e o painter do tema no fundo do elemento
+  (antes, em temas com sprites, o painel do tema cobria a cor escolhida, p. ex. nos slides do
+  Carousel da galeria).
+
 ### Removido
 - Tema `flat` (sprites `UI_Flat_*`, de origem e licença desconhecidas).
 - Tema `win98` com sprites do Godot (substituído por `win98css`).

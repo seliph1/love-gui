@@ -297,6 +297,55 @@ T["Style.drawBackground: skin se houver, senão bg e borda"] = function()
     if not ok then error(err, 0) end
 end
 
+T["bg explícito da instância vence a skin e o painter do tema; skin/paint da instância voltam a valer"] = function()
+    local _, restore = stubLoader()
+    local ok, err = pcall(function()
+        local calls = {}
+        local r = {
+            ninePatch = function(_, np, x, y, w, h) calls[#calls + 1] = { "skin" } end,
+            rect = function(_, x, y, w, h, c) calls[#calls + 1] = { "rect", c } end,
+            border = function() end,
+        }
+        local painted = 0
+        local gui = newGui(Theme.new({
+            skins = { b = { normal = { image = "n.png", margins = 2 } } },
+            styles = {
+                skinned = { skin = "b" },
+                painted = { paint = function() painted = painted + 1 end },
+            },
+        }))
+        local function draw(styleName, style)
+            calls = {}
+            local el = Element:create({ w = 30, h = 10, styleName = styleName, style = style })
+            gui:add(el)
+            Style.drawBackground(el, r, 0, 0)
+            return calls, el
+        end
+        local c, el = draw("skinned")
+        A.eq(c[1][1], "skin", "sem bg na instância: a skin do tema")
+        A.falsy(Style.hasOwnBackground(el))
+        c, el = draw("skinned", { bg = "RED" })
+        A.eq(#c, 1); A.eq(c[1][1], "rect"); A.eq(c[1][2], "RED", "o bg da instância vence a skin")
+        A.truthy(Style.hasOwnBackground(el))
+        A.falsy(Style.skin(el), "Style.skin também ignora a skin do tema")
+        A.eq(#select(1, draw("skinned", { bg = false })), 0, "bg = false: elemento sem fundo")
+        c = draw("skinned", { bg = "RED", skin = "b" })
+        A.eq(c[1][1], "skin", "a instância que escolhe a skin a mantém")
+        -- variante de estado explícita também conta (hover aqui não está ativo: não vale)
+        c, el = draw("skinned", { hover = { bg = "H" } })
+        A.eq(c[1][1], "skin", "variante de estado inativa não troca o fundo")
+        -- painter do tema também cede
+        painted = 0
+        draw("painted")
+        A.eq(painted, 1, "sem bg na instância: o painter do tema")
+        painted = 0
+        c = draw("painted", { bg = "BLUE" })
+        A.eq(painted, 0); A.eq(c[1][2], "BLUE", "o bg da instância vence o painter")
+    end)
+    restore()
+    if not ok then error(err, 0) end
+end
+
 T["Toggle: com skin desenha trilho+botão como imagem do estado; sem skin, retângulos"] = function()
     local _, restore = stubLoader()
     local ok, err = pcall(function()

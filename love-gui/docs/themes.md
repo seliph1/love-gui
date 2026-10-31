@@ -59,6 +59,8 @@ Para a propriedade `p` de um elemento, com estados ativos `E`:
 
 Consequência de (2) antes de (3): um `el.style.bg` explícito vale em todos os estados, inclusive hover. Para mudar só um estado, use `el.style = { hover = { bg = ... } }`.
 
+A mesma regra vale para o **tipo de desenho** do fundo: um `bg` explícito na instância (`el.style.bg`, inclusive `false`, ou o `bg` da variante de um estado ativo) vence a skin e o painter (`paint`) do tema, e o elemento é desenhado com a cor e a borda do estilo (`Style.hasOwnBackground`). Se a instância também define `skin` ou `paint`, esses voltam a valer. Sem isso, um `Container` colorido de propósito apareceria com o painel do tema em temas com sprites.
+
 Ainda não existe herança pela árvore de elementos (um filho não herda `fg` do pai): cada elemento resolve pelo próprio `styleName`.
 
 ## Estilos do tema padrão

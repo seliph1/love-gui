@@ -83,6 +83,24 @@ function Style.resolve(el, prop, fallback)
     return fallback
 end
 
+--- A instância define o próprio fundo? É verdade quando `el.style.bg` (ou o `bg` da variante de um
+--- estado ativo) existe e a instância não escolheu `skin`/`paint`. Nesse caso o `bg` explícito vence
+--- a skin e o painter do tema no fundo do elemento (a precedência instância > tema vale também
+--- para o tipo de desenho, não só para a cor). `bg = false` conta: pede um elemento sem fundo.
+---@param el GUI.Element
+---@return boolean
+function Style.hasOwnBackground(el)
+    local own = el.style
+    if not own or own.skin ~= nil or own.paint ~= nil then return false end
+    if own.bg ~= nil then return true end
+    local states = scratchStates(el)
+    for i = 1, #states do
+        local variant = own[states[i]]
+        if variant and variant.bg ~= nil then return true end
+    end
+    return false
+end
+
 --- NinePatch da skin do elemento para os estados atuais, ou nil. O nome da skin vem da
 --- propriedade de estilo `prop` (padrão `skin`); partes extras de um widget (trilho, polegar,
 --- seta...) usam outras propriedades, ex. `trackSkin`.
@@ -92,6 +110,7 @@ end
 function Style.skin(el, prop)
     local ctx = el:getContext()
     local theme = ctx and ctx.theme
+    if (prop == nil or prop == "skin") and Style.hasOwnBackground(el) then return nil end
     local name = Style.resolve(el, prop or "skin")
     if not (theme and name) then return nil end
     return theme:getSkin(name, scratchStates(el, ctx))
@@ -165,7 +184,8 @@ end
 
 --- Fundo padrão do elemento em (x, y, w, h) (padrão: tamanho do elemento): o painter `paint` do
 --- tema, se houver; senão a skin, se o estilo tiver uma; senão `bg` (omitido se false/nil) e a
---- borda (`borderWidth`/`borderColor`), com `radius`.
+--- borda (`borderWidth`/`borderColor`), com `radius`. Exceção: um `bg` explícito na instância
+--- (`el.style.bg`, ver `Style.hasOwnBackground`) pula o painter e a skin do tema.
 ---@param el GUI.Element
 ---@param r GUI.Renderer
 ---@param x number
@@ -174,7 +194,7 @@ end
 ---@param h? number
 function Style.drawBackground(el, r, x, y, w, h)
     w, h = w or el.w, h or el.h
-    if Style.paint(el, r, "paint", x, y, w, h) then return end
+    if not Style.hasOwnBackground(el) and Style.paint(el, r, "paint", x, y, w, h) then return end
     local patch = Style.skin(el)
     if patch then
         r:ninePatch(patch, x, y, w, h)
