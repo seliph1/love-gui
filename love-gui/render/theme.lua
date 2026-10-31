@@ -67,6 +67,21 @@ local function loadBuiltin(name)
     return module and require(base .. "." .. module)
 end
 
+--- Arquivos de `def.requires` (lista de caminhos) que não existem, ou nil. Pacotes com arte que não
+--- pode ser redistribuída declaram `requires`; sem os arquivos o tema fica fora de `Theme.list()`.
+---@param def any
+---@return string[]|nil
+function Theme.missingFiles(def)
+    local fs = love and love.filesystem
+    local list = type(def) == "table" and def.requires
+    if not fs or type(list) ~= "table" then return nil end
+    local missing
+    for _, path in ipairs(list) do
+        if not fs.getInfo(path) then missing = missing or {}; missing[#missing + 1] = path end
+    end
+    return missing
+end
+
 ---------------------------------------------------------------------------
 -- Registro
 ---------------------------------------------------------------------------
@@ -83,12 +98,8 @@ function Theme.list()
     local fs = love and love.filesystem
     if fs then
         for _, item in ipairs(fs.getDirectoryItems(themesDir)) do
-            local file = item:match("^(.+)%.lua$")
-            if file then
-                if builtinModule(file) then add(file) end
-            elseif builtinModule(item) then
-                add(item)
-            end
+            local name = item:match("^(.+)%.lua$") or item
+            if builtinModule(name) and not Theme.missingFiles(loadBuiltin(name)) then add(name) end
         end
     end
     table.sort(names)
@@ -111,9 +122,14 @@ function Theme.find(name)
     local entry = registry[name]
     if entry == nil then
         entry = loadBuiltin(name)
+        if entry == nil then return nil end
+        -- antes de guardar no registro: um tema sem arquivos não pode aparecer em Theme.list
+        local missing = Theme.missingFiles(entry)
+        if missing then
+            error(("tema '%s' exige arquivos ausentes: %s"):format(tostring(name), table.concat(missing, ", ")), 2)
+        end
         registry[name] = entry
     end
-    if entry == nil then return nil end
     if getmetatable(entry) ~= Theme then
         entry = Theme.new(entry)
         registry[name] = entry

@@ -107,7 +107,7 @@ function MyWidget:handleEvent(ev) end    -- mouse/teclado; use self:emit("change
 
 - Slider só horizontal.
 - Tooltip é filho da raiz: se a raiz tiver um engine de layout que reposiciona filhos, o tooltip também é afetado.
-- Skins dos temas com sprites (`flat`) só existem para `button`; os demais usam `bg`/borda do estilo.
+- Skins dos temas com sprites (`cs2d`) só existem para `button`; os demais usam `bg`/borda do estilo.
 - Foco visual: cor da borda (`focused`) e, após uso do teclado, um contorno (`focusColor`). Ver `docs/keyboard.md`.
 
 ## Janelas (Fase 7)
@@ -153,7 +153,7 @@ adicionado à raiz depois, como tooltips, fica acima das janelas).
   helper de diálogo de confirmação; monte-o com `createWindow({ modal = true })` como no demo.
 - Estilos: `window` (`resizeGrip`), `titlebar` (a barra ativa usa o estado `checked`) e `titlebarButton`.
 
-Limitações: nos temas com sprites (`flat`) a barra ativa e a inativa têm a mesma skin
+Limitações: nos temas com sprites (`cs2d`) a barra ativa e a inativa têm a mesma skin
 (só há skin `normal` para `titlebar`); sempre-no-topo, barra de tarefas interna e
 persistência de posição/tamanho ficam como extensões futuras; operação por teclado é da Fase 11.
 

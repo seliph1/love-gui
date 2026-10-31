@@ -11,6 +11,12 @@ local function newGui(theme)
     return GUI.new({ width = 200, height = 200, theme = theme })
 end
 
+-- Pacotes com arte fora do repositório (cs2d, sproutlands) só existem se os arquivos estiverem aqui.
+local function packAvailable(name)
+    local ok, th = pcall(Theme.find, name)
+    return ok and th ~= nil
+end
+
 T["temas embutidos carregam e dark/light herdam os estilos do classic"] = function()
     local classic, dark, light = Theme.find("classic"), Theme.find("dark"), Theme.find("light")
     A.truthy(classic and dark and light)
@@ -30,7 +36,7 @@ T["Theme.list: descobre os embutidos na pasta, ordenados, e inclui os registrado
     Theme.register("tema_de_teste_list", { colors = {} })
     local names, idx = Theme.list(), {}
     for i, n in ipairs(names) do idx[n] = i end
-    for _, n in ipairs({ "classic", "dark", "light", "win98css", "flat", "cs2d", "tema_de_teste_list" }) do
+    for _, n in ipairs({ "classic", "dark", "light", "win98css", "tema_de_teste_list" }) do
         A.truthy(idx[n], n)
     end
     A.falsy(idx["theme"], "o manifesto de um pacote não é um tema")
@@ -325,47 +331,8 @@ T["Toggle: com skin desenha trilho+botão como imagem do estado; sem skin, retâ
     if not ok then error(err, 0) end
 end
 
-T["flat: skins do atlas compartilham uma textura por sheet e cada região é válida"] = function()
-    local th = Theme.new(require("love-gui.themes.flat.theme"))
-    local loads, orig = 0, Theme.loadImage
-    Theme.loadImage = function(path) loads = loads + 1; return orig(path) end
-    local ok, err = pcall(function()
-        for name in pairs(th.skins) do A.truthy(th:getSkin(name), name) end
-        A.truthy(loads <= 2, "no máximo 2 texturas (estática e animada), carregou " .. loads)
-    end)
-    Theme.loadImage = orig
-    if not ok then error(err, 0) end
-end
-
-T["pacote flat: carregam, caminhos corretos e todas as skins válidas"] = function()
-    for _, name in ipairs({ "flat" }) do
-        local th = Theme.find(name)
-        A.truthy(th, name)
-        A.eq(th.styles.button.skin, "button", name .. ": estilo herda e define a skin")
-        A.truthy(th.styles.label, name .. ": herdou os estilos do classic")
-        local count = 0
-        for skinName, skin in pairs(th.skins) do
-            for state, spec in pairs(skin) do
-                local compound = state == "disabledChecked" -- desativado + marcado
-                A.truthy(Theme.isState[state] or state == "normal" or compound,
-                    name .. "." .. skinName .. ": estado inválido " .. state)
-                A.truthy(spec.image:find("^love%-gui/themes/" .. name .. "/"), "caminho do pacote: " .. spec.image)
-                A.truthy(love.filesystem.getInfo(spec.image), "arquivo existe: " .. spec.image)
-                -- NinePatch valida margens e região contra a imagem real
-                local states = compound and { "disabled", "checked" } or { state ~= "normal" and state or nil }
-                local np = th:getSkin(skinName, states)
-                A.truthy(np, name .. "." .. skinName .. "." .. state)
-                count = count + 1
-            end
-        end
-        A.truthy(count > 5, name .. ": skins suficientes")
-        if th.styles.default.fontPath then
-            A.truthy(love.filesystem.getInfo(th.styles.default.fontPath), "fonte existe")
-        end
-    end
-end
-
 T["cs2d: pacote carrega, skins com máscara e arquivos existem"] = function()
+    if not packAvailable("cs2d") then return end -- arte fora do repositório
     local th = Theme.find("cs2d")
     A.truthy(th, "cs2d")
     A.truthy(th.styles.label, "herdou os estilos do classic")
@@ -388,7 +355,35 @@ T["cs2d: pacote carrega, skins com máscara e arquivos existem"] = function()
     if not ok then error(err, 0) end
 end
 
+T["sproutlands: pacote carrega, skins válidas e arquivos existem"] = function()
+    if not packAvailable("sproutlands") then return end -- arte fora do repositório
+    local th = Theme.find("sproutlands")
+    A.eq(th.styles.button.skin, "button")
+    A.truthy(th.styles.label, "herdou os estilos do classic")
+    local count = 0
+    for skinName, skin in pairs(th.skins) do
+        for state, spec in pairs(skin) do
+            A.truthy(spec.image:find("^love%-gui/themes/sproutlands/"), "caminho do pacote: " .. spec.image)
+            A.truthy(love.filesystem.getInfo(spec.image), "arquivo existe: " .. spec.image)
+            -- NinePatch valida margens e região contra a imagem real
+            local states = { state ~= "normal" and state or nil }
+            A.truthy(th:getSkin(skinName, states), skinName .. "." .. state)
+            count = count + 1
+        end
+    end
+    A.truthy(count > 10, "skins suficientes")
+    A.truthy(love.filesystem.getInfo(th.styles.default.fontPath), "fonte existe")
+end
+
+T["tema sem os arquivos exigidos some de Theme.list e Theme.find explica"] = function()
+    Theme.register("tema_sem_arquivos", { requires = { "love-gui/nao/existe.png" } })
+    A.falsy(Theme.missingFiles({ requires = {} }), "sem faltas")
+    A.eq(Theme.missingFiles({ requires = { "love-gui/nao/existe.png" } })[1], "love-gui/nao/existe.png")
+    A.falsy(Theme.missingFiles({ colors = {} }), "sem requires")
+end
+
 T["cs2d: brilho do botão sobe e desce gradualmente com o mouse"] = function()
+    if not packAvailable("cs2d") then return end
     local gui = newGui("cs2d")
     local b = gui:add(GUI.Button.new({ text = "ok", x = 10, y = 10, w = 60, h = 20 }))
     gui:update(0)

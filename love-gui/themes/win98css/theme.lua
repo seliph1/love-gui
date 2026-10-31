@@ -4,10 +4,10 @@
 -- `pixmaps.lua`, desta pasta; os estilos abaixo só ligam cada parte ao seu painter
 -- (`paint`, `arrowPaint`, `trackPaint`... ver `Style.paint`) e dão cores e medidas.
 -- Trocar as cores `bevel*` (ou herdar deste tema) dá os esquemas clássicos do Windows.
--- A fonte (MS Sans Serif, em assets/fonts) é a única dependência de arquivos fora da pasta.
+-- A fonte (Roboto, em assets/fonts) é a única dependência de arquivos fora da pasta.
 local pkg = (...):gsub("%.theme$", "")                       -- ex.: "love-gui.themes.win98css"
 local libRoot = pkg:gsub("%.themes%.win98css$", ""):gsub("%.", "/") -- ex.: "love-gui"
-local font = libRoot .. "/assets/fonts/microsoft_sans_serif.ttf"
+local font = libRoot .. "/assets/fonts/Roboto-Regular.ttf"
 local P = require(pkg .. ".draw")
 
 local FACE = { 0.753, 0.753, 0.753 }       -- #c0c0c0
@@ -48,7 +48,7 @@ return {
         tooltipBg = { 1, 1, 0.882 },                        -- #ffffe1
     },
 
-    metrics = { fontSize = 11, padding = 6, spacing = 6, borderWidth = 2, titlebarHeight = 18 },
+    metrics = { fontSize = 12, padding = 6, spacing = 6, borderWidth = 2, titlebarHeight = 18 },
 
     styles = {
         default = {

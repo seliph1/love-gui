@@ -360,6 +360,7 @@ end
 ---@field types table<string, string[]>   # tipos de saída inferidos, por nó
 ---@field textures { uniform: string, index: integer }[]
 ---@field usesTime boolean
+---@field glslError string|nil
 
 ---Compila o grafo em GLSL. Não altera `nodes`/`links`.
 ---@param nodes table[]

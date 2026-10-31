@@ -105,7 +105,9 @@ function Editor.build(gui, opts)
     local fs = (opts and opts.fs) or love.filesystem
     local ui = {}
     local ge
-    local dirty, pendingFit = true, 0 -- pendingFit: quadros até o layout existir
+    local dirty = true
+    ---@type integer|false
+    local pendingFit = 0 -- pendingFit: quadros até o layout existir
     local lastCode, lastResult
     local placed = 0
     local imageCache = {}
@@ -313,6 +315,7 @@ function Editor.build(gui, opts)
 
     local function recompile()
         dirty = false
+        ---@type ShaderGraph.Result
         local res = SG.compile(ge.nodes, ge.links)
         lastResult = res
 
@@ -389,6 +392,7 @@ function Editor.build(gui, opts)
     -- Soltar uma ligação no vazio abre um menu com os nós que têm uma porta compatível.
     ge:on("linkrelease", function(ev)
         local src = ev.node
+        if not src then return end
         local port = (ev.output and src.outputs or src.inputs)[ev.port]
         local groups = {}
         for _, cat in ipairs(SG.categories) do
@@ -401,17 +405,17 @@ function Editor.build(gui, opts)
                     local ok = ev.output and SG.convertible(port.type, p.type) or (not ev.output and SG.convertible(p.type, port.type))
                     if ok then pick = i break end
                 end
-                if pick and not (def.unique and findOutput()) then
+                if pick and port and not (def.unique and findOutput()) then
                     items[#items + 1] = { text = def.title, action = function()
                         local n
                         if ev.output then
                             n = addNode(kind, ev.x + 20, ev.y - 12)
-                            ge:connect(src.id, ev.port, n.id, pick)
+                            if n then ge:connect(src.id, ev.port, n.id, pick) end
                         else
                             n = addNode(kind, ev.x - 170, ev.y - 12)
-                            ge:connect(n.id, pick, src.id, ev.port)
+                            if n then ge:connect(n.id, pick, src.id, ev.port) end
                         end
-                        ge:select(n.id)
+                        if n then ge:select(n.id) end
                     end }
                 end
             end

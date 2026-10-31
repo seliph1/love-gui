@@ -79,6 +79,7 @@
 ---@class GUI.ThemeDefinition
 ---@field name? string
 ---@field extends? string|GUI.Theme      # tema base (nome registrado ou Theme)
+---@field requires? string[]          # arquivos obrigatórios; se faltarem, o tema some de `Theme.list()`
 ---@field colors? table<string, GUI.Color>
 ---@field metrics? table<string, number>
 ---@field skins? table<string, table>      # pacotes com sprites (ver `docs/themes.md`)

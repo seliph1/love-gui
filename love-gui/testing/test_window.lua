@@ -449,45 +449,6 @@ T["window: desenha estados e botões em todos os temas"] = function()
     end
 end
 
-T["flat: barra flutuante é um banner centralizado que avança para fora do topo"] = function()
-    local ctx = newCtx("flat")
-    local win = ctx:createWindow({ title = "Janela", x = 50, y = 60, w = 240, h = 160 })
-    ctx:update(0)
-    local tb, off = win.titlebar, win:getFloatOffset()
-    A.truthy(off > 0)
-    A.eq(tb.y, -off)
-    A.eq(tb.x, math.floor((win.w - tb.w) / 2), "centralizada")
-    A.falsy(win.clipChildren, "janela não recorta o banner")
-    A.truthy(win.content.clipChildren, "o conteúdo recorta a si mesmo")
-    -- clicar no banner (acima do topo da janela) o encontra e arrasta a janela
-    local gx, gy = 50 + tb.x + tb.w / 2, 60 - off + 4
-    A.eq(ctx.input:hitTest(gx, gy), tb)
-    press(ctx, gx, gy)
-    ctx:mousemoved(gx + 30, gy + 20, 30, 20)
-    release(ctx, gx + 30, gy + 20)
-    A.eq(win.x, 80); A.eq(win.y, 80)
-    -- o banner não sai da área: y mínimo = avanço
-    win:moveToGlobal(10, -50)
-    A.eq(win.y, off)
-    -- maximizada/minimizada: barra comum, sem avanço
-    win:maximize(); ctx:update(0)
-    A.eq(win:getFloatOffset(), 0)
-    A.eq(win.titlebar.y, win:getStyle("borderWidth", 0))
-    A.truthy(win.clipChildren)
-    A.eq(win.children[#win.children], win.grips.se, "maximizada: alças voltam acima da barra")
-end
-
-T["flat: alças do topo não cobrem o banner flutuante"] = function()
-    local ctx = newCtx("flat")
-    local win = ctx:createWindow({ title = "Janela", x = 50, y = 60, w = 240, h = 160 })
-    ctx:update(0)
-    local tb = win.titlebar
-    A.eq(win.children[#win.children], tb, "barra acima das alças")
-    local gx, gy = 50 + tb.x + tb.w / 2, 60 + 1 -- dentro do banner e da faixa da alça "n"
-    A.eq(ctx.input:hitTest(gx, gy), tb)
-    A.eq(ctx.input:hitTest(50 + 2, 60 + 80), win.grips.w, "demais alças continuam ativas")
-end
-
 T["modal: véu bloqueia janelas de trás e só a modal é ativa"] = function()
     local ctx = newCtx()
     local a = ctx:createWindow({ x = 10, y = 10, w = 150, h = 100 })

@@ -45,7 +45,7 @@ Em Windows, use `lovec.exe` para ver a saída dos testes no terminal.
 - `layout/` — engines `absolute`, `anchors`, `flex`, `grid` (`docs/layouts.md`).
 - `widgets/` — Container, Label, Button, Checkbox, Radio, Toggle, Slider, ProgressBar, Image, Separator, Tooltip, TextInput, TextArea (`docs/widgets.md`).
 - `window/` — `WindowManager`, `Window`, barra de título, botões e alças (`docs/widgets.md`, seção Janelas).
-- `themes/` — `classic`, `dark`, `light` `win98css/` (só código) e os pacotes com sprites `flat/` e `cs2d/`.
+- `themes/` — `classic`, `dark`, `light` `win98css/` (só código) e os pacotes com sprites `cs2d/` e `sproutlands/` (arte fora do repositório; ver `CREDITS.md`).
 - `third-party/` — `input.lua` (InputField) e `bump.lua`.
 - `testing/` — executor, asserções, `benchmark.lua` e as suítes (lista em `testing/init.lua`).
 - `docs/architecture.md` — decisões arquiteturais; `docs/themes.md` — temas, estilos e 9-patch; `docs/layouts.md`; `docs/widgets.md` — widgets e janelas; `docs/testing.md` — testes e modo de depuração. `docs/tutorial.md` — tutorial passo a passo. `docs/editor.md` — autocompletar e tipos no VSCode/LuaLS (anotações LuaCATS).
@@ -81,7 +81,7 @@ end
 ## Temas
 
 ```lua
-local gui = GUI.new({ theme = "dark" })  -- classic | dark | light | win98css | flat | cs2d | definição própria
+local gui = GUI.new({ theme = "dark" })  -- classic | dark | light | win98css | cs2d | sproutlands | definição própria
 gui:setTheme("light")
 local bg = el:getStyle("bg")              -- instância (el.style) > tema (el.styleName) > fallback
 ```

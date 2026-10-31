@@ -145,7 +145,7 @@ T["spinbox: setValue silencioso e setRange reajustam o valor"] = function()
 end
 
 T["spinbox: desenha (com e sem skin) sem erro, nos temas embutidos"] = function()
-    for _, theme in ipairs({ "classic", "dark", "flat" }) do
+    for _, theme in ipairs(require("love-gui.testing.helpers").themesWithPacks({ "classic", "dark" })) do
         local ctx = GUI.new({ width = 200, height = 100, theme = theme })
         ctx:add(GUI.SpinBox.new({ x = 10, y = 10, w = 120, h = 24, value = 3 }))
         ctx:update(0)
