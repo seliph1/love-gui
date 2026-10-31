@@ -666,6 +666,124 @@ function Showcase.build(gui)
         addPage(p, "Imagens")
     end
 
+    -- Página: Ícones -------------------------------------------------------------------------
+    do
+        local p = page("Ícones", "Ícones 16×16 por nome: icon = \"folder\" ou \"food:Apple\". Créditos: Farm-Fresh Web Icons (CC BY 3.0) e Pixel Food (CC0).")
+
+        local c = card(p, "Navegador", "Digite para filtrar os 4 mil ícones (lista virtualizada). Selecione um para ver ampliado e copiar o nome com Ctrl+C no campo.")
+        local all = {}
+        for name in pairs(GUI.Icons.getSet("fatcow").icons) do all[#all + 1] = name end
+        table.sort(all)
+        for name in pairs(GUI.Icons.getSet("food").icons) do all[#all + 1] = "food:" .. name end
+        local shown = all
+        local search = c:add(GUI.TextInput.new({ placeholder = "Filtrar (ex.: folder, arrow, food:)", layoutProps = AUTO }))
+        local big = GUI.Label.new({ text = "(nenhum selecionado)", icon = "folder", iconSize = 64, layoutProps = AUTO })
+        local list = GUI.List.new({ items = all, layoutProps = { height = 200 },
+            getIcon = function(item) return item end })
+        c:add(list)
+        c:add(big)
+        search:on("change", function(ev)
+            local q, out = ev.text:lower(), {}
+            for _, name in ipairs(all) do
+                if q == "" or name:lower():find(q, 1, true) then out[#out + 1] = name end
+            end
+            shown = out
+            list:setItems(out)
+            say(#out .. " ícones")
+        end)
+        list:on("change", function(ev)
+            local name = shown[ev.indices[1]]
+            if name then
+                big:setIcon(name)
+                big:setText(name)
+                say("Ícone: " .. name)
+            end
+        end)
+
+        c = card(p, "Button", "icon, iconPosition (left/right) e iconSize. Sem texto vira botão só de ícone; desativado esmaece o ícone.")
+        local r = row(c)
+        r:add(GUI.Button.new(autoW({ text = "Abrir", icon = "folder" })))
+        r:add(GUI.Button.new(autoW({ text = "Próximo", icon = "arrow_right", iconPosition = "right" })))
+        r:add(GUI.Button.new(autoW({ text = "Maçã", icon = "food:Apple", iconSize = 32 })))
+        r:add(GUI.Button.new(autoW({ icon = "diskette" })))
+        r:add(GUI.Button.new(autoW({ icon = "cross" })))
+        r:add(GUI.Button.new(autoW({ text = "Desativado", icon = "lock", enabled = false })))
+
+        c = card(p, "Label", "icon antes do texto (ignorado com wrap ou markup).")
+        r = row(c, 16)
+        r:add(GUI.Label.new(autoW({ text = "Aviso", icon = "error" })))
+        r:add(GUI.Label.new(autoW({ text = "Informação", icon = "information" })))
+        r:add(GUI.Label.new(autoW({ text = "Pronto", icon = "accept_button" })))
+
+        c = card(p, "Tabs", "addTab(título, conteúdo, índice, ícone) ou setTabIcon(i, ícone).")
+        local tabs = c:add(GUI.Tabs.new({ layoutProps = { height = 90 } }))
+        tabs:addTab("Arquivos", nil, nil, "folder")
+        tabs:addTab("Imagens", nil, nil, "picture")
+        tabs:addTab("Música", nil, nil, "music")
+        tabs:addTab("Bloqueada", nil, nil, "lock")
+        tabs:setTabEnabled(4, false)
+
+        c = card(p, "List, Tree e Table", "List: item.icon ou getIcon; Tree: node.icon; Table: col.icon(row) e headerIcon.")
+        r = row(c, 12)
+        r.layoutProps = { height = 170 }
+        r:add(GUI.List.new({ layoutProps = { width = 130, height = 160 }, items = {
+            { text = "Documentos", icon = "folder" }, { text = "Imagens", icon = "picture" },
+            { text = "Música", icon = "music" }, { text = "Vídeos", icon = "film" }, { text = "Sem ícone" } } }))
+        r:add(GUI.Tree.new({ layoutProps = { width = 170, height = 160 }, nodes = {
+            { text = "projeto", icon = "folder", expanded = true, children = {
+                { text = "main.lua", icon = "page_white_code" }, { text = "leia-me.txt", icon = "page_white_text" },
+                { text = "assets", icon = "folder", children = { { text = "logo.png", icon = "picture" } } } } } } }))
+        r:add(GUI.Table.new({ layoutProps = { width = 260, height = 160 },
+            columns = {
+                { title = "Item", key = "name", width = 140, headerIcon = "tag",
+                    icon = function(row) return row.icon end },
+                { title = "Qtd", key = "qty", align = "right" },
+            },
+            rows = { { name = "Maçã", qty = 3, icon = "food:Apple" }, { name = "Pão", qty = 2, icon = "food:Bread" },
+                { name = "Cerveja", qty = 6, icon = "food:Beer" }, { name = "Sem ícone", qty = 1 } } }))
+
+        c = card(p, "Checkbox, Radio, Toggle, Dropdown, ComboBox e Accordion", "icon fica entre o indicador e o texto; nas opções de Dropdown/ComboBox ({ text, icon }) aparece no campo (Dropdown) e na lista; no Accordion, em addSection(..., { icon = ... }).")
+        r = row(c, 16)
+        r:add(GUI.Checkbox.new(autoW({ text = "Salvar", icon = "diskette", checked = true })))
+        r:add(GUI.Radio.new(autoW({ text = "Rede", icon = "server", group = "ico", checked = true })))
+        r:add(GUI.Radio.new(autoW({ text = "Disco", icon = "drive", group = "ico" })))
+        r:add(GUI.Toggle.new(autoW({ text = "Bloqueio", icon = "lock" })))
+        r:add(GUI.Checkbox.new(autoW({ text = "Desativado", icon = "cross", enabled = false })))
+        r = row(c, 12)
+        local opts = { { text = "Maçã", icon = "food:Apple" }, { text = "Pão", icon = "food:Bread" },
+            { text = "Cerveja", icon = "food:Beer" } }
+        r:add(GUI.Dropdown.new({ options = opts, selected = 1, layoutProps = { width = 160, height = "auto" } }))
+        r:add(GUI.ComboBox.new({ options = opts, text = "Maçã", layoutProps = { width = 160, height = "auto" } }))
+        local acc = c:add(GUI.Accordion.new({ multiple = true, layoutProps = { height = "auto" } }))
+        acc:addSection("Arquivos", GUI.Label.new({ text = "  conteúdo", h = 24 }), { icon = "folder", open = true })
+        acc:addSection("Imagens", GUI.Label.new({ text = "  conteúdo", h = 24 }), { icon = "picture" })
+        acc:addSection("Bloqueada", GUI.Label.new({ text = "  conteúdo", h = 24 }), { icon = "lock", enabled = false })
+
+        c = card(p, "Menu e Window", "Itens de menu com icon (a coluna do marcador alarga sozinha); janelas com icon na barra de título.")
+        r = row(c)
+        local mb = r:add(GUI.Button.new(autoW({ text = "Menu com ícones", icon = "application_form" })))
+        mb:on("action", function()
+            local bx, by = mb:getGlobalPosition()
+            GUI.Menu.show(gui, {
+                { text = "Novo", icon = "page_white", shortcut = "Ctrl+N", action = function() say("Menu: Novo") end },
+                { text = "Abrir", icon = "folder", shortcut = "Ctrl+O", action = function() say("Menu: Abrir") end },
+                { text = "Salvar", icon = "diskette", shortcut = "Ctrl+S", action = function() say("Menu: Salvar") end },
+                { separator = true },
+                { text = "Sem ícone", checked = true },
+                { text = "Desativado", icon = "lock", enabled = false },
+            }, bx, by + mb.h)
+        end)
+        local wn = 0
+        local wb = r:add(GUI.Button.new(autoW({ text = "Janela com ícone", icon = "application" })))
+        wb:on("action", function()
+            wn = wn + 1
+            local win = gui:createWindow({ title = "Janela " .. wn, icon = "folder_page", x = 280 + wn * 24 % 200,
+                y = 140 + wn * 24 % 160, w = 260, h = 140 })
+            win:add(GUI.Label.new({ text = "O ícone fica na barra de título.", icon = "information", layoutProps = AUTO }))
+        end)
+        addPage(p, "Ícones")
+    end
+
     -- Página: Janelas ------------------------------------------------------------------------
     do
         local p = page("Janelas", "Janelas independentes: arraste pela barra, redimensione pelas bordas, clique para trazer à frente.")

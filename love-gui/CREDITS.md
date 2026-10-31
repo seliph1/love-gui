@@ -8,7 +8,9 @@
   `assets/icons/FATCOW_README.md`; os ícones estão reunidos em `assets/icons/fatcow.png`
   (índice em `fatcow.lua`). Os ícones não podem ser revendidos, sublicenciados ou alugados
   separadamente.
-- **Ícones de comida** (`assets/icons/food.png`) — autoria e licença: *a preencher*.
+- **Pixel Food** (Henry Software), `assets/icons/food.png` — licença
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (domínio público; atribuição não
+  é exigida, mas é devida como cortesia). Fonte: <https://henrysoftware.itch.io/pixel-food>.
 
 Quem distribuir uma aplicação com esta biblioteca e esses ícones deve manter esta atribuição
 (software ou site), incluindo o link acima.

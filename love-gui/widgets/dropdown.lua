@@ -1,5 +1,5 @@
 -- Dropdown: campo de seleção que abre um Menu com as opções.
--- Props: options (strings ou `{ text = "...", value = ..., enabled = false }`), selected (índice),
+-- Props: options (strings ou `{ text = "...", value = ..., enabled = false, icon = "nome" }`), selected (índice),
 --        placeholder (texto sem seleção), maxHeight (altura do menu; rola se passar).
 -- Evento "change" com `ev.index`, `ev.item`, `ev.value` quando a escolha muda.
 -- Teclado (focado): Enter/Espaço/Alt+Baixo abrem; Cima/Baixo trocam a opção sem abrir.
@@ -10,10 +10,11 @@ local Menu = require(prefix .. ".menu")
 local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+local Icons = require(base .. ".render.icons")
 
 ---Propriedades de `GUI.Dropdown.new`.
 ---@class GUI.DropdownProps : GUI.ElementProps
----@field options? (string|{ text?: string, value?: any, enabled?: boolean })[]
+---@field options? (string|{ text?: string, value?: any, enabled?: boolean, icon?: string })[]
 ---@field selected? integer
 ---@field placeholder? string
 ---@field maxHeight? number
@@ -39,6 +40,10 @@ end
 local function optionText(opt)
     if type(opt) == "table" then return tostring(opt.text or opt.value or "") end
     return tostring(opt)
+end
+
+local function optionIcon(opt)
+    return type(opt) == "table" and opt.icon or nil
 end
 
 local function optionEnabled(opt)
@@ -91,7 +96,9 @@ function Dropdown:measureSelf()
     local w, h = 0, 0
     for _, opt in ipairs(self.options) do
         local tw, th = self:measureText(optionText(opt))
-        w, h = math.max(w, tw), math.max(h, th)
+        local is = Icons.size(optionIcon(opt))
+        if is > 0 then tw = tw + is + (tw > 0 and self:getStyle("iconGap", 4) or 0) end
+        w, h = math.max(w, tw), math.max(h, th, is)
     end
     if h == 0 then _, h = self:measureText("Mg") end
     return w + 2 * pad + self:getStyle("arrowWidth", 20), h + pad
@@ -109,6 +116,7 @@ function Dropdown:open()
     for i, opt in ipairs(self.options) do
         items[i] = {
             text = optionText(opt),
+            icon = optionIcon(opt),
             enabled = optionEnabled(opt),
             checked = i == self.selected,
             action = function() self:setSelected(i) end,
@@ -180,7 +188,8 @@ function Dropdown:drawSelf(r, x, y)
     local text, color = optionText(opt or ""), self:getStyle("fg")
     if not opt then text, color = self.placeholder, self:getStyle("placeholder", color) end
     if r:pushClip(x, y, self.w - arrow, self.h) then
-        r:printIn(text, x + pad, y, self.w - arrow - pad, self.h, "left", color, font)
+        r:iconText(opt and optionIcon(opt), text, x + pad, y, self.w - arrow - pad, self.h, "left", color, font,
+            nil, self:getStyle("iconGap", 4))
     end
     r:popClip()
     -- `arrowPaint` (do tema) ou `arrowSkin` (imagem): botão com a seta, à direita

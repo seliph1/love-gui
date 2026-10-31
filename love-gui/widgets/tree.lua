@@ -1,5 +1,5 @@
 -- Tree: árvore rolável (virtualizada) com expansão/recolhimento e seleção única (ou múltipla).
--- Nós: tabelas `{ text = "...", children = { ... }, expanded = false, enabled = true }`
+-- Nós: tabelas `{ text = "...", icon = "folder", children = { ... }, expanded = false, enabled = true }`
 -- (qualquer outro campo é seu). Props: nodes, indent (estilo `indent`, 16), rowHeight.
 -- Eventos: "change" (seleção; `ev.index`), "activate" (duplo clique/Enter),
 -- "toggle" (`ev.node`, `ev.expanded`). A seleção é por nó, e sobrevive a expandir/recolher.
@@ -224,7 +224,8 @@ function Tree:drawRow(r, i, x, y, w, h, fg)
             r:printIn(node.expanded and "v" or ">", nx, y, indent, h, "center", fg, font)
         end
     end
-    r:printIn(tostring(node.text or ""), nx + indent, y, w - (nx - x) - indent - pad, h, "left", fg, font)
+    r:iconText(node.icon, tostring(node.text or ""), nx + indent, y, w - (nx - x) - indent - pad, h, "left", fg,
+        font, nil, self:getStyle("iconGap", 4))
 end
 
 return Tree

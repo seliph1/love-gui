@@ -5,15 +5,22 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+local Icons = require(base .. ".render.icons")
+
+local DISABLED_ICON = { 1, 1, 1, 0.45 }
 
 ---Propriedades de Checkbox/Radio/Toggle.
 ---@class GUI.CheckableProps : GUI.ElementProps
 ---@field text? string
+---@field icon? string               # ícone entre o indicador e o texto (render/icons.lua)
+---@field iconSize? number
 ---@field checked? boolean
 
 ---Base de Checkbox/Radio/Toggle. Evento `"change"` com `ev.value`.
 ---@class GUI.Checkable : GUI.Widget
 ---@field text string
+---@field icon string|nil
+---@field iconSize number|nil
 ---@field checked boolean
 local Checkable = Widget:extend()
 
@@ -28,6 +35,17 @@ end
 ---@param text any
 function Checkable:setText(text)
     self:_set("text", tostring(text))
+end
+
+---@param icon string|nil
+function Checkable:setIcon(icon)
+    self:_set("icon", icon)
+end
+
+-- Lado do ícone em px (0 sem ícone válido).
+function Checkable:_iconSize()
+    local n = Icons.size(self.icon)
+    return n > 0 and (self.iconSize or n) or 0
 end
 
 --- Tamanho do indicador (quadrado/trilho) e espaço entre ele e o texto.
@@ -58,8 +76,9 @@ function Checkable:measureSelf()
     local size, pad = self:indicatorSize(), self:getStyle("padding", 6)
     local tw, th = self:measureText(self.text)
     local iw = self.indicatorWidth and self:indicatorWidth() or size
-    local w = iw + (tw > 0 and pad + tw or 0)
-    return w, math.max(size, th)
+    local is = self:_iconSize()
+    local w = iw + (is > 0 and pad + is or 0) + (tw > 0 and pad + tw or 0)
+    return w, math.max(size, th, is)
 end
 
 function Checkable:handleEvent(ev)
@@ -76,8 +95,13 @@ function Checkable:drawSelf(r, x, y)
     local size, pad = self:indicatorSize(), self:getStyle("padding", 6)
     local iw = self.indicatorWidth and self:indicatorWidth() or size
     self:drawIndicator(r, x, y + math.floor((self.h - size) / 2), size)
+    local tx = x + iw + pad
+    local is = self:_iconSize()
+    if is > 0 then
+        r:icon(self.icon, tx, y + (self.h - is) / 2, is, not self:isEnabled() and DISABLED_ICON or nil)
+        tx = tx + is + pad
+    end
     if self.text ~= "" then
-        local tx = x + iw + pad
         local shadow = not self:isEnabled() and self:getStyle("disabledShadow") or nil
         r:printInShadow(self.text, tx, y, self.w - (tx - x), self.h, "left",
             self:getStyle("fg"), Style.font(self, r), shadow)

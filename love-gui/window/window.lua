@@ -23,11 +23,14 @@ local Container = require(base .. ".widgets.container")
 local Element = require(base .. ".core.element")
 local Style = require(base .. ".render.style")
 local Titlebar = require(prefix .. ".titlebar")
+local Icons = require(base .. ".render.icons")
 local Controls = require(prefix .. ".controls")
 
 ---Propriedades de `GUI.Window.new` / `ctx:createWindow`.
 ---@class GUI.WindowProps : GUI.ElementProps
 ---@field title? string
+---@field icon? string               # ícone na barra de título (render/icons.lua)
+---@field iconSize? number          # lado em px (padrão: o do atlas; a barra tem ~22 px)
 ---@field minW? number                # padrão 100
 ---@field minH? number
 ---@field maxW? number
@@ -45,6 +48,8 @@ local Controls = require(prefix .. ".controls")
 ---@class GUI.Window : GUI.Widget
 ---@field new fun(props?: GUI.WindowProps): GUI.Window
 ---@field title string
+---@field icon string|nil
+---@field iconSize number|nil
 ---@field state GUI.WindowState
 ---@field active boolean
 ---@field titlebar GUI.Widget
@@ -116,6 +121,11 @@ end
 function Window:setLayout(engine, opts)
     self.content:setLayout(engine, opts)
     return self
+end
+
+---@param icon string|nil
+function Window:setIcon(icon)
+    self.icon = icon
 end
 
 ---@param title any
@@ -357,6 +367,8 @@ function Window:layoutSelf()
     if float > 0 then
         local pad = self.titlebar:getStyle("padding", 6)
         local tw = self.titlebar:measureText(self.title)
+        local is = Icons.size(self.icon)
+        if is > 0 then tw = tw + (self.iconSize or is) + (tw > 0 and 4 or 0) end
         local minW = self.titlebar:getStyle("floatMinWidth", 0)
         local bw2 = math.min(iw, math.max(minW, tw + 2 * pad))
         local tx, ty = math.floor((w - bw2) / 2), -float

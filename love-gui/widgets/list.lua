@@ -1,6 +1,6 @@
 -- List: lista rolável (virtualizada) de itens com seleção única ou múltipla (`multiple = true`).
 -- Itens: strings ou tabelas `{ text = "...", enabled = false, ... }` (qualquer outro campo é seu).
--- Props: items, rowHeight, getText(item) (texto de um item), renderItem(r, item, i, x, y, w, h, fg)
+-- Props: items, rowHeight, getText(item) (texto de um item), getIcon(item) (ícone; padrão: item.icon), renderItem(r, item, i, x, y, w, h, fg)
 -- (desenho próprio da linha). Usa os eventos/seleção de RowView ("change", "activate").
 -- Mude os itens com setItems/addItem/removeItem (ou chame `refresh()` após alterar `items`).
 local prefix = (...):match("^(.*)%.[^.]+$")
@@ -76,6 +76,15 @@ function List:getItemText(item)
     return tostring(item)
 end
 
+--- Ícone de um item: `getIcon(item)` se existir, senão o campo `icon` de itens-tabela.
+---@param item string|table
+---@return string|nil
+function List:getItemIcon(item)
+    if self.getIcon then return self.getIcon(item) end
+    if type(item) == "table" then return item.icon end
+    return nil
+end
+
 function List:drawRow(r, i, x, y, w, h, fg)
     local item = self.items[i]
     if self.renderItem then
@@ -83,7 +92,8 @@ function List:drawRow(r, i, x, y, w, h, fg)
         return
     end
     local pad = self:getStyle("padding", 6)
-    r:printIn(self:getItemText(item), x + pad, y, w - 2 * pad, h, "left", fg, Style.font(self, r))
+    r:iconText(self:getItemIcon(item), self:getItemText(item), x + pad, y, w - 2 * pad, h, "left", fg,
+        Style.font(self, r), nil, self:getStyle("iconGap", 4))
 end
 
 return List

@@ -1,6 +1,7 @@
 -- Label: texto estático. Transparente ao mouse (cliques passam ao elemento de baixo).
 -- Props: text, align ("left"|"center"|"right"), wrap (quebra na largura do label),
 -- markup (true: interpreta [color=#f80]..[/color] no texto; ver render/markup.lua).
+-- icon (nome em render/icons.lua) vem antes do texto; ignorado com wrap ou markup.
 -- Tamanho automático: layoutProps = { width = "auto", height = "auto" }.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
@@ -8,6 +9,7 @@ local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 local Text = require(base .. ".render.text")
 local Markup = require(base .. ".render.markup")
+local Icons = require(base .. ".render.icons")
 
 ---Propriedades de `GUI.Label.new`.
 ---@class GUI.LabelProps : GUI.ElementProps
@@ -15,6 +17,8 @@ local Markup = require(base .. ".render.markup")
 ---@field align? GUI.Align           # padrão "left"
 ---@field wrap? boolean              # quebra de linha na largura do label
 ---@field markup? boolean            # interpreta `[color=#f80]..[/color]`
+---@field icon? string               # ícone antes do texto (ignorado com `wrap`/`markup`)
+---@field iconSize? number
 
 ---Texto estático. Transparente ao mouse.
 ---@class GUI.Label : GUI.Widget
@@ -23,6 +27,8 @@ local Markup = require(base .. ".render.markup")
 ---@field align GUI.Align|nil
 ---@field wrap boolean|nil
 ---@field markup boolean|nil
+---@field icon string|nil
+---@field iconSize number|nil
 local Label = Widget:extend()
 Label.styleName = "label"
 
@@ -37,6 +43,18 @@ end
 function Label:setText(text)
     text = tostring(text)
     self:_set("text", text)
+end
+
+---@param icon string|nil
+function Label:setIcon(icon)
+    self:_set("icon", icon)
+end
+
+-- Lado do ícone em uso (0 sem ícone, ou com wrap/markup).
+function Label:_iconSize()
+    if self.wrap or self.markup then return 0 end
+    local n = Icons.size(self.icon)
+    return n > 0 and (self.iconSize or n) or 0
 end
 
 ---@param on boolean
@@ -63,7 +81,13 @@ function Label:measureSelf()
         if not font then return 0, 0 end
         return Text.measureWrapped(font, text, self.w)
     end
-    return self:measureText(text)
+    local w, h = self:measureText(text)
+    local is = self:_iconSize()
+    if is > 0 then
+        w = w + is + (w > 0 and self:getStyle("iconGap", 4) or 0)
+        h = math.max(h, is)
+    end
+    return w, h
 end
 
 local WHITE = { 1, 1, 1, 1 }
@@ -83,7 +107,8 @@ function Label:drawSelf(r, x, y)
     if self.wrap then
         r:printBox(self.text, x, y, self.w, self.align, fg, font)
     else
-        r:printIn(self.text, x, y, self.w, self.h, self.align, fg, font)
+        r:iconText(self:_iconSize() > 0 and self.icon or nil, self.text, x, y, self.w, self.h, self.align,
+            fg, font, self.iconSize, self:getStyle("iconGap", 4))
     end
 end
 

@@ -5,6 +5,7 @@
 --       { separator = true },
 --       { text = "Modo", items = { { text = "Claro", checked = true }, { text = "Escuro" } } },
 --       { text = "Sair", enabled = false },
+--       { text = "Abrir", icon = "folder" },  -- `icon`: nome em render/icons.lua (substitui o marcador `checked`)
 --   } })
 --   m:popup(gui, x, y)                       -- abre na posição global (x, y)
 --   GUI.Menu.show(gui, items, x, y [, props]) -- atalho: cria e abre (menu de contexto)
@@ -20,6 +21,9 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+local Icons = require(base .. ".render.icons")
+
+local DISABLED_ICON = { 1, 1, 1, 0.45 }
 
 ---Propriedades de `GUI.Menu.new`.
 ---@class GUI.MenuProps : GUI.ElementProps
@@ -71,6 +75,11 @@ end
 function Menu:_fit()
     local pad = self:getStyle("padding", 6)
     local check = self:getStyle("checkColumn", 18)
+    for _, item in ipairs(self.items) do -- itens com ícone alargam a coluna do marcador
+        local is = item.icon and Icons.size(item.icon) or 0
+        if is > 0 then check = math.max(check, (item.iconSize or is) + 4) end
+    end
+    self._col = check
     local bw = self:getStyle("borderWidth", 0)
     local _, fh = self:measureText("Mg")
     local ih = self.itemHeight or self:getStyle("itemHeight") or (fh + 6)
@@ -346,7 +355,7 @@ function Menu:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
     local bw = self:getStyle("borderWidth", 0)
     local pad = self:getStyle("padding", 6)
-    local check = self:getStyle("checkColumn", 18)
+    local check = self._col or self:getStyle("checkColumn", 18)
     local fg = self:getStyle("fg")
     local disabledFg = self:getStyle("rowDisabled", fg)
     local selBg, selFg = self:getStyle("selection"), self:getStyle("selectionText", fg)
@@ -368,7 +377,12 @@ function Menu:drawSelf(r, x, y)
                         r:rect(x + bw, ry, iw, rh, selBg)
                         color = selFg
                     end
-                    if item.checked then
+                    local is = item.icon and Icons.size(item.icon) or 0
+                    if is > 0 then
+                        is = item.iconSize or is
+                        r:icon(item.icon, x + bw + pad + (check - is) / 2, ry + (rh - is) / 2, is,
+                            item.enabled == false and DISABLED_ICON or nil)
+                    elseif item.checked then
                         local s = math.floor(rh / 3)
                         r:rect(x + bw + pad + (check - pad - s) / 2, ry + (rh - s) / 2, s, s, color)
                     end

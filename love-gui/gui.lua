@@ -7,6 +7,7 @@ local Theme = require(base .. ".render.theme")
 local Style = require(base .. ".render.style")
 local NinePatch = require(base .. ".render.ninepatch")
 local Animation = require(base .. ".render.animation")
+local Icons = require(base .. ".render.icons")
 local Debug = require(base .. ".render.debug")
 
 --- Engines de layout: container:setLayout(GUI.layout.Flex.new({ ... })).
@@ -72,6 +73,7 @@ local layout = {
 ---@field Style table
 ---@field NinePatch GUI.NinePatch
 ---@field Animation GUI.Animation
+---@field Icons GUI.Icons
 ---@field Debug table
 ---@field registerTheme fun(name: string, def: GUI.ThemeDefinition|GUI.Theme)
 local GUI = {
@@ -125,6 +127,7 @@ local GUI = {
     Style = Style,
     NinePatch = NinePatch,
     Animation = Animation, -- Animation.easings
+    Icons = Icons,
     Debug = Debug, -- gui:setDebug(true); Debug.dump(gui)
 }
 

@@ -101,4 +101,4 @@ Arrastar pela barra, redimensionar por bordas/cantos, minimizar, maximizar (tamb
 
 ## Créditos
 
-Ícones do pacote Farm-Fresh Web Icons (FatCow, CC BY 3.0) — veja [CREDITS.md](CREDITS.md).
+Ícones do pacote Farm-Fresh Web Icons (FatCow, CC BY 3.0) e Pixel Food (Henry Software, CC0) — veja [CREDITS.md](CREDITS.md).

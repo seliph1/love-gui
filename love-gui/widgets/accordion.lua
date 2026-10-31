@@ -24,6 +24,8 @@ local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+local DISABLED_ICON = { 1, 1, 1, 0.45 }
+
 ---Propriedades de `GUI.Accordion.new`.
 ---@class GUI.AccordionProps : GUI.ElementProps
 ---@field multiple? boolean
@@ -36,10 +38,12 @@ local Style = require(base .. ".render.style")
 ---@field open? boolean
 ---@field height? number
 ---@field enabled? boolean
+---@field icon? string               # ícone antes do título (render/icons.lua)
 
 ---Seção interna: cabeçalho + corpo, recortada na altura animada.
 ---@class GUI.AccordionSection : GUI.Widget
 ---@field title string
+---@field icon string|nil
 ---@field content GUI.Element
 ---@field open boolean
 ---@field t number                    # 0 (fechada) a 1 (aberta), animado
@@ -105,7 +109,8 @@ function Section:drawSelf(r, x, y)
     local fg = self:isEnabled() and self:getStyle("fg") or self:getStyle("rowDisabled", self:getStyle("fg"))
     chevron(r, x + 14, y + hh / 2, self.t > 0.5, fg)
     if r:pushClip(x + 28, y, math.max(0, w - 36), hh) then
-        r:printIn(self.title, x + 28, y, math.max(0, w - 36), hh, "left", fg, Style.font(self, r))
+        r:iconText(self.icon, self.title, x + 28, y, math.max(0, w - 36), hh, "left", fg, Style.font(self, r),
+            nil, self:getStyle("iconGap", 4), not self:isEnabled() and DISABLED_ICON or nil)
     end
     r:popClip()
 end
@@ -184,7 +189,7 @@ function Accordion:addSection(title, content, opts)
     opts = opts or {}
     local section = Section.new({
         title = tostring(title), content = content, open = opts.open, height = opts.height,
-        enabled = opts.enabled,
+        enabled = opts.enabled, icon = opts.icon,
     })
     self:add(section)
     section:add(content)
@@ -283,6 +288,12 @@ function Accordion:collapseAll(animated)
         local s = self.sections[i]
         if s.open then apply(self, s, false, animated) end
     end
+end
+
+---@param i integer
+---@param icon string|nil
+function Accordion:setIcon(i, icon)
+    if self.sections[i] then self.sections[i].icon = icon end
 end
 
 ---@param i integer

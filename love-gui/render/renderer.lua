@@ -9,6 +9,7 @@
 --     coordenadas de tela). Por isso a GUI não usa love.graphics.translate/scale.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Text = require(prefix .. ".text")
+local Icons = require(prefix .. ".icons")
 
 ---Primitivas de desenho com pilha de clipping e controle do estado gráfico.
 ---Cores são `{ r, g, b [, a] }`; `nil` mantém a cor atual.
@@ -25,6 +26,7 @@ local Text = require(prefix .. ".text")
 ---@field baseN integer
 ---@field meshes table|nil            # cache de degradês (cor inicial -> cor final -> malha)
 ---@field saved table|nil
+---@field iconCache table            # texturas e quads de ícones (render/icons.lua)
 local Renderer = {}
 Renderer.__index = Renderer
 
@@ -40,6 +42,7 @@ function Renderer.new(opts)
         -- pilha de recortes (arrays paralelos, sem alocar por push)
         cx = {}, cy = {}, cw = {}, ch = {}, n = 0, baseN = 0,
         saved = nil,
+        iconCache = {}, -- texturas e quads de render/icons.lua
         alpha = 1, -- opacidade acumulada (Element.opacity), multiplica o alfa de toda cor
     }, Renderer)
 end
@@ -379,6 +382,57 @@ function Renderer:image(img, x, y, w, h, color, shader)
         gfx.draw(img, x, y)
     end
     if shader then gfx.setShader(prev) end
+end
+
+--- Ícone de render/icons.lua por nome (`"nome"` ou `"conjunto:nome"`), com lado `size` (padrão: o do atlas).
+--- Devolve false se o ícone não existe. `color` tinge o ícone (padrão: sem tingir).
+---@param ref string
+---@param x number
+---@param y number
+---@param size? number
+---@param color? GUI.Color
+---@return boolean drawn
+function Renderer:icon(ref, x, y, size, color)
+    local gfx = self.gfx
+    local img, quad, native = Icons.drawable(self.iconCache, gfx, ref)
+    if not img then return false end
+    setColor(gfx, color or WHITE, self.alpha)
+    local s = size and size / native or 1
+    gfx.draw(img, quad, math.floor(x + 0.5), math.floor(y + 0.5), 0, s, s)
+    return true
+end
+
+--- Ícone seguido de texto, como um bloco alinhado por `align` dentro de (x, y, w, h). Sem ícone válido
+--- é o mesmo que `printIn`. Se o bloco não cabe, encosta à esquerda e o texto é recortado em `w`.
+--- `size` (padrão: o do atlas) e `gap` (padrão 4) em px.
+---@param ref string|nil
+---@param str string
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param align? GUI.Align
+---@param color? GUI.Color
+---@param font? love.Font
+---@param size? number
+---@param gap? number
+---@param iconColor? GUI.Color
+function Renderer:iconText(ref, str, x, y, w, h, align, color, font, size, gap, iconColor)
+    local native = Icons.size(ref)
+    if native == 0 then return self:printIn(str, x, y, w, h, align, color, font) end
+    local is = size or native
+    font = font or self.gfx.getFont()
+    local tw = str ~= "" and font:getWidth(str) or 0
+    gap = tw > 0 and (gap or 4) or 0
+    local free = w - (is + gap + tw)
+    local bx = x
+    if free > 0 then
+        if align == "center" then bx = x + free / 2 elseif align == "right" then bx = x + free end
+    end
+    self:icon(ref, bx, y + (h - is) / 2, is, iconColor)
+    if tw > 0 then
+        self:printIn(str, bx + is + gap, y, math.max(0, x + w - (bx + is + gap)), h, "left", color, font)
+    end
 end
 
 --- 9-patch (render/ninepatch.lua) esticado para (x, y, w, h).

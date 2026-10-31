@@ -11,6 +11,7 @@ return {
     "love-gui.testing.test_overflow",
     "love-gui.testing.test_widgets",
     "love-gui.testing.test_image",
+    "love-gui.testing.test_icons",
     "love-gui.testing.test_markup",
     "love-gui.testing.test_window",
     "love-gui.testing.test_text",

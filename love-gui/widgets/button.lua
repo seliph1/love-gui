@@ -1,22 +1,29 @@
 -- Button: dispara "action" ao clicar (botão esquerdo) ou com Enter/Espaço quando focado.
--- Props: text, align. Estado `pressed` enquanto o mouse está pressionado (com captura).
+-- Props: text, align, icon (nome em render/icons.lua), iconPosition ("left"|"right"), iconSize. Estado `pressed` enquanto o mouse está pressionado (com captura).
 -- Estilo opcional `glowSkin` (+ `glowColor`, `glowAlpha`, `glowSpeed`): brilho em degradê que
 -- sobe e desce gradualmente (`self.glow`, 0..1) conforme o mouse entra e sai do botão.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+local Icons = require(base .. ".render.icons")
 
 ---Propriedades de `GUI.Button.new`.
 ---@class GUI.ButtonProps : GUI.ElementProps
 ---@field text? string
 ---@field align? GUI.Align           # padrão "center"
+---@field icon? string               # ícone (render/icons.lua): "nome" ou "conjunto:nome"
+---@field iconPosition? "left"|"right"  # padrão "left"
+---@field iconSize? number           # lado em px (padrão: o do atlas)
 
 ---Botão. Evento `"action"` ao clicar (botão esquerdo) ou com Enter/Espaço quando focado.
 ---@class GUI.Button : GUI.Widget
 ---@field new fun(props?: GUI.ButtonProps): GUI.Button
 ---@field text string
 ---@field align GUI.Align|nil
+---@field icon string|nil
+---@field iconPosition "left"|"right"|nil
+---@field iconSize number|nil
 ---@field pressed boolean|nil         # enquanto o mouse está pressionado
 ---@field glow number|nil             # 0..1, brilho do estilo `glowSkin`
 local Button = Widget:extend()
@@ -40,6 +47,18 @@ function Button:setEnabled(enabled)
     if not self.enabled then self:_cancelPress() end
 end
 
+---@param icon string|nil
+function Button:setIcon(icon)
+    self:_set("icon", icon)
+end
+
+-- Lado do ícone em px (0 sem ícone válido).
+function Button:_iconSize()
+    local n = Icons.size(self.icon)
+    if n == 0 then return 0 end
+    return self.iconSize or n
+end
+
 function Button:_cancelPress()
     self.pressed = false
     self:releaseMouse()
@@ -51,6 +70,7 @@ function Button:activate()
 end
 
 local WHITE = { 1, 1, 1 }
+local DISABLED_ICON = { 1, 1, 1, 0.45 }
 local glowColor = { 1, 1, 1, 1 } -- reaproveitada em todo desenho (evita alocar por quadro)
 
 ---@param dt number
@@ -83,6 +103,11 @@ end
 function Button:measureSelf()
     local pad = self:getStyle("padding", 6)
     local w, h = self:measureText(self.text)
+    local is = self:_iconSize()
+    if is > 0 then
+        w = w + is + (w > 0 and self:getStyle("iconGap", 4) or 0)
+        h = math.max(h, is)
+    end
     return w + 2 * pad, h + pad
 end
 
@@ -112,8 +137,29 @@ function Button:drawSelf(r, x, y)
     -- `pressedOffset` (px): o texto desce junto com o botão; `disabledShadow`: relevo do texto desativado
     local off = self.pressed and self:isEnabled() and self:getStyle("pressedOffset", 0) or 0
     local shadow = not self:isEnabled() and self:getStyle("disabledShadow") or nil
-    r:printInShadow(self.text, x + pad + off, y + off, self.w - 2 * pad, self.h, self.align or "center",
-        self:getStyle("fg"), Style.font(self, r), shadow)
+    local is = self:_iconSize()
+    if is == 0 then
+        r:printInShadow(self.text, x + pad + off, y + off, self.w - 2 * pad, self.h, self.align or "center",
+            self:getStyle("fg"), Style.font(self, r), shadow)
+        return
+    end
+    -- ícone + texto formam um bloco alinhado por `align` dentro da área de conteúdo
+    local font = Style.font(self, r)
+    local tw = self.text ~= "" and font:getWidth(self.text) or 0
+    local gap = tw > 0 and self:getStyle("iconGap", 4) or 0
+    local block = is + gap + tw
+    local inner = self.w - 2 * pad
+    local align = self.align or "center"
+    local bx = x + pad + off
+    if align == "center" then bx = bx + math.max(0, (inner - block) / 2)
+    elseif align == "right" then bx = bx + math.max(0, inner - block) end
+    local right = self.iconPosition == "right"
+    local ix = right and bx + tw + gap or bx
+    local tx = right and bx or bx + is + gap
+    r:icon(self.icon, ix, y + off + (self.h - is) / 2, is, not self:isEnabled() and DISABLED_ICON or nil)
+    if tw > 0 then
+        r:printInShadow(self.text, tx, y + off, tw, self.h, "left", self:getStyle("fg"), font, shadow)
+    end
 end
 
 return Button

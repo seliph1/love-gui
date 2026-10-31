@@ -8,8 +8,8 @@
 --   general:add(GUI.Label.new({ ... }))
 --
 -- Props: tabHeight (a 1ª aba adicionada fica selecionada). Evento "change" com `ev.index`.
--- API: addTab(title, content, index) -> content, removeTab(i [, destroy]) -> content,
---      select(i), getSelected(), getContent(i), setTitle(i, title), setTabEnabled(i, enabled).
+-- API: addTab(title, content, index, icon) -> content, removeTab(i [, destroy]) -> content,
+--      select(i), getSelected(), getContent(i), setTitle(i, title), setTabIcon(i, icon), setTabEnabled(i, enabled).
 --      scrollHeader(delta).
 -- Teclado (focado): Esquerda/Direita/Home/End trocam de aba. Quando as abas não cabem na largura,
 -- surgem setas nas pontas do cabeçalho; a roda do mouse sobre ele também rola, e a aba
@@ -19,6 +19,7 @@ local Widget = require(prefix .. ".widget")
 local Container = require(prefix .. ".container")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+local Icons = require(base .. ".render.icons")
 
 ---Propriedades de `GUI.Tabs.new`.
 ---@class GUI.TabsProps : GUI.ElementProps
@@ -63,11 +64,12 @@ function Tabs:getSelected() return self.selected end
 ---@param title string
 ---@param content? GUI.Element  # padrão: Container transparente
 ---@param index? integer
+---@param icon? string  # ícone antes do título (render/icons.lua)
 ---@return GUI.Element content
-function Tabs:addTab(title, content, index)
+function Tabs:addTab(title, content, index, icon)
     content = content or Container.new({ transparent = true })
     index = index or (#self.tabs + 1)
-    table.insert(self.tabs, index, { title = tostring(title), content = content, enabled = true })
+    table.insert(self.tabs, index, { title = tostring(title), content = content, enabled = true, icon = icon })
     self:add(content)
     content:setVisible(false)
     if self.selected and index <= self.selected then self.selected = self.selected + 1 end
@@ -100,6 +102,15 @@ function Tabs:removeTab(i, destroy)
     end
     self:invalidateLayout()
     return not destroy and content or nil
+end
+
+---@param i integer
+---@param icon string|nil  # ícone de render/icons.lua
+function Tabs:setTabIcon(i, icon)
+    if self.tabs[i] then
+        self.tabs[i].icon = icon
+        self:invalidateLayout()
+    end
 end
 
 ---@param i integer
@@ -159,9 +170,12 @@ function Tabs:_tabRects()
     local n, total = #self.tabs, 0
     for i = 1, n do
         local t = self.tabs[i]
-        if t.tw == nil or t.twTitle ~= t.title or t.twFont ~= font or t.twPad ~= pad then
-            t.tw = self:measureText(t.title) + 2 * pad
-            t.twTitle, t.twFont, t.twPad = t.title, font, pad
+        if t.tw == nil or t.twTitle ~= t.title or t.twFont ~= font or t.twPad ~= pad or t.twIcon ~= t.icon then
+            local tw = self:measureText(t.title)
+            local is = Icons.size(t.icon)
+            if is > 0 then tw = tw + is + (tw > 0 and self:getStyle("iconGap", 4) or 0) end
+            t.tw = tw + 2 * pad
+            t.twTitle, t.twFont, t.twPad, t.twIcon = t.title, font, pad, t.icon
         end
         local rc = rects[i]
         if not rc then rc = {} rects[i] = rc end
@@ -271,6 +285,7 @@ local function drawArrow(r, x, y, w, h, label, color, bg, border, bw, radius, fo
     r:printIn(label, x, y, w, h, "center", color, font)
 end
 
+local DISABLED_ICON = { 1, 1, 1, 0.45 }
 local tabInfo = {} -- reaproveitada a cada aba desenhada (só vale durante o painter)
 
 function Tabs:drawSelf(r, x, y)
@@ -326,7 +341,8 @@ function Tabs:drawSelf(r, x, y)
             end
             local color = self.tabs[i].enabled and fg or disabledFg
             if r:pushClip(tx, ty, math.min(rc.w, self.w - rc.x), th) then
-                r:printIn(self.tabs[i].title, tx, ty, rc.w, th, "center", color, font)
+                r:iconText(self.tabs[i].icon, self.tabs[i].title, tx, ty, rc.w, th, "center", color, font,
+                    nil, self:getStyle("iconGap", 4), not self.tabs[i].enabled and DISABLED_ICON or nil)
             end
             r:popClip()
         end

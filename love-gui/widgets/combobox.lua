@@ -22,7 +22,7 @@ local Style = require(base .. ".render.style")
 
 ---Propriedades de `GUI.ComboBox.new`.
 ---@class GUI.ComboBoxProps : GUI.TextInputProps
----@field options? (string|{ text?: string, value?: any, enabled?: boolean })[]
+---@field options? (string|{ text?: string, value?: any, enabled?: boolean, icon?: string })[]
 ---@field maxHeight? number
 
 ---Campo editável com lista de opções. Eventos `"change"` (`ev.text`) e `"select"` (`ev.index`, `ev.item`, `ev.value`).
@@ -96,6 +96,7 @@ function ComboBox:open()
     for i, opt in ipairs(self.options) do
         items[i] = {
             text = optionText(opt),
+            icon = type(opt) == "table" and opt.icon or nil,
             enabled = optionEnabled(opt),
             checked = i == current,
             action = function() self:_pick(i) end,

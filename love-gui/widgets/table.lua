@@ -202,7 +202,8 @@ function Table:drawHeader(r, x, y, w, h)
         local painted = Style.paint(self, r, "headerPaint", cx, y, cwid, h, headerInfo)
         anyPainted = anyPainted or painted
         if r:pushClip(cx, y, cwid, h) then
-            r:printIn(title, cx + pad, y, cwid - 2 * pad, h, col.align or "left", fg, font)
+            r:iconText(col.headerIcon, title, cx + pad, y, cwid - 2 * pad, h, col.align or "left", fg, font,
+                nil, self:getStyle("iconGap", 4))
         end
         r:popClip()
         if not painted and i < #self.columns then r:rect(cx + cwid - 1, y + 2, 1, h - 4, border) end
@@ -219,7 +220,9 @@ function Table:drawRow(r, i, x, y, w, h, fg)
     for ci, cwid in ipairs(self:getColumnWidths()) do
         local col = self.columns[ci]
         if r:pushClip(cx, y, cwid, h) then
-            r:printIn(cellText(col, row), cx + pad, y, cwid - 2 * pad, h, col.align or "left", fg, font)
+            local icon = col.icon and col.icon(row)
+            r:iconText(icon, cellText(col, row), cx + pad, y, cwid - 2 * pad, h, col.align or "left", fg, font,
+                nil, self:getStyle("iconGap", 4))
         end
         r:popClip()
         cx = cx + cwid

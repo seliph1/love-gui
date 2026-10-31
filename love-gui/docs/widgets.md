@@ -26,7 +26,7 @@ Todos aceitam as props de `Element` (`x, y, w, h, visible, enabled, style, layou
 | `Container` | `clipChildren` (padrão `true`), `transparent`, `overflow`/`overflowX`/`overflowY` (ver `layouts.md`) | `setLayout`, `add`, `setOverflow`, `scrollTo`, `scrollIntoView` |
 | `Label` | `text`, `align`, `wrap`, `markup` | `setText`, `setMarkup`. Transparente ao mouse. Com `markup = true` o texto aceita `[color=#f80]..[/color]` (hex `#rgb`/`#rrggbb`/`#rrggbbaa` ou nome), aninhável; `[[` é um `[` literal; tags inválidas ficam como texto. Só cor por enquanto (sem negrito/itálico/links) — ver `render/markup.lua` |
 | `Separator` | `vertical`, `thickness` (1) | Transparente ao mouse |
-| `Button` | `text`, `align` | `"action"`, `setText`, `activate()` |
+| `Button` | `text`, `align`, `icon`, `iconPosition`, `iconSize` | `"action"`, `setText`, `activate()` |
 | `Checkbox` | `text`, `checked` | `"change"`, `setChecked(v, silent)`, `toggle()` |
 | `Radio` | `text`, `checked`, `group` | Como Checkbox; marcar desmarca os irmãos do mesmo `group`; clicar no marcado não desmarca |
 | `Toggle` | `text`, `checked` | Como Checkbox (interruptor) |
@@ -43,6 +43,26 @@ Todos aceitam as props de `Element` (`x, y, w, h, visible, enabled, style, layou
 ### SpinBox
 
 Campo numérico (um `TextInput`) com dois botões à direita. O texto digitado só vira valor ao confirmar (Enter, perda de foco, setas ou botões): é convertido (aceita `,` decimal), ajustado a `step` a partir de `min` e limitado a `[min, max]`; texto inválido volta ao valor atual. Cima/Baixo somam/subtraem `step`, PageUp/PageDown 10 passos, a roda do mouse faz o mesmo com o foco; os botões repetem ao segurar e capturam o mouse. Estilo `spinbox` (herda `input`): `spinWidth`, `spinInset`, `button`, `buttonActive`, `arrow` e, em temas com sprites, `spinSkin` (imagem dos dois botões empilhados). O `"change"` de texto do TextInput não é emitido. Sem sufixo/prefixo, sem arrastar o rótulo para ajustar e sem `wrap` (dar a volta nos limites).
+
+## Ícones
+
+`render/icons.lua` (`GUI.Icons`) resolve ícones por nome em atlas de sprites 16×16: `"accept_button"` (procura nos conjuntos de `Icons.order`) ou `"conjunto:nome"` (`"food:Apple"`). Conjuntos embutidos: `fatcow` (Farm-Fresh Web Icons, 3935 ícones, CC BY 3.0 — veja `CREDITS.md`) e `food`; os índices estão em `assets/icons/*.lua`. `Icons.register(nome, { index = tabela|"módulo", image = "arquivo.png" })` adiciona outros, `Icons.has/size(ref)` consultam.
+
+- `Renderer:icon(ref, x, y [, size [, color]])` desenha (textura e quads em cache por renderer; escala inteira mantém a pixel art nítida). Devolve `false` se o ícone não existe.
+- `Button`: `icon`, `iconPosition = "left"|"right"`, `iconSize`, `setIcon()`; estilo `iconGap` (4). Sem `text` vira botão só de ícone. Desativado, o ícone fica semitransparente.
+- `Menu`/`MenuBar` (itens): `{ text = "Abrir", icon = "folder" }`, `iconSize` opcional. O ícone ocupa a coluna do marcador (que alarga sozinha) e substitui o `checked`.
+
+- `Renderer:iconText(ref, texto, x, y, w, h, align, cor, fonte [, size [, gap [, iconColor]]])`: ícone + texto como um bloco alinhado (sem ícone válido, igual a `printIn`). É o que os widgets abaixo usam; o espaço entre os dois é o estilo `iconGap` (4).
+- `Label`: `icon`, `iconSize`, `setIcon()` (ignorado com `wrap` ou `markup`).
+- `List`: `item.icon` (itens-tabela) ou `getIcon(item)`.
+- `Tree`: `node.icon`, depois da seta de expandir.
+- `Table`: coluna com `icon = function(row) return "nome" end` (por célula) e `headerIcon = "nome"` (no título).
+- `Tabs`: `addTab(título, conteúdo, índice, ícone)` e `setTabIcon(i, ícone)`; o ícone alarga a aba. Aba desativada deixa o ícone semitransparente.
+- `Window`: `icon`/`iconSize` e `setIcon()` na barra de título (a barra padrão tem 22 px; o ícone de 16 cabe).
+
+- `Checkbox`/`Radio`/`Toggle`: `icon`, `iconSize`, `setIcon()`, entre o indicador e o texto.
+- `Dropdown`/`ComboBox`: opções `{ text = "Maçã", icon = "food:Apple" }`. O `Dropdown` mostra o ícone da opção escolhida no campo e na medida de largura; o `ComboBox` (campo editável) só o mostra na lista.
+- `Accordion`: `addSection(título, conteúdo, { icon = "folder" })` e `setIcon(i, ícone)`.
 
 ## Texto e edição (Fase 8)
 

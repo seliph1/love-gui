@@ -35,16 +35,17 @@ function Titlebar:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
     local pad = self:getStyle("padding", 6)
     if self.window and self.window:getFloatOffset() > 0 then -- banner: texto centralizado, botões fora dele
-        r:printIn(self.window.title, x + pad, y, math.max(0, self.w - 2 * pad), self.h, "center",
-            self:getStyle("fg"), Style.font(self, r))
+        r:iconText(self.window.icon, self.window.title, x + pad, y, math.max(0, self.w - 2 * pad), self.h,
+            "center", self:getStyle("fg"), Style.font(self, r), self.window.iconSize, self:getStyle("iconGap", 4))
         return
     end
     local right = self.w
     for _, c in ipairs(self.children) do
         if c.visible and c.x < right then right = c.x end
     end
-    r:printIn(self.window and self.window.title or "", x + pad, y, math.max(0, right - 2 * pad),
-        self.h, "left", self:getStyle("fg"), Style.font(self, r))
+    local win = self.window
+    r:iconText(win and win.icon, win and win.title or "", x + pad, y, math.max(0, right - 2 * pad),
+        self.h, "left", self:getStyle("fg"), Style.font(self, r), win and win.iconSize, self:getStyle("iconGap", 4))
 end
 
 return Titlebar
