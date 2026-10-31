@@ -30,7 +30,8 @@ machine**. `draw` includes the cost of LÖVE's graphics calls, which dominates t
 
 `flat_widgets` (hundreds to thousands of widgets in Flex, with clipping), `deep_nesting` (40 levels
 of nested Flex), `grid` (500 to 8000 cells), `big_list` (100 thousand items) and `big_table`
-(50 thousand rows) — these two virtualized —, and `windows` (10 overlapping windows).
+(50 thousand rows) — these two virtualized —, `windows` (10 overlapping windows) and `markdown` (10 KB and 51 KB
+documents with headings, lists, code and tables).
 
 ### Reference results
 
@@ -46,6 +47,8 @@ LuaJIT 2.1, LÖVE 12 (nightly), `dark` theme, 960×600 window:
 | big_list (100 thousand) | 3 | 0.02 ms | 0.001 ms | 0.0001 ms | 0.20 ms |
 | big_table (50 thousand) | 3 | 0.02 ms | 0.001 ms | 0.0001 ms | 0.50 ms |
 | windows (10) | 202 | 0.09 ms | 0.007 ms | 0.0003 ms | 1.3 ms |
+| markdown (~10 KB) | 3 | 1.8 ms | 0.002 ms | 0.0001 ms | 0.14 ms |
+| markdown (~51 KB) | 3 | 8.9 ms | 0.003 ms | 0.0003 ms | 0.12 ms |
 
 Conclusions from the measurements:
 
@@ -115,3 +118,19 @@ bars changed the width twice per frame and redid the line wrapping of the whole 
 TextInput 13 thousand chars 7.2→0.15 ms; 200 thousand 108→0.24 ms; TextArea 13 thousand 5.3→0.3 ms.
 Limitation: selecting a whole very long line still measures the selected text every frame (~2 ms with 13
 thousand chars).
+
+## Markdown viewer
+
+Scenario `markdown` (`love . --bench markdown`): documents of 20 and 100 sections (~10 KB and ~51 KB) with
+headings, styled paragraphs, lists, a quote, a Lua code block and a table. What the first version cost and
+what changed (51 KB document, same machine):
+
+| Step | First version | Now | What changed |
+|---|---:|---:|---|
+| Layout (text, width or theme change) | 353 ms | 8.9 ms | `TextBatch`es are built on first draw (and dropped when offscreen) instead of at layout; word widths are cached per font; items are plain tables drawn by shared functions (no closure per item); a single layout pass when the scrollbar guess is right |
+| Window resize (width) | 337 ms | ~9 ms | same as above |
+| Resize in height only | 337 ms | ~0 ms | no re-layout unless the scrollbar appears or disappears |
+| Draw (warm frame) | 0.2–5 ms | ~0.15 ms | vertical bands find the visible items without scanning the document |
+| Scrolling through the whole document | — | ~1 ms/frame | batches are created for lines that come into view and released afterwards (at most ~600 live) |
+
+Text is positioned on whole pixels everywhere, including inside the batches: fractional offsets blur glyphs.

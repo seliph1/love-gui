@@ -158,6 +158,7 @@ function Showcase.build(gui)
         for _, line in ipairs({
             "Buttons and selection — Button, Checkbox, Radio, Toggle",
             "Inputs — TextInput, TextArea, SpinBox, Slider, Dropdown, ProgressBar",
+            "Markdown — Markdown viewer with live preview",
             "Lists and data — List, Tree, Table, ListView",
             "Menus and notices — Menu, Toast, Tooltip, Tabs",
             "Images — Image with stretch/contain/cover/none, align, region (atlas), filter and tint",
@@ -256,14 +257,6 @@ function Showcase.build(gui)
             code:setLanguage(sample[1])
             code:setText(sample[2], true)
             say("Language:" .. ev.item)
-
-        c = card(p, "Markdown", "GUI.Markdown renders Markdown (headings, emphasis, lists, quotes, links, highlighted code). Edit the source below: the preview updates live. Click a link.")
-        local mdSource = c:add(GUI.TextArea.new({ rows = 6, layoutProps = AUTO }))
-        local mdView = c:add(GUI.Markdown.new({ layoutProps = { height = 280 } }))
-        mdSource:setText("# Markdown\n\nSupports **bold**, *italic*, ~~strike~~ and `code`, plus [links](https://love2d.org).\n\n- [x] Lists and tasks\n  - nested\n- [ ] Tables (not yet)\n\n> Quotes with *emphasis*.\n\n```lua\nprint(\"highlighted\", 42)\n```")
-        mdView:setText(mdSource:getText())
-        mdSource:on("change", function() mdView:setText(mdSource:getText()) end)
-        mdView:on("link", function(ev) say("Link: " .. ev.url) end)
         end)
 
         c = card(p, "SpinBox and Slider", "Numeric values with limits and step.")
@@ -291,6 +284,19 @@ function Showcase.build(gui)
         cb:on("select", function(ev) say("Chosen color:" .. ev.item) end)
         cb:on("submit", function(ev) say("Typed color:" .. ev.text) end)
         addPage(p, "Inputs")
+    end
+
+    -- Page: Markdown -------------------------------------------------------------------------
+    do
+        local p = page("Markdown", "GUI.Markdown renders Markdown: headings, emphasis, lists, quotes, tables, links and highlighted code, with text selection.")
+        local c = card(p, "Live preview", "Edit the source: the preview updates as you type. Click a link to see the \"link\" event.")
+        local source = c:add(GUI.CodeEditor.new({ language = "markdown", rows = 10, layoutProps = AUTO }))
+        local view = c:add(GUI.Markdown.new({ layoutProps = { height = 320 } }))
+        source:setText("# Markdown\n\nSupports **bold**, *italic*, ~~strike~~ and `code`, plus [links](https://love2d.org).\n\n- [x] Lists and tasks\n  - nested\n- [x] Tables and text selection\n\n| Widget | Align | Notes |\n|:--|:-:|--:|\n| `Label` | center | static **text** |\n| `Markdown` | right | drag to select, Ctrl+C to copy |\n\n> Quotes with *emphasis*.\n\n```lua\nprint(\"highlighted\", 42)\n```", true)
+        view:setText(source:getText())
+        source:on("change", function() view:setText(source:getText()) end)
+        view:on("link", function(ev) say("Link: " .. ev.url) end)
+        addPage(p, "Markdown")
     end
 
     -- Page: Lists and data -------------------------------------------------------------------

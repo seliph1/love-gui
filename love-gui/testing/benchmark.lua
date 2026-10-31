@@ -151,6 +151,45 @@ local function textScene(ctx, spec)
     field.field:setSelection(field.field:getTextLength(), field.field:getTextLength()) -- cursor at the end, as after pasting
 end
 
+-- A Markdown document of `count` sections (headings, styled paragraphs, lists, quote, code, table),
+-- scrolled to the middle. The widget only lays out when dirty, so `layoutSelf` is wrapped to make the
+-- benchmark's layout stage measure the real thing (the parse is cached, as in use: text changes are rare
+-- and width changes are what costs).
+local MD_SECTION = [=[
+## Section %d
+
+A paragraph with **bold**, *italic*, `inline code`, a [link](https://love2d.org) and enough plain text to wrap over
+several lines when the viewer is narrow, because real READMEs are mostly paragraphs like this one, again and again.
+
+- first item with `code`
+- second item with **bold** text
+  - nested item
+
+> A quote with *emphasis* inside it.
+
+```lua
+local function f(x)
+  return x * 2 -- comment
+end
+```
+
+| name | value | notes |
+|------|:-----:|------:|
+| a    | 1     | first |
+| b    | 2     | second |
+
+]=]
+
+function scenes.markdown(ctx, count)
+    local parts = {}
+    for i = 1, count do parts[i] = MD_SECTION:format(i) end
+    local md = ctx:add(GUI.Markdown.new({ x = 0, y = 0, w = ctx.root.w, h = ctx.root.h, text = table.concat(parts) }))
+    local layoutSelf = md.layoutSelf
+    md.layoutSelf = function(self) self._dirty = true; layoutSelf(self) end
+    ctx:update(0)
+    md:scrollTo(md:getContentHeight() / 2)
+end
+
 Bench.scenes = {
     { name = "flat_widgets (150 rows, 450 widgets)", build = scenes.flat_widgets, arg = 150 },
     { name = "flat_widgets (1000 rows, 3000 widgets)", build = scenes.flat_widgets, arg = 1000 },
@@ -164,6 +203,8 @@ Bench.scenes = {
     { name = "big_list (100000 items)", build = scenes.big_list, arg = 100000 },
     { name = "big_table (50000 rows)", build = scenes.big_table, arg = 50000 },
     { name = "windows (10 windows)", build = scenes.windows, arg = 10 },
+    { name = "markdown (20 sections, ~10 KB)", build = scenes.markdown, arg = 20 },
+    { name = "markdown (100 sections, ~51 KB)", build = scenes.markdown, arg = 100 },
     { name = "text_input (13k chars, 1 line)", build = textScene, arg = { chars = 13000 } },
     { name = "text_input (200k chars, 1 line)", build = textScene, arg = { chars = 200000 } },
     { name = "text_area (13k chars, no wrap)", build = textScene, arg = { chars = 13000, multiline = true } },

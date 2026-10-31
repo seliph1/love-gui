@@ -29,7 +29,8 @@ local Events = {}
 ---@field key? love.KeyConstant          # keydown/keyup
 ---@field scancode? love.Scancode
 ---@field isrepeat? boolean
----@field text? string                   # textinput; "change" of TextInput/TextArea
+---@field text? string                   # textinput; "change" of TextInput/TextArea; "select" of Markdown (selected text)
+---@field url? string                    # "link" of Markdown
 ---@field value? any                     # "change" of Checkbox/Radio/Toggle/Slider/SpinBox/Scrollbar/Dropdown
 ---@field index? integer                 # "change"/"activate"/"select" of lists, menus, tabs and dropdown
 ---@field indices? integer[]             # "change" of RowView (multiple selection)

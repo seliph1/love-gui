@@ -315,15 +315,25 @@ Limitations: the arrow is made of rectangles (no animated rotation), no internal
 body is measured again on every layout (cheap for a few sections).
 
 ### Markdown
-`GUI.Markdown.new({ text = "# Title\n...", baseDir = "docs" })`: a scrollable viewer for Markdown
+`GUI.Markdown.new({ text = "# Title\n...", baseDir = "docs" })`: a scrollable, selectable viewer for Markdown
 (`setText(md)`, `setFile(path)` reading through `love.filesystem`). Supports headings, paragraphs,
 **bold**, *italic*, ~~strike~~, `inline code`, links (also bare URLs), nested bullet/ordered/task lists,
-block quotes, rules, images (local files; a placeholder when missing) and fenced code with syntax
-highlighting (`Syntax.get(lang)`). Clicking a link emits `"link"` (`ev.url`); the widget never opens
-URLs itself. Style (`markdown`): `link`, `codeBg`, `quoteBar`, `rule`, `monoFontPath` plus the usual
-`bg`/`fg`/`padding`. The parser (`render/markdown.lua`) has no LÖVE dependency. Text is drawn from
-`TextBatch`es (one per font/style per line); italics shear the batch with `draw`'s `kx`. Tables are shown
-as plain code, code lines are clipped (not wrapped) and there is no text selection yet.
+block quotes, rules, GFM tables (column alignment, cells that wrap), images (local files; a placeholder when
+missing) and fenced code with syntax highlighting (`Syntax.get(lang)`).
+- **Links:** clicking one emits `"link"` (`ev.url`); the widget never opens URLs itself.
+- **Selection:** drag, double click (word), triple click (line), `Ctrl+A`, `Ctrl+C`, `Esc` to clear;
+  `getSelectedText()`, `selectAll()`, `clearSelection()` and a `"select"` event (`ev.text`). Copied text keeps
+  paragraph breaks, list markers and tab-separated table cells.
+- **Style (`markdown`):** `link`, `codeBg`, `quoteBar`, `rule`, `monoFontPath`, `selection` plus the usual
+  `bg`/`fg`/`padding`/`fontSize`.
+- **How it draws:** the parser (`render/markdown.lua`) has no LÖVE dependency. Layout runs only when the text, the
+  width or the theme changes (a height-only resize does not) and produces flat draw items; drawing visits just the
+  viewport, found through vertical bands. Text lines are drawn from `TextBatch`es created on first use and dropped
+  when offscreen, always on whole pixels (so glyphs stay sharp); italics shear the batch with `draw`'s `kx`, using a
+  `nearest`-filtered copy of the font.
+- **Limits:** code lines are clipped, not wrapped; images load from local files only; the selection is cleared when
+  the layout changes (resize, theme).
+Cost (see `love . --bench markdown`): ~2 ms to lay out 10 KB of Markdown, ~9 ms for 51 KB, ~0.15 ms per frame.
 
 ### LogView
 `GUI.LogView.new({ maxLines = 1000, autoScroll = true, showTime = false, levelColors = {...} })`: a scrollable,

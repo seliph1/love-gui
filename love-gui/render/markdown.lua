@@ -2,7 +2,7 @@
 ---
 --- Blocks: heading (#..######), paragraph, fenced code (``` / ~~~), block quote (>), bullet and
 --- ordered lists (nested, with `[ ]`/`[x]` task items), horizontal rule, image-only paragraph.
---- Tables are parsed as raw `code` blocks for now. Inline: **bold**, *italic*/_italic_, ~~strike~~,
+--- GFM tables (with `:---:` alignment). Inline: **bold**, *italic*/_italic_, ~~strike~~,
 --- `code`, [text](url), ![alt](url), <url> and bare http(s):// links, backslash escapes, hard breaks.
 --- Unknown or unbalanced syntax stays as literal text.
 ---@class GUI.MdSpan
@@ -16,7 +16,7 @@
 ---@field brk boolean|nil        # hard line break (the span has no visible text)
 
 ---@class GUI.MdBlock
----@field type "heading"|"paragraph"|"code"|"quote"|"list"|"hr"|"image"
+---@field type "heading"|"paragraph"|"code"|"quote"|"list"|"hr"|"image"|"table"
 ---@field level integer|nil     # heading: 1..6
 ---@field spans GUI.MdSpan[]|nil
 ---@field lang string|nil       # code: language of the fence
@@ -27,6 +27,9 @@
 ---@field items { blocks: GUI.MdBlock[], task: "checked"|"unchecked"|nil }[]|nil
 ---@field src string|nil        # image
 ---@field alt string|nil
+---@field header GUI.MdSpan[][]|nil   # table: spans of each header cell
+---@field aligns ("left"|"center"|"right")[]|nil
+---@field rows GUI.MdSpan[][][]|nil   # table: rows of cells
 
 local Markdown = {}
 
@@ -229,6 +232,27 @@ local function isTableSep(l)
     return l and l:find("|", 1, true) and l:match("^%s*|?%s*:?%-+:?%s*|[%s|:%-]*$") ~= nil
 end
 
+-- Splits a table row into trimmed cell strings (`\|` is a literal pipe, outer pipes are optional).
+local function splitCells(l)
+    l = l:match("^%s*(.-)%s*$")
+    if l:sub(1, 1) == "|" then l = l:sub(2) end
+    if l:sub(-1) == "|" and l:sub(-2, -2) ~= "\\" then l = l:sub(1, -2) end
+    local cells, buf = {}, {}
+    local i = 1
+    while i <= #l do
+        local c = l:sub(i, i)
+        if c == "\\" and l:sub(i + 1, i + 1) == "|" then
+            buf[#buf + 1] = "|"; i = i + 2
+        elseif c == "|" then
+            cells[#cells + 1] = table.concat(buf):match("^%s*(.-)%s*$"); buf = {}; i = i + 1
+        else
+            buf[#buf + 1] = c; i = i + 1
+        end
+    end
+    cells[#cells + 1] = table.concat(buf):match("^%s*(.-)%s*$")
+    return cells
+end
+
 local parseBlocks
 
 local function parseList(lines, i, n)
@@ -311,9 +335,30 @@ parseBlocks = function(lines)
             list, i = parseList(lines, i, n)
             blocks[#blocks + 1] = list
         elseif l:find("|", 1, true) and isTableSep(lines[i + 1]) then
-            local rows = {}
-            while i <= n and not isBlank(lines[i]) do rows[#rows + 1] = lines[i]; i = i + 1 end
-            blocks[#blocks + 1] = { type = "code", text = table.concat(rows, "\n") }
+            local head, seps = splitCells(l), splitCells(lines[i + 1])
+            if #head == #seps then
+                local aligns = {}
+                for c, sep in ipairs(seps) do
+                    local left, right = sep:sub(1, 1) == ":", sep:sub(-1) == ":"
+                    aligns[c] = (left and right) and "center" or right and "right" or left and "left" or nil
+                end
+                local ncols = #head
+                local header = {}
+                for c = 1, ncols do header[c] = Markdown.parseInline(head[c]) end
+                local rows = {}
+                i = i + 2
+                while i <= n and not isBlank(lines[i]) and not startsBlock(lines[i]) do
+                    local cells, row = splitCells(lines[i]), {}
+                    for c = 1, ncols do row[c] = Markdown.parseInline(cells[c] or "") end -- missing cells are empty
+                    rows[#rows + 1] = row
+                    i = i + 1
+                end
+                blocks[#blocks + 1] = { type = "table", header = header, aligns = aligns, rows = rows }
+            else
+                -- the delimiter row does not match the header: plain paragraph
+                blocks[#blocks + 1] = { type = "paragraph", spans = Markdown.parseInline(l) }
+                i = i + 1
+            end
         else
             local para = { l }
             i = i + 1

@@ -38,6 +38,7 @@ local builtin = {  -- modules loaded only when the language is requested
     json = { "json", "jsonc" },
     xml = { "xml", "html", "xhtml", "svg", "xaml" },
     bbcode = { "bbcode", "bb" },
+    markdown = { "markdown", "md", "mdown" },
     glsl = { "glsl", "frag", "vert", "shader" },
 }
 for name, names in pairs(builtin) do

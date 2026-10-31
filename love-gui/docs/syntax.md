@@ -35,6 +35,7 @@ palette applies, chosen by the luminance of `bg`. Also: `currentLine`, `gutterBg
 | `json` | `jsonc` (accepts comments) |
 | `xml` | `html`, `xhtml`, `svg`, `xaml` |
 | `bbcode` | `bb` |
+| `markdown` | `md`, `mdown` (fenced code is highlighted with the lexer of its language) |
 | `glsl` | `frag`, `vert`, `shader` (LÖVE's dialect: `extern`, `Image`, `Texel`) |
 
 `GUI.Syntax.get(name)` returns the lexer, `GUI.Syntax.forFile("a.lua")` picks one by extension.
