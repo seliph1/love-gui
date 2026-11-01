@@ -131,6 +131,13 @@ return {
             focusColor = "@focus", focusPaint = P.noFocus,
         },
 
+        splitter = { bg = "@surface", paint = P.splitter },
+        accordion = {
+            headerHeight = 24, headerBg = "@surface", bodyBg = "@surface", borderWidth = 2,
+            headerPaint = P.accordionHeader, borderPaint = P.accordionBody,
+            pressedOffset = 1, focusPaint = P.focus(4),
+        },
+
         separator = { fg = "@bevelShadow", highlight = "@bevelHi", paint = P.separator },
         tooltip = { bg = "@tooltipBg", borderWidth = 1, borderColor = "@bevelDark" },
 

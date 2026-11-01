@@ -15,6 +15,7 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+local Glyphs = require(base .. ".render.glyphs")
 
 ---Properties of `GUI.Table.new`.
 ---@class GUI.TableProps : GUI.RowViewProps
@@ -230,12 +231,16 @@ function Table:drawHeader(r, x, y, w, h)
         local col = self.columns[i]
         headerInfo.index, headerInfo.sorted = i, col == self.sortColumn
         local title = tostring(col.title or "")
-        if col == self.sortColumn then title = title .. (self.sortDesc and " v" or " ^") end
         local painted = Style.paint(self, r, "headerPaint", cx, y, cwid, h, headerInfo)
         anyPainted = anyPainted or painted
+        local gw = headerInfo.sorted and Glyphs.size("down") + 4 or 0 -- room for the sort arrow, on the right
         if r:pushClip(cx, y, cwid, h) then
-            r:iconText(col.headerIcon, title, cx + pad, y, cwid - 2 * pad, h, col.align or "left", fg, font,
-                nil, self:getStyle("iconGap", 4))
+            r:iconText(col.headerIcon, title, cx + pad, y, math.max(0, cwid - 2 * pad - gw), h, col.align or "left", fg,
+                font, nil, self:getStyle("iconGap", 4))
+            if headerInfo.sorted then
+                local aw = Glyphs.size("down")
+                Glyphs.draw(r, self.sortDesc and "down" or "up", cx + cwid - pad - aw, y, aw, h, fg)
+            end
         end
         r:popClip()
         if not painted and i < #self.columns then r:rect(cx + cwid - 1, y + 2, 1, h - 4, border) end

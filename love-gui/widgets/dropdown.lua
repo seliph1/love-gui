@@ -10,6 +10,7 @@ local Menu = require(prefix .. ".menu")
 local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+local Glyphs = require(base .. ".render.glyphs")
 local Icons = require(base .. ".render.icons")
 
 ---Properties of `GUI.Dropdown.new`.
@@ -197,8 +198,11 @@ function Dropdown:drawSelf(r, x, y)
     if Style.drawIcon(self, r, "arrowSkin", x + self.w - arrow - 2, y, arrow, self.h) then return end
     local open = self:isOpen()
     local glyph = open and self:getStyle("arrowTextOpen") or self:getStyle("arrowText")
-    r:printIn(glyph or (open and "^" or "v"), x + self.w - arrow, y, arrow, self.h, "center",
-        self:getStyle("fg"), font)
+    if glyph then
+        r:printIn(glyph, x + self.w - arrow, y, arrow, self.h, "center", self:getStyle("fg"), font)
+    else
+        Glyphs.draw(r, open and "up" or "down", x + self.w - arrow, y, arrow, self.h, self:getStyle("fg"))
+    end
 end
 
 return Dropdown

@@ -23,6 +23,7 @@ local Widget = require(prefix .. ".widget")
 local Container = require(prefix .. ".container")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+local Glyphs = require(base .. ".render.glyphs")
 local Icons = require(base .. ".render.icons")
 
 ---Properties of `GUI.Tabs.new`.
@@ -467,10 +468,10 @@ function Tabs:handleEvent(ev)
     end
 end
 
-local function drawArrow(r, x, y, w, h, label, color, bg, border, bw, radius, font)
+local function drawArrow(r, x, y, w, h, glyph, color, bg, border, bw, radius)
     r:rect(x, y, w, h, bg, radius)
     if bw > 0 then r:border(x, y, w, h, border, bw, radius) end
-    r:printIn(label, x, y, w, h, "center", color, font)
+    Glyphs.draw(r, glyph, x, y, w, h, color)
 end
 
 local DISABLED_ICON = { 1, 1, 1, 0.45 }
@@ -547,8 +548,8 @@ function Tabs:drawSelf(r, x, y)
     if m.over then
         r:popClip()
         -- arrows at the ends; the one on the side with no more tabs is dimmed
-        drawArrow(r, x, y + 2, m.btn, hh - 2, "<", m.scroll > 0 and fg or disabledFg, tabBg, border, bw, radius, font)
-        drawArrow(r, x + self.w - m.btn, y + 2, m.btn, hh - 2, ">", m.scroll < m.max and fg or disabledFg, tabBg, border, bw, radius, font)
+        drawArrow(r, x, y + 2, m.btn, hh - 2, "left", m.scroll > 0 and fg or disabledFg, tabBg, border, bw, radius)
+        drawArrow(r, x + self.w - m.btn, y + 2, m.btn, hh - 2, "right", m.scroll < m.max and fg or disabledFg, tabBg, border, bw, radius)
     end
 end
 

@@ -19,6 +19,7 @@
 -- with `pause()`.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
+local Glyphs = require(prefix:gsub("%.widgets$", "") .. ".render.glyphs")
 
 ---Properties of `GUI.Carousel.new`.
 ---@class GUI.CarouselProps : GUI.ElementProps
@@ -315,7 +316,7 @@ end
 local function drawArrow(self, r, x, y, dir)
     local radius = ARROW / 2
     r:rect(x, y, ARROW, ARROW, self:getStyle("arrowBg"), radius)
-    r:printIn(dir < 0 and "<" or ">", x, y, ARROW, ARROW, "center", self:getStyle("arrowFg"), self:getFont())
+    Glyphs.draw(r, dir < 0 and "chevron_left" or "chevron_right", x, y, ARROW, ARROW, self:getStyle("arrowFg"))
 end
 
 function Carousel:drawSelf(r, x, y)

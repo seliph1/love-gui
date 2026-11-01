@@ -27,6 +27,9 @@ local Icons = require(prefix .. ".icons")
 ---@field meshes table|nil            # gradient cache (start color -> end color -> mesh)
 ---@field saved table|nil
 ---@field iconCache table            # icon textures and quads (render/icons.lua)
+---@field maskCache table|nil         # images of `Renderer:mask` (rows -> Image)
+---@field maskFlat table|nil          # fallback rows of `Renderer:mask` without images
+---@field maskPalette table|nil
 local Renderer = {}
 Renderer.__index = Renderer
 
@@ -248,6 +251,61 @@ function Renderer:bitmap(x, y, rows, palette)
             i = j + 1
         end
     end
+end
+
+-- Pixel art in one color (every character except "." is painted): the rows become a white image once
+-- (cached per `rows` table, so keep them in a module-level constant) and are drawn tinted, a single draw
+-- call and the color stays free (text, disabled, selected...). Without `love.image` (tests), falls back to `bitmap`.
+local function maskImage(self, rows)
+    local cache = self.maskCache
+    if not cache then cache = setmetatable({}, { __mode = "k" }); self.maskCache = cache end
+    local img = cache[rows]
+    if img == nil then
+        img = false
+        local gfx = self.gfx
+        if love and love.image and gfx.newImage then
+            local w = 0
+            for i = 1, #rows do w = math.max(w, #rows[i]) end
+            local data = love.image.newImageData(w, #rows)
+            for ry = 1, #rows do
+                local row = rows[ry]
+                for rx = 1, #row do
+                    if row:sub(rx, rx) ~= "." then data:setPixel(rx - 1, ry - 1, 1, 1, 1, 1) end
+                end
+            end
+            img = gfx.newImage(data)
+            img:setFilter("nearest", "nearest")
+        end
+        cache[rows] = img
+    end
+    return img
+end
+
+--- Single-color pixel art: like `bitmap`, but every character except "." takes `color`, and it is drawn
+--- from a cached image. `rows` should be a constant table (it is the cache key). Use integer coordinates.
+---@param x number
+---@param y number
+---@param rows string[]
+---@param color GUI.Color
+function Renderer:mask(x, y, rows, color)
+    local img = maskImage(self, rows)
+    if not img then
+        local pal = self.maskPalette
+        if not pal then pal = { X = false }; self.maskPalette = pal end
+        pal.X = color
+        local flats = self.maskFlat
+        if not flats then flats = setmetatable({}, { __mode = "k" }); self.maskFlat = flats end
+        local flat = flats[rows]
+        if not flat then -- every non-"." character is painted with the "X" key
+            flat = {}
+            for i = 1, #rows do flat[i] = rows[i]:gsub("[^.]", "X") end
+            flats[rows] = flat
+        end
+        return self:bitmap(x, y, flat, pal)
+    end
+    local gfx = self.gfx
+    setColor(gfx, color, self.alpha)
+    gfx.draw(img, x, y)
 end
 
 --- 1 px dashed outline (alternating pixels), inside (x, y, w, h): the Windows focus indicator.

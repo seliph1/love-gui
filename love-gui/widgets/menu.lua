@@ -21,6 +21,7 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+local Glyphs = require(base .. ".render.glyphs")
 local Icons = require(base .. ".render.icons")
 
 local DISABLED_ICON = { 1, 1, 1, 0.45 }
@@ -389,7 +390,8 @@ function Menu:drawSelf(r, x, y)
                     r:printIn(item.text or "", x + bw + pad + check, ry, iw - check - 2 * pad, rh,
                         "left", color, font)
                     if item.items then
-                        r:printIn(">", x + bw, ry, iw - pad, rh, "right", color, font)
+                        local gw = Glyphs.size("right")
+                        Glyphs.draw(r, "right", x + bw + iw - pad - gw, ry, gw, rh, color)
                     elseif item.shortcut then
                         r:printIn(item.shortcut, x + bw, ry, iw - pad, rh, "right", color, font)
                     end

@@ -49,7 +49,6 @@ local GLYPHS = {
         "XXXXXX..",
     },
 }
-local glyphPalette = {} -- reused on every draw
 
 -- kind: "close" | "minimize" | "maximize" | "restore"
 local ControlButton = Button:extend()
@@ -77,8 +76,7 @@ function ControlButton:drawSelf(r, x, y)
     local gy = y + math.floor((h - #rows) / 2)
     if self.kind == "minimize" then gy = y + h - 5 - math.floor((h - #rows) / 2) end -- the bar stays at the bottom
     if self.pressed then gx, gy = gx + 1, gy + 1 end
-    glyphPalette.X = fg
-    r:bitmap(gx, gy, rows, glyphPalette)
+    r:mask(gx, gy, rows, fg)
 end
 
 Controls.Button = ControlButton

@@ -153,7 +153,8 @@ function Showcase.build(gui)
 
     -- Page: Home -----------------------------------------------------------------------------
     do
-        local p = page("Home", "GUI library for LÖVE 12. Pick a category on the left; switch the theme in the top bar and use F12 for debug mode.")
+        local p = page("Home", "GUI library for LÖVE 12. Pick a category on the left to see the widgets live, switch the theme in the top bar, use F12 for debug mode, and read the project documentation below.")
+        --[[
         local c = card(p, "What's here")
         for _, line in ipairs({
             "Buttons and selection — Button, Checkbox, Radio, Toggle",
@@ -168,11 +169,86 @@ function Showcase.build(gui)
             "Core — mouse capture, propagation, clipping, focus",
         }) do
             c:add(GUI.Label.new({ text = line, layoutProps = AUTO }))
-        end
+        end]]
         local k = card(p, "Keyboard", "Tab / Shift+Tab move between controls; Enter and Space activate; arrows adjust sliders, lists and menus.")
         local r = row(k)
         r:add(GUI.Button.new(autoW({ text = "Try Tab" })))
         r:add(GUI.Checkbox.new(autoW({ text = "and Space" })))
+
+        -- Documentation reader: the project's own .md files, rendered by GUI.Markdown.
+        local DOCS = {
+            { "README", "love-gui/README.md" },
+            { "Getting started", "love-gui/docs/getting_started.md" },
+            { "Tutorial", "love-gui/docs/tutorial.md" },
+            { "FAQ", "love-gui/docs/faq.md" },
+            { "Widgets", "love-gui/docs/widgets.md" },
+            { "Layouts", "love-gui/docs/layouts.md" },
+            { "Events", "love-gui/docs/events.md" },
+            { "Themes", "love-gui/docs/themes.md" },
+            { "Keyboard", "love-gui/docs/keyboard.md" },
+            { "Animation", "love-gui/docs/animation.md" },
+            { "Syntax highlighting", "love-gui/docs/syntax.md" },
+            { "Editor support", "love-gui/docs/editor.md" },
+            { "Architecture", "love-gui/docs/architecture.md" },
+            { "Testing", "love-gui/docs/testing.md" },
+            { "Performance", "love-gui/docs/performance.md" },
+            { "Changelog", "love-gui/CHANGELOG.md" },
+            { "Credits", "love-gui/CREDITS.md" },
+        }
+        local docIndex = {}
+        local labels = {}
+        for i, d in ipairs(DOCS) do docIndex[d[2]] = i; labels[i] = d[1] end
+
+        local d = card(p, "Documentation", "Every guide in the repository, rendered with GUI.Markdown. Links between documents open here; drag to select, Ctrl+C to copy.")
+        local reader = GUI.Container.new({ transparent = true, layoutProps = { height = 520 } })
+        reader:setLayout("flex", { direction = "row", gap = 8 })
+        d:add(reader)
+        local docNav = reader:add(GUI.List.new({ layoutProps = { width = 170 } }))
+        local view = reader:add(GUI.Markdown.new({ layoutProps = { grow = 1 } }))
+        docNav:setItems(labels)
+
+        local current
+        local function openDoc(i)
+            local doc = DOCS[i]
+            if not doc then return false end
+            local ok, loaded = pcall(function() return view:setFile(doc[2]) end)
+            if not (ok and loaded) then
+                view:setText("# " .. doc[1] .. "\n\nCould not read `" .. doc[2] .. "`. Run the gallery from the repository root (`love .`).")
+            end
+            current = i
+            return true
+        end
+
+        -- Resolves a relative link ("../README.md#api", "tutorial.md") against the open document.
+        local function resolve(url)
+            local path = url:gsub("#.*$", "")
+            if path == "" or path:match("^%a[%w+.-]*:") then return nil end
+            local parts = {}
+            local base = DOCS[current] and DOCS[current][2]:match("^(.*)/[^/]*$") or ""
+            for seg in (base .. "/" .. path):gmatch("[^/]+") do
+                if seg == ".." then parts[#parts] = nil elseif seg ~= "." then parts[#parts + 1] = seg end
+            end
+            return table.concat(parts, "/")
+        end
+
+        docNav:on("change", function(ev)
+            local i = ev.indices[1]
+            if i and i ~= current and openDoc(i) then say("Doc: " .. DOCS[i][1]) end
+        end)
+        view:on("link", function(ev)
+            local target = resolve(ev.url)
+            local i = target and docIndex[target]
+            if i then
+                docNav:select(i)
+                openDoc(i)
+                say("Doc: " .. DOCS[i][1])
+            else
+                say("Link: " .. ev.url)
+            end
+        end)
+        docNav:select(1)
+        openDoc(1)
+
         addPage(p, "Home")
     end
 

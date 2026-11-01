@@ -10,7 +10,7 @@ local Style = require(base .. ".render.style")
 
 local rad, deg = math.rad, math.deg
 local cos, sin = math.cos, math.sin
-local atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+local atan2 = math.atan2 or math.atan -- LuaJIT has atan2; Lua 5.3+ folds it into atan(y, x)
 
 ---Properties of `GUI.Dial.new`.
 ---@class GUI.DialProps : GUI.ElementProps

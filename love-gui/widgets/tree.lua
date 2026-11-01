@@ -9,6 +9,7 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+local Glyphs = require(base .. ".render.glyphs")
 
 ---Properties of `GUI.Tree.new`.
 ---@class GUI.TreeProps : GUI.RowViewProps
@@ -228,7 +229,7 @@ function Tree:drawRow(r, i, x, y, w, h, fg)
         arrowInfo.expanded = node.expanded and true or false
         if not Style.paint(self, r, "arrowPaint", nx, y, indent, h, arrowInfo)
             and not Style.drawIcon(self, r, prop, nx, y, indent, h) then
-            r:printIn(node.expanded and "v" or ">", nx, y, indent, h, "center", fg, font)
+            Glyphs.draw(r, node.expanded and "down" or "right", nx, y, indent, h, fg)
         end
     end
     r:iconText(node.icon, tostring(node.text or ""), nx + indent, y, w - (nx - x) - indent - pad, h, "left", fg,

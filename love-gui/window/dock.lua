@@ -5,6 +5,7 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local base = prefix:gsub("%.window$", "")
 local Widget = require(base .. ".widgets.widget")
 local Element = require(base .. ".core.element")
+local Style = require(base .. ".render.style")
 
 local Dock = {}
 
@@ -72,6 +73,8 @@ function DockSplitter:handleEvent(ev)
 end
 
 function DockSplitter:drawSelf(r, x, y)
+    -- `paint` (theme): the theme draws the bar itself (e.g. flat face color instead of the border line)
+    if Style.paint(self, r, "paint", x, y, self.w, self.h) then return end
     local ctx = self:getContext()
     local theme = ctx and ctx.theme
     local hovered = self.dragging or (ctx and ctx.input.hovered == self)

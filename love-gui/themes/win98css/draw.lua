@@ -67,7 +67,7 @@ end
 
 -- Pixel art centered in (x, y, w, h), with color `color` on the "X" character.
 local function glyph(r, rows, x, y, w, h, color, dx, dy)
-    r:bitmap(x + floor((w - #rows[1]) / 2) + (dx or 0), y + floor((h - #rows) / 2) + (dy or 0), rows, { X = color })
+    r:mask(x + floor((w - #rows[1]) / 2) + (dx or 0), y + floor((h - #rows) / 2) + (dy or 0), rows, color)
 end
 
 -- 1 px checkerboard (alternating pixels of c1 and c2) anchored to the screen: scrollbar track.
@@ -161,8 +161,7 @@ function P.checkbox(el, r, x, y, w, h)
     fill(el, r, x, y, w, h)
     bevel(el, r, "sunken", x, y, w, h)
     if el.checked then
-        r:bitmap(x + 2 + floor((w - 4 - 7) / 2), y + 2 + floor((h - 4 - 7) / 2), Pixmaps.check,
-            { X = el:getStyle("mark") })
+        r:mask(x + 2 + floor((w - 4 - 7) / 2), y + 2 + floor((h - 4 - 7) / 2), Pixmaps.check, el:getStyle("mark"))
     end
 end
 
@@ -170,7 +169,7 @@ function P.radio(el, r, x, y, w, h)
     local p = palette(el)
     local ox, oy = x + floor((w - 12) / 2), y + floor((h - 12) / 2)
     r:bitmap(ox, oy, Pixmaps.radio, { g = p.shadow, w = p.hi, k = p.dark, l = p.light, f = el:getStyle("bg") })
-    if el.checked then r:bitmap(ox + 4, oy + 4, Pixmaps.radioDot, { X = el:getStyle("mark") }) end
+    if el.checked then r:mask(ox + 4, oy + 4, Pixmaps.radioDot, el:getStyle("mark")) end
 end
 
 -- sunken track (`bg`; the style's `checked` swaps the color) and raised knob that slides
@@ -359,5 +358,26 @@ function P.focus(inset)
 end
 
 function P.noFocus() end
+
+-- Dock splitter: flat face color, like the gap between panes in Windows; while dragged, the
+-- classic dithered (checkerboard) bar.
+function P.splitter(el, r, x, y, w, h)
+    local p = palette(el)
+    if el.dragging then
+        checker(r, x, y, w, h, p.shadow, el:getStyle("bg"))
+    else
+        fill(el, r, x, y, w, h)
+    end
+end
+
+-- Accordion: raised button header (sunken while pressed) and a sunken frame around the body.
+function P.accordionHeader(el, r, x, y, w, h, st, info)
+    fill(el, r, x, y, w, h, "headerBg")
+    bevel(el, r, info.pressed and "pressed" or "raised", x, y, w, h)
+end
+
+function P.accordionBody(el, r, x, y, w, h)
+    bevel(el, r, "sunken", x, y, w, h)
+end
 
 return P

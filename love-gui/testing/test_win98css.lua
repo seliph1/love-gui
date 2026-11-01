@@ -91,6 +91,35 @@ T["bitmap: junta pixels iguais numa linha e ignora '.' e caracteres sem cor"] = 
     A.eq(g.calls[2][3], 8)
 end
 
+T["mask: without love.image falls back to one rectangle per run of the same row"] = function()
+    local g = H.fakeGfx()
+    local r = Renderer.new({ graphics = g })
+    local rows = { "XX.XX", "..Y.." }
+    r:mask(5, 7, rows, { 1, 0, 0 })
+    A.eq(H.countCalls(g, "rectangle"), 3, "any non-'.' character is painted")
+    A.eq(g.calls[1][3], 5); A.eq(g.calls[1][5], 2)
+end
+
+T["mask: real graphics draws a cached image tinted with the color"] = function()
+    local Probe = GUI.Element:extend()
+    local rows = { "X.X", ".X." }
+    local images = {}
+    function Probe:drawSelf(r, x, y)
+        r:mask(x + 1, y + 1, rows, { 1, 0, 0 })
+        r:mask(x + 6, y + 1, rows, { 0, 0, 1 })
+        images[#images + 1] = r.maskCache[rows]
+    end
+    local gui = GUI.new({ width = 12, height = 6 })
+    gui:add(Probe:create({ x = 0, y = 0, w = 12, h = 6 }))
+    local px = render(gui, 12, 6)
+    eqPx(px, 1, 1, { 255, 0, 0 }, "first corner, red")
+    eqPx(px, 2, 2, { 255, 0, 0 }, "center")
+    eqPx(px, 6, 1, { 0, 0, 255 }, "same rows, blue")
+    local _, _, _, a = px(2, 1)
+    A.eq(a, 0, "'.' stays transparent")
+    A.truthy(images[1], "image cached by rows")
+end
+
 T["gradient: sem malha vira faixas de 1 px de c1 a c2"] = function()
     local g = H.fakeGfx()
     local r = Renderer.new({ graphics = g })

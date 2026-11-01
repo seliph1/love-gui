@@ -100,13 +100,19 @@ function Section:drawSelf(r, x, y)
     local ctx = self:getContext()
     local hover = ctx ~= nil and ctx.input.hovered == self and self:isEnabled()
         and ctx.input.my - (self.gy or 0) < hh
-    local bg = self:getStyle("headerBg")
-    if hover then bg = self:getStyle("headerHoverBg", bg) end
-    if bg then r:rect(x, y, w, hh, bg) end
+    local pressed = self.pressed and ctx ~= nil and ctx.input.my - (self.gy or 0) < hh and self:isEnabled()
     local body = self:getStyle("bodyBg")
     if body and self.h > hh then r:rect(x, y + hh, w, self.h - hh, body) end
+    -- `headerPaint` (theme): draws the whole header (e.g. a bevelled button); otherwise a flat `headerBg`
+    if not Style.paint(self, r, "headerPaint", x, y, w, hh, { open = self.open, hover = hover, pressed = pressed }) then
+        local bg = self:getStyle("headerBg")
+        if hover then bg = self:getStyle("headerHoverBg", bg) end
+        if bg then r:rect(x, y, w, hh, bg) end
+    end
 
     local fg = self:isEnabled() and self:getStyle("fg") or self:getStyle("rowDisabled", self:getStyle("fg"))
+    local off = pressed and self:getStyle("pressedOffset", 0) or 0
+    x, y = x + off, y + off
     chevron(r, x + 14, y + hh / 2, self.t > 0.5, fg)
     if r:pushClip(x + 28, y, math.max(0, w - 36), hh) then
         r:iconText(self.icon, self.title, x + 28, y, math.max(0, w - 36), hh, "left", fg, Style.font(self, r),
@@ -119,7 +125,10 @@ function Section:drawOver(r, x, y)
     local bw = self:getStyle("borderWidth", 1)
     local border = self:getStyle("borderColor")
     local hh = self:getHeaderHeight()
-    if bw > 0 and border then
+    -- `borderPaint` (theme): frame of the body only (the header paints its own)
+    if Style.resolve(self, "borderPaint") then
+        if self.h > hh then Style.paint(self, r, "borderPaint", x, y + hh, self.w, self.h - hh) end
+    elseif bw > 0 and border then
         if self.h > hh then r:rect(x, y + hh - bw, self.w, bw, border) end -- separates header and body
         r:border(x, y, self.w, self.h, border, bw)
     end
@@ -127,7 +136,9 @@ function Section:drawOver(r, x, y)
     if acc and acc:isFocused() and acc.sections[acc.cursor] == self then
         local ctx = self:getContext()
         if ctx and ctx.focus.visible and self.w > 6 and hh > 6 then
-            r:border(x + 2, y + 2, self.w - 4, hh - 4, self:getStyle("focusColor", border), 1)
+            if not Style.paint(self, r, "focusPaint", x, y, self.w, hh) then
+                r:border(x + 2, y + 2, self.w - 4, hh - 4, self:getStyle("focusColor", border), 1)
+            end
         end
     end
 end
