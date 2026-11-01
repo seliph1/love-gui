@@ -380,11 +380,6 @@ end
 -- Text is always drawn at integer pixels: fractional positions blur the font.
 local function snap(v) return math.floor(v + 0.5) end
 
----@param str string|table
----@param x number
----@param y number
----@param color? GUI.Color
----@param font? love.Font
 -- `love.graphics.print/printf` shape and lay out the text again on every call, which was the biggest cost of a
 -- frame full of labels. Plain strings are laid out once into a text batch (LÖVE 12 `newTextBatch`, 11 `newText`)
 -- and drawn from the cache: font -> string -> wrap limit -> align. Unbounded growth (changing text) is cut by
@@ -417,6 +412,11 @@ local function cachedText(self, font, str, wrap, align)
     return batch
 end
 
+---@param str string|table
+---@param x number
+---@param y number
+---@param color? GUI.Color
+---@param font? love.Font
 function Renderer:print(str, x, y, color, font)
     local gfx = self.gfx
     if font then gfx.setFont(font) end
