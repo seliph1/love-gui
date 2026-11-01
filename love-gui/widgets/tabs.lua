@@ -520,7 +520,11 @@ function Tabs:drawSelf(r, x, y)
             if Style.paint(self, r, "tabPaint", tx, ty, rc.w, th, tabInfo) then
                 painted = true
             elseif skinned then
-                Style.drawSkin(self, r, "tabSkin", tx, ty, rc.w, th + (active and 2 or 0))
+                -- `tabActiveSkin` / `tabHoverSkin` (optional) replace `tabSkin` for the active / hovered tab
+                local prop = (active and "tabActiveSkin") or (i == hover and "tabHoverSkin") or nil
+                if not (prop and Style.drawSkin(self, r, prop, tx, ty, rc.w, th + (active and 2 or 0))) then
+                    Style.drawSkin(self, r, "tabSkin", tx, ty, rc.w, th + (active and 2 or 0))
+                end
             else
                 r:rect(tx, ty, rc.w, th, bg, radius)
                 if bw > 0 then r:border(tx, ty, rc.w, th, border, bw, radius) end

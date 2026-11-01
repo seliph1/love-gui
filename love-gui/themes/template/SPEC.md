@@ -1,0 +1,311 @@
+# Art brief: pixel-art UI sprite sheet
+
+This is the brief for painting the **`sheet.png`** of the `template` theme of love-gui (a Lua GUI library for
+LÖVE). The library already knows where every element lives on the sheet; **the job is to paint inside the
+cells, nothing else.** Open `guide.png` (same sheet at 4x, with every cell labelled, its bounds in magenta and
+its 9-patch margins in cyan) next to `sheet.png` while working.
+
+## Style brief (filled in by whoever requests the art)
+
+| | |
+|---|---|
+| Mood / genre | _TODO: e.g. cozy farm sim, sci-fi terminal, dungeon crawler_ |
+| Palette | _TODO: 8-16 colours as hex, or "free choice, max N colours"_ |
+| Outline | _TODO: e.g. 1 px dark outline on everything / selective outline / none_ |
+| Light source | _TODO: e.g. top-left, so raised parts are lighter on top/left_ |
+| Shapes | _TODO: square / 1 px rounded corners / chamfered_ |
+| References | _TODO: links or images_ |
+
+Everything must be **original art**: do not trace, recolour or copy a commercial or licensed UI pack. The point of
+this theme is to be free of third-party sprites.
+
+## Hard rules
+
+1. **PNG, RGBA, exactly the size of the current `sheet.png` (512x800 px).** Do not resize, crop or move anything.
+2. **Paint only inside the cells.** The coordinates in the tables below are exact (`x, y` = top-left, `w x h` =
+   size, in pixels, origin at the top-left of the sheet). The bands between cells (titles, labels) and the cell
+   gaps stay fully transparent.
+3. **Pixel art, 1:1.** No anti-aliasing, no blur, no half-transparent edge pixels (unless that is the style), no
+   scaling or rotation of a drawing. The engine draws sprites with nearest-neighbour filtering.
+4. **Every pixel of a cell is yours:** a cell that is not fully opaque is allowed (rounded corners, flat tool
+   buttons), but then the transparent pixels must be deliberate.
+5. **Keep the states of one skin consistent:** same silhouette, same size; only colours/shading/offset change.
+   `normal` is the reference; `hover` slightly lighter/brighter; `pressed` darker or shifted down; `disabled`
+   desaturated and low contrast; `focused` has a clearly visible highlight (the keyboard-focus indication);
+   `checked` is the "on" look.
+6. **Legible at 1x.** A user will see this at real size (no zoom): details smaller than a pixel group do not exist.
+7. **Text sits on top.** Anything text is drawn over (buttons, fields, tabs, menus, bars) must keep its centre
+   calm and contrasted against the text colours chosen in the palette (see "Palette" below).
+
+## How the 9-patch cells work
+
+Most cells are *stretched* to the size of the widget. A cell with margins `l t r b` is cut by four lines:
+
+```
+ <- l ->|                 |<- r ->
+ +------+-----------------+------+  ---
+ |corner|   top edge      |corner|   t
+ +------+-----------------+------+  ---
+ | left |     centre      | right|
+ | edge |   (stretched)   | edge |
+ +------+-----------------+------+  ---
+ |corner|   bottom edge   |corner|   b
+ +------+-----------------+------+  ---
+```
+
+* **Corners** (margin x margin) are drawn as-is. Put all non-repeating detail here.
+* **Edges** are stretched along one axis, the **centre** along both: they must look right when repeated or
+  stretched, so keep them to flat colours, simple gradients (hard-stepped) or 1 px lines. No unique detail.
+* Margin `none` means the cell is **not** stretched on that side (fixed-size icons such as checkboxes and arrows).
+* The cyan lines in `guide.png` are those cut lines. The margins are part of the design: if a drawing cannot be
+  cut at the proposed margin, say so and propose another instead of drawing past the line.
+
+## Palette to hand back
+
+The widgets that have **no sprite** (see below) and all text are coloured by theme tokens in `theme.lua`
+(`colors = {...}`). Hand back the finished palette as hex so they can be set to match the art:
+
+`window`, `surface` (panel colour), `surfaceAlt` (field colour), `text`, `textDim`, `textDisabled`, `border`,
+`borderDim`, `accent` (selection / progress / links), `accentText` (text on the accent), `focus`, `selection`,
+`button`, `buttonHover`, `buttonPressed`.
+
+## Cells
+
+Rows run top to bottom as on the sheet. `margins` are in pixels.
+
+### Button
+
+**Used by:** Button, Dropdown (body), and every widget that inherits the `button` style.
+
+Raised, interactive look. `pressed` is drawn 1 px lower by the theme (pressedOffset), so keep the content centred.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `button` | `normal` | 8 | 30 | 24 | 24 | 6 |
+| `button` | `hover` | 44 | 30 | 24 | 24 | 6 |
+| `button` | `pressed` | 80 | 30 | 24 | 24 | 6 |
+| `button` | `disabled` | 116 | 30 | 24 | 24 | 6 |
+| `button` | `focused` | 152 | 30 | 24 | 24 | 6 |
+
+### Tool button
+
+**Used by:** Toolbar buttons (toggle buttons use `checked`).
+
+Usually flat: `normal` may be fully transparent so the toolbar shows through; hover/pressed/checked add the frame.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `toolbutton` | `normal` | 8 | 84 | 24 | 24 | 5 |
+| `toolbutton` | `hover` | 44 | 84 | 24 | 24 | 5 |
+| `toolbutton` | `pressed` | 80 | 84 | 24 | 24 | 5 |
+| `toolbutton` | `checked` | 116 | 84 | 24 | 24 | 5 |
+| `toolbutton` | `disabled` | 152 | 84 | 24 | 24 | 5 |
+| `toolbutton` | `focused` | 188 | 84 | 24 | 24 | 5 |
+
+### Text field
+
+**Used by:** TextInput, TextArea, CodeEditor, ComboBox, SpinBox, and the frame of List / Tree / Table / Log / Markdown.
+
+Sunken look. The inside must stay calm (flat light or dark): text is drawn on top of it.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `input` | `normal` | 8 | 138 | 32 | 24 | 6 |
+| `input` | `focused` | 46 | 138 | 32 | 24 | 6 |
+| `input` | `disabled` | 84 | 138 | 32 | 24 | 6 |
+
+### Surfaces
+
+**Used by:** panel: Container/Panel. popup: Menu, dropdown list, context menu. tooltip: Tooltip. toast: Toast. window: window body.
+
+Neutral backgrounds that hold other widgets: avoid strong texture near the centre, content is placed over it.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `panel` | `normal` | 8 | 192 | 32 | 32 | 8 |
+| `popup` | `normal` | 46 | 192 | 32 | 32 | 6 |
+| `tooltip` | `normal` | 84 | 192 | 24 | 24 | 4 |
+| `toast` | `normal` | 120 | 192 | 32 | 24 | 6 |
+| `window` | `normal` | 158 | 192 | 48 | 48 | 8 |
+
+### Bars
+
+**Used by:** toolbar: Toolbar. statusbar: StatusBar. menubar: MenuBar. titlebar: window title bar (`checked` = active window).
+
+Bars stretch horizontally: the 9-patch centre repeats across the whole bar, so keep it free of unique details.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `toolbar` | `normal` | 8 | 270 | 32 | 32 | 4 |
+| `statusbar` | `normal` | 46 | 270 | 32 | 24 | 4 |
+| `menubar` | `normal` | 84 | 270 | 32 | 24 | 4 |
+| `titlebar` | `normal` | 122 | 270 | 48 | 24 | 6 |
+| `titlebar` | `checked` | 176 | 270 | 48 | 24 | 6 |
+
+### Window buttons
+
+**Used by:** Title bar buttons, drawn at their original size (no stretching).
+
+Each image includes its own background AND its icon. Window buttons are 16 x 14 px.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `close` | `normal` | 8 | 332 | 16 | 14 | none |
+| `close` | `hover` | 44 | 332 | 16 | 14 | none |
+| `close` | `pressed` | 80 | 332 | 16 | 14 | none |
+| `minimize` | `normal` | 116 | 332 | 16 | 14 | none |
+| `minimize` | `hover` | 152 | 332 | 16 | 14 | none |
+| `minimize` | `pressed` | 188 | 332 | 16 | 14 | none |
+| `maximize` | `normal` | 224 | 332 | 16 | 14 | none |
+| `maximize` | `hover` | 260 | 332 | 16 | 14 | none |
+| `maximize` | `pressed` | 296 | 332 | 16 | 14 | none |
+| `restore` | `normal` | 332 | 332 | 16 | 14 | none |
+| `restore` | `hover` | 368 | 332 | 16 | 14 | none |
+| `restore` | `pressed` | 404 | 332 | 16 | 14 | none |
+
+### Tabs
+
+**Used by:** Tabs: each tab header and the body below. The active tab is stretched 2 px down so it joins the body.
+
+`tabActive` must blend into `tabBody`'s top edge (no bottom border). Bottom margin is 0: the tab opens into the body.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `tab` | `normal` | 8 | 376 | 32 | 22 | l6 t6 r6 b3 |
+| `tabHover` | `normal` | 46 | 376 | 32 | 22 | l6 t6 r6 b3 |
+| `tabActive` | `normal` | 84 | 376 | 32 | 24 | l6 t6 r6 b0 |
+| `tabBody` | `normal` | 122 | 376 | 32 | 32 | 6 |
+
+### Checkbox
+
+**Used by:** Checkbox, drawn 16 x 16 at its original size.
+
+The tick is part of the `checked` images (and of `disabledChecked`). `normal`/`hover`/`disabled` are the empty box.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `checkbox` | `normal` | 8 | 438 | 16 | 16 | none |
+| `checkbox` | `hover` | 44 | 438 | 16 | 16 | none |
+| `checkbox` | `checked` | 80 | 438 | 16 | 16 | none |
+| `checkbox` | `disabled` | 116 | 438 | 16 | 16 | none |
+| `checkbox` | `disabledChecked` | 152 | 438 | 16 | 16 | none |
+
+### Radio
+
+**Used by:** Radio, 16 x 16.
+
+Same states as the checkbox; the dot is part of the checked images.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `radio` | `normal` | 8 | 484 | 16 | 16 | none |
+| `radio` | `hover` | 44 | 484 | 16 | 16 | none |
+| `radio` | `checked` | 80 | 484 | 16 | 16 | none |
+| `radio` | `disabled` | 116 | 484 | 16 | 16 | none |
+| `radio` | `disabledChecked` | 152 | 484 | 16 | 16 | none |
+
+### Toggle (switch)
+
+**Used by:** Toggle, 32 x 16. Width follows this aspect ratio, so the height is fixed at 16.
+
+Track AND knob are in the image: `normal` = off (knob left), `checked` = on (knob right).
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `toggle` | `normal` | 8 | 530 | 32 | 16 | none |
+| `toggle` | `hover` | 46 | 530 | 32 | 16 | none |
+| `toggle` | `checked` | 84 | 530 | 32 | 16 | none |
+| `toggle` | `disabled` | 122 | 530 | 32 | 16 | none |
+| `toggle` | `disabledChecked` | 160 | 530 | 32 | 16 | none |
+
+### Slider
+
+**Used by:** Slider (horizontal and vertical): track, the filled part, and the handle.
+
+Track and fill are 8 x 8 and must stretch in BOTH directions (the vertical slider reuses them): think of a rounded pill. The handle is drawn at 16 x 16.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `sliderTrack` | `normal` | 8 | 576 | 8 | 8 | 3 |
+| `sliderTrack` | `disabled` | 44 | 576 | 8 | 8 | 3 |
+| `sliderFill` | `normal` | 80 | 576 | 8 | 8 | 3 |
+| `sliderFill` | `disabled` | 116 | 576 | 8 | 8 | 3 |
+| `sliderThumb` | `normal` | 152 | 576 | 16 | 16 | none |
+| `sliderThumb` | `hover` | 188 | 576 | 16 | 16 | none |
+| `sliderThumb` | `pressed` | 224 | 576 | 16 | 16 | none |
+| `sliderThumb` | `disabled` | 260 | 576 | 16 | 16 | none |
+
+### Progress bar
+
+**Used by:** ProgressBar: the trough and the fill (inset 2 px inside the trough).
+
+The fill stretches horizontally; keep its left and right ends inside the 2 px margins.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `progress` | `normal` | 8 | 622 | 24 | 14 | 4 |
+| `progress` | `disabled` | 44 | 622 | 24 | 14 | 4 |
+| `progressFill` | `normal` | 80 | 622 | 8 | 10 | 2 |
+| `progressFill` | `disabled` | 116 | 622 | 8 | 10 | 2 |
+
+### Arrows and spinner
+
+**Used by:** dropdownArrow: arrow button of Dropdown/ComboBox. spin: the two stacked SpinBox buttons (up above, down below). treeOpen/treeClosed: Tree node arrows.
+
+Drawn at original size on top of the field: include the button background if you want one. The `spin` cell is 14 x 22: upper half = up, lower half = down.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `dropdownArrow` | `normal` | 8 | 666 | 16 | 16 | none |
+| `dropdownArrow` | `hover` | 44 | 666 | 16 | 16 | none |
+| `dropdownArrow` | `pressed` | 80 | 666 | 16 | 16 | none |
+| `dropdownArrow` | `disabled` | 116 | 666 | 16 | 16 | none |
+| `spin` | `normal` | 152 | 666 | 14 | 22 | none |
+| `spin` | `hover` | 188 | 666 | 14 | 22 | none |
+| `spin` | `pressed` | 224 | 666 | 14 | 22 | none |
+| `spin` | `disabled` | 260 | 666 | 14 | 22 | none |
+| `treeOpen` | `normal` | 296 | 666 | 12 | 12 | none |
+| `treeClosed` | `normal` | 332 | 666 | 12 | 12 | none |
+
+### Scrollbar, vertical
+
+**Used by:** Scrollbar (vertical). One image per part, no states. The bar is 16 px wide.
+
+Track and thumb stretch vertically (margins top/bottom only). Thumb min length is its two margins. The arrow buttons are 16 x 16.
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `scrollVTrack` | `normal` | 8 | 718 | 16 | 16 | l0 t4 r0 b4 |
+| `scrollVThumb` | `normal` | 44 | 718 | 16 | 16 | l0 t5 r0 b5 |
+| `scrollVDec` | `normal` | 80 | 718 | 16 | 16 | none |
+| `scrollVInc` | `normal` | 116 | 718 | 16 | 16 | none |
+
+### Scrollbar, horizontal
+
+**Used by:** Scrollbar (horizontal). Same as the vertical one, rotated.
+
+Track and thumb stretch horizontally (margins left/right only).
+
+| skin | state | x | y | w | h | margins |
+|---|---|---|---|---|---|---|
+| `scrollHTrack` | `normal` | 8 | 764 | 16 | 16 | l4 t0 r4 b0 |
+| `scrollHThumb` | `normal` | 44 | 764 | 16 | 16 | l5 t0 r5 b0 |
+| `scrollHDec` | `normal` | 80 | 764 | 16 | 16 | none |
+| `scrollHInc` | `normal` | 116 | 764 | 16 | 16 | none |
+
+## Widgets without sprites
+
+These do not read any cell. They are drawn with flat colours taken from the palette tokens above, so they will
+follow the art once the palette is set: Inspector, ColorPicker, Accordion, Breadcrumb, Stepper, Dial, Carousel,
+GraphEditor, Separator, dock splitters, the focus ring around other widgets, list/menu row selection, table
+headers, text selection, tab close buttons, and the minimise/maximise glyph when no window-button cells are used.
+Scrollbars only support one image per part (no hover/pressed variants).
+
+## Acceptance checklist
+
+- [ ] Same dimensions as the original sheet; nothing painted outside a cell.
+- [ ] Every cell is filled; every state of every skin is present and consistent.
+- [ ] 9-patch cells survive being stretched (try 3x the size in an image editor with nearest-neighbour).
+- [ ] Palette handed back as hex for the tokens listed above.
+- [ ] Checked/on states are obvious without relying on colour alone (shape or position changes too).
+- [ ] No third-party art was used as a base.

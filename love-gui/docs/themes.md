@@ -159,7 +159,10 @@ return {
 | `titlebar` | `skin` (states `normal`/`checked` = active), `height`, `padding`; floating bar: `floatOffset` (px the banner sticks out above the window; normal state only) and `floatMinWidth` — the banner is centered, with the title's width, and the buttons sit loose in the top-right corner; the window stops clipping its children (the content clips itself) and `moveToGlobal` keeps the banner visible |
 | `button` | `glowSkin` (+ `glowColor`, `glowAlpha`, `glowSpeed`): gradient drawn over the background, with an opacity `glow` (0..1) that rises and falls gradually with hover (`glowSpeed` = units per second; `glowSkin = false` turns it off, as in `dropdown` and `titlebarButton`) |
 | `dropdown` (text) | `arrowText`, `arrowTextOpen`: arrow glyph when there is no `arrowSkin` (e.g. `"+"` / `"-"`) |
-| `titlebarButton` | `closeSkin` (the whole close button; states `normal`/`hover`/`pressed`) |
+| `titlebarButton` | `closeSkin`, `minimizeSkin`, `maximizeSkin`, `restoreSkin` (the whole button, original size; states `normal`/`hover`/`pressed`) |
+| `tabs` (per tab) | `tabActiveSkin`, `tabHoverSkin`: replace `tabSkin` for the active / hovered tab |
+
+The `template` package (`themes/template/`) is an art-free starting point for an original style: `layout.lua` lists every cell of one sprite sheet, `SPEC.md` is the brief for painting it (see its `README.md`).
 
 Mask: a skin with `mask = true` treats the image as a mask, with luminance becoming alpha and the RGB kept (grayscale art on black, with no alpha channel; this is the case of `cs2d`'s `.bmp` files). `Theme.loadImage(path, mask)` receives the flag; the masked texture is stored separately from the normal one. `cs2d` uses `gui_shade.bmp` (gradient) as `glowSkin` and an icon from `gui_icons.bmp` (16x16 grid, via `region`) as the close button and as the checkbox mark; a translucent/rounded window is just `bg` with alpha and `radius` in the `window` style (the content still clips as a rectangle, hence `padding`).
 

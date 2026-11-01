@@ -424,6 +424,29 @@ T["sproutlands: pacote carrega, skins válidas e arquivos existem"] = function()
     A.truthy(love.filesystem.getInfo(th.styles.default.fontPath), "fonte existe")
 end
 
+T["template: sheet is versioned, every layout cell is a valid skin inside the image"] = function()
+    local th = Theme.find("template")
+    A.truthy(th, "template theme is available (its art is in the repository)")
+    local layout = require("love-gui.themes.template.layout")
+    local sheet = love.image.newImageData("love-gui/themes/template/sheet.png")
+    A.eq(sheet:getWidth(), layout.width)
+    A.eq(sheet:getHeight(), layout.height)
+    for _, c in ipairs(layout.cells) do
+        A.truthy(c.x + c.w <= layout.width and c.y + c.h <= layout.height, c.skin .. "." .. c.state .. " inside the sheet")
+        A.truthy(th:getSkin(c.skin, { c.state ~= "normal" and c.state or nil }), c.skin .. "." .. c.state)
+    end
+    -- the skins named by the styles exist
+    for _, prop in ipairs({ "skin", "trackSkin", "fillSkin", "thumbSkin", "bodySkin", "tabSkin", "tabHoverSkin",
+        "tabActiveSkin", "closeSkin", "minimizeSkin", "maximizeSkin", "restoreSkin", "arrowSkin", "spinSkin" }) do
+        for styleName, style in pairs(th.styles) do
+            local name = style[prop]
+            if type(name) == "string" and not name:find("^@") then
+                A.truthy(th.skins[name], styleName .. "." .. prop .. " -> " .. name)
+            end
+        end
+    end
+end
+
 T["tema sem os arquivos exigidos some de Theme.list e Theme.find explica"] = function()
     Theme.register("tema_sem_arquivos", { requires = { "love-gui/nao/existe.png" } })
     A.falsy(Theme.missingFiles({ requires = {} }), "sem faltas")

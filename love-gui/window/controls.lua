@@ -50,6 +50,8 @@ local GLYPHS = {
     },
 }
 
+local SKIN_PROPS = { close = "closeSkin", minimize = "minimizeSkin", maximize = "maximizeSkin", restore = "restoreSkin" }
+
 -- kind: "close" | "minimize" | "maximize" | "restore"
 local ControlButton = Button:extend()
 ControlButton.defaultW, ControlButton.defaultH = 16, 14 -- the title bar positions and sizes them
@@ -62,8 +64,10 @@ function ControlButton:create(props)
 end
 
 function ControlButton:drawSelf(r, x, y)
-    -- `closeSkin` (optional): the whole close button is an image (normal/hover) at its original size
-    if self.kind == "close" and Style.drawIcon(self, r, "closeSkin", x, y, self.w, self.h) then return end
+    -- `closeSkin`, `minimizeSkin`, `maximizeSkin`, `restoreSkin` (optional): the whole button is an image
+    -- (normal/hover/pressed) at its original size
+    local skinProp = SKIN_PROPS[self.kind]
+    if skinProp and Style.drawIcon(self, r, skinProp, x, y, self.w, self.h) then return end
     Style.drawBackground(self, r, x, y)
     local fg = self:getStyle("fg")
     local w, h = self.w, self.h
