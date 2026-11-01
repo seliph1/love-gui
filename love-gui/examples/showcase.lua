@@ -494,7 +494,7 @@ function Showcase.build(gui)
             .. "Icons with custom size: [icon size=24]star[/icon] [icon size=24]food:Apple[/icon] [icon size=24]heart[/icon]\n\n"
             .. "[b]Text Formatting:[/b] [b]Bold[/b], [i]Italic[/i], [u]Underline[/u], [s]Strikethrough[/s] and [code]inline_code()[/code].\n\n"
             .. "[b]Colors & Highlight:[/b] [color=red]Red[/color], [color=green]Green[/color], [color=#3584e4]Blue[/color], [bg=#ffff00][color=black]Yellow highlight[/color][/bg].\n\n"
-            .. "[b]Interactive Links:[/b] [url=https://love2d.org]Visit LÖVE2D[/url] or [url=https://antigravity.dev]Antigravity Dev[/url].\n\n"
+            .. "[b]Interactive Links:[/b] [url=https://love2d.org]Visit LÖVE2D[/url].\n\n"
             .. "[quote=Tip]Click on links or select text to copy with Ctrl+C![/quote]\n\n"
             .. "[list]\n[*]Item with icon [icon]accept_button[/icon] Done\n[*]Item with [b]bold[/b] text\n[*]Item with [color=orange]orange color[/color]\n[/list]"
 

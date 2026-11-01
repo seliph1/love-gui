@@ -7,7 +7,10 @@ local base = (...):gsub("%.gui$", "")
 do
     local fs = love and love.filesystem
     local mount = fs and fs.mountFullPath
-    local dir = package.searchpath(base .. ".gui", package.path)
+    local dir
+    if package.searchpath then
+        dir = package.searchpath(base .. ".gui", package.path)
+    end
     dir = dir and dir:gsub("[/\\][^/\\]*$", "")
     local mountpoint = base:gsub("%.", "/")
     if mount and dir and not fs.getInfo(mountpoint .. "/gui.lua", "file") then

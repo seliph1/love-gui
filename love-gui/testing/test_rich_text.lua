@@ -184,7 +184,7 @@ end
 
 T["richtext: link clicking emits event"] = function()
     local _, rt = setupWidget({
-        text = "Click [url=https://antigravity.dev]Antigravity[/url] now!",
+        text = "Click [url=https://love2d.com]LÖVE2D[/url] now!",
         w = 300,
         h = 100,
     })
@@ -195,7 +195,7 @@ T["richtext: link clicking emits event"] = function()
     rt:_syncLayout()
     A.truthy(#rt._links > 0)
     local link = rt._links[1]
-    A.eq(link.url, "https://antigravity.dev")
+    A.eq(link.url, "https://love2d.com")
 
     -- Simulate mousedown over link
     rt:handleEvent({
@@ -205,7 +205,7 @@ T["richtext: link clicking emits event"] = function()
         ly = link.y + link.h / 2,
         presses = 1,
     })
-    A.eq(clickedUrl, "https://antigravity.dev")
+    A.eq(clickedUrl, "https://love2d.com")
 end
 
 T["richtext: text selection and copy"] = function()
