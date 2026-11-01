@@ -132,6 +132,14 @@ return {
         },
 
         splitter = { bg = "@surface", paint = P.splitter },
+        toolbar = { bg = "@surface", paint = P.toolbar, lineColor = false, edgePadding = 2 },
+        toolbutton = { paint = P.toolButton, padding = 6, pressedOffset = 1, checkedBg = "@bevelLight", focusPaint = P.focus(4),
+            checked = { fg = "@text" } },
+        statusbar = { bg = "@surface", lineColor = false, edgePadding = 2 },
+        statussegment = { paint = P.statusSegment, divider = false, padding = 6, hover = { bg = false } },
+        colorpicker = { bg = "@surface", paint = P.panel, borderWidth = 2, markDark = "@bevelDark", edge = "@bevelDark" },
+        inspector = { bg = "@surface", headerBg = "@surface", headerPaint = P.accordionHeader, headerHeight = 22,
+            hover = { headerBg = "@surface" } },
         accordion = {
             headerHeight = 24, headerBg = "@surface", bodyBg = "@surface", borderWidth = 2,
             headerPaint = P.accordionHeader, borderPaint = P.accordionBody,

@@ -299,6 +299,25 @@ T["inspector: color channel sliders write the color; swatch toggles the channels
     ctx:draw() -- expanded rows draw without errors
 end
 
+T["inspector: double-clicking the swatch opens the color picker window"] = function()
+    local target = { bg = { 1, 0, 0 } }
+    local ctx, insp = setup(target, { { key = "bg", type = "color" } })
+    local row = insp._byKey.bg
+    local swatch = row.el.children[1].children[2].children[1]
+    swatch:emit("click", { button = 1, presses = 2 })
+    A.falsy(row.extra.visible, "the channels are not left open by the double click")
+    local win
+    for _, w in ipairs(ctx.windowManager.children) do if w.picker then win = w end end
+    A.truthy(win ~= nil)
+    win.picker:setColor("#00ff00")
+    A.eq(target.bg[2], 1)
+    A.eq(target.bg[1], 0)
+    -- Cancel puts the old color back
+    win.content.children[#win.content.children].children[1]:activate()
+    A.eq(target.bg[1], 1)
+    A.eq(target.bg[2], 0)
+end
+
 T["inspector: stringlist edits a list one item per line"] = function()
     local target = { items = { "a", "b" } }
     local _, insp = setup(target, { { key = "items", type = "stringlist" } })

@@ -41,6 +41,15 @@ local Events = {}
 ---@field message? string                # "invalid" of Inspector
 ---@field reset? boolean                 # "change" of Inspector caused by a revert
 ---@field title? string                  # "toggle" of Inspector: category
+---@field color? number[]               # "change" of ColorPicker (`{ r, g, b, a }`); "action" of a color swatch
+---@field hex? string                   # "change" of ColorPicker: "#rrggbb" (alpha only when below 1)
+---@field r? number                     # "change" of ColorPicker: components in 0..1
+---@field g? number
+---@field b? number
+---@field a? number
+---@field s? number                     # "change" of the color plane: saturation and value in 0..1
+---@field v? number
+---@field checked? boolean              # "change" of Toolbar toggles
 ---@field index? integer                 # "change"/"activate"/"select" of lists, menus, tabs, dropdown, Stepper and Breadcrumb
 ---@field indices? integer[]             # "change" of RowView (multiple selection)
 ---@field item? any                      # "select" of Menu and Breadcrumb; "change" of Dropdown and Stepper

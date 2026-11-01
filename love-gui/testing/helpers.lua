@@ -15,6 +15,8 @@ function H.fakeGfx()
     function g.getLineWidth() return g.lineWidth end
     function g.setLineWidth(w) g.lineWidth = w end
     function g.getFont() return g.font end
+    function g.getShader() return g.shader end
+    function g.setShader(s) g.shader = s end
     function g.setFont(f) g.font = f end
     function g.getScissor() if g.scissor then return unpack(g.scissor) end end
     function g.setScissor(x, y, w, h) g.scissor = x and { x, y, w, h } or nil end

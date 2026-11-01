@@ -16,12 +16,22 @@ versions, and every incompatible change is recorded here.
   defaults with revert buttons, `validate`, dynamic `visible`/`enabled`, and `beginedit`/`change`/`endedit` events that
   group a whole drag or typing session into one undo step. `inspector` style in the `classic` theme, DSL support, tests
   and a gallery card.
+- Widgets: `Toolbar` (buttons, toggles, radio groups, separators, spacers and embedded widgets, with an overflow menu and arrow-key
+  navigation), `StatusBar` (segments with width, alignment and click, temporary messages with `say`) and `ColorPicker` (shader plane,
+  hue/alpha bars, hex and RGBA fields, old/new swatches, palette, and `ColorPicker.show` as a modal window). The color math moved to
+  `render/color.lua`, and the color picker app now uses the widget.
+- `GUI.Dialog`: `confirm`, `alert`, `prompt` and `show` modal windows sized to the message, with default/cancel buttons, Enter/Esc and
+  validation. Styles `toolbar`, `toolbutton`, `statusbar`, `statussegment` and `colorpicker` in `classic` (inherited by the others) and
+  specific looks in `win98css` (bevelled toolbar buttons and status fields, raised `inspector` headers) and `cs2d`; DSL support, tests and
+  a gallery page ("Bars and dialogs").
 
 ### Changed
 - UI builder (`love . builder`): the properties tab is now an `Inspector` driven by a schema per widget type
   (`UIBuilder.schemaFor`): identity with validated ids, per-type properties with defaults taken from the palette,
   container layout, size and flex, background/text colors, opacity, enabled/visible/tooltip and the Duplicate/Delete/Up/Down
-  actions. One undo step per edit gesture; `app.builder` also exposes `inspector`, `undo`, `redo` and `getRefs`.
+  actions. One undo step per edit gesture; `app.builder` also exposes `inspector`, `undo`, `redo` and `getRefs`. Its toolbar and
+  status bar are now the `Toolbar` and `StatusBar` widgets, and the toolbar labels no longer use symbols missing from the font.
+- The gallery's bottom bar is a `StatusBar`.
 
 ## [0.0.1] - 2026-10-31
 

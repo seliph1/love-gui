@@ -76,6 +76,9 @@ local layout = {
 ---@field Stepper GUI.Stepper
 ---@field Breadcrumb GUI.Breadcrumb
 ---@field Inspector GUI.Inspector
+---@field ColorPicker GUI.ColorPicker
+---@field Toolbar GUI.Toolbar
+---@field StatusBar GUI.StatusBar
 ---@field Tooltip GUI.Tooltip
 ---@field Toast GUI.Toast
 ---@field TextInput GUI.TextInput
@@ -94,6 +97,7 @@ local layout = {
 ---@field ComboBox GUI.ComboBox
 ---@field MenuBar GUI.MenuBar
 ---@field FileDialog GUI.FileDialogModule
+---@field Dialog GUI.DialogModule
 ---@field Tabs GUI.Tabs
 ---@field Carousel GUI.Carousel
 ---@field GraphEditor GUI.GraphEditor
@@ -147,6 +151,9 @@ local GUI = {
     Stepper = require(base .. ".widgets.stepper"),
     Breadcrumb = require(base .. ".widgets.breadcrumb"),
     Inspector = require(base .. ".widgets.inspector"),
+    ColorPicker = require(base .. ".widgets.color_picker"),
+    Toolbar = require(base .. ".widgets.toolbar"),
+    StatusBar = require(base .. ".widgets.status_bar"),
     Tooltip = require(base .. ".widgets.tooltip"),
     Toast = require(base .. ".widgets.toast"),
     -- Text.
@@ -167,6 +174,7 @@ local GUI = {
     ComboBox = require(base .. ".widgets.combobox"),
     MenuBar = require(base .. ".widgets.menubar"),
     FileDialog = require(base .. ".widgets.file_dialog"),
+    Dialog = require(base .. ".widgets.dialog"),
     Tabs = require(base .. ".widgets.tabs"),
     Carousel = require(base .. ".widgets.carousel"),
     GraphEditor = require(base .. ".widgets.graph_editor"),

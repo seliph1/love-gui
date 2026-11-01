@@ -61,7 +61,11 @@ Fired by the widgets themselves; use them instead of interpreting `click`/`keydo
 | Event | Widgets | Fields |
 |---|---|---|
 | `action` | Button | — |
+| `action` | Toolbar, StatusBar | `id`, `item`/`segment`, `index` |
+| `result` | Window opened by `GUI.Dialog` | `value` (the pressed button, or the `cancel` button's) |
 | `change` | Checkbox, Radio, Toggle, Slider, SpinBox, Scrollbar | `value` |
+| `change` | ColorPicker | `color` (`{ r, g, b, a }`), `r`, `g`, `b`, `a`, `hex` |
+| `change` | Toolbar | `id`, `item`, `index`, `checked` (toggles) |
 | `change` | TextInput, TextArea, CodeEditor | `text` |
 | `change` | List, Tree, Table, Tabs, Dropdown, Carousel | `index`; `indices` with multiple selection; `value`/`item` on Dropdown |
 | `submit` | TextInput, ComboBox | `text` (Enter) |

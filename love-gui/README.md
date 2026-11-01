@@ -211,11 +211,15 @@ Main properties (besides `Element`'s), methods and events of each widget.
 | `Menu` | `items` (`{ text, shortcut, action, separator, enabled, checked, items }`), `minWidth`, `maxHeight` | `GUI.Menu.show(gui, items, x, y)`, `close` | `select`, `close` |
 | `MenuBar` | `menus` | `setMenus`, `openByMnemonic(key)`, `isOpen`, `close` | `open`, `close` |
 | `Accordion` | `multiple`, `collapsible`, `duration`, `gap` | `addSection(title, content, opts?)`, `setOpen(i, open, animated?)`, `toggle`, `expandAll`, `collapseAll`, `removeSection` | `toggle` |
+| `Toolbar` | `items`, `overflow`, `itemHeight` | `addItem`, `removeItem`, `setItems`, `getItem`, `setChecked`, `setItemEnabled` | `action`, `change` |
+| `StatusBar` | `segments` | `setText`, `say(text, seconds)`, `setSegment`, `addSegment`, `getSegment` | `action` |
+| `ColorPicker` | `color`, `alpha`, `fields`, `showOld`, `palette` | `setColor`, `getColor`, `getHex`, `GUI.ColorPicker.show(gui, opts)` | `change` |
 | `Inspector` | `target`, `schema`, `labelWidth`, `rowHeight`, `searchable`, `title` | `setTarget`, `setSchema`, `refresh`, `getValue`, `setValue`, `resetProperty`, `setFilter` | `beginedit`, `change`, `endedit`, `invalid`, `toggle` |
 | `Carousel` | `autoplay`, `interval`, `loop`, `pauseOnHover`, `indicators`, `arrows` | `select(i, animated?)`, `next`, `prev`, `pause` | `change` |
 | `LogView` | `maxLines`, `autoScroll`, `showTime` | — | `log` |
 | `Console` | like `LogView`, plus `prompt`, `maxHistory`, `echo` | `register(name, fn, help)`, `GUI.Console.window(gui, props)` | `command` |
 | `GraphEditor` | `gridSize`, `snap`, `minZoom`, `maxZoom`, `allowCycles`, `readOnly`, `types`, `compatible` | nodes and links as data (`docs/widgets.md`) | `connect`, `disconnect`, `select`, `nodeadd`, `nodemove`, `noderemove`, `linkrelease` |
+| `GUI.Dialog.confirm / alert / prompt / show(gui, opts)` | `title`, `message`, `confirmText`, `cancelText`, `danger`, `validate`, `buttons`, `onConfirm`, `onCancel`, `onSubmit`, `onResult` | returns the dialog's `Window` | `result` (on the window) |
 | `GUI.FileDialog.show(gui, opts)` | `mode` (`open`, `save`, `directory`), `title`, `dir`, `name`, `filters`, `fs`, `confirmOverwrite`, `showHidden`, `onSelect(path)`, `onCancel()` | returns the dialog's `Window` | — |
 
 `List`, `Tree` and `Table` inherit from `RowView` (fixed-height, virtualized rows) and share `select(i)`, `selectAll`, `clearSelection`, `getSelectedIndex`, `getSelectedIndices`, `setScroll`.

@@ -338,6 +338,25 @@ T["builder: inspector edits the selected node, one undo step per gesture"] = fun
     A.eq(node().text, "Save")
 end
 
+T["builder: the toolbar switches between edit and interactive mode"] = function()
+    local ctx = H.newCtx({ width = 1000, height = 700 })
+    local app = UIBuilder.build(ctx)
+    ctx:update(0)
+    ctx:layout()
+    local toolbar
+    for _, child in ipairs(app.children) do if child.addItem then toolbar = child end end
+    A.truthy(toolbar:isChecked("edit"))
+    toolbar:setChecked("preview", true)
+    A.falsy(toolbar:isChecked("edit"))
+    A.truthy(toolbar:isChecked("preview"))
+    toolbar:getItem("undo"):activate()
+    toolbar:getItem("redo"):activate()
+    toolbar:getItem("code"):activate()
+    local modal = false
+    for _, w in ipairs(ctx.windowManager.children) do if w.title == "Export UI Code" then modal = true end end
+    A.truthy(modal, "Code / Export opens its window")
+end
+
 T["builder: inspector renames ids with validation"] = function()
     local ctx = H.newCtx({ width = 1000, height = 700 })
     local app = UIBuilder.build(ctx)

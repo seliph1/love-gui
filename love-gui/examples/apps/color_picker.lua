@@ -4,85 +4,19 @@
 -- Use: local app = require("love-gui.examples.apps.color_picker").build(gui); app:resize(w, h)
 -- As a window: build(gui, { window = { x = 80, y = 60 } }) creates a `GUI.Window` and returns it.
 local GUI = require("love-gui")
+local Color = require("love-gui.render.color")
 
 local Picker = {}
 
 ---------------------------------------------------------------------------
--- Color conversions (pure, testable). Components in 0..1; h in 0..1.
+-- Color conversions (pure, testable): see render/color.lua. Components in 0..1; h in 0..1.
 ---------------------------------------------------------------------------
 
----@return number r, number g, number b
-function Picker.hsvToRgb(h, s, v)
-    h = (h % 1) * 6
-    local i = math.floor(h)
-    local f = h - i
-    local p, q, t = v * (1 - s), v * (1 - s * f), v * (1 - s * (1 - f))
-    i = i % 6
-    if i == 0 then return v, t, p
-    elseif i == 1 then return q, v, p
-    elseif i == 2 then return p, v, t
-    elseif i == 3 then return p, q, v
-    elseif i == 4 then return t, p, v
-    else return v, p, q end
-end
+Picker.hsvToRgb, Picker.rgbToHsv, Picker.rgbToHsl = Color.hsvToRgb, Color.rgbToHsv, Color.rgbToHsl
+Picker.toHex, Picker.parseHex = Color.toHex, Color.parseHex
+Picker.luminance, Picker.contrast = Color.luminance, Color.contrast
 
----@return number h, number s, number v
-function Picker.rgbToHsv(r, g, b)
-    local max, min = math.max(r, g, b), math.min(r, g, b)
-    local d = max - min
-    local h = 0
-    if d > 0 then
-        if max == r then h = ((g - b) / d) % 6
-        elseif max == g then h = (b - r) / d + 2
-        else h = (r - g) / d + 4 end
-        h = h / 6
-    end
-    return h, max == 0 and 0 or d / max, max
-end
-
----@return number h, number s, number l
-function Picker.rgbToHsl(r, g, b)
-    local max, min = math.max(r, g, b), math.min(r, g, b)
-    local l = (max + min) / 2
-    local d = max - min
-    if d == 0 then return 0, 0, l end
-    local h = Picker.rgbToHsv(r, g, b)
-    return h, d / (1 - math.abs(2 * l - 1)), l
-end
-
-local function byte(x) return math.floor(math.min(math.max(x, 0), 1) * 255 + 0.5) end
-
----@return string  # "#rrggbb" or "#rrggbbaa" if `withAlpha`
-function Picker.toHex(r, g, b, a, withAlpha)
-    local s = string.format("#%02x%02x%02x", byte(r), byte(g), byte(b))
-    if withAlpha then s = s .. string.format("%02x", byte(a or 1)) end
-    return s
-end
-
----Accepts "#rgb", "#rrggbb", "#rrggbbaa" (the # is optional). Returns r, g, b, a or nil.
----@param str string
----@return number|nil r, number|nil g, number|nil b, number|nil a
-function Picker.parseHex(str)
-    local h = (str or ""):match("^%s*#?(%x+)%s*$")
-    if not h then return nil end
-    if #h == 3 then h = h:gsub(".", "%0%0") end
-    if #h ~= 6 and #h ~= 8 then return nil end
-    local function c(i) return tonumber(h:sub(i, i + 1), 16) / 255 end
-    return c(1), c(3), c(5), #h == 8 and c(7) or 1
-end
-
-local function lin(c) return c <= 0.03928 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4 end
-
----Relative luminance (WCAG).
-function Picker.luminance(r, g, b)
-    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-end
-
----Contrast ratio (WCAG) between two luminances.
-function Picker.contrast(l1, l2)
-    if l1 < l2 then l1, l2 = l2, l1 end
-    return (l1 + 0.05) / (l2 + 0.05)
-end
+local byte = Color.byte
 
 ---Harmony schemes: list of hue offsets in degrees.
 Picker.harmonies = {
@@ -94,231 +28,11 @@ Picker.harmonies = {
 }
 
 ---------------------------------------------------------------------------
--- Custom widgets
+-- Parts (widgets/color_picker.lua)
 ---------------------------------------------------------------------------
 
-local Widget = GUI.Widget
-local WHITE_IMG -- white 2x2 image where the shaders draw
-
-local function canvasImage()
-    if not WHITE_IMG then
-        local d = love.image.newImageData(2, 2)
-        d:mapPixel(function() return 1, 1, 1, 1 end)
-        WHITE_IMG = love.graphics.newImage(d)
-        WHITE_IMG:setFilter("nearest", "nearest")
-    end
-    return WHITE_IMG
-end
-
--- Shared GLSL functions.
-local HSV = [[
-vec3 hsv2rgb(vec3 c) {
-    vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
-    return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
-}
-]]
-
-local shaders = {}
-local function shader(name, body)
-    if not shaders[name] then shaders[name] = love.graphics.newShader(HSV .. body) end
-    return shaders[name]
-end
-
--- Saturation (x) × value (y, top to bottom) plane for the hue `hue`.
-local function svShader()
-    return shader("sv", [[
-        extern float hue;
-        vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
-            return vec4(hsv2rgb(vec3(hue, uv.x, 1.0 - uv.y)), 1.0);
-        }]])
-end
-
-local function hueShader()
-    return shader("hue", [[
-        vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
-            return vec4(hsv2rgb(vec3(uv.x, 1.0, 1.0)), 1.0);
-        }]])
-end
-
--- Alpha bar: checkerboard with color `rgb` going from transparent to opaque. `cell` in pixels.
-local function alphaShader()
-    return shader("alpha", [[
-        extern vec3 rgb;
-        extern float cell;
-        vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
-            vec2 c = floor(sc / cell);
-            float g = mod(c.x + c.y, 2.0) < 1.0 ? 0.80 : 0.55;
-            return vec4(mix(vec3(g), rgb, uv.x), 1.0);
-        }]])
-end
-
-local function checkerShader()
-    return shader("checker", [[
-        extern vec4 rgba;
-        extern float cell;
-        vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
-            vec2 c = floor(sc / cell);
-            float g = mod(c.x + c.y, 2.0) < 1.0 ? 0.80 : 0.55;
-            return vec4(mix(vec3(g), rgba.rgb, rgba.a), 1.0);
-        }]])
-end
-
-local MARK_DARK, MARK_LIGHT = { 0, 0, 0, 0.9 }, { 1, 1, 1, 1 }
-local EDGE_DIM = { 0, 0, 0, 0.5 }
-
--- Base of a drag control: captures the mouse and calls `self:pick(lx, ly)`.
----Extra fields of this file's "action" (Swatch) and "change" (SVPlane) events.
----@class Picker.Event : GUI.Event
----@field color number[]
----@field s number
----@field v number
-
----@class Picker.Drag : GUI.Widget
----@field dragging boolean
----@field pick fun(self: Picker.Drag, lx: number, ly: number)
----@field nudge? fun(self: Picker.Drag, dx: number, dy: number)
-local Drag = Widget:extend()
-function Drag:create(props)
-    local el = Widget.create(self, props)
-    el.focusable = true
-    el.dragging = false
-    return el
-end
-function Drag:handleEvent(ev)
-    local t = ev.type
-    if t == "mousedown" and ev.button == 1 then
-        self.dragging = true
-        self:captureMouse()
-        self:pick(ev.lx, ev.ly)
-    elseif t == "mousemove" and self.dragging then
-        self:pick(ev.lx, ev.ly)
-    elseif t == "mouseup" and ev.button == 1 then
-        self.dragging = false
-        self:releaseMouse()
-    elseif t == "blur" then
-        self.dragging = false
-    elseif t == "keydown" and ev.target == self and self.nudge then
-        local dx = (ev.key == "right" and 1 or ev.key == "left" and -1 or 0)
-        local dy = (ev.key == "down" and 1 or ev.key == "up" and -1 or 0)
-        if dx ~= 0 or dy ~= 0 then
-            local step = love.keyboard.isDown("lshift", "rshift") and 0.1 or 0.01
-            self:nudge(dx * step, dy * step)
-            ev:preventDefault()
-        end
-    end
-end
-
+local SVPlane, Bar, Swatch = GUI.ColorPicker.Plane, GUI.ColorPicker.Bar, GUI.ColorPicker.Swatch
 local function clamp01(x) return math.min(math.max(x, 0), 1) end
-
----Saturation × value plane. Props: hue (0..1), s, v. "change" event (`ev.s`, `ev.v`).
----@class Picker.SVPlane : Picker.Drag
----@field new fun(props?: table): Picker.SVPlane
----@field hue number
----@field s number
----@field v number
----@field set fun(self: Picker.SVPlane, s: number, v: number, silent?: boolean)
-local SVPlane = Drag:extend()
-SVPlane.styleName = "container"
-SVPlane.defaultW, SVPlane.defaultH = 240, 240
-function SVPlane:create(props)
-    local el = Drag.create(self, props)
-    el.hue, el.s, el.v = el.hue or 0, el.s or 1, el.v or 1
-    return el
-end
-function SVPlane:set(s, v, silent)
-    s, v = clamp01(s), clamp01(v)
-    if s == self.s and v == self.v then return end
-    self.s, self.v = s, v
-    if not silent then self:emit("change", { s = s, v = v }) end
-end
-function SVPlane:pick(lx, ly)
-    self:set(lx / math.max(self.w - 1, 1), 1 - ly / math.max(self.h - 1, 1))
-end
-function SVPlane:nudge(dx, dy) self:set(self.s + dx, self.v - dy) end
-function SVPlane:measureSelf() return 160, 160 end
-function SVPlane:drawSelf(r, x, y)
-    local sh = svShader()
-    sh:send("hue", self.hue)
-    r:image(canvasImage(), x, y, self.w, self.h, nil, sh)
-    local px, py = x + self.s * (self.w - 1), y + (1 - self.v) * (self.h - 1)
-    local mark = self.v > 0.5 and MARK_DARK or MARK_LIGHT
-    r:border(px - 6, py - 6, 12, 12, mark, 2, 6)
-    if self:isFocused() then r:border(x, y, self.w, self.h, MARK_LIGHT, 1) end
-end
-
----Horizontal hue bar (value 0..1) or alpha bar (kind = "alpha", with `rgb`).
----@class Picker.Bar : Picker.Drag
----@field new fun(props?: table): Picker.Bar
----@field value number
----@field kind? "hue"|"alpha"
----@field rgb number[]
----@field set fun(self: Picker.Bar, v: number, silent?: boolean)
-local Bar = Drag:extend()
-Bar.styleName = "container"
-function Bar:create(props)
-    local el = Drag.create(self, props)
-    el.value = el.value or 0
-    el.rgb = el.rgb or { 1, 0, 0 }
-    return el
-end
-function Bar:set(v, silent)
-    v = clamp01(v)
-    if v == self.value then return end
-    self.value = v
-    if not silent then self:emit("change", { value = v }) end
-end
-function Bar:pick(lx) self:set(lx / math.max(self.w - 1, 1)) end
-function Bar:nudge(dx) self:set(self.value + dx) end
-function Bar:measureSelf() return 0, 20 end
-function Bar:drawSelf(r, x, y)
-    if self.kind == "alpha" then
-        local sh = alphaShader()
-        sh:send("rgb", self.rgb)
-        sh:send("cell", 6)
-        r:image(canvasImage(), x, y, self.w, self.h, nil, sh)
-    else
-        r:image(canvasImage(), x, y, self.w, self.h, nil, hueShader())
-    end
-    local px = x + self.value * (self.w - 1)
-    r:rect(px - 3, y - 1, 6, self.h + 2, MARK_LIGHT, 2)
-    r:border(px - 3, y - 1, 6, self.h + 2, MARK_DARK, 1, 2)
-    if self:isFocused() then r:border(x, y, self.w, self.h, MARK_LIGHT, 1) end
-end
-
----Color swatch. Props: color {r,g,b,a}, selectable. "action" event on click.
----@class Picker.Swatch : GUI.Widget
----@field new fun(props?: table): Picker.Swatch
----@field color number[]
-local Swatch = Widget:extend()
-Swatch.styleName = "container"
-function Swatch:create(props)
-    local el = Widget.create(self, props)
-    el.color = el.color or { 0, 0, 0, 1 }
-    el.focusable = true
-    return el
-end
-function Swatch:measureSelf() return 28, 28 end
-function Swatch:handleEvent(ev)
-    if ev.type == "click" and ev.button == 1 then
-        self:emit("action", { color = self.color })
-    elseif ev.type == "keydown" and ev.target == self and (ev.key == "return" or ev.key == "space") then
-        self:emit("action", { color = self.color })
-        ev:preventDefault()
-    end
-end
-function Swatch:drawSelf(r, x, y)
-    local c = self.color
-    local sh = checkerShader()
-    local rgba = self._rgba
-    if not rgba then rgba = {}; self._rgba = rgba end -- reused: avoids a table per frame
-    rgba[1], rgba[2], rgba[3], rgba[4] = c[1], c[2], c[3], c[4] or 1
-    sh:send("rgba", rgba)
-    sh:send("cell", 6)
-    r:image(canvasImage(), x, y, self.w, self.h, nil, sh)
-    local ctx = self:getContext()
-    local hot = (ctx and ctx.input.hovered == self) or self:isFocused()
-    r:border(x, y, self.w, self.h, hot and MARK_LIGHT or EDGE_DIM, hot and 2 or 1)
-end
 
 ---------------------------------------------------------------------------
 -- Application
@@ -365,7 +79,6 @@ function Picker.build(gui, opts)
     ui.newSwatch = cmp:add(Swatch.new({ layoutProps = { grow = 1 } }))
     ui.oldSwatch = cmp:add(Swatch.new({ layoutProps = { grow = 1 } }))
     ui.oldSwatch:on("action", function(ev)
-        ---@cast ev Picker.Event
         local h, s, v = Picker.rgbToHsv(ev.color[1], ev.color[2], ev.color[3])
         ui.set(h, s, v, ev.color[4])
     end)
@@ -410,7 +123,7 @@ function Picker.build(gui, opts)
     ui.hex = hexRow:add(GUI.TextInput.new({ maxLength = 9, layoutProps = { grow = 1 } }))
     local function applyHex()
         local r, g, b, a = Picker.parseHex(ui.hex:getText())
-        if not r then say("Invalid hex", "error") ui.refresh() return end
+        if not (r and g and b) then say("Invalid hex", "error") ui.refresh() return end
         local h, s, v = Picker.rgbToHsv(r, g, b)
         if s == 0 or v == 0 then h = c.h end
         ui.set(h, s, v, a)
@@ -473,8 +186,7 @@ function Picker.build(gui, opts)
     local function paletteSwatch(color)
         local sw = Swatch.new({ color = color, w = 28, h = 28, layoutProps = { width = 28, height = 28 } })
         sw:on("action", function(ev)
-            ---@cast ev Picker.Event
-            local h, s, v = Picker.rgbToHsv(ev.color[1], ev.color[2], ev.color[3])
+                local h, s, v = Picker.rgbToHsv(ev.color[1], ev.color[2], ev.color[3])
             ui.set(h, s, v, ev.color[4])
         end)
         return ui.palette:add(sw)
@@ -563,7 +275,6 @@ function Picker.build(gui, opts)
     end
 
     ui.plane:on("change", function(ev)
-        ---@cast ev Picker.Event
         if not updating then ui.set(c.h, ev.s, ev.v) end
     end)
     ui.hue:on("change", function(ev) if not updating then ui.set(ev.value, c.s, c.v) end end)

@@ -111,7 +111,7 @@ function Showcase.build(gui)
     gui:add(app)
 
     local status
-    local function say(text) if status then status:setText(text, false) end end
+    local function say(text) if status then status:setText(text) end end
 
     -- Top bar -----------------------------------------------------------------------------
     local top = GUI.Container.new({ layoutProps = { height = 40 } })
@@ -1117,6 +1117,119 @@ function Showcase.build(gui)
         addPage(p, "Graphs")
     end
 
+    -- Page: Bars, pickers and dialogs --------------------------------------------------------
+    do
+        local p = page("Bars, pickers and dialogs", "Toolbar and StatusBar frame an application window; ColorPicker and Dialog are the ready-made modals.")
+        local c
+
+        c = card(p, "Toolbar", "Buttons, toggles, radio groups (Left/Center/Right), separators, a flexible space and embedded widgets. "
+            .. "Left/Right move the focus. Shrink the window: what does not fit moves into the \"more\" menu.")
+        local bar = c:add(GUI.Toolbar.new({ layoutProps = { height = 34 }, items = {
+            { id = "new", text = "New", icon = "page_white", shortcut = "Ctrl+N" },
+            { id = "open", text = "Open", icon = "folder" },
+            { id = "save", text = "Save", icon = "disk", shortcut = "Ctrl+S" },
+            { separator = true },
+            { id = "cut", icon = "cut", tooltip = "Cut", shortcut = "Ctrl+X" },
+            { id = "copy", icon = "page_copy", tooltip = "Copy", shortcut = "Ctrl+C" },
+            { id = "paste", icon = "page_paste", tooltip = "Paste", shortcut = "Ctrl+V", enabled = false },
+            { separator = true },
+            { id = "bold", text = "Bold", toggle = true },
+            { id = "italic", text = "Italic", toggle = true },
+            { separator = true },
+            { id = "left", text = "Left", toggle = true, group = "align", checked = true },
+            { id = "center", text = "Center", toggle = true, group = "align" },
+            { id = "right", text = "Right", toggle = true, group = "align" },
+            { spacer = true },
+            { widget = GUI.Dropdown.new({ options = { "Small", "Medium", "Large" }, selected = 2, layoutProps = { width = 90 } }) },
+        } }))
+        bar:on("action", function(ev)
+            say("Toolbar: " .. ev.id)
+            if ev.id == "copy" then bar:setItemEnabled("paste", true) end
+        end)
+        bar:on("change", function(ev) say(string.format("Toolbar: %s %s", ev.id, ev.checked and "on" or "off")) end)
+
+        c = card(p, "StatusBar", "Segments with their own width, alignment and click. The first one is the message: `say` shows a temporary text.")
+        local sb = c:add(GUI.StatusBar.new({ layoutProps = { height = 24 }, segments = {
+            { id = "message", text = "Ready" },
+            { id = "cursor", text = "Ln 1, Col 1", width = 100, align = "center" },
+            { id = "mode", text = "INSERT", width = 80, clickable = true, tooltip = "Click to switch" },
+            { id = "count", text = "0 clicks", width = 90, align = "right" },
+        } }))
+        local clicks = 0
+        sb:on("action", function(ev)
+            if ev.id == "mode" then
+                local seg = sb:getSegment("mode")
+                sb:setSegment("mode", seg and seg.text == "INSERT" and "OVERWRITE" or "INSERT")
+            end
+        end)
+        local sbRow = row(c, 8)
+        local sayBtn = sbRow:add(GUI.Button.new(autoW({ text = "Say something" })))
+        sayBtn:on("action", function()
+            clicks = clicks + 1
+            sb:say("Saved at " .. os.date("%H:%M:%S"), 2.5)
+            sb:setSegment("count", clicks .. " clicks")
+        end)
+        local setBtn = sbRow:add(GUI.Button.new(autoW({ text = "Set message" })))
+        setBtn:on("action", function() sb:setText("Message set at " .. os.date("%H:%M:%S")) end)
+
+        c = card(p, "ColorPicker", "Saturation/value plane, hue and alpha bars, hex and RGBA fields, the previous color (click it to go back) and a palette. "
+            .. "Also as a window: GUI.ColorPicker.show.")
+        local pr = row(c, 14)
+        local picker = pr:add(GUI.ColorPicker.new({ color = { 0.95, 0.55, 0.2, 1 }, w = 260, h = 340,
+            palette = { "#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#ecf0f1", "#34495e" },
+            layoutProps = { width = 260, height = 340 } }))
+        local side = GUI.Container.new({ transparent = true, layoutProps = { width = "auto", height = "auto" } })
+        side:setLayout("flex", { direction = "column", gap = 8 })
+        pr:add(side)
+        local readout = side:add(GUI.Label.new({ text = picker:getHex(), layoutProps = { width = "auto", height = "auto" } }))
+        picker:on("change", function(ev)
+            readout:setText(string.format("%s   rgba(%d, %d, %d, %.2f)", ev.hex, ev.r * 255 + 0.5, ev.g * 255 + 0.5, ev.b * 255 + 0.5, ev.a))
+        end)
+        local winBtn = side:add(GUI.Button.new(autoW({ text = "Open in a window..." })))
+        winBtn:on("action", function()
+            GUI.ColorPicker.show(gui, { title = "Pick a color", color = picker:getColor(),
+                onSelect = function(color) picker:setColor(color); say("Picked " .. picker:getHex()) end,
+                onCancel = function() say("Color picker: canceled") end })
+        end)
+
+        c = card(p, "Dialogs", "GUI.Dialog.confirm / alert / prompt / show: modal, sized to the message, Enter presses the default button, "
+            .. "Esc cancels.")
+        local dr = row(c, 8)
+        local function dlgBtn(text, fn)
+            local b = dr:add(GUI.Button.new(autoW({ text = text })))
+            b:on("action", fn)
+        end
+        dlgBtn("Confirm", function()
+            GUI.Dialog.confirm(gui, { title = "Quit", message = "Do you want to quit without saving the document?",
+                confirmText = "Quit", onConfirm = function() say("Dialog: confirmed") end,
+                onCancel = function() say("Dialog: canceled") end })
+        end)
+        dlgBtn("Dangerous confirm", function()
+            GUI.Dialog.confirm(gui, { title = "Delete file", danger = true, defaultCancel = true, confirmText = "Delete",
+                message = "\"notes.txt\" will be deleted permanently. This cannot be undone.",
+                onConfirm = function() say("Dialog: deleted") end })
+        end)
+        dlgBtn("Alert", function()
+            GUI.Dialog.alert(gui, { title = "Saved", message = "The file was saved.", onClose = function() say("Dialog: closed") end })
+        end)
+        dlgBtn("Prompt", function()
+            GUI.Dialog.prompt(gui, { title = "Rename", message = "New name for the file:", text = "untitled.txt",
+                validate = function(text)
+                    if text:match("^%s*$") then return false, "The name cannot be empty." end
+                    return true
+                end,
+                onSubmit = function(text) say("Dialog: renamed to " .. text) end })
+        end)
+        dlgBtn("Three buttons", function()
+            GUI.Dialog.show(gui, { title = "Unsaved changes", message = "Save the changes before closing?", buttons = {
+                { text = "Save", value = "save", default = true }, { text = "Discard", value = "discard" },
+                { text = "Cancel", value = "cancel", cancel = true } },
+                onResult = function(value) say("Dialog: " .. tostring(value)) end })
+        end)
+
+        addPage(p, "Bars and dialogs")
+    end
+
     -- Page: Windows --------------------------------------------------------------------------
     do
         local p = page("Windows", "Independent windows: drag by the title bar, resize by the edges, click to bring to front.")
@@ -1428,23 +1541,21 @@ function Showcase.build(gui)
     show(1)
 
     -- Status bar -----------------------------------------------------------------------------
-    local bar = GUI.Container.new({ layoutProps = { height = 24 } })
-    bar:setLayout("flex", { direction = "row", gap = 8, padding = { left = 12, top = 3, right = 12, bottom = 3 }, align = "center" })
-    status = bar:add(GUI.Label.new({ text = "Ready", layoutProps = { grow = 1, height = "auto" } }))
+    status = GUI.StatusBar.new({ layoutProps = { height = 24 }, segments = {
+        { id = "message", text = "Ready" },
+        { id = "perf", width = 330, align = "right" },
+        { id = "debug", text = "F12 debug", width = 90 },
+    } })
     -- FPS and GC memory (render/stats.lua); fixed width so the text does not shift the rest of the bar.
-    local perf = bar:add(GUI.Label.new({ text = "", align = "right", layoutProps = { width = 330, height = "auto" },
-        style = { fg = "@textDisabled" } }))
+    local perf = status:getSegment("perf")
     local stats = Stats.new()
     function perf:updateSelf(dt)
         stats:tick(dt)
-        local text = stats:format()
         -- Fixed width and one line: the new text does not change the layout. `setText` would invalidate the whole
         -- tree (relayout of hundreds of KB) on every update of the meter, skewing the reading.
-        self.text = text
+        self.text = stats:format()
     end
-    bar:add(GUI.Label.new({ text = "F12 debug", layoutProps = { width = "auto", height = "auto" },
-        style = { fg = "@textDisabled" } }))
-    app:add(bar)
+    app:add(status)
 
     function app:resize(w, h) self:setSize(w, h) end
     return app

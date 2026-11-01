@@ -567,57 +567,17 @@ function UIBuilder.build(gui, opts)
     app:setLayout("flex", { direction = "column", gap = 0 })
     gui:add(app)
 
-    local statusLabel = nil
+    local statusBar
     local function say(msg)
-        if statusLabel then statusLabel:setText(msg, false) end
+        if statusBar then statusBar:setText(msg) end
     end
 
     -- Forward declarations
-    local rebuildPreview, rebuildTree, rebuildInspector, selectNode, inspector
+    local rebuildPreview, rebuildTree, rebuildInspector, selectNode, inspector, showCodeExport
 
     -- -------------------------------------------------------------------------
     -- Top Toolbar
     -- -------------------------------------------------------------------------
-    local toolbar = GUI.Container.new({ layoutProps = { height = 40 } })
-    toolbar:setLayout("flex", { direction = "row", gap = 8, padding = { left = 12, top = 6, right = 12, bottom = 6 }, align = "center" })
-
-    toolbar:add(GUI.Label.new({ text = "UI Builder", layoutProps = { width = "auto", height = "auto" }, style = { fg = "@heading" } }))
-    toolbar:add(GUI.Separator.new({ vertical = true, layoutProps = { width = 2, height = 24 } }))
-
-    -- Mode Switcher
-    local editBtn = toolbar:add(GUI.Button.new({ text = "Edit Mode", layoutProps = { width = 90, height = 26 } }))
-    local prevBtn = toolbar:add(GUI.Button.new({ text = "Interactive", layoutProps = { width = 90, height = 26 } }))
-
-    local function updateModeButtons()
-        if mode == "edit" then
-            editBtn.style = { bg = "@accent", fg = { 1, 1, 1, 1 } }
-            prevBtn.style = nil
-        else
-            editBtn.style = nil
-            prevBtn.style = { bg = "@accent", fg = { 1, 1, 1, 1 } }
-        end
-    end
-    updateModeButtons()
-
-    editBtn:on("action", function()
-        mode = "edit"
-        updateModeButtons()
-        rebuildPreview()
-        say("Edit mode enabled - click widgets to inspect and configure.")
-    end)
-    prevBtn:on("action", function()
-        mode = "preview"
-        updateModeButtons()
-        rebuildPreview()
-        say("Interactive preview active - test clicks, sliders and typing live!")
-    end)
-
-    toolbar:add(GUI.Separator.new({ vertical = true, layoutProps = { width = 2, height = 24 } }))
-
-    -- Undo / Redo buttons
-    local undoBtn = toolbar:add(GUI.Button.new({ text = "Undo", layoutProps = { width = 60, height = 26 } }))
-    local redoBtn = toolbar:add(GUI.Button.new({ text = "Redo", layoutProps = { width = 60, height = 26 } }))
-
     local function doUndo()
         if #history.undo > 0 then
             history.redo[#history.redo + 1] = deepCopy(doc)
@@ -642,16 +602,9 @@ function UIBuilder.build(gui, opts)
         end
     end
 
-    undoBtn:on("action", doUndo)
-    redoBtn:on("action", doRedo)
-
-    toolbar:add(GUI.Separator.new({ vertical = true, layoutProps = { width = 2, height = 24 } }))
-
-    -- Presets dropdown
-    toolbar:add(GUI.Label.new({ text = "Template:", layoutProps = { width = "auto", height = "auto" }, style = { fg = "@textDisabled" } }))
     local presetNames = {}
     for _, p in ipairs(UIBuilder.PRESETS) do presetNames[#presetNames + 1] = p.name end
-    local presetDD = toolbar:add(GUI.Dropdown.new({ options = presetNames, selected = 1, layoutProps = { width = 120, height = 26 } }))
+    local presetDD = GUI.Dropdown.new({ options = presetNames, selected = 1, layoutProps = { width = 120 } })
     presetDD:on("change", function(ev)
         for _, p in ipairs(UIBuilder.PRESETS) do
             if p.name == ev.item then
@@ -667,20 +620,45 @@ function UIBuilder.build(gui, opts)
         end
     end)
 
-    -- Spacer
-    toolbar:add(GUI.Element.new({ transparent = true, layoutProps = { grow = 1 } }))
-
-    -- Code Export Modal Button
-    local codeBtn = toolbar:add(GUI.Button.new({ text = "Code / Export", layoutProps = { width = 110, height = 26 } }))
-
-    -- Theme Switcher
-    toolbar:add(GUI.Label.new({ text = "Theme:", layoutProps = { width = "auto", height = "auto" }, style = { fg = "@textDisabled" } }))
-    local themeDD = toolbar:add(GUI.Dropdown.new({ options = THEMES, selected = curTheme, layoutProps = { width = 110, height = 26 } }))
+    local themeDD = GUI.Dropdown.new({ options = THEMES, selected = curTheme, layoutProps = { width = 110 } })
     themeDD:on("change", function(ev)
         gui:setTheme(ev.item)
         say("Applied theme: " .. ev.item)
     end)
 
+    local function caption(text, style)
+        return GUI.Label.new({ text = text, style = style or { fg = "@textDisabled" } })
+    end
+
+    local toolbar = GUI.Toolbar.new({ layoutProps = { height = 40 }, items = {
+        { widget = caption("UI Builder", { fg = "@heading" }) },
+        { separator = true },
+        { id = "edit", text = "Edit Mode", toggle = true, group = "mode", checked = true, shortcut = "Ctrl+P",
+            tooltip = "Click widgets to inspect and configure them" },
+        { id = "preview", text = "Interactive", toggle = true, group = "mode", shortcut = "Ctrl+P",
+            tooltip = "Test clicks, sliders and typing live" },
+        { separator = true },
+        { id = "undo", text = "Undo", shortcut = "Ctrl+Z" },
+        { id = "redo", text = "Redo", shortcut = "Ctrl+Y" },
+        { separator = true },
+        { widget = caption("Template:") },
+        { widget = presetDD },
+        { spacer = true },
+        { id = "code", text = "Code / Export", shortcut = "Ctrl+E" },
+        { widget = caption("Theme:") },
+        { widget = themeDD },
+    } })
+    toolbar:on("change", function(ev)
+        mode = ev.id
+        rebuildPreview()
+        say(mode == "edit" and "Edit mode enabled - click widgets to inspect and configure."
+            or "Interactive preview active - test clicks, sliders and typing live!")
+    end)
+    toolbar:on("action", function(ev)
+        if ev.id == "undo" then doUndo()
+        elseif ev.id == "redo" then doRedo()
+        elseif ev.id == "code" then showCodeExport() end
+    end)
     app:add(toolbar)
 
     -- -------------------------------------------------------------------------
@@ -859,10 +837,10 @@ function UIBuilder.build(gui, opts)
     -- -------------------------------------------------------------------------
     -- Bottom Status Bar
     -- -------------------------------------------------------------------------
-    local statusBar = GUI.Container.new({ layoutProps = { height = 26 } })
-    statusBar:setLayout("flex", { direction = "row", gap = 8, padding = { left = 12, top = 4, right = 12, bottom = 4 }, align = "center" })
-    statusLabel = statusBar:add(GUI.Label.new({ text = "Ready · Edit Mode", layoutProps = { grow = 1, height = "auto" } }))
-    local countLabel = statusBar:add(GUI.Label.new({ text = "0 elements", layoutProps = { width = 120, height = "auto" }, style = { fg = "@textDisabled" } }))
+    statusBar = GUI.StatusBar.new({ layoutProps = { height = 26 }, segments = {
+        { id = "message", text = "Ready · Edit Mode" },
+        { id = "count", text = "0 elements", width = 120, align = "right" },
+    } })
     app:add(statusBar)
 
     -- -------------------------------------------------------------------------
@@ -910,7 +888,7 @@ function UIBuilder.build(gui, opts)
     rebuildTree = function()
         local treeData = { buildTreeNodes(doc) }
         treeView:setNodes(treeData)
-        countLabel:setText(string.format("%d elements", countElements(doc)), false)
+        statusBar:setSegment("count", string.format("%d elements", countElements(doc)))
     end
 
     rebuildPreview = function()
@@ -1015,7 +993,7 @@ function UIBuilder.build(gui, opts)
     -- Export & Code Preview Window
     -- -------------------------------------------------------------------------
 
-    local function showCodeExport()
+    function showCodeExport()
         local win = gui:createWindow({
             title = "Export UI Code",
             x = math.floor((gui.root.w - 640) / 2),
@@ -1084,17 +1062,12 @@ function UIBuilder.build(gui, opts)
         closeBtn:on("action", function() win:close() end)
     end
 
-    codeBtn:on("action", showCodeExport)
-
     -- Keyboard Shortcuts
     gui.keyboard:bind("ctrl+z", doUndo)
     gui.keyboard:bind("ctrl+y", doRedo)
     gui.keyboard:bind("ctrl+e", showCodeExport)
     gui.keyboard:bind("ctrl+p", function()
-        mode = (mode == "edit") and "preview" or "edit"
-        updateModeButtons()
-        rebuildPreview()
-        say("Mode toggled: " .. mode)
+        toolbar:setChecked(mode == "edit" and "preview" or "edit", true) -- its "change" switches the mode
     end)
 
     -- Initial render

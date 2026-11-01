@@ -38,6 +38,8 @@
 --   vecN: components ({ "x", "y" }), labels; info: format(value, target); bool: text;
 --   button(s): text/action(target, inspector), or buttons = { { text, action, tooltip, enabled } };
 --   custom: build(prop, value, commit, inspector) -> element, update(element, value)
+--   Colors (`{ r, g, b [, a] }` or a theme token such as "@accent"): the swatch toggles the R/G/B/A sliders; a double
+--   click opens the full `ColorPicker` window.
 --
 -- Events (do not bubble): "beginedit" (before the first write of an edit: `key`, `prop`, `oldValue`, `object` (the edited table),
 -- `gesture`; take the undo snapshot here), "change" (after the write: same fields + `value`, `reset`),
@@ -47,7 +49,7 @@
 -- API: setTarget(target [, schema]), setSchema(schema), getTarget(), refresh(), getValue(key),
 --      setValue(key, value [, silent]), resetProperty(key), resetAll(), setFilter(text), setHeader(title, subtitle),
 --      setLabelWidth(w), setCategoryOpen(title, open), expandAll(), collapseAll(), focusProperty(key).
--- Style (`inspector`): bg, fg, borderColor, borderWidth, headerBg (hover variant too), headerHeight, modified
+-- Style (`inspector`): bg, fg, borderColor, borderWidth, headerBg (hover variant too), headerPaint, headerHeight, modified
 -- (text color of changed properties), muted, splitter.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
@@ -55,6 +57,7 @@ local Container = require(prefix .. ".container")
 local Label = require(prefix .. ".label")
 local Button = require(prefix .. ".button")
 local Checkbox = require(prefix .. ".checkbox")
+local ColorPicker = require(prefix .. ".color_picker")
 local Dropdown = require(prefix .. ".dropdown")
 local Slider = require(prefix .. ".slider")
 local SpinBox = require(prefix .. ".spinbox")
@@ -251,10 +254,13 @@ function Header:handleEvent(ev)
 end
 
 function Header:drawSelf(r, x, y)
-    local bg = self:getStyle("headerBg")
-    if bg then r:rect(x, y, self.w, self.h, bg) end
     local fg = self:getStyle("fg")
     local open = self.inspector:isCategoryOpen(self.group.title)
+    -- `headerPaint` (theme) draws the whole header; otherwise a flat `headerBg`
+    if not Style.paint(self, r, "headerPaint", x, y, self.w, self.h, { open = open }) then
+        local bg = self:getStyle("headerBg")
+        if bg then r:rect(x, y, self.w, self.h, bg) end
+    end
     Glyphs.draw(r, open and "down" or "right", x + 4, y, 14, self.h, fg)
     if r:pushClip(x + 22, y, math.max(0, self.w - 26), self.h) then
         r:printIn(self.group.title, x + 22, y, self.w - 26, self.h, "left", fg, Style.font(self, r))
@@ -583,10 +589,32 @@ function EDITORS.color(self, row)
     end
     hex:on("submit", function() commitText(); self:_endGesture() end)
     hex:on("blur", function() commitText(); self:_endGesture() end)
-    swatch:on("click", function(ev)
-        if ev.button ~= 1 then return end
+    local function toggleChannels()
         self._colorOpen[row.key] = not self._colorOpen[row.key] or nil
         extra:setVisible(self._colorOpen[row.key] == true)
+    end
+    swatch:on("click", function(ev)
+        if ev.button ~= 1 then return end
+        toggleChannels()
+        if (ev.presses or 1) < 2 then return end
+        -- double click: the full picker in a window; Cancel puts the old color back
+        toggleChannels()
+        local ctx = self:getContext()
+        if not ctx or row.prop.readonly then return end
+        local original = copy(self:_raw(row.prop))
+        local function write(color)
+            local out = { color[1], color[2], color[3], color[4] }
+            if out[4] >= 1 then out[4] = nil end
+            self:_commit(row, out)
+            row.set(self:_display(row.prop))
+        end
+        ColorPicker.show(ctx, { title = row.cell.text, color = self:_resolveColor(self:_display(row.prop)),
+            onChange = write, onSelect = function() self:_endGesture() end,
+            onCancel = function()
+                self:_commit(row, original)
+                row.set(self:_display(row.prop))
+                self:_endGesture()
+            end })
     end)
 
     row.inputs[#row.inputs + 1] = hex

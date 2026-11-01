@@ -46,6 +46,9 @@ All of them accept the `Element` props (`x, y, w, h, visible, enabled, style, la
 | `Dial` | `value`, `min` (0), `max` (1), `step`, `startAngle` (135°), `sweep` (270°, up to 360), `size` (48), `showValue`, `decimals`, `format` (function) | Rotary knob: `"change"` (`ev.value`), `getValue`, `setValue(v, silent)`, `getFraction()`. Drag around the center (the dead zone of the arc snaps to the nearest end), arrows/Page/Home/End and the wheel with focus. Style `dial`: `bg` (track), `fill`, `knob`, `pointer`, `fg`, `ring`, `trackWidth`, `pointerWidth`, `knobGap` |
 | `Stepper` | `steps` (strings or `{ text, error }`), `current` (1), `clickable` (`"completed"` default / `"all"` / `false`) | Wizard progress: `"change"` (`ev.index`, `ev.item`), `getCurrent`, `setCurrent(i, silent)`, `next`, `prev`, `isFirst`, `isLast`, `setSteps`. Completed steps get a check mark; clicking (or Left/Right) only goes where `clickable` allows, while the API always can. Style `stepper`: `bg`, `fill`, `fillText`, `fg`, `fgMuted`, `error`, `indicatorSize`, `hoverFill` |
 | `Inspector` | `target`, `schema`, `labelWidth` (112), `rowHeight` (24), `searchable` (true), `title`, `subtitle`, `emptyText` | Property grid that edits any table from a schema: categories, filter, typed editors, revert buttons, scrubbable labels (see [Inspector](#inspector)). `"beginedit"`, `"change"` (`ev.key`, `ev.value`, `ev.oldValue`, `ev.object`), `"endedit"`, `"invalid"`, `"toggle"`; `setTarget`, `setSchema`, `refresh`, `getValue`, `setValue`, `resetProperty`, `setFilter`. Style `inspector` |
+| `Toolbar` | `items`, `overflow` (true), `itemHeight` | Row of tool buttons, toggles (radio `group`s), separators, spacers and embedded widgets; what does not fit goes into a "more" menu. `"action"` (`ev.id`, `ev.item`), `"change"` for toggles (`ev.checked`); `addItem`, `removeItem`, `setItems`, `getItem`, `setChecked`, `setItemEnabled`. Styles `toolbar`, `toolbutton` (see [Toolbar](#toolbar)) |
+| `StatusBar` | `segments` (`{ id, text, width, grow, align, clickable, tooltip }`) | Text segments; the first one is the message. `setText`, `say(text, seconds)` (temporary), `setSegment(id, text)`, `addSegment`; `"action"` (`ev.id`) for clickable ones. Styles `statusbar`, `statussegment` (see [StatusBar](#statusbar)) |
+| `ColorPicker` | `color`, `alpha` (true), `fields` (true), `showOld` (true), `palette` | Plane, hue/alpha bars, hex and RGBA fields: `"change"` (`ev.color`, `ev.hex`), `setColor(color, silent)`, `getColor`, `getHex`; `GUI.ColorPicker.show(gui, opts)` opens it in a modal window. Style `colorpicker` (see [ColorPicker](#colorpicker)) |
 | `Breadcrumb` | `items` (strings or `{ text }`), `separator` (`"/"`) | Navigation path: `"select"` (`ev.index`, `ev.item`) for earlier items only (the last is the current location); `setItems`, `push`, `pop`, `navigateTo(i)` (truncates). Middle items collapse into `...` when the path does not fit. Left/Right move the focus, Enter/Space select. It never edits `items` by itself. Style `breadcrumb`: `link`, `linkHover`, `currentColor`, `separatorColor`, `itemPadding`, `separatorGap` |
 
 ### SpinBox
@@ -157,8 +160,9 @@ added to the root later, such as tooltips, sits above the windows).
   work, since they sit above the manager. Elements outside the manager (e.g. the demo's `form`,
   a direct child of the root) are **not** blocked.
   The keyboard is not blocked globally either: `ctx.keyboard:bind` shortcuts without `scope` fire
-  even with the modal open (use `scope = modal` or test `manager:getModal()` in the callback). There is no
-  confirmation-dialog helper; build one with `createWindow({ modal = true })` as in the tutorial's notepad.
+  even with the modal open (use `scope = modal` or test `manager:getModal()` in the callback).
+  `GUI.Dialog` ([Dialog](#dialog)) covers the usual confirm, alert and prompt windows; anything else can be built with
+  `createWindow({ modal = true })`, as in the tutorial's notepad.
 - Styles: `window` (`resizeGrip`), `titlebar` (the active bar uses the `checked` state) and `titlebarButton`.
 
 Limitations: in the themes with sprites the active and the inactive bar may have the same skin (only a
@@ -244,6 +248,103 @@ without events; the field being typed in is left alone, so it can be called afte
 Style `inspector`: `bg`, `fg`, `borderColor`, `borderWidth`, `headerBg` (with `hover`), `headerHeight` (22), `modified`
 (label color of changed properties), `muted`, `splitter`. The UI builder (`love . builder`) is built on it: every widget
 type has a schema (`UIBuilder.schemaFor`) and every edit is one undo step.
+
+### Toolbar
+
+A row of tool buttons that adapts to the width: items that do not fit move into a "more" menu.
+
+```lua
+local bar = GUI.Toolbar.new({ layoutProps = { height = 34 }, items = {
+    { id = "new", text = "New", icon = "page_white", shortcut = "Ctrl+N" },
+    { id = "save", text = "Save", icon = "disk" },
+    { separator = true },
+    { id = "edit", text = "Edit", toggle = true, group = "mode", checked = true },
+    { id = "play", text = "Play", toggle = true, group = "mode" },
+    { spacer = true },
+    { widget = GUI.Dropdown.new({ options = { "dark", "light" }, selected = 1, layoutProps = { width = 90 } }) },
+} })
+bar:on("action", function(ev) print(ev.id) end)
+bar:on("change", function(ev) print(ev.id, ev.checked) end) -- toggles only, fired before "action"
+```
+
+Props: `items`, `overflow` (true), `itemHeight` (the bar's height minus 8). Item fields: `id`, `text`, `icon`, `tooltip`,
+`shortcut` (tooltip and overflow menu), `action(item, toolbar)`, `enabled`, `toggle`, `checked`, `group` (toggles of one
+group behave like radio buttons: the checked one stays checked), `width`; `{ separator = true }`, `{ spacer = true }`
+(takes the free space) and `{ widget = element }` (kept as it is, with its requested width).
+API: `addItem(spec [, index])` (returns the element), `removeItem(idOrIndex)`, `setItems(list)`, `getItem(id)`,
+`setChecked(id, checked [, silent])`, `isChecked(id)`, `setItemEnabled(id, enabled)`, `setItemText(id, text)`, `getCount()`.
+Left/Right/Home/End move the focus between the buttons and the bar is a single Tab stop. Styles: `toolbar` (`bg`,
+`lineColor`, `itemGap`, `edgePadding`, `paint`) and `toolbutton` (`bg`, `fg`, `padding`, `hover`/`pressed`/`checked`
+variants, `paint`). A theme that draws buttons with skins can give `toolbutton` its own painter, as `win98css` does.
+
+### StatusBar
+
+Text segments at the bottom of a window. The first one is the message area (it takes the free space).
+
+```lua
+local bar = GUI.StatusBar.new({ layoutProps = { height = 24 }, segments = {
+    { id = "message", text = "Ready" },
+    { id = "count", text = "12 elements", width = 110, align = "right" },
+    { id = "mode", text = "Edit", clickable = true, tooltip = "Click to switch" },
+} })
+bar:setText("Saved")                 -- the message
+bar:say("Copied to clipboard", 2)    -- temporary: goes back to "Saved" after 2 s
+bar:setSegment("count", "13 elements")
+bar:on("action", function(ev) print("clicked", ev.id) end)
+```
+
+Segment fields: `id`, `text`, `icon`, `width` (without it the segment fits its text), `grow` (`true` or a number),
+`align`, `clickable`, `tooltip`, `minWidth`. Without `segments` there is one growing segment with the id `"message"`.
+`"action"` (`ev.id`, `ev.segment`) for clickable segments. API: `setText`, `getText`, `say(text [, seconds])`,
+`setSegment(id, text)`, `getSegment(id)`, `addSegment(spec [, index])`, `removeSegment(id)`, `getCount()`.
+Styles: `statusbar` (`bg`, `lineColor`, `edgePadding`, `paint`) and `statussegment` (`fg`, `padding`, `divider`, `paint`,
+`hover`).
+
+### ColorPicker
+
+Saturation/value plane, hue bar, alpha bar, "before" and "after" swatches, hex field, RGB(A) fields and an optional palette.
+The plane and the bars are drawn with shaders. The hue is kept when the color becomes gray or black, so dragging the plane
+never loses it.
+
+```lua
+local picker = GUI.ColorPicker.new({ color = "#e67e22", w = 260, h = 340, palette = { "#e74c3c", "#2ecc71", "#3498db" } })
+picker:on("change", function(ev) print(ev.hex, ev.r, ev.g, ev.b, ev.a) end)
+picker:setColor({ 0.2, 0.4, 0.6, 1 }, true)   -- silent
+GUI.ColorPicker.show(gui, { color = picker:getColor(), onSelect = function(c) picker:setColor(c) end })
+```
+
+Props: `color` (`{ r, g, b [, a] }` in 0..1 or hex text), `alpha` (true), `fields` (true), `showOld` (true: clicking the
+"before" swatch goes back to it), `palette`. `"change"` (`ev.color`, `ev.r`/`g`/`b`/`a`, `ev.hex`: `#rrggbb`, with the
+alpha only when below 1). API: `setColor(color [, silent])`, `getColor()` (a fresh `{ r, g, b, a }`), `getHex([withAlpha])`,
+`setOldColor(color)`. `GUI.ColorPicker.show(gui, opts)` opens a modal window with OK/Cancel (`title`, `color`, `alpha`,
+`w`, `h`, `modal`, `onChange` live, `onSelect`, `onCancel`) and returns it; the picker is `win.picker`. The parts are
+exported for custom pickers (`ColorPicker.Plane`, `.Bar`, `.Swatch`) and the math lives in `render/color.lua`
+(`hsvToRgb`, `rgbToHsv`, `rgbToHsl`, `toHex`, `parseHex`, `luminance`, `contrast`). The Inspector's color rows open it
+with a double click on the swatch. Style `colorpicker` (`bg`, `borderWidth`, `markLight`, `markDark`, `edge`).
+
+### Dialog
+
+Ready-made modal message windows (`GUI.Dialog`), sized to the message. The default button has the focus (Enter presses
+it); Escape and the close button of the title bar count as the button marked `cancel`.
+
+```lua
+GUI.Dialog.confirm(gui, { title = "Delete file", message = "This cannot be undone.", confirmText = "Delete",
+    danger = true, defaultCancel = true, onConfirm = function() print("deleted") end })
+GUI.Dialog.alert(gui, { title = "Saved", message = "The file was saved." })
+GUI.Dialog.prompt(gui, { title = "Rename", message = "New name:", text = "untitled",
+    validate = function(text) return text ~= "", "The name cannot be empty." end,
+    onSubmit = function(text) print(text) end })
+GUI.Dialog.show(gui, { title = "Save changes?", message = "...", buttons = {
+    { text = "Save", value = "save", default = true }, { text = "Discard", value = "discard" },
+    { text = "Cancel", value = "cancel", cancel = true } }, onResult = function(value) print(value) end })
+```
+
+`show` takes `title`, `message`, `buttons` (`{ text, value, default, cancel, danger, validate }`), `icon`, `w` (360), `modal`
+(true) and `onResult(value)`: the value of the pressed button, or the `cancel` button's value when the window is closed
+(`nil` if there is none). `confirm` (`confirmText`, `cancelText`, `danger`, `defaultCancel`, `onConfirm`, `onCancel`,
+`onResult(boolean)`), `alert` (`okText`, `onClose`) and `prompt` (`text`, `placeholder`, `validate(text) -> boolean [, message]`,
+`onSubmit(text)`, `onCancel`) are built on it. All return the Window, which emits `"result"` (`ev.value`) once;
+`win.buttons` lists the buttons and `win.input` is the prompt's field.
 
 ### Scrollbar
 `GUI.Scrollbar.new({ vertical = true, total, page, value, step, buttons = true })`. `buttons` turns the arrow buttons at the ends on/off (a click scrolls `step`; holding repeats); style `button`, `buttonActive`, `arrow`. `total` = content size,

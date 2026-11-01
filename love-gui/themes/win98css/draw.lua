@@ -370,6 +370,30 @@ function P.splitter(el, r, x, y, w, h)
     end
 end
 
+-- Toolbar: flat face with an etched line along the bottom edge.
+function P.toolbar(el, r, x, y, w, h)
+    fill(el, r, x, y, w, h)
+    local p = palette(el)
+    r:rect(x, y + h - 2, w, 1, p.shadow)
+    r:rect(x, y + h - 1, w, 1, p.hi)
+end
+
+-- Toolbar button: flat until the mouse is over it, then raised; sunken while pressed or checked.
+function P.toolButton(el, r, x, y, w, h, st)
+    if st.disabled then return end
+    if st.pressed or st.checked then
+        fill(el, r, x, y, w, h, "checkedBg")
+        bevel(el, r, "pressed", x, y, w, h)
+    elseif st.hover then
+        bevel(el, r, "raised", x, y, w, h)
+    end
+end
+
+-- Status bar segment: the 1 px sunken frame of the Windows status fields.
+function P.statusSegment(el, r, x, y, w, h)
+    bevel(el, r, "soft", x + 1, y + 1, w - 2, h - 2)
+end
+
 -- Accordion: raised button header (sunken while pressed) and a sunken frame around the body.
 function P.accordionHeader(el, r, x, y, w, h, st, info)
     fill(el, r, x, y, w, h, "headerBg")
