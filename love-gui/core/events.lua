@@ -24,6 +24,7 @@ local Events = {}
 ---@field ly? number
 ---@field dx? number                     # mousemove: deslocamento; wheel: rolagem
 ---@field dy? number
+---@field scale? number                  # pinch gesture: scale factor
 ---@field button? integer                # mousedown/mouseup/click
 ---@field presses? integer               # cliques consecutivos (2 = duplo clique)
 ---@field istouch? boolean

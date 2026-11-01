@@ -135,6 +135,13 @@ return {
             monoFontPath = root .. "/assets/fonts/NotoSansMono-Regular.ttf",
             link = "@accent", codeBg = "@surface", quoteBar = "@border", rule = "@border",
         },
+        richtext = {
+            extends = "default",
+            bg = false,
+            padding = 4,
+            monoFontPath = root .. "/assets/fonts/NotoSansMono-Regular.ttf",
+            link = "@accent", codeBg = "@surfaceAlt", quoteBar = "@border", rule = "@border",
+        },
         tree = { extends = "list", indent = 16 },
         table = { extends = "list", headerBg = "@button", headerFg = "@text" },
         menu = {

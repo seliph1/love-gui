@@ -222,8 +222,10 @@ function M.tokenize(line, state)
     local qs, qe = line:find("^ ? ? ?>[> ]*")
     if qs then
         local q = line:find(">", qs, true)
-        push(toks, q, qe - (line:sub(qe, qe) == " " and 1 or 0), "operator")
-        start = qe + 1
+        if q and qe then
+            push(toks, q, qe - (line:sub(qe, qe) == " " and 1 or 0), "operator")
+            start = qe + 1
+        end
     end
 
     -- list marker (+ task box)
@@ -231,8 +233,8 @@ function M.tokenize(line, state)
     if not ls then ls, le = line:find("^%s*%d+[.)]%s+", start) end
     if ls then
         local ms, me = line:find("[-*+%d][.)]?", ls)
-        if line:sub(ms, ms):find("%d") then ms, me = line:find("%d+[.)]", ls) end
-        push(toks, ms, me, "operator")
+        if ms and line:sub(ms, ms):find("%d") then ms, me = line:find("%d+[.)]", ls) end
+        if ms and me then push(toks, ms, me, "operator") end
         start = le + 1
         local ts, te = line:find("^%[[ xX]%]%s", start)
         if ts then

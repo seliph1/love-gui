@@ -93,6 +93,8 @@ local layout = {
 ---@field Accordion GUI.Accordion
 ---@field LogView GUI.LogView
 ---@field Markdown GUI.Markdown
+---@field RichText GUI.RichText
+---@field BBCode table
 ---@field Console GUI.Console
 ---@field Window GUI.Window
 ---@field WindowManager GUI.WindowManager
@@ -160,6 +162,8 @@ local GUI = {
     Accordion = require(base .. ".widgets.accordion"),
     LogView = require(base .. ".widgets.log_view"),
     Markdown = require(base .. ".widgets.markdown"),
+    RichText = require(base .. ".widgets.rich_text"),
+    BBCode = require(base .. ".render.bbcode"),
     Console = require(base .. ".widgets.console"),
     -- Windows: gui:createWindow({ title = "Editor", x = 40, y = 40, w = 300, h = 200 }).
     Window = require(base .. ".window.window"),

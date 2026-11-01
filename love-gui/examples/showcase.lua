@@ -159,6 +159,7 @@ function Showcase.build(gui)
             "Buttons and selection — Button, Checkbox, Radio, Toggle",
             "Inputs — TextInput, TextArea, SpinBox, Slider, Dropdown, ProgressBar",
             "Markdown — Markdown viewer with live preview",
+            "RichText — BBCode rich text element with live preview",
             "Lists and data — List, Tree, Table, ListView",
             "Menus and notices — Menu, Toast, Tooltip, Tabs",
             "Images — Image with stretch/contain/cover/none, align, region (atlas), filter and tint",
@@ -246,8 +247,9 @@ function Showcase.build(gui)
             JSON = { "json", '{\n    "name": "love-gui",\n    "version": 1.5,\n    "active": true,\n    "tags": ["gui", "love2d"],\n    "license": null\n}' },
             XML = { "xml", '<?xml version="1.0"?>\n<!-- list -->\n<items total="2">\n    <item id="1">Caf&eacute;</item>\n    <item id="2"><![CDATA[a < b]]></item>\n</items>' },
             BBCode = { "bbcode", '[b]Bold[/b] and [i]italic[/i]\n[color=#ff8800]orange[/color] [url=https://love2d.org]link[/url]\n[img w=32 h=32]res://icon.png[/img]' },
+            Markdown = { "markdown", "# Main Title\n## Subtitle\nText with **bold**, *italic*, ~~strikethrough~~ and `inline code`.\n> A blockquote example.- Unordered item- [x] Completed task- [ ] Pending task\n1. First item\n2. Second item\n[Example link](https://example.com)\n![Example image](https://example.com/image.png)\n<!-- HTML comment -->" },
         }
-        local ORDER = { "Lua", "JavaScript", "JSON", "XML", "BBCode" }
+        local ORDER = { "Lua", "JavaScript", "JSON", "XML", "BBCode", "Markdown" }
         local code = GUI.CodeEditor.new({ language = "lua", rows = 10, layoutProps = AUTO })
         local langDD = c:add(GUI.Dropdown.new({ options = ORDER, selected = 1, layoutProps = { width = 140, height = "auto" } }))
         c:add(code)
@@ -297,6 +299,25 @@ function Showcase.build(gui)
         source:on("change", function() view:setText(source:getText()) end)
         view:on("link", function(ev) say("Link: " .. ev.url) end)
         addPage(p, "Markdown")
+    end
+
+    -- Page: RichText -------------------------------------------------------------------------
+    do
+        local p = page("RichText", "GUI.RichText renders formatted text with BBCode tags: bold, italic, colors, highlight, sizes, links, quotes, headings and lists.")
+        local c = card(p, "Live preview", "Edit BBCode on top; the RichText viewer updates live below. Click links to test the \"link\" event.")
+        local source = c:add(GUI.CodeEditor.new({ rows = 9, language = "bbcode", layoutProps = AUTO }))
+        local view = c:add(GUI.RichText.new({ layoutProps = { height = 300 } }))
+        local demoText = "[h1]BBCode Rich Text[/h1]\nSupports [b]bold[/b], [i]italic[/i], [u]underline[/u], [s]strikethrough[/s] and [code]inline code[/code]!\n\n"
+            .. "Colors: [color=red]Red[/color], [color=#00aa00]Green[/color], [color=cyan]Cyan[/color] and [bg=#442266][color=yellow]highlighted tags[/color][/bg].\n"
+            .. "Font sizes: [size=11]small[/size], [size=15]normal[/size], [size=20][b]large heading[/b][/size].\n\n"
+            .. "Links: [url=https://love2d.org]LÖVE 2D Website[/url] and [url=https://antigravity.dev]Antigravity[/url].\n\n"
+            .. "[quote=LÖVE Guide]BBCode allows rich formatting independent of static labels.[/quote]\n\n"
+            .. "[list]\n[*]Item one with [b]bold[/b]\n[*]Item two with [color=orange]orange[/color]\n[*]Item three with [url=https://github.com]link[/url]\n[/list]"
+        source:setText(demoText, true)
+        view:setText(source:getText())
+        source:on("change", function() view:setText(source:getText()) end)
+        view:on("link", function(ev) say("RichText Link: " .. ev.url) end)
+        addPage(p, "RichText")
     end
 
     -- Page: Lists and data -------------------------------------------------------------------

@@ -335,6 +335,21 @@ missing) and fenced code with syntax highlighting (`Syntax.get(lang)`).
   the layout changes (resize, theme).
 Cost (see `love . --bench markdown`): ~2 ms to lay out 10 KB of Markdown, ~9 ms for 51 KB, ~0.15 ms per frame.
 
+### RichText
+`GUI.RichText.new({ text = "[b]Bold[/b] and [color=red]red[/color]", wrap = true, scrollable = true })`: an element
+for rendering formatted rich text using BBCode markup.
+- **BBCode tags:** `[b]` (bold), `[i]` (italic), `[u]` (underline), `[s]`/`[strike]` (strikethrough),
+  `[color=#hex|name]` (custom text color), `[bg=#hex|name]` (text highlight/background), `[size=N]` (font size in px or +/-/em),
+  `[font=path|mono]` (custom face or monospace), `[url=link]text[/url]` (interactive link), `[code]` (inline or block code),
+  `[img width=N height=N]path[/img]` (inline image), `[icon=name]` (inline icon), `[quote=author]` (block quote),
+  `[h1]`..`[h6]` (headings), `[list]`..`[/list]` (ordered or bulleted lists with `[*]`), `[align=left|center|right|justify]`,
+  `[hr]` (horizontal rule) and `[br]` (hard break). Literal brackets can be escaped with `[[` and `]]`.
+- **Standalone Parser:** `GUI.BBCode` (`render/bbcode.lua`) has no LÖVE dependency and provides `parse(text)`, `strip(text)` and `toColored(text, defaultColor)` for direct use with `love.graphics.print`.
+- **Links & Interaction:** mouse hover changes cursor to `"hand"`; clicking emits `"link"` (`ev.url`). Right-click offers a context menu to copy the link, copy selected text or select all.
+- **Selection:** drag to select, double click (word), triple click (line), `Ctrl+A`, `Ctrl+C`, `Esc` to clear.
+- **Sizing:** supports word wrap, auto height measurement (`measureSelf()`), and automatic integrated scrollbar when content exceeds the element's height.
+- **Style (`richtext`):** `link`, `codeBg`, `quoteBar`, `rule`, `monoFontPath`, `selection`, `padding`, `lineSpacing`.
+
 ### LogView
 `GUI.LogView.new({ maxLines = 1000, autoScroll = true, showTime = false, levelColors = {...} })`: a scrollable,
 virtualized text log (on top of `RowView`, fixed-height rows, monospaced font). Each entry is

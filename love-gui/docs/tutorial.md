@@ -464,7 +464,7 @@ return function(gui)
     })
 
     -- Calculation state: accumulated value, pending operation and the number being typed.
-    local acc, op, entry, fresh = 0, nil, "0", true
+    local acc, op, entry, fresh = 0.0, nil, "0", true
 
     local function show(text)
         entry = text
@@ -474,7 +474,7 @@ return function(gui)
     local function format(n) return string.format("%.10g", n) end
 
     local function calculate()
-        local b = tonumber(entry)
+        local b = tonumber(entry) or 0
         if op == "+" then acc = acc + b
         elseif op == "-" then acc = acc - b
         elseif op == "*" then acc = acc * b
