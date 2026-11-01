@@ -21,7 +21,7 @@ function love.load(args)
         end
     end
 
-    -- `love . editor` / `love . picker` / `love . shader` open the example apps (examples/apps/);
+    -- `love . editor` / `love . picker` / `love . shader` / `love . builder` open the example apps (examples/apps/);
     -- `love . tutorial <name>` opens a tutorial example (examples/tutorial/); with no argument, the gallery
     -- of widgets (love-gui/examples/showcase.lua).
     gui = GUI.new({ theme = "dark" })
@@ -34,6 +34,8 @@ function love.load(args)
         app = require("love-gui.examples.apps.color_picker").build(gui)
     elseif which == "shader" then
         app = require("love-gui.examples.apps.shader_editor").build(gui)
+    elseif which == "builder" or which == "ui-builder" then
+        app = require("love-gui.examples.apps.ui_builder").build(gui)
     elseif which == "tutorial" then
         local Tutorial = require("love-gui.examples.tutorial")
         local name = (args or {})[2]

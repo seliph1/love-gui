@@ -111,7 +111,7 @@ function Showcase.build(gui)
     gui:add(app)
 
     local status
-    local function say(text) if status then status:setText(text) end end
+    local function say(text) if status then status:setText(text, false) end end
 
     -- Top bar -----------------------------------------------------------------------------
     local top = GUI.Container.new({ layoutProps = { height = 40 } })
@@ -295,10 +295,10 @@ function Showcase.build(gui)
                 enabled = not ch.disabled,
                 layoutProps = { width = 24, height = 110 }
             }))
-            local lblVal = col:add(GUI.Label.new({ text = tostring(ch.val), layoutProps = { width = "auto", height = "auto" } }))
+            local lblVal = col:add(GUI.Label.new({ text = tostring(ch.val), align = "center", layoutProps = { width = 28, height = "auto" } }))
             local lblName = col:add(GUI.Label.new({ text = ch.name, layoutProps = { width = "auto", height = "auto" }, style = { fg = "@textDisabled" } }))
             vsl:on("change", function(ev)
-                lblVal:setText(tostring(math.floor(ev.value)))
+                lblVal:setText(tostring(math.floor(ev.value)), false)
                 say(ch.name .. " level: " .. math.floor(ev.value))
             end)
             eqRow:add(col)

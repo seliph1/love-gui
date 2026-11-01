@@ -154,6 +154,29 @@ T["label: tamanho automático e setText invalida o layout"] = function()
     A.truthy(ctx.needsLayout)
     ctx:layout()
     A.eq(l.w, 60)
+
+    -- relayout = false suppresses invalidation
+    l:setText("abcdefghi", false)
+    A.falsy(ctx.needsLayout)
+end
+
+T["label: setText inteligente nao invalida layout se dimensoes sao fixas ou iguais"] = function()
+    local ctx = newCtx()
+    ctx.root:setLayout(Flex.new({ direction = "column", align = "start" }))
+    local fixed = ctx:add(GUI.Label.new({ text = "10", layoutProps = { width = 40, height = 20 } }))
+    ctx:layout()
+    ctx.needsLayout = false
+
+    -- Fixed dimensions: text changes without triggering layout
+    fixed:setText("999")
+    A.falsy(ctx.needsLayout)
+
+    -- Same measured length with auto: "abc" -> "xyz" (both 30px on mock 10px/char font)
+    local auto = ctx:add(GUI.Label.new({ text = "abc", layoutProps = { width = "auto", height = "auto" } }))
+    ctx:layout()
+    ctx.needsLayout = false
+    auto:setText("xyz")
+    A.falsy(ctx.needsLayout)
 end
 
 T["label: transparente ao mouse"] = function()

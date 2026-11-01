@@ -5,6 +5,7 @@ local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
 local Editor = require("love-gui.examples.apps.text_editor")
 local Picker = require("love-gui.examples.apps.color_picker")
+local UIBuilder = require("love-gui.examples.apps.ui_builder")
 
 local T = {}
 
@@ -178,6 +179,115 @@ T["editor e seletor abrem como janelas; atalhos só valem com o foco nelas"] = f
     -- a clean window closes right away
     pw:close()
     A.truthy(pw:isDestroyed())
+end
+
+T["builder: manipulacao de arvore de nos (find, add, remove, duplicate, move)"] = function()
+    local doc = UIBuilder.createDefaultDoc()
+    A.truthy(doc.id == "root_panel")
+
+    -- findNode
+    local node, parent = UIBuilder.findNode(doc, "title_lbl")
+    A.truthy(node ~= nil)
+    A.eq(node.type, "Label")
+    A.eq(parent.id, "root_panel")
+
+    -- addNode
+    local ok, newId = UIBuilder.addNode(doc, "btn_row", { type = "Button", text = "Extra" })
+    A.truthy(ok)
+    A.truthy(newId ~= nil)
+    local added = UIBuilder.findNode(doc, newId)
+    A.truthy(added ~= nil)
+    A.eq(added.text, "Extra")
+
+    -- duplicateNode
+    local clone = UIBuilder.duplicateNode(doc, newId)
+    A.truthy(clone ~= nil)
+    A.truthy(clone.id ~= newId)
+    A.eq(clone.text, "Extra")
+
+    -- moveNode
+    local btnRow = UIBuilder.findNode(doc, "btn_row")
+    local lastIdx = #btnRow.children
+    A.eq(btnRow.children[lastIdx].id, clone.id)
+    A.truthy(UIBuilder.moveNode(doc, clone.id, -1))
+    A.eq(btnRow.children[lastIdx - 1].id, clone.id)
+
+    -- removeNode
+    A.truthy(UIBuilder.removeNode(doc, clone.id))
+    A.truthy(UIBuilder.findNode(doc, clone.id) == nil)
+    A.falsy(UIBuilder.removeNode(doc, "root_panel"), "cannot remove root")
+end
+
+T["builder: serializacao para Lua e JSON com round-trip"] = function()
+    local doc = UIBuilder.createDefaultDoc()
+
+    -- JSON serialization and parsing
+    local jsonStr = UIBuilder.toJSON(doc)
+    A.truthy(jsonStr:find('"type": "Container"') ~= nil)
+    local roundtrip, err = UIBuilder.fromJSON(jsonStr)
+    A.truthy(err == nil)
+    A.eq(roundtrip.id, doc.id)
+    A.eq(roundtrip.type, doc.type)
+    A.eq(#roundtrip.children, #doc.children)
+
+    -- Lua serialization
+    local luaStr = UIBuilder.toLua(doc)
+    A.truthy(luaStr:find('type = "Container"') ~= nil)
+    local fn = load("return " .. luaStr)
+    A.truthy(fn ~= nil, "valid lua syntax")
+    local loadedTable = fn()
+    A.eq(loadedTable.id, doc.id)
+    A.eq(loadedTable.type, doc.type)
+end
+
+T["builder: construcao da aplicacao e modo janela"] = function()
+    local ctx = H.newCtx({ width = 1000, height = 700 })
+    local app = UIBuilder.build(ctx)
+    ctx:update(0)
+    ctx:layout()
+    ctx:draw()
+    A.truthy(app.builder ~= nil)
+    A.eq(app.builder.getSelectedId(), "root_panel")
+
+    -- Select child node
+    app.builder.selectNode("name_input")
+    A.eq(app.builder.getSelectedId(), "name_input")
+
+    -- Resize
+    app:resize(1200, 800)
+    A.eq(app.w, 1200)
+    A.eq(app.h, 800)
+
+    -- Windowed mode
+    local winCtx = H.newCtx({ width = 1000, height = 700 })
+    local win = UIBuilder.build(winCtx, { window = { x = 20, y = 20, w = 800, h = 600 } })
+    winCtx:update(0)
+    winCtx:layout()
+    winCtx:draw()
+    A.truthy(win.builder ~= nil)
+    A.eq(win.title, "love-gui UI Builder")
+    win:close()
+    A.truthy(win:isDestroyed())
+end
+
+T["builder: adicao de widget, selecao e atalhos de teclado"] = function()
+    local ctx = H.newCtx({ width = 1000, height = 700 })
+    local app = UIBuilder.build(ctx)
+    ctx:update(0)
+    ctx:layout()
+
+    local initialCount = #app.builder.getDoc().children
+    local newNode, newId = UIBuilder.addNode(app.builder.getDoc(), "root_panel", { type = "Button", text = "AddedBtn" })
+    app.builder.rebuildPreview()
+    A.eq(#app.builder.getDoc().children, initialCount + 1)
+    app.builder.selectNode(newId)
+    A.eq(app.builder.getSelectedId(), newId)
+
+    -- Keyboard shortcuts: Ctrl+P toggles mode, Ctrl+Z / Ctrl+Y
+    ctx.keyboard:trigger("ctrl+p")
+    ctx.keyboard:trigger("ctrl+p")
+    ctx.keyboard:trigger("ctrl+z")
+    ctx.keyboard:trigger("ctrl+y")
 end
 
 return T

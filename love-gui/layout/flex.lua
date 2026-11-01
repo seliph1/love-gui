@@ -31,6 +31,58 @@ local C = require(prefix .. ".constraints")
 local Flex = Layout:extend()
 local EMPTY = Layout.EMPTY
 
+-- ---------------------------------------------------------------------------
+-- Pools and scratch tables to eliminate GC allocations during layout
+-- ---------------------------------------------------------------------------
+
+local itemPool = {}
+local itemPoolN = 0
+
+local function acquireItem()
+    if itemPoolN > 0 then
+        local it = itemPool[itemPoolN]
+        itemPool[itemPoolN] = nil
+        itemPoolN = itemPoolN - 1
+        return it
+    end
+    return {}
+end
+
+local function releaseItems(items, count)
+    for i = 1, count do
+        local it = items[i]
+        items[i] = nil
+        if it then
+            it.el = nil
+            it.lp = nil
+            itemPoolN = itemPoolN + 1
+            itemPool[itemPoolN] = it
+        end
+    end
+end
+
+local arrayPool = {}
+local arrayPoolN = 0
+
+local function acquireArray()
+    if arrayPoolN > 0 then
+        local arr = arrayPool[arrayPoolN]
+        arrayPool[arrayPoolN] = nil
+        arrayPoolN = arrayPoolN - 1
+        return arr
+    end
+    return {}
+end
+
+local function releaseArray(arr)
+    for i = 1, #arr do arr[i] = nil end
+    arrayPoolN = arrayPoolN + 1
+    arrayPool[arrayPoolN] = arr
+end
+
+local scratchActive = {}
+local scratchNext = {}
+
 -- Distributes `remaining` (>0 grows, <0 shrinks) among the items, freezing those that
 -- hit min/max and redistributing the leftover.
 -- `row and a or b` would fall to `b` when `a` is nil; hence an explicit selector.
@@ -40,27 +92,46 @@ local function pick(cond, a, b)
 end
 
 local function distribute(items, remaining, growing)
-    local active = {}
+    local active = scratchActive
+    local activeN = 0
     for _, it in ipairs(items) do
         it.weight = growing and it.grow or (it.shrink * it.basis)
-        if it.weight > 0 then active[#active + 1] = it end
+        if it.weight > 0 then
+            activeN = activeN + 1
+            active[activeN] = it
+        end
     end
-    while #active > 0 and math.abs(remaining) > 1e-6 do
+    for i = activeN + 1, #active do active[i] = nil end
+
+    while activeN > 0 and math.abs(remaining) > 1e-6 do
         local sum = 0
-        for _, it in ipairs(active) do sum = sum + it.weight end
+        for i = 1, activeN do sum = sum + active[i].weight end
         if sum <= 0 then break end
-        local used, nextActive = 0, {}
-        for _, it in ipairs(active) do
+
+        local used = 0
+        local nextActive = (active == scratchActive) and scratchNext or scratchActive
+        local nextN = 0
+
+        for i = 1, activeN do
+            local it = active[i]
             local want = it.size + remaining * it.weight / sum
             local got = C.clamp(want, it.min, it.max)
             used = used + (got - it.size)
             it.size = got
-            if got == want then nextActive[#nextActive + 1] = it end
+            if got == want then
+                nextN = nextN + 1
+                nextActive[nextN] = it
+            end
         end
+        for i = nextN + 1, #nextActive do nextActive[i] = nil end
+
         remaining = remaining - used
-        if #nextActive == #active then break end -- nobody locked: everything distributed
-        active = nextActive
+        if nextN == activeN then break end
+        active, activeN = nextActive, nextN
     end
+
+    for i = 1, #scratchActive do scratchActive[i] = nil end
+    for i = 1, #scratchNext do scratchNext[i] = nil end
 end
 
 -- Positions a row (already measured items) on the main and cross axes.
@@ -120,8 +191,8 @@ end
 -- `stretchW`: available cross width in a column. Items that will be stretched receive that
 -- width before measuring, so that the content height that depends on it (Label with `wrap`)
 -- already comes out right on the first pass, and not only on the next relayout (the width is restored afterwards).
-local function buildItems(els, row, stretchW, align)
-    local items = {}
+local function buildItems(els, row, stretchW, align, out)
+    local items = out or acquireArray()
     for i, el in ipairs(els) do
         local lp = el.layoutProps or EMPTY
         local ml, mt, mr, mb = Layout.margins(el, lp)
@@ -132,38 +203,49 @@ local function buildItems(els, row, stretchW, align)
         local pw, ph = el:getPreferredSize()
         -- Only during measurement: `place` needs to see the size change to invalidate the item's layout.
         if oldW then el.w = oldW end
-        local it = {
-            el = el, lp = lp,
-            basis = row and pw or ph,
-            cross = row and ph or pw,
-            grow = lp.grow or 0,
-            shrink = lp.shrink or 1,
-            min = math.max(pick(row, lp.minW, lp.minH) or 0, 0),
-            max = pick(row, lp.maxW, lp.maxH),
-            mStart = row and ml or mt, mEnd = row and mr or mb,
-            cStart = row and mt or ml, cEnd = row and mb or mr,
-        }
+        local it = acquireItem()
+        it.el = el
+        it.lp = lp
+        it.basis = row and pw or ph
+        it.cross = row and ph or pw
+        it.grow = lp.grow or 0
+        it.shrink = lp.shrink or 1
+        it.min = math.max(pick(row, lp.minW, lp.minH) or 0, 0)
+        it.max = pick(row, lp.maxW, lp.maxH)
+        it.mStart = row and ml or mt
+        it.mEnd = row and mr or mb
+        it.cStart = row and mt or ml
+        it.cEnd = row and mb or mr
         it.size = it.basis
         items[i] = it
     end
+    for i = #els + 1, #items do items[i] = nil end
     return items
 end
 
 -- Splits the items into rows. Without wrap (or unknown avail) there is a single row.
 -- An item that does not fit alone goes on its own row.
 local function splitLines(items, avail, gap, wrap)
-    if not wrap then return { items } end
-    local lines, line, used = {}, {}, 0
+    if not wrap then
+        local lines = acquireArray()
+        lines[1] = items
+        return lines
+    end
+    local lines = acquireArray()
+    local line = acquireArray()
+    local used = 0
     for _, it in ipairs(items) do
         local size = it.basis + it.mStart + it.mEnd
         if #line > 0 and used + gap + size > avail then
             lines[#lines + 1] = line
-            line, used = {}, 0
+            line = acquireArray()
+            used = 0
         end
         used = used + (#line > 0 and gap or 0) + size
         line[#line + 1] = it
     end
-    if #line > 0 then lines[#lines + 1] = line end
+    if #line > 0 then lines[#lines + 1] = line
+    else releaseArray(line) end
     return lines
 end
 
@@ -175,8 +257,12 @@ end
 
 ---@param container GUI.Element
 function Flex:apply(container)
-    local els = Layout.items(container)
-    if #els == 0 then return end
+    local els = Layout.items(container, acquireArray())
+    local nEls = #els
+    if nEls == 0 then
+        releaseArray(els)
+        return
+    end
 
     local row = self.direction ~= "column"
     local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)
@@ -185,16 +271,19 @@ function Flex:apply(container)
     local crossAvail = row and (container.h - pt - pb) or (container.w - pl - pr)
     local mainStart, crossStart = row and pl or pt, row and pt or pl
 
-    local items = buildItems(els, row, not row and crossAvail or nil, self.align)
+    local items = buildItems(els, row, not row and crossAvail or nil, self.align, acquireArray())
     local wrap = self.wrap == true or self.wrap == "wrap"
     if not wrap then
         self:placeLine(items, row, mainStart, avail, crossStart, crossAvail)
+        releaseItems(items, nEls)
+        releaseArray(items)
+        releaseArray(els)
         return
     end
 
     local lines = splitLines(items, avail, gap, true)
     local crossGap = self.crossGap or gap
-    local sizes, total = {}, crossGap * (#lines - 1)
+    local sizes, total = acquireArray(), crossGap * (#lines - 1)
     for i, line in ipairs(lines) do
         sizes[i] = lineCross(line)
         total = total + sizes[i]
@@ -211,18 +300,25 @@ function Flex:apply(container)
         local size = sizes[i] + add
         self:placeLine(line, row, mainStart, avail, pos, size)
         pos = pos + size + crossGap
+        releaseArray(line)
     end
+    releaseArray(sizes)
+    releaseArray(lines)
+    releaseItems(items, nEls)
+    releaseArray(items)
+    releaseArray(els)
 end
 
 ---@param container GUI.Element
 ---@return number w
 ---@return number h
 function Flex:measure(container)
-    local els = Layout.items(container)
+    local els = Layout.items(container, acquireArray())
+    local nEls = #els
     local row = self.direction ~= "column"
     local pl, pt, pr, pb = Layout.boxInsets(container, self.padding)
     local gap = self.gap or 0
-    local items = buildItems(els, row, not row and (container.w - pl - pr) or nil, self.align)
+    local items = buildItems(els, row, not row and (container.w - pl - pr) or nil, self.align, acquireArray())
 
     local wrap = self.wrap == true or self.wrap == "wrap"
     -- With wrap, the main space is the container's current size (if already known).
@@ -236,8 +332,14 @@ function Flex:measure(container)
         for _, it in ipairs(line) do m = m + it.basis + it.mStart + it.mEnd end
         main = math.max(main, m)
         cross = cross + lineCross(line)
+        if wrap then releaseArray(line) end
     end
     if #lines > 1 then cross = cross + (self.crossGap or gap) * (#lines - 1) end
+    releaseArray(lines)
+    releaseItems(items, nEls)
+    releaseArray(items)
+    releaseArray(els)
+
     if row then return main + pl + pr, cross + pt + pb end
     return cross + pl + pr, main + pt + pb
 end

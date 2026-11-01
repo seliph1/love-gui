@@ -63,6 +63,7 @@ love . tutorial <name>      # tutorial examples (examples/tutorial/); with no na
 love . editor               # text editor (examples/apps/text_editor.lua)
 love . picker               # color picker (examples/apps/color_picker.lua)
 love . shader               # node-based shader editor (examples/apps/shader_editor.lua)
+love . builder              # visual UI editor (examples/apps/ui_builder.lua)
 love . --test               # tests (exits with code 0 if everything passes)
 love . --bench              # layout/update/hit-test/draw benchmark (docs/performance.md)
 ```
@@ -79,7 +80,7 @@ On Windows, use `lovec.exe` to see the tests' output in the terminal.
 - `accessibility/` — shortcuts and Tab navigation (`docs/keyboard.md`); `syntax/` — `CodeEditor` lexers (`docs/syntax.md`).
 - `themes/` — `classic`, `dark`, `light`, `win98css/` (code only) and the package with sprites `sproutlands/` (only `theme.lua` is versioned; a local `cs2d/` stays out of git); the art stays outside the repository, see `CREDITS.md`.
 - `assets/` — fonts and icons (`fatcow`, `food`); `third-party/` — `input.lua` (InputField) and `bump.lua`; `meta/` — types for the editor.
-- `examples/` — `showcase.lua` (gallery), `tutorial/` (the tutorial's 11 programs) and `apps/` (text editor, color picker, shader editor).
+- `examples/` — `showcase.lua` (gallery), `tutorial/` (the tutorial's 11 programs) and `apps/` (text editor, color picker, shader editor, UI builder).
 - `testing/` — runner, assertions, `benchmark.lua` and the suites (list in `testing/init.lua`).
 - `docs/` — documentation (index in [docs/README.md](docs/README.md)): `getting_started`, `tutorial`, `faq`, `widgets`, `layouts`, `events`, `themes`, `keyboard`, `animation`, `syntax`, `editor`, `architecture`, `testing`, `performance`.
 

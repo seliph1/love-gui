@@ -96,12 +96,18 @@ end
 
 --- Children that take part in the layout (visible and without `layoutIgnore`), in tree order.
 ---@param container GUI.Element
+---@param out? GUI.Element[]
 ---@return GUI.Element[]
-function Layout.items(container)
-    local items = {}
+function Layout.items(container, out)
+    local items = out or {}
+    local n = 0
     for _, child in ipairs(container.children) do
-        if child.visible and not child.layoutIgnore then items[#items + 1] = child end
+        if child.visible and not child.layoutIgnore then
+            n = n + 1
+            items[n] = child
+        end
     end
+    for i = n + 1, #items do items[i] = nil end
     return items
 end
 

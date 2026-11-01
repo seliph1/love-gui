@@ -40,9 +40,45 @@ function Label:create(props)
 end
 
 ---@param text any  # converted with `tostring`
-function Label:setText(text)
+---@param relayout? boolean  # false prevents layout invalidation; true forces it; nil auto-detects
+function Label:setText(text, relayout)
     text = tostring(text)
-    self:_set("text", text)
+    if self.text == text then return end
+    local oldText = self.text
+    self.text = text
+
+    if relayout == false then return end
+    if relayout == true then
+        self:invalidateLayout()
+        return
+    end
+
+    -- Auto: if dimensions are fixed or controlled by parent flex, layout is unaffected
+    local lp = self.layoutProps
+    if lp then
+        local fixedW = lp.width and lp.width ~= "auto"
+        local fixedH = lp.height and lp.height ~= "auto"
+        if fixedW and fixedH and not self.wrap then
+            return
+        end
+        if not self.wrap and not self._autoW and (lp.grow or fixedW) then
+            return
+        end
+    end
+
+    -- Check if measured size changed
+    local font = self:getFont()
+    if font then
+        self.text = oldText
+        local ow, oh = self:measureSelf()
+        self.text = text
+        local nw, nh = self:measureSelf()
+        if ow == nw and oh == nh then
+            return
+        end
+    end
+
+    self:invalidateLayout()
 end
 
 ---@param icon string|nil

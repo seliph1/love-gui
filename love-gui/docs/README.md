@@ -47,6 +47,7 @@ love . tutorial <name>      tutorial examples (examples/tutorial/)
 love . editor               text editor (examples/apps/text_editor.lua)
 love . picker               color picker (examples/apps/color_picker.lua)
 love . shader               node-based shader editor (examples/apps/shader_editor.lua)
+love . builder              visual UI builder (examples/apps/ui_builder.lua)
 love . --test               test suite
 love . --bench              benchmark
 ```
