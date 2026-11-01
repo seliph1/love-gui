@@ -341,7 +341,7 @@ for rendering formatted rich text using BBCode markup.
 - **BBCode tags:** `[b]` (bold), `[i]` (italic), `[u]` (underline), `[s]`/`[strike]` (strikethrough),
   `[color=#hex|name]` (custom text color), `[bg=#hex|name]` (text highlight/background), `[size=N]` (font size in px or +/-/em),
   `[font=path|mono]` (custom face or monospace), `[url=link]text[/url]` (interactive link), `[code]` (inline or block code),
-  `[img width=N height=N]path[/img]` (inline image), `[icon=name]` (inline icon), `[quote=author]` (block quote),
+  `[img width=N height=N]path[/img]` (inline image), `[icon]name[/icon]` / `[icon=name]` / `[icon size=N]name[/icon]` (inline icon), `[quote=author]` (block quote),
   `[h1]`..`[h6]` (headings), `[list]`..`[/list]` (ordered or bulleted lists with `[*]`), `[align=left|center|right|justify]`,
   `[hr]` (horizontal rule) and `[br]` (hard break). Literal brackets can be escaped with `[[` and `]]`.
 - **Standalone Parser:** `GUI.BBCode` (`render/bbcode.lua`) has no LÖVE dependency and provides `parse(text)`, `strip(text)` and `toColored(text, defaultColor)` for direct use with `love.graphics.print`.

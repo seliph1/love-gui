@@ -303,20 +303,57 @@ function Showcase.build(gui)
 
     -- Page: RichText -------------------------------------------------------------------------
     do
-        local p = page("RichText", "GUI.RichText renders formatted text with BBCode tags: bold, italic, colors, highlight, sizes, links, quotes, headings and lists.")
-        local c = card(p, "Live preview", "Edit BBCode on top; the RichText viewer updates live below. Click links to test the \"link\" event.")
-        local source = c:add(GUI.CodeEditor.new({ rows = 9, language = "bbcode", layoutProps = AUTO }))
-        local view = c:add(GUI.RichText.new({ layoutProps = { height = 300 } }))
-        local demoText = "[h1]BBCode Rich Text[/h1]\nSupports [b]bold[/b], [i]italic[/i], [u]underline[/u], [s]strikethrough[/s] and [code]inline code[/code]!\n\n"
-            .. "Colors: [color=red]Red[/color], [color=#00aa00]Green[/color], [color=cyan]Cyan[/color] and [bg=#442266][color=yellow]highlighted tags[/color][/bg].\n"
-            .. "Font sizes: [size=11]small[/size], [size=15]normal[/size], [size=20][b]large heading[/b][/size].\n\n"
-            .. "Links: [url=https://love2d.org]LÖVE 2D Website[/url] and [url=https://antigravity.dev]Antigravity[/url].\n\n"
-            .. "[quote=LÖVE Guide]BBCode allows rich formatting independent of static labels.[/quote]\n\n"
-            .. "[list]\n[*]Item one with [b]bold[/b]\n[*]Item two with [color=orange]orange[/color]\n[*]Item three with [url=https://github.com]link[/url]\n[/list]"
+        local p = page("RichText", "GUI.RichText renders rich formatted text with BBCode markup: inline icons, colors, links, quotes, headings and lists.")
+
+        local cLive = card(p, "Live Editor & Preview", "Type BBCode below to preview formatted output. Drag to select text, Ctrl+C to copy, or click links.")
+        local source = cLive:add(GUI.CodeEditor.new({ rows = 10, language="bbcode", layoutProps = AUTO }))
+        local view = cLive:add(GUI.RichText.new({ layoutProps = { height = 280 } }))
+
+        local demoText = "[h1][icon]star[/icon] BBCode RichText Showcase [icon]star[/icon][/h1]\n\n"
+            .. "[b]Inline Icons:[/b] [icon]heart[/icon] [icon]accept_button[/icon] [icon]help[/icon] [icon]cog[/icon] and food: [icon]food:Apple[/icon] [icon]food:Cookie[/icon] [icon]food:Beer[/icon]\n"
+            .. "Icons with custom size: [icon size=24]star[/icon] [icon size=24]food:Apple[/icon] [icon size=24]heart[/icon]\n\n"
+            .. "[b]Text Formatting:[/b] [b]Bold[/b], [i]Italic[/i], [u]Underline[/u], [s]Strikethrough[/s] and [code]inline_code()[/code].\n\n"
+            .. "[b]Colors & Highlight:[/b] [color=red]Red[/color], [color=green]Green[/color], [color=#3584e4]Blue[/color], [bg=#ffff00][color=black]Yellow highlight[/color][/bg].\n\n"
+            .. "[b]Interactive Links:[/b] [url=https://love2d.org]Visit LÖVE2D[/url] or [url=https://antigravity.dev]Antigravity Dev[/url].\n\n"
+            .. "[quote=Tip]Click on links or select text to copy with Ctrl+C![/quote]\n\n"
+            .. "[list]\n[*]Item with icon [icon]accept_button[/icon] Done\n[*]Item with [b]bold[/b] text\n[*]Item with [color=orange]orange color[/color]\n[/list]"
+
         source:setText(demoText, true)
         view:setText(source:getText())
         source:on("change", function() view:setText(source:getText()) end)
         view:on("link", function(ev) say("RichText Link: " .. ev.url) end)
+
+        -- Tutorial Card
+        local cGuide = card(p, "BBCode Tag Reference & Tutorial", "Complete reference of supported tags in GUI.RichText.")
+        local guideView = cGuide:add(GUI.RichText.new({ layoutProps = { height = 300 } }))
+        local guideText = "[h2]How to use [icon][/h2]\n"
+            .. "Icons are loaded from the built-in icon atlas ([code]Icons[/code]). You can use them in multiple ways:\n"
+            .. "[list]\n"
+            .. "[*][code][icon]heart[/icon][/code] - Displays the named icon (e.g. [icon]heart[/icon])\n"
+            .. "[*][code][icon=star][/code] - Shorthand format (e.g. [icon=star])\n"
+            .. "[*][code][icon size=24]food:Apple[/icon][/code] - Custom pixel size (e.g. [icon size=24]food:Apple[/icon])\n"
+            .. "[*][code][color=red][icon]heart[/icon][/color][/code] - Tint icon with text color\n"
+            .. "[/list]\n\n"
+            .. "[b]Available sets:[/b] Farm-Fresh ([code]fatcow[/code], default) with thousands of utility icons ([code]heart[/code], [code]star[/code], [code]accept_button[/code], [code]cog[/code], [code]cross[/code], [code]disk[/code], etc.) and [code]food[/code] ([code]food:Apple[/code], [code]food:Cookie[/code], [code]food:Beer[/code], etc.).\n\n"
+            .. "[hr]\n\n"
+            .. "[h2]Other Supported Tags[/h2]\n"
+            .. "[list]\n"
+            .. "[*][code][b]..[/b][/code], [code][i]..[/i][/code], [code][u]..[/u][/code], [code][s]..[/s][/code]: Bold, italic, underline, strikethrough\n"
+            .. "[*][code][color=#rgb|name]..[/color][/code]: Hex (#f00, #ff0000) or named (red, green, blue, cyan...)\n"
+            .. "[*][code][bg=#rgb|name]..[/bg][/code]: Background highlight behind text\n"
+            .. "[*][code][size=18]..[/size][/code]: Font size in pixels, relative (+2, -2) or em (1.2em)\n"
+            .. "[*][code][url=https://...]Text[/url][/code]: Clickable link (emits [code]\"link\"[/code] event)\n"
+            .. "[*][code][code]..[/code][/code]: Monospace code block or inline code with background\n"
+            .. "[*][code][quote=Author]..[/quote][/code]: Quote block with vertical bar and indent\n"
+            .. "[*][code][list] [*]Item 1 [*]Item 2 [/list][/code]: Bullet or numbered lists\n"
+            .. "[*][code][h1]..[/h1][/code] to [code][h6]..[/h6][/code]: Scaled headings\n"
+            .. "[*][code][align=center|right|left]..[/align][/code] or [code][center]..[/center][/code]\n"
+            .. "[*][code][hr][/code]: Horizontal divider rule\n"
+            .. "[*][code][br][/code]: Explicit line break\n"
+            .. "[*][code][[[/code] -> [ : Literal bracket (escape with [[ to render [)\n"
+            .. "[/list]"
+        guideView:setText(guideText)
+
         addPage(p, "RichText")
     end
 

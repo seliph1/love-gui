@@ -248,8 +248,8 @@ local function tokenize(st, spans, defaultSize, defaultBold, defaultAlign)
             toks[n] = { text = "[" .. s.image .. "]", s = style, w = targetW, h = targetH, isImage = true }
             pending = false
         elseif s.icon then
-            local iconSize = Icons.size(s.icon)
-            local isz = iconSize > 0 and iconSize or round(defaultSize)
+            local nativeSize = Icons.size(s.icon)
+            local isz = s.iconSize or (nativeSize > 0 and nativeSize or round(defaultSize))
             local style = { icon = s.icon, size = isz, link = s.link, color = s.color, special = true }
             n = n + 1
             toks[n] = { text = " ", s = style, w = isz, h = isz, isIcon = true }
@@ -371,7 +371,7 @@ local function drawText(it, r, ox, oy)
             end
         elseif t.isIcon then
             local tx, ty = round(px + t.x), round(py + it.baseY - (t.h or 16))
-            r:icon(t.s.icon, tx, ty, t.s.size, t.s.color or it.fg)
+            r:icon(t.s.icon, tx, ty, t.s.size, t.s.color)
         end
     end
 end

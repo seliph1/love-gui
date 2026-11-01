@@ -143,6 +143,18 @@ local function setupWidget(props)
     return ctx, rt, g
 end
 
+T["bbcode: empty, partial and malformed tags do not crash"] = function()
+    local weird = "a [/] b [] c [/ ] d [=] e [/123] f [/unknown] g [h] i"
+    local blocks = BBCode.parse(weird)
+    A.truthy(#blocks > 0)
+    local stripped = BBCode.strip(weird)
+    A.truthy(stripped:find("%[/%]"))
+
+    -- Test widget live layout with partial tags
+    local _, rt = setupWidget({ text = "typing [/] live" })
+    A.truthy(rt:getContentHeight() > 0)
+end
+
 T["richtext: creates widget and gets text / plain text"] = function()
     local _, rt = setupWidget({ text = "Hello [b]Rich[/b] Text!" })
     A.eq(rt:getText(), "Hello [b]Rich[/b] Text!")
@@ -221,6 +233,74 @@ T["richtext: DSL build integration"] = function()
     A.truthy(tree)
     A.truthy(tree.styleName == "richtext")
     A.eq(tree:getPlainText(), "Built via DSL!")
+end
+
+T["bbcode: icon syntax variants and sizes"] = function()
+    local text = "Icons: [icon]heart[/icon] and [icon=star] and [icon size=24]food:Apple[/icon]"
+    local blocks = BBCode.parse(text)
+    A.eq(#blocks, 1)
+    local spans = blocks[1].spans
+    local iconsFound = {}
+    for _, s in ipairs(spans) do
+        if s.icon then iconsFound[#iconsFound + 1] = s end
+    end
+    A.eq(#iconsFound, 3)
+    A.eq(iconsFound[1].icon, "heart")
+    A.eq(iconsFound[2].icon, "star")
+    A.eq(iconsFound[3].icon, "food:Apple")
+    A.eq(iconsFound[3].iconSize, 24)
+
+    -- Widget renders without error
+    local _, rt = setupWidget({ text = text })
+    A.truthy(rt:getContentHeight() > 0)
+end
+
+T["bbcode: code with list tags inside outer list does not break outer list"] = function()
+    local text = "[list]\n"
+        .. "[*]First item\n"
+        .. "[*][code][list] [*]A [*]B [/list][/code]: Description here\n"
+        .. "[*]Third item\n"
+        .. "[/list]"
+    local blocks = BBCode.parse(text)
+    A.eq(#blocks, 1)
+    A.eq(blocks[1].type, "list")
+    A.eq(#blocks[1].items, 3)
+
+    -- Item 2 must contain the code span and the description
+    local item2Blocks = blocks[1].items[2].blocks
+    A.truthy(#item2Blocks >= 1)
+    local foundCode = false
+    for _, s in ipairs(item2Blocks[1].spans or {}) do
+        if s.code and s.text:find("%[list]") and s.text:find("%[%*]A") then
+            foundCode = true
+        end
+    end
+    A.truthy(foundCode)
+
+    -- And item 3 must be intact
+    local item3Blocks = blocks[1].items[3].blocks
+    A.truthy(item3Blocks[1].spans[1].text:find("Third item"))
+end
+
+T["bbcode: brackets inside code block and escape outside"] = function()
+    -- Single bracket in code: [code][[/code] -> "[" and [code]][/code] -> "]"
+    local t1 = "[code][[/code] and [code]][/code]"
+    local b1 = BBCode.parse(t1)
+    local s1 = b1[1].spans
+    A.eq(s1[1].text, "[")
+    A.truthy(s1[1].code)
+    A.eq(s1[3].text, "]")
+    A.truthy(s1[3].code)
+
+    -- Double brackets in code: [code][[[/code] -> "[[" and [code]]][/code] -> "]]"
+    local t2 = "[code][[[/code] and [code]]][/code] and [[escaped]"
+    local b2 = BBCode.parse(t2)
+    local s2 = b2[1].spans
+    A.eq(s2[1].text, "[[")
+    A.truthy(s2[1].code)
+    A.eq(s2[3].text, "]]")
+    A.truthy(s2[3].code)
+    A.truthy(s2[4].text:find("%[escaped]"))
 end
 
 return T

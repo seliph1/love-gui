@@ -172,7 +172,8 @@ end
 local function parseTag(raw)
     local isClose = raw:sub(1, 1) == "/"
     if isClose then
-        return true, raw:sub(2):match("^%s*(%w+)%s*$"):lower(), nil
+        local name = raw:sub(2):match("^%s*(%w+)%s*$")
+        return true, name and name:lower() or "", nil
     end
     local name, val = raw:match("^%s*(%w+)%s*=%s*(.-)%s*$")
     if name then
@@ -192,13 +193,113 @@ local function parseTag(raw)
     return false, name and name:lower() or "", nil
 end
 
+local function isListTag(name)
+    name = name and name:lower()
+    return name == "list" or name == "ul" or name == "ol"
+end
+
+-- Finds matching close tag position, respecting nested tags and skipping [code] blocks.
+local function findMatchingClose(str, from, tag)
+    local n = #str
+    local depth = 1
+    local i = from
+    local matchAnyList = isListTag(tag)
+
+    while i <= n do
+        local tagStart = str:find("%[", i)
+        if not tagStart then break end
+
+        local after = str:sub(tagStart + 1)
+        local codeName = after:match("^(code)[%s%]]") or after:match("^(pre)[%s%]]")
+        if codeName then
+            local cEnd = str:find("%[/" .. codeName .. "%]", tagStart + #codeName + 1)
+            i = cEnd and (cEnd + #codeName + 3) or (n + 1)
+        else
+            local isClose = str:sub(tagStart + 1, tagStart + 1) == "/"
+            if isClose then
+                local closeName = str:sub(tagStart + 2):match("^(%w+)")
+                local matches = closeName and ((matchAnyList and isListTag(closeName)) or (closeName:lower() == tag:lower()))
+                if matches then
+                    depth = depth - 1
+                    if depth == 0 then
+                        return tagStart
+                    end
+                    i = tagStart + #closeName + 3
+                else
+                    i = tagStart + 2
+                end
+            else
+                local openName = str:sub(tagStart + 1):match("^(%w+)")
+                local matches = openName and ((matchAnyList and isListTag(openName)) or (openName:lower() == tag:lower()))
+                if matches then
+                    depth = depth + 1
+                    i = tagStart + #openName + 1
+                else
+                    i = tagStart + 1
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function splitListItems(listBody)
+    local items = {}
+    local itemStarts = {}
+    local i, n = 1, #listBody
+
+    while i <= n do
+        local tagStart = listBody:find("%[", i)
+        if not tagStart then break end
+
+        local after = listBody:sub(tagStart + 1)
+        local codeName = after:match("^(code)[%s%]]") or after:match("^(pre)[%s%]]")
+        if codeName then
+            local cEnd = listBody:find("%[/" .. codeName .. "%]", tagStart + #codeName + 1)
+            i = cEnd and (cEnd + #codeName + 3) or (n + 1)
+        elseif isListTag(after:match("^(%w+)")) then
+            local lName = after:match("^(%w+)")
+            local closePos = findMatchingClose(listBody, tagStart + #lName + 1, lName)
+            local closeRb = closePos and listBody:find("]", closePos)
+            i = closeRb and (closeRb + 1) or (n + 1)
+        elseif listBody:sub(tagStart, tagStart + 2) == "[*]" then
+            itemStarts[#itemStarts + 1] = tagStart + 3
+            i = tagStart + 3
+        else
+            i = tagStart + 1
+        end
+    end
+
+    if #itemStarts > 0 then
+        for idx = 1, #itemStarts do
+            local s = itemStarts[idx]
+            local nextTag = itemStarts[idx + 1]
+            local e = nextTag and (nextTag - 4) or n
+            local raw = listBody:sub(s, e)
+            local clean = raw:match("^%s*(.-)%s*$")
+            if clean and clean ~= "" then
+                items[#items + 1] = clean
+            end
+        end
+    else
+        for line in listBody:gmatch("[^\n]+") do
+            local clean = line:match("^%s*(.-)%s*$")
+            if clean and clean ~= "" then
+                items[#items + 1] = clean
+            end
+        end
+    end
+
+    return items
+end
+
 --- Parses BBCode text into structured blocks and spans.
 ---@param str string
 ---@return GUI.RichBlock[]
 function BBCode.parse(str)
     if type(str) ~= "string" then str = tostring(str or "") end
-    -- Normalize line endings and escapes
-    str = str:gsub("\r\n", "\n"):gsub("\r", "\n"):gsub("%[%[", "\1"):gsub("%]%]", "\2")
+    -- Normalize line endings
+    str = str:gsub("\r\n", "\n"):gsub("\r", "\n")
 
     local blocks = {}
     local currentSpans = {}
@@ -317,46 +418,45 @@ function BBCode.parse(str)
                     })
                 end
             elseif not isClose and tagName == "icon" then
-                local iconEnd = str:find("%[/icon%]", rb + 1)
-                local iconName
-                if iconEnd then
-                    iconName = str:sub(rb + 1, iconEnd - 1):match("^%s*(.-)%s*$")
-                    i = iconEnd + 7
+                local iconName, iconSize
+                if type(tagVal) == "table" then
+                    iconName = tagVal.name or tagVal.icon
+                    iconSize = tonumber(tagVal.size or tagVal.s)
                 elseif type(tagVal) == "string" and tagVal ~= "" then
-                    iconName = tagVal
-                    i = rb + 1
+                    local name, sz = tagVal:match("^([^%s=]+)%s+size=(%d+)$")
+                    if name then
+                        iconName, iconSize = name, tonumber(sz)
+                    else
+                        iconName = tagVal
+                    end
+                end
+
+                if not iconName or iconName == "" then
+                    local iconEnd = str:find("%[/icon%]", rb + 1)
+                    if iconEnd then
+                        iconName = str:sub(rb + 1, iconEnd - 1):match("^%s*(.-)%s*$")
+                        i = iconEnd + 7
+                    else
+                        i = rb + 1
+                    end
                 else
-                    iconName = ""
                     i = rb + 1
                 end
-                if iconName ~= "" then
-                    pushSpan(currentSpans, " ", currentStyle, { icon = iconName })
+
+                if iconName and iconName ~= "" then
+                    pushSpan(currentSpans, " ", currentStyle, {
+                        icon = iconName,
+                        iconSize = iconSize,
+                    })
                 end
             elseif not isClose and tagName == "quote" then
                 flushParagraph()
-                -- Find closing [/quote] accounting for nesting
-                local depth, qEnd = 1, rb + 1
-                while qEnd <= n do
-                    local nextTag = str:find("%[/?quote", qEnd)
-                    if not nextTag then break end
-                    local nextClose = str:find("]", nextTag)
-                    if not nextClose then break end
-                    local full = str:sub(nextTag + 1, nextClose - 1)
-                    if full:sub(1, 1) == "/" then
-                        depth = depth - 1
-                        if depth == 0 then
-                            qEnd = nextTag
-                            break
-                        end
-                    else
-                        depth = depth + 1
-                    end
-                    qEnd = nextClose + 1
-                end
+                local qEnd = findMatchingClose(str, rb + 1, "quote")
                 local quoteBody
-                if depth == 0 then
+                if qEnd then
                     quoteBody = str:sub(rb + 1, qEnd - 1)
-                    i = str:find("]", qEnd) + 1
+                    local closeRb = str:find("]", qEnd)
+                    i = closeRb and (closeRb + 1) or (qEnd + 8)
                 else
                     quoteBody = str:sub(rb + 1)
                     i = n + 1
@@ -369,40 +469,21 @@ function BBCode.parse(str)
                 }
             elseif not isClose and (tagName == "list" or tagName == "ul" or tagName == "ol") then
                 flushParagraph()
-                local closeTag = "%[/" .. tagName .. "%]"
-                local listEnd = str:find(closeTag, rb + 1)
+                local listEnd = findMatchingClose(str, rb + 1, tagName)
                 local listBody
                 if listEnd then
                     listBody = str:sub(rb + 1, listEnd - 1)
-                    i = listEnd + #tagName + 3
+                    local closeRb = str:find("]", listEnd)
+                    i = closeRb and (closeRb + 1) or (listEnd + #tagName + 3)
                 else
                     listBody = str:sub(rb + 1)
                     i = n + 1
                 end
                 local isOrdered = tagName == "ol" or (type(tagVal) == "string" and (tagVal == "1" or tagVal == "a" or tagVal == "decimal"))
+                local rawItems = splitListItems(listBody)
                 local items = {}
-                -- parse items by [*]
-                local pos = 1
-                while pos <= #listBody do
-                    local s, e = listBody:find("%[%*]", pos)
-                    if not s then break end
-                    local nextS = listBody:find("%[%*]", e + 1)
-                    local rawItem = listBody:sub(e + 1, nextS and nextS - 1 or #listBody)
-                    local clean = rawItem:match("^%s*(.-)%s*$")
-                    if clean and clean ~= "" then
-                        items[#items + 1] = { blocks = BBCode.parse(clean) }
-                    end
-                    if not nextS then break end
-                    pos = nextS
-                end
-                if #items == 0 then
-                    -- fallback: lines as items if no [*] found
-                    for line in listBody:gmatch("[^\n]+") do
-                        local clean = line:match("^%s*(.-)%s*$")
-                        if clean and clean ~= "" then
-                            items[#items + 1] = { blocks = BBCode.parse(clean) }
-                        end
-                    end
+                for _, rawItem in ipairs(rawItems) do
+                    items[#items + 1] = { blocks = BBCode.parse(rawItem) }
                 end
                 blocks[#blocks + 1] = {
                     type = "list",
