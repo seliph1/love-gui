@@ -541,7 +541,7 @@ function Tabs:drawSelf(r, x, y)
                 if i == hoverClose and self.tabs[i].enabled then
                     r:rect(x + cx, cy, csize, csize, self:getStyle("closeHoverBg", { 1, 1, 1, 0.18 }), 2)
                 end
-                r:printIn("×", x + cx, cy, csize, csize, "center", color, font)
+                Glyphs.draw(r, "close_small", x + cx, cy, csize, csize, color)
             end
         end
     end

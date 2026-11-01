@@ -134,6 +134,26 @@ end
 
 -- Focused text field (blinking cursor and active selection) with `chars` characters.
 -- multiline=false: single-line TextInput; true: TextArea without wrapping; "wrap": with wrapping.
+-- One element that draws `count` arrows per frame, compared by technique: `Renderer:bitmap` (one rectangle per
+-- run), `Renderer:mask` (cached image, tinted) and `Glyphs.draw` (mask + centering).
+function scenes.glyphs(ctx, spec)
+    local Glyphs = require("love-gui.render.glyphs")
+    local rows = { "XXXXXXX", ".XXXXX.", "..XXX..", "...X..." }
+    local pal = { X = { 1, 1, 1 } }
+    local color = { 1, 1, 1 }
+    local Probe = GUI.Element:extend()
+    function Probe:drawSelf(r, x, y)
+        local mode = spec.mode
+        for i = 0, spec.count - 1 do
+            local gx, gy = x + (i % 60) * 12, y + math.floor(i / 60) * 10
+            if mode == "bitmap" then r:bitmap(gx, gy, rows, pal)
+            elseif mode == "mask" then r:mask(gx, gy, rows, color)
+            else Glyphs.draw(r, "down", gx, gy, 12, 10, color) end
+        end
+    end
+    ctx:add(Probe:create({ x = 0, y = 0, w = ctx.root.w, h = ctx.root.h }))
+end
+
 local function textScene(ctx, spec)
     local line = "local x = require('love-gui.gui') -- texto de exemplo para medir o campo; "
     local parts, n = {}, 0
@@ -205,6 +225,9 @@ Bench.scenes = {
     { name = "windows (10 windows)", build = scenes.windows, arg = 10 },
     { name = "markdown (20 sections, ~10 KB)", build = scenes.markdown, arg = 20 },
     { name = "markdown (100 sections, ~51 KB)", build = scenes.markdown, arg = 100 },
+    { name = "glyphs bitmap (2000 arrows)", build = scenes.glyphs, arg = { count = 2000, mode = "bitmap" } },
+    { name = "glyphs mask (2000 arrows)", build = scenes.glyphs, arg = { count = 2000, mode = "mask" } },
+    { name = "glyphs Glyphs.draw (2000 arrows)", build = scenes.glyphs, arg = { count = 2000, mode = "glyphs" } },
     { name = "text_input (13k chars, 1 line)", build = textScene, arg = { chars = 13000 } },
     { name = "text_input (200k chars, 1 line)", build = textScene, arg = { chars = 200000 } },
     { name = "text_area (13k chars, no wrap)", build = textScene, arg = { chars = 13000, multiline = true } },

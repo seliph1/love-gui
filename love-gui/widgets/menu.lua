@@ -384,8 +384,7 @@ function Menu:drawSelf(r, x, y)
                         r:icon(item.icon, x + bw + pad + (check - is) / 2, ry + (rh - is) / 2, is,
                             item.enabled == false and DISABLED_ICON or nil)
                     elseif item.checked then
-                        local s = math.floor(rh / 3)
-                        r:rect(x + bw + pad + (check - pad - s) / 2, ry + (rh - s) / 2, s, s, color)
+                        Glyphs.draw(r, "check", x + bw + pad, ry, check - pad, rh, color)
                     end
                     r:printIn(item.text or "", x + bw + pad + check, ry, iw - check - 2 * pad, rh,
                         "left", color, font)

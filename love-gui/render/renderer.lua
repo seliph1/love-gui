@@ -30,6 +30,8 @@ local Icons = require(prefix .. ".icons")
 ---@field maskCache table|nil         # images of `Renderer:mask` (rows -> Image)
 ---@field maskFlat table|nil          # fallback rows of `Renderer:mask` without images
 ---@field maskPalette table|nil
+---@field textBatches table|nil       # laid-out text (font -> string -> wrap -> align -> batch)
+---@field textBatchCount integer|nil
 local Renderer = {}
 Renderer.__index = Renderer
 
@@ -383,11 +385,44 @@ local function snap(v) return math.floor(v + 0.5) end
 ---@param y number
 ---@param color? GUI.Color
 ---@param font? love.Font
+-- `love.graphics.print/printf` shape and lay out the text again on every call, which was the biggest cost of a
+-- frame full of labels. Plain strings are laid out once into a text batch (LÖVE 12 `newTextBatch`, 11 `newText`)
+-- and drawn from the cache: font -> string -> wrap limit -> align. Unbounded growth (changing text) is cut by
+-- dropping the whole cache once it passes `TEXT_CACHE_MAX` entries; the visible text is laid out again next frame.
+local TEXT_CACHE_MAX = 2000
+
+local function cachedText(self, font, str, wrap, align)
+    local gfx = self.gfx
+    local new = gfx.newTextBatch or gfx.newText
+    if not new or not font then return nil end
+    local cache = self.textBatches
+    if not cache or self.textBatchCount > TEXT_CACHE_MAX then
+        cache = setmetatable({}, { __mode = "k" })
+        self.textBatches, self.textBatchCount = cache, 0
+    end
+    local byStr = cache[font]
+    if not byStr then byStr = {}; cache[font] = byStr end
+    local byWrap = byStr[str]
+    if not byWrap then byWrap = {}; byStr[str] = byWrap end
+    local key = wrap or false
+    local byAlign = byWrap[key]
+    if not byAlign then byAlign = {}; byWrap[key] = byAlign end
+    local batch = byAlign[align]
+    if not batch then
+        batch = new(font)
+        if wrap then batch:setf(str, wrap, align) else batch:set(str) end
+        byAlign[align] = batch
+        self.textBatchCount = self.textBatchCount + 1
+    end
+    return batch
+end
+
 function Renderer:print(str, x, y, color, font)
     local gfx = self.gfx
     if font then gfx.setFont(font) end
     setColor(gfx, color, self.alpha)
-    gfx.print(str, snap(x), snap(y))
+    local batch = type(str) == "string" and cachedText(self, font or gfx.getFont(), str, nil, "left")
+    if batch then gfx.draw(batch, snap(x), snap(y)) else gfx.print(str, snap(x), snap(y)) end
 end
 
 --- Aligned text ("left" | "center" | "right") in a box of width `w`, with line wrapping.
@@ -402,7 +437,9 @@ function Renderer:printBox(str, x, y, w, align, color, font)
     local gfx = self.gfx
     if font then gfx.setFont(font) end
     setColor(gfx, color, self.alpha)
-    gfx.printf(str, snap(x), snap(y), w, align or "left")
+    align = align or "left"
+    local batch = type(str) == "string" and cachedText(self, font or gfx.getFont(), str, w, align)
+    if batch then gfx.draw(batch, snap(x), snap(y)) else gfx.printf(str, snap(x), snap(y), w, align) end
 end
 
 --- Like `printIn`, but with the light shadow offset 1 px down and to the right (Windows'

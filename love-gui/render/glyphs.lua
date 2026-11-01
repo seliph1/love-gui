@@ -5,7 +5,7 @@
 --   Glyphs.draw(r, "down", x, y, w, h, color [, dx, dy])  -- centered in (x, y, w, h)
 --   Glyphs.size("down") -> w, h
 --
--- Names: "up", "down", "left", "right" (filled triangles), "chevron_left", "chevron_right".
+-- Names: "up", "down", "left", "right" (filled triangles), "chevron_left", "chevron_right", "check", "close_small".
 local Glyphs = {}
 
 local ROWS = {
@@ -38,6 +38,23 @@ local ROWS = {
         ".XXX",
         "..XX",
         "...X",
+    },
+    check = {
+        "......X",
+        ".....XX",
+        "X...XX.",
+        "XX.XX..",
+        ".XXX...",
+        "..X....",
+    },
+    close_small = {
+        "XX...XX",
+        ".XX.XX.",
+        "..XXX..",
+        "...X...",
+        "..XXX..",
+        ".XX.XX.",
+        "XX...XX",
     },
     chevron_right = {
         "XX...",
@@ -79,7 +96,8 @@ end
 function Glyphs.draw(r, name, x, y, w, h, color, dx, dy)
     local rows = ROWS[name]
     if not rows then return end
-    r:mask(x + math.floor((w - #rows[1]) / 2) + (dx or 0), y + math.floor((h - #rows) / 2) + (dy or 0), rows, color)
+    local floor = math.floor -- integer coordinates: fractional positions (scroll, centering) would blur the pixels
+    r:mask(floor(x + (w - #rows[1]) / 2) + (dx or 0), floor(y + (h - #rows) / 2) + (dy or 0), rows, color)
 end
 
 return Glyphs

@@ -335,4 +335,18 @@ T["texto é desenhado em coordenadas inteiras"] = function()
     A.eq(g.calls[1][3], 10); A.eq(g.calls[1][4], 21)
 end
 
+T["text: plain strings are laid out once and reused (real love.graphics)"] = function()
+    local r = Renderer.new()
+    local font = r:getFont(12)
+    r:print("hello", 1, 1, nil, font)
+    r:print("hello", 5, 5, nil, font)
+    r:printBox("hello world", 1, 1, 40, "left", nil, font)
+    r:printBox("hello world", 9, 9, 40, "left", nil, font)
+    A.eq(r.textBatchCount, 2, "one batch for print and one for printBox")
+    r:printBox("hello world", 1, 1, 60, "left", nil, font)
+    A.eq(r.textBatchCount, 3, "another wrap limit is another layout")
+    r:print({ { 1, 0, 0 }, "colored" }, 1, 1, nil, font)
+    A.eq(r.textBatchCount, 3, "colored text tables are not cached")
+end
+
 return T
