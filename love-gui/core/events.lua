@@ -1,7 +1,8 @@
 -- GUI events: event object and dispatch with propagation (bubbling).
 --
 -- Types: mousedown, mouseup, mousemove, click, contextmenu, wheel, mouseenter, mouseleave,
---        keydown, keyup, textinput, focus, blur.
+--        keydown, keyup, textinput, focus, blur, filedrop, directorydrop,
+--        dragstart, dragmove, dragenter, dragover, dragleave, drop, dragend.
 -- Each node on the target -> root path runs `el:handleEvent(ev)` (if present) and then
 -- the listeners registered with `el:on(type, fn)`. `ev:stopPropagation()` stops the
 -- event from going up to the parent; `ev:preventDefault()` cancels the GUI's default action
@@ -35,7 +36,7 @@ local Events = {}
 ---@field index? integer                 # "change"/"activate"/"select" of lists, menus, tabs and dropdown
 ---@field indices? integer[]             # "change" of RowView (multiple selection)
 ---@field item? any                      # "select" of Menu; "change" of Dropdown
----@field node? table                    # "toggle" of Tree
+---@field node? table                    # "toggle" of Tree; "dock"/"undock" of Window (`GUI.DockNode`)
 ---@field expanded? boolean              # "toggle" of Tree
 ---@field open? boolean                  # "toggle" of Accordion
 ---@field link? table                    # "connect"/"disconnect" of GraphEditor (`GUI.GraphLink`)
@@ -45,6 +46,19 @@ local Events = {}
 ---@field column? table                  # "sort" of Table
 ---@field desc? boolean                  # "sort" of Table
 ---@field state? string                  # "statechange" of Window
+---@field data? any                      # Drag & Drop payload (`dragstart`/`dragmove`/`dragenter`/`dragover`/`dragleave`/`drop`/`dragend`)
+---@field dragType? string               # Drag & Drop payload type
+---@field source? GUI.Element            # Drag & Drop source element
+---@field dropTarget? GUI.Element        # Drag & Drop resolved drop target
+---@field dropIndex? integer             # Drag & Drop insertion index on target (`Tabs`/`List`/`Table`)
+---@field accepted? boolean              # `dragend`: whether the drop was accepted
+---@field canceled? boolean              # `dragend`: whether the drag was canceled
+---@field from? integer                  # `tabmove`/`rowmove`: original 1-based index
+---@field to? integer                    # `tabmove`/`rowmove`: new 1-based index
+---@field tab? GUI.TabEntry              # `tabmove` of Tabs
+---@field file? love.DroppedFile|table|string # `filedrop` (`love.filedropped`)
+---@field path? string                   # `filedrop` / `directorydrop`
+---@field side? GUI.DockSide             # `dock` of Window
 local Event = {}
 Event.__index = Event
 

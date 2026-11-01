@@ -7,12 +7,15 @@ local base = prefix:gsub("%.window$", "")
 local Widget = require(base .. ".widgets.widget")
 local Window = require(prefix .. ".window")
 local Backdrop = require(prefix .. ".backdrop")
+local Dock = require(prefix .. ".dock")
 local Navigation = require(base .. ".accessibility.navigation")
 
----Owner of the windows' visual order and of the active window (`ctx:getWindowManager()`).
+---Owner of the windows' visual order, docking workspace, and active window (`ctx:getWindowManager()`).
 ---@class GUI.WindowManager : GUI.Widget
 ---@field new fun(props?: GUI.ElementProps): GUI.WindowManager
 ---@field isWindowManager boolean
+---@field docking boolean
+---@field dockRoot GUI.DockNode
 local Manager = Widget:extend()
 Manager.isWindowManager = true
 
@@ -20,7 +23,73 @@ function Manager:create(props)
     local el = Widget.create(self, props)
     el.hittable = false
     el.modals = {} -- stack of { win, backdrop, prevFocus }; the last one is the active modal
+    el.docking = el.docking or false
+    el.dockRoot = Dock.Node.new({ kind = "empty", manager = el })
+    el._draggingWindow = nil
+    el._dockZone = nil
     return el
+end
+
+--- Enables or disables interactive window docking on this manager.
+---@param enabled? boolean
+---@param opts? table
+---@return self
+function Manager:setDocking(enabled, opts)
+    self.docking = (enabled ~= false)
+    if type(opts) == "table" then
+        self.dockOptions = opts
+    end
+    return self
+end
+
+--- Docks `win` into `side` (`"left"|"right"|"top"|"bottom"|"center"|"tab"`), optionally relative to `target`
+--- (another `Window` or `DockNode`) with split `ratio` (`0.1..0.9`).
+---@param win GUI.Window
+---@param side? GUI.DockSide
+---@param target? GUI.Window|GUI.DockNode
+---@param ratio? number
+---@return GUI.DockNode|nil
+function Manager:dock(win, side, target, ratio)
+    return Dock.dockWindow(self, win, side, target, ratio)
+end
+
+--- Undocks `win` from its dock node or floating tab group and restores it as a standalone floating window.
+---@param win GUI.Window
+---@param x? number
+---@param y? number
+---@return boolean undocked
+function Manager:undock(win, x, y)
+    return Dock.undockWindow(self, win, x, y)
+end
+
+function Manager:_layoutDock()
+    if self.dockRoot and self.dockRoot:hasWindows() then
+        Dock.layout(self)
+    end
+end
+
+-- Keeps edge-docked windows and splitters below floating windows, and modals on top.
+function Manager:_orderDockLayer()
+    local ch = self.children
+    if #ch <= 1 then return end
+    local docked, splitters, floating = {}, {}, {}
+    for i = 1, #ch do
+        local c = ch[i]
+        if c.isDockSplitter then
+            splitters[#splitters + 1] = c
+        elseif c.isEdgeDocked and c:isEdgeDocked() then
+            docked[#docked + 1] = c
+        else
+            floating[#floating + 1] = c
+        end
+    end
+    local idx = 0
+    for i = 1, #docked do idx = idx + 1; ch[idx] = docked[i] end
+    for i = 1, #splitters do idx = idx + 1; ch[idx] = splitters[i] end
+    for i = 1, #floating do idx = idx + 1; ch[idx] = floating[i] end
+    if #self.modals > 0 then
+        self:_raiseModals()
+    end
 end
 
 function Manager:updateSelf()
@@ -30,9 +99,27 @@ function Manager:updateSelf()
         for _, win in ipairs(self.children) do
             if win._fitToManager then win:_fitToManager() end
         end
+        self:_layoutDock()
     end
     for _, m in ipairs(self.modals) do
         m.backdrop.visible = m.win.visible -- hiding the modal window hides the veil
+    end
+end
+
+function Manager:layoutSelf()
+    local p = self.parent
+    if p and (self.w ~= p.w or self.h ~= p.h) then
+        self.w, self.h = p.w, p.h
+        for _, win in ipairs(self.children) do
+            if win._fitToManager then win:_fitToManager() end
+        end
+    end
+    self:_layoutDock()
+end
+
+function Manager:drawOver(r, x, y)
+    if self._draggingWindow and self.docking then
+        Dock.drawOverlay(self, r, x, y)
     end
 end
 
@@ -40,9 +127,17 @@ end
 ---@param props? GUI.WindowProps
 ---@return GUI.Window
 function Manager:createWindow(props)
+    local dockSide = props and props.dock or nil
+    local dockTarget = props and props.dockTarget or nil
+    local dockRatio = props and props.dockRatio or nil
+    if props and (props.dockable or dockSide) then
+        self:setDocking(true)
+    end
     local win = Window.new(props)
     self:add(win)
-    if win.modal then
+    if dockSide then
+        self:dock(win, dockSide, dockTarget, dockRatio)
+    elseif win.modal then
         win.modal = nil
         self:showModal(win)
     elseif #self.modals > 0 then
@@ -74,6 +169,7 @@ end
 ---@return boolean
 function Manager:showModal(win)
     if win.parent ~= self or win._destroyed or win.modalEntry then return false end
+    if win:isDocked() then self:undock(win) end
     local backdrop = Backdrop.new({ window = win, w = self.w, h = self.h })
     local ctx = self:getContext()
     local entry = { win = win, backdrop = backdrop, prevFocus = ctx and ctx.focus.focused }
@@ -143,7 +239,18 @@ function Manager:activate(win)
     if win.parent ~= self or win._destroyed or not win.visible then return false end
     local modal = self:getModal()
     if modal and win ~= modal then return false end -- with a modal open, only it can be activated
-    win:bringToFront()
+    if win:isEdgeDocked() then
+        self:_orderDockLayer()
+    elseif win._dockNode and win._dockNode.floating then
+        for _, w in ipairs(win._dockNode.windows) do
+            if w ~= win and not w._destroyed then w:bringToFront() end
+        end
+        win:bringToFront()
+        if #self.modals > 0 then self:_raiseModals() end
+    else
+        win:bringToFront()
+        if #self.modals > 0 then self:_raiseModals() end
+    end
     self:_setActive(win)
     return true
 end
@@ -154,14 +261,26 @@ end
 function Manager:getTopWindow(except)
     local ch = self.children
     for i = #ch, 1, -1 do
-        if ch[i] ~= except and ch[i].visible and not ch[i].isBackdrop then return ch[i] --[[@as GUI.Window]] end
+        local c = ch[i]
+        if c ~= except and c.visible and not c.isBackdrop and not c.isDockSplitter then
+            return c --[[@as GUI.Window]]
+        end
     end
     return nil
 end
 
--- Called by Window:onDestroy: passes activation to the frontmost window that remains.
+-- Called by Window:onDestroy: detaches from any dock node and passes activation to the frontmost remaining window.
 function Manager:_windowGone(win)
     self:hideModal(win)
+    if self._draggingWindow == win then
+        self._draggingWindow = nil
+        self._dockZone = nil
+    end
+    if win._dockNode then
+        Dock.detachWindow(self, win)
+        self:_layoutDock()
+        self:_orderDockLayer()
+    end
     if self.active == win then
         self.active = nil
         win.active = false

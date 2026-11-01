@@ -3,6 +3,7 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local Element = require(prefix .. ".element")
 local Focus = require(prefix .. ".focus")
 local Input = require(prefix .. ".input")
+local DragDrop = require(prefix .. ".dnd")
 local base = prefix:gsub("%.core$", "")
 local Renderer = require(base .. ".render.renderer")
 local Theme = require(base .. ".render.theme")
@@ -19,6 +20,7 @@ local Stats = require(base .. ".render.stats")
 ---@field width? number                   # default: width of the LÖVE window
 ---@field height? number
 ---@field renderer? GUI.Renderer
+---@field docking? boolean|table          # enables window docking on the WindowManager
 
 ---GUI instance: owner of the tree root and of the input → update → layout → draw cycle.
 ---@class GUI.Context
@@ -27,6 +29,7 @@ local Stats = require(base .. ".render.stats")
 ---@field renderer GUI.Renderer|nil       # criado sob demanda (use `getRenderer`)
 ---@field focus GUI.Focus
 ---@field input GUI.Input
+---@field dnd GUI.DragDrop
 ---@field keyboard GUI.Keyboard
 ---@field gamepad GUI.Gamepad
 ---@field touch GUI.TouchManager
@@ -59,9 +62,13 @@ function Context.new(opts)
     self.animator = Animation.new()
     self.focus = Focus.new(self)
     self.input = Input.new(self)
+    self.dnd = DragDrop.new(self)
     self.keyboard = Keyboard.new(self)
     self.gamepad = Gamepad.new(self)
     self.touch = Touch.new(self)
+    if opts.docking then
+        self:setDocking(true, type(opts.docking) == "table" and opts.docking or nil)
+    end
     return self
 end
 
@@ -113,6 +120,18 @@ function Context:touchpressed(id, x, y, dx, dy, pressure) return self.touch:touc
 function Context:touchmoved(id, x, y, dx, dy, pressure) return self.touch:touchmoved(id, x, y, dx, dy, pressure) end
 function Context:touchreleased(id, x, y, dx, dy, pressure) return self.touch:touchreleased(id, x, y, dx, dy, pressure) end
 
+--- OS file / directory drop callbacks (`love.filedropped`, `love.directorydropped`).
+---@param file love.DroppedFile|table|string
+---@param x? number
+---@param y? number
+---@return boolean consumed
+function Context:filedropped(file, x, y) return self.input:filedropped(file, x, y) end
+---@param path string
+---@param x? number
+---@param y? number
+---@return boolean consumed
+function Context:directorydropped(path, x, y) return self.input:directorydropped(path, x, y) end
+
 ---Topmost element under the global position (x, y), or nil.
 ---@param x number
 ---@param y number
@@ -135,12 +154,12 @@ end
 ---@field clear? boolean|string           # clear the screen before drawing: true = theme color "window", or a color token
 ---@field onResize? fun(w: number, h: number)  # extra resize hook (e.g. to re-layout the app)
 
-local ATTACH_INPUT = { "mousepressed", "wheelmoved", "keypressed", "textinput", "gamepadpressed", "touchpressed" } -- consumable: skip the previous callback
+local ATTACH_INPUT = { "mousepressed", "wheelmoved", "keypressed", "textinput", "gamepadpressed", "touchpressed", "filedropped", "directorydropped" } -- consumable: skip the previous callback
 local ATTACH_PASSIVE = { "mousemoved", "mousereleased", "keyreleased", "gamepadreleased", "gamepadaxis", "touchmoved", "touchreleased" }          -- always forwarded
 
----Hooks the context into the LÖVE callbacks (`love.update`, `love.draw`, `love.resize`, mouse, wheel, keyboard
----and text input), chaining any callback already defined: the GUI runs first and the previous one still runs
----(for press/key/wheel/text events only when the GUI did not consume the event). `draw` runs the previous
+---Hooks the context into the LÖVE callbacks (`love.update`, `love.draw`, `love.resize`, mouse, wheel, keyboard,
+---text input and file drop), chaining any callback already defined: the GUI runs first and the previous one still runs
+---(for press/key/wheel/text/filedrop events only when the GUI did not consume the event). `draw` runs the previous
 ---callback and then draws the GUI on top. Call `detach` (returned function / `Context:detach`) to restore them.
 ---@param opts? GUI.AttachOptions
 ---@return fun() detach
@@ -164,6 +183,7 @@ function Context:attach(opts)
                 end
                 local consumed = gui[name](gui, ...)
                 if previous and not consumed then return previous(...) end
+                return consumed
             end
         end)
     end
@@ -254,6 +274,16 @@ function Context:getWindowManager()
     return m
 end
 
+--- Enables or configures window docking on the context's WindowManager.
+---@param enabled boolean
+---@param opts? table
+---@return GUI.WindowManager
+function Context:setDocking(enabled, opts)
+    local m = self:getWindowManager()
+    if m.setDocking then m:setDocking(enabled, opts) end
+    return m
+end
+
 --- Shortcut for ctx:getWindowManager():createWindow(props).
 ---@param props? GUI.WindowProps
 ---@return GUI.Window
@@ -312,6 +342,9 @@ function Context:draw()
     r.focusEl = focus.visible and focus.focused or nil -- see Element:draw
     self.root:draw(r, 0, 0)
     r.focusEl = nil
+    if self.dnd and self.dnd:isActive() then
+        self.dnd:draw(r)
+    end
     if self.debugOptions then
         r:resetState()
         Debug.draw(self, r, self.debugOptions)
@@ -331,6 +364,7 @@ function Context:isDebug()
 end
 
 function Context:destroy()
+    if self.dnd then self.dnd:cancel() end
     self.animator:cancelAll()
     self.root:destroy()
     if self.renderer then self.renderer.text:clear() end

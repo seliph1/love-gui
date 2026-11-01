@@ -390,3 +390,28 @@ overwriting asks for confirmation. File access goes through an adapter `{ list(d
 `FileDialog.loveFs(root, impl)` is the default (`love.filesystem`, only the data directory and the game folder). For
 system folders, write an adapter on top of nativefs/lfs. Pure helpers: `join`, `parent`, `normalize`,
 `matches`, `entries`. Limitations: no folder shortcuts, no multiple selection, no folder creation.
+
+## Window Docking (`window/dock.lua`)
+
+Enable docking with `GUI.new({ docking = true })`, `gui:setDocking(true)`, or by passing `dock = "left"|"right"|"top"|"bottom"|"center"|"tab"` when creating a window:
+
+```lua
+local gui = GUI.new({ docking = true })
+local inspector = gui:createWindow({ title = "Inspector", dock = "left", dockRatio = 0.25 })
+local outliner  = gui:createWindow({ title = "Outliner",  dock = "right", dockRatio = 0.25 })
+local viewport  = gui:createWindow({ title = "Viewport",  dock = "center" })
+local console   = gui:createWindow({ title = "Console",   dock = "tab", dockTarget = inspector })
+```
+
+- **Interactive Edge Docking & Splitters:** dragging a dockable window near the outer edges of the manager (`left`, `right`, `top`, `bottom`) or onto the 5-way compass over another window splits the workspace with an interactive `DockSplitter` bar.
+- **Automatic Tab Grouping & Tear-Off:** dropping a window onto another window's title bar (or center compass) groups both windows into a shared tab bar (`DockNode`). Clicking tabs switches the active window; dragging tabs horizontally reorders them (`node:moveTab`); dragging a tab vertically out (`> 14` px) tears it off into a standalone floating window.
+- **API:** `win:dock(side, target, ratio)`, `win:undock(x, y)`, `win:isDocked()`, `win:isEdgeDocked()`, `win:getDockNode()`. Events: `"dock"`, `"undock"` on `Window`, and `"dockchange"` on `WindowManager`.
+
+## Native Drag & Drop and `love.filedropped` (`core/dnd.lua`)
+
+- **Between Widgets:** call `el:setDraggable(true, { data = ..., type = "item", label = "Sword", icon = "..." })` on any source element and `target:setDropTarget("item")` (accepts `true`, a type string, a list of type strings, or a filter function `fun(data, dragType, source, target): boolean`). Listen to `"drop"` (`ev.data`, `ev.dragType`, `ev.source`, `ev.dropIndex`). Press `Escape` to cancel an active drag.
+- **Reordering & Cross-Widget Drops:**
+  - `Tabs`: `reorderable = true` (reorders tabs by dragging, emits `"tabmove"`), `allowTabDrop = true` (accepts tabs dragged from another `Tabs` widget), `tabs:moveTab(from, to)`.
+  - `List` / `Table` / `Tree`: `reorderable = true` (reorders rows with an insertion line indicator, emits `"rowmove"`), `draggableRows = true` (allows dragging rows out to other widgets), `list:moveItem(from, to)`, `table:moveRow(from, to)`.
+- **OS File & Folder Drop (`love.filedropped` / `love.directorydropped`):** `gui:attach()` automatically hooks `love.filedropped` and `love.directorydropped` (or call `gui:filedropped(file, x, y)` / `gui:directorydropped(path, x, y)` directly). Dispatches `"filedrop"` (`ev.file`, `ev.path`, `ev.x`, `ev.y`, `ev.lx`, `ev.ly`) and `"directorydrop"` (`ev.path`), which bubble from the element under the cursor.
+

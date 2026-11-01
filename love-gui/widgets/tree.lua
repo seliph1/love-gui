@@ -1,6 +1,6 @@
 -- Tree: scrollable (virtualized) tree with expand/collapse and single (or multiple) selection.
 -- Nodes: tables `{ text = "...", icon = "folder", children = { ... }, expanded = false, enabled = true }`
--- (any other field is yours). Props: nodes, indent (style `indent`, 16), rowHeight.
+-- (any other field is yours). Props: nodes, indent (style `indent`, 16), rowHeight, draggableRows.
 -- Events: "change" (selection; `ev.index`), "activate" (double click/Enter),
 -- "toggle" (`ev.node`, `ev.expanded`). Selection is per node, and survives expanding/collapsing.
 -- Keyboard: ↑/↓/Home/End/PageUp/PageDown, → expands or goes down to the 1st child, ← collapses or goes up to the parent.
@@ -64,6 +64,11 @@ function Tree:rowCount() return #self._rows end
 function Tree:rowKey(i) return self._rows[i] end
 function Tree:rowIndex(key) return self._index[key] end
 function Tree:rowEnabled(i) return self._rows[i].enabled ~= false end
+
+function Tree:rowDragData(i)
+    local node = self._rows[i]
+    return node, node and tostring(node.text or "") or "", node and node.icon or nil
+end
 
 ---@param i integer
 ---@return GUI.TreeNode

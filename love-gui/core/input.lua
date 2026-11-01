@@ -115,6 +115,7 @@ function Input:validate()
     for button, el in pairs(self.pressed) do
         if not el:isShown() then self.pressed[button] = nil end
     end
+    if self.ctx.dnd then self.ctx.dnd:validate() end
     self.ctx.focus:validate()
 end
 
@@ -126,6 +127,7 @@ function Input:forget(el)
     for button, p in pairs(self.pressed) do
         if p == el then self.pressed[button] = nil end
     end
+    if self.ctx.dnd then self.ctx.dnd:forget(el) end
     if self.ctx.focus.focused == el then self.ctx.focus:clear() end
 end
 
@@ -206,6 +208,9 @@ function Input:mousemoved(x, y, dx, dy, istouch)
     self:setHover(h)
     local target = self.captured or h or self.ctx.root
     Events.emit("mousemove", target, { x = x, y = y, dx = dx, dy = dy, istouch = istouch })
+    if self.ctx.dnd and self.ctx.dnd:mousemoved(x, y, dx, dy) then
+        return true
+    end
     return h ~= nil
 end
 
@@ -233,11 +238,13 @@ function Input:mousepressed(x, y, button, istouch, presses)
     if not ev.defaultPrevented then
         -- Default action: focuses the nearest focusable ancestor; otherwise clears focus.
         if self.ctx.focus.focused == prevFocused then
-        local f = h
-        while f and not Focus.canFocus(f) do f = f.parent end
+            local f = h
+            while f and not Focus.canFocus(f) do f = f.parent end
             if f then self.ctx.focus:set(f) else self.ctx.focus:clear() end
         end
-        if button == 2 and self.captured == prevCaptured then
+        if button == 1 and prevCaptured == nil and self.ctx.dnd and not self.ctx.dnd:isActive() then
+            self.ctx.dnd:prepare(h, x, y)
+        elseif button == 2 and self.captured == prevCaptured then
             self:openContextMenu(target, x, y)
         end
     end
@@ -263,11 +270,21 @@ function Input:mousereleased(x, y, button, istouch, presses)
         x = x, y = y, button = button, istouch = istouch, presses = presses,
     })
 
-    -- Click = release over the same element it was pressed on.
-    if h and pressedOn == h and not h._destroyed then
+    local wasDragging = false
+    if button == 1 and self.ctx.dnd then
+        if self.ctx.dnd:isActive() then
+            wasDragging = true
+            self.ctx.dnd:finish(x, y)
+        else
+            self.ctx.dnd.pending = nil
+        end
+    end
+
+    -- Click = release over the same element it was pressed on (unless it was a drag & drop).
+    if not wasDragging and h and pressedOn == h and not h._destroyed then
         Events.emit("click", h, { x = x, y = y, button = button, presses = presses })
     end
-    return h ~= nil
+    return wasDragging or h ~= nil
 end
 
 ---@param dx number
@@ -300,6 +317,10 @@ end
 ---@return boolean consumed
 function Input:keypressed(key, scancode, isrepeat)
     self:validate()
+    if key == "escape" and self.ctx.dnd and self.ctx.dnd:isActive() then
+        self.ctx.dnd:cancel()
+        return true
+    end
     self.ctx.focus.visible = true -- keyboard in use: show the focus indicator
     local ev = Events.emit("keydown", self:keyTarget(), { key = key, scancode = scancode, isrepeat = isrepeat })
     if ev.stopped or ev.defaultPrevented then return true end
@@ -322,6 +343,70 @@ function Input:textinput(text)
     self:validate()
     local ev = Events.emit("textinput", self:keyTarget(), { text = text })
     return ev.stopped or ev.defaultPrevented or false
+end
+
+---------------------------------------------------------------------------
+-- OS File & Directory Drop (love.filedropped / love.directorydropped)
+---------------------------------------------------------------------------
+
+--- Handles `love.filedropped(file)`. Dispatches `"filedrop"` (bubbles) on the element under `(x, y)`
+--- (or the root if none), with `ev.file`, `ev.path` (filename string) and `ev.x, ev.y`.
+---@param file love.DroppedFile|table|string
+---@param x? number
+---@param y? number
+---@return boolean consumed
+function Input:filedropped(file, x, y)
+    self:validate()
+    if not x or not y then
+        x, y = self.mx, self.my
+        if not x and love and love.mouse and love.mouse.getPosition then
+            x, y = love.mouse.getPosition()
+        end
+        x, y = x or 0, y or 0
+    else
+        self.mx, self.my = x, y
+    end
+    local h = self:hitTest(x, y)
+    self:setHover(h)
+    local path
+    if type(file) == "string" then
+        path = file
+    elseif (type(file) == "table" or type(file) == "userdata") and type(file.getFilename) == "function" then
+        local ok, res = pcall(file.getFilename, file)
+        if ok then path = res end
+    elseif type(file) == "table" then
+        path = file.path or file.filename or file.name
+    end
+    local target = h or self.ctx.root
+    local ev = Events.emit("filedrop", target, {
+        x = x, y = y, file = file, path = path,
+    })
+    return ev.stopped or ev.defaultPrevented or h ~= nil
+end
+
+--- Handles `love.directorydropped(path)`. Dispatches `"directorydrop"` (bubbles) on the element under `(x, y)`.
+---@param path string
+---@param x? number
+---@param y? number
+---@return boolean consumed
+function Input:directorydropped(path, x, y)
+    self:validate()
+    if not x or not y then
+        x, y = self.mx, self.my
+        if not x and love and love.mouse and love.mouse.getPosition then
+            x, y = love.mouse.getPosition()
+        end
+        x, y = x or 0, y or 0
+    else
+        self.mx, self.my = x, y
+    end
+    local h = self:hitTest(x, y)
+    self:setHover(h)
+    local target = h or self.ctx.root
+    local ev = Events.emit("directorydrop", target, {
+        x = x, y = y, path = path,
+    })
+    return ev.stopped or ev.defaultPrevented or h ~= nil
 end
 
 return Input

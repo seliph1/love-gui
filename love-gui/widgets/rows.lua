@@ -8,13 +8,15 @@
 --
 -- Selection by *key* (`rowKey(i)`), to survive reordering/expansion: by default the key is the
 -- index; Tree and Table use the node/row itself. Props: `multiple` (multiple selection: Ctrl toggles,
--- Shift selects a range, Ctrl+A everything).
--- Events: "change" (selection changed; `ev.index`, `ev.indices`) and "activate" (double click or Enter;
--- `ev.index`).
+-- Shift selects a range, Ctrl+A everything), `reorderable` (drag rows to reorder), `draggableRows`
+-- (drag rows as payloads to other widgets).
+-- Events: "change" (selection changed; `ev.index`, `ev.indices`), "activate" (double click or Enter;
+-- `ev.index`) and "rowmove" (`ev.from`, `ev.to`, `ev.index`).
 --
 -- Subclass hooks: rowCount(), drawRow(r, i, x, y, w, h, fg), and optionally rowKey(i),
 -- rowIndex(key), rowEnabled(i), headerHeight(), drawHeader(r, x, y, w, h), onHeaderClick(lx, ev),
--- onRowMouseDown(i, ev) (return true to handle the click without selecting), onKey(ev, i).
+-- onRowMouseDown(i, ev) (return true to handle the click without selecting), onKey(ev, i),
+-- rowDragData(i), moveRow(from, to).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local Scrollbar = require(prefix .. ".scrollbar")
@@ -26,13 +28,16 @@ local Style = require(base .. ".render.style")
 ---@field multiple? boolean            # multiple selection (Ctrl toggles, Shift range)
 ---@field rowHeight? number
 ---@field hscroll? boolean             # false = no horizontal scrolling
+---@field reorderable? boolean         # allows dragging rows to reorder them within the widget
+---@field draggableRows? boolean       # allows dragging rows out of the widget
 
----Base of scrollable, virtualized row widgets. `"change"` events (`ev.index`,
----`ev.indices`) and `"activate"` (`ev.index`).
+---Base of scrollable, virtualized row widgets. `"change"`, `"activate"` and `"rowmove"` events.
 ---@class GUI.RowView : GUI.Widget
 ---@field new fun(props?: GUI.RowViewProps): GUI.RowView
 ---@field multiple boolean
 ---@field rowHeight number|nil
+---@field reorderable boolean|nil
+---@field draggableRows boolean|nil
 ---@field scroll number                # deslocamento vertical (px)
 ---@field scrollX number               # deslocamento horizontal (px)
 ---@field scrollbar GUI.Scrollbar
@@ -40,6 +45,7 @@ local Style = require(base .. ".render.style")
 ---@field onHeaderClick? fun(self: GUI.RowView, lx: number, ev: GUI.Event)
 ---@field onRowMouseDown? fun(self: GUI.RowView, i: integer, ev: GUI.Event): boolean?
 ---@field onKey? fun(self: GUI.RowView, ev: GUI.Event, i: integer|nil): boolean?
+---@field moveRow? fun(self: GUI.RowView, from: integer, to: integer): boolean
 local RowView = Widget:extend()
 RowView.styleName = "list"
 
@@ -113,6 +119,16 @@ function RowView:getContentFullWidth() return nil end
 ---@param h number
 ---@param fg GUI.Color
 function RowView:drawRow(r, i, x, y, w, h, fg) end
+
+---Hook: returns `(data, label, icon)` for dragging row `i`.
+---@param i integer
+---@return any data
+---@return string label
+---@return string|nil icon
+function RowView:rowDragData(i)
+    local k = self:rowKey(i)
+    return k, tostring(k), nil
+end
 
 ---------------------------------------------------------------------------
 -- Geometry and scrolling
@@ -234,6 +250,75 @@ function RowView:rowAt(ly)
     local i = math.floor((ly - hh + self.scroll) / self:getRowHeight()) + 1
     if i >= 1 and i <= self:rowCount() then return i end
     return nil
+end
+
+---------------------------------------------------------------------------
+-- Drag & Drop (row dragging, reordering, and drop index calculation)
+---------------------------------------------------------------------------
+
+function RowView:getDragData(gx, gy)
+    if not (self.reorderable or self.draggableRows or self.draggable) then return nil end
+    local lx, ly = self:toLocal(gx, gy)
+    if self.scrollbar.visible and lx >= self.scrollbar.x then return nil end
+    if self.hscrollbar.visible and ly >= self.hscrollbar.y then return nil end
+    local i = self:rowAt(ly)
+    if not i or not self:rowEnabled(i) then return nil end
+    local data, label, icon = self:rowDragData(i)
+    return {
+        type = self.dragType or "row",
+        data = data,
+        sourceIndex = i,
+        label = label,
+        icon = icon,
+    }
+end
+
+function RowView:canDrop(drag, gx, gy)
+    local dtype = self.dragType or "row"
+    if self.reorderable and drag.source == self and drag.type == dtype then
+        return true
+    end
+    return nil
+end
+
+function RowView:getDropIndex(_, ly, drag)
+    local n = self:rowCount()
+    if n == 0 then return 1 end
+    local hh = self:headerHeight()
+    local rh = self:getRowHeight()
+    local relY = math.max(0, ly - hh + self.scroll)
+    if drag and drag.source == self and self.reorderable then
+        return math.max(1, math.min(n, math.floor(relY / rh) + 1))
+    end
+    return math.max(1, math.min(n + 1, math.floor(relY / rh + 0.5) + 1))
+end
+
+function RowView:onDrop(drag, gx, gy)
+    local dtype = self.dragType or "row"
+    if self.reorderable and drag.source == self and drag.type == dtype and drag.sourceIndex and self.moveRow then
+        local lx, ly = self:toLocal(gx, gy)
+        local to = drag.dropIndex or self:getDropIndex(lx, ly, drag)
+        self:moveRow(drag.sourceIndex, to)
+        return true
+    end
+end
+
+function RowView:drawDropIndicator(r, drag)
+    local gx, gy = self:getGlobalPosition()
+    local hh = self:headerHeight()
+    local rh = self:getRowHeight()
+    local cw = self:getContentWidth()
+    local bw = Style.inset(self)
+    local idx = drag.dropIndex or (self:rowCount() + 1)
+    local lineI = idx
+    if drag.source == self and drag.sourceIndex and idx > drag.sourceIndex then
+        lineI = idx + 1
+    end
+    local iy = gy + hh + (lineI - 1) * rh - self.scroll
+    local minY, maxY = gy + hh, gy + hh + self:getViewHeight() - 2
+    iy = math.max(minY, math.min(maxY, iy))
+    local accent = self:getStyle("focusColor", { 0.25, 0.46, 0.85, 1 })
+    r:rect(gx + bw, math.floor(iy) - 1, cw - 2 * bw, 2, accent)
 end
 
 ---------------------------------------------------------------------------

@@ -1,8 +1,9 @@
 -- List: scrollable (virtualized) list of items with single or multiple selection (`multiple = true`).
 -- Items: strings or tables `{ text = "...", enabled = false, ... }` (any other field is yours).
--- Props: items, rowHeight, getText(item) (text of an item), getIcon(item) (icon; default: item.icon), renderItem(r, item, i, x, y, w, h, fg)
--- (custom row drawing). Uses RowView's events/selection ("change", "activate").
--- Change the items with setItems/addItem/removeItem (or call `refresh()` after changing `items`).
+-- Props: items, rowHeight, reorderable, draggableRows, getText(item) (text of an item),
+-- getIcon(item) (icon; default: item.icon), renderItem(r, item, i, x, y, w, h, fg) (custom row drawing).
+-- Uses RowView's events/selection ("change", "activate", "rowmove").
+-- Change the items with setItems/addItem/removeItem/moveItem (or call `refresh()` after changing `items`).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
@@ -51,6 +52,40 @@ function List:removeItem(index)
     return item
 end
 
+local function remapIndex(idx, from, to)
+    if type(idx) ~= "number" then return idx end
+    if idx == from then return to end
+    if from < to and idx > from and idx <= to then return idx - 1 end
+    if from > to and idx >= to and idx < from then return idx + 1 end
+    return idx
+end
+
+---Moves the item at `from` to `to` (`1..#self.items`), keeping selection in sync and emitting `"rowmove"`.
+---@param from integer
+---@param to integer
+---@return boolean moved
+function List:moveItem(from, to)
+    local n = #self.items
+    if not from or not to or from < 1 or from > n then return false end
+    to = math.max(1, math.min(to, n))
+    if from == to then return false end
+    local item = table.remove(self.items, from)
+    table.insert(self.items, to, item)
+    local newSel = {}
+    for k in pairs(self.sel) do
+        newSel[remapIndex(k, from, to)] = true
+    end
+    self.sel = newSel
+    if self.cursor then self.cursor = remapIndex(self.cursor, from, to) end
+    if self.anchor then self.anchor = remapIndex(self.anchor, from, to) end
+    self:invalidateLayout()
+    self:_syncScroll()
+    self:emit("rowmove", { from = from, to = to, index = to, item = item })
+    return true
+end
+
+List.moveRow = List.moveItem
+
 ---@param i integer
 ---@return string|table|nil
 function List:getItem(i) return self.items[i] end
@@ -83,6 +118,11 @@ function List:getItemIcon(item)
     if self.getIcon then return self.getIcon(item) end
     if type(item) == "table" then return item.icon end
     return nil
+end
+
+function List:rowDragData(i)
+    local item = self.items[i]
+    return item, self:getItemText(item), self:getItemIcon(item)
 end
 
 function List:drawRow(r, i, x, y, w, h, fg)

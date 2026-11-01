@@ -1,6 +1,6 @@
 -- Window: window with a title bar and a content area, managed by a WindowManager.
 -- Props: title, x, y, w, h, minW, minH, maxW, maxH, resizable, closable, minimizable,
--- maximizable (the last four default to true; maximizing requires resizable).
+-- maximizable, dockable, dock, dockTarget, dockRatio.
 --   * `win.titlebar`, `win.content` (Container) and the grips are internal children; `win:add(child)`
 --     adds to the content, which is clipped by the window and accepts setLayout.
 --   * Clicking anywhere on the window activates it and brings it to the front (the mousedown event
@@ -15,7 +15,8 @@
 --     blocks the mouse on the windows behind; only the modal can be activated and it receives focus.
 --     Modals stack (the last one created is on top). Closing/destroying restores the previous focus.
 --   * Events (do not bubble): "activate", "deactivate", "close" (preventDefault cancels),
---     "statechange" (ev.state), "outsideclick" (click on a modal window's veil).
+--     "statechange" (ev.state), "outsideclick" (click on a modal window's veil),
+--     "dock" (ev.side, ev.node, ev.target), "undock" (ev.node).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local base = prefix:gsub("%.window$", "")
 local Widget = require(base .. ".widgets.widget")
@@ -30,21 +31,26 @@ local Controls = require(prefix .. ".controls")
 ---@class GUI.WindowProps : GUI.ElementProps
 ---@field title? string
 ---@field icon? string               # icon in the title bar (render/icons.lua)
----@field iconSize? number          # side in px (default: the atlas'; the bar is ~22 px)
----@field minW? number                # default 100
+---@field iconSize? number           # side in px (default: the atlas'; the bar is ~22 px)
+---@field minW? number               # default 100
 ---@field minH? number
 ---@field maxW? number
 ---@field maxH? number
----@field resizable? boolean          # default true
----@field closable? boolean           # default true
----@field minimizable? boolean        # default true
----@field maximizable? boolean        # default true
----@field modal? boolean              # only in `createWindow`
+---@field resizable? boolean         # default true
+---@field closable? boolean          # default true
+---@field minimizable? boolean       # default true
+---@field maximizable? boolean       # default true
+---@field modal? boolean             # only in `createWindow`
+---@field dockable? boolean          # default true when manager docking is enabled
+---@field dock? GUI.DockSide         # initial dock side ("left"|"right"|"top"|"bottom"|"center"|"tab")
+---@field dockTarget? GUI.Window|GUI.DockNode
+---@field dockRatio? number
 
 ---@alias GUI.WindowState "normal"|"maximized"|"minimized"
 
 ---Window with a title bar and a content area. Events (do not bubble): `"activate"`,
----`"deactivate"`, `"close"` (preventDefault cancels), `"statechange"` (`ev.state`), `"outsideclick"`.
+---`"deactivate"`, `"close"` (preventDefault cancels), `"statechange"` (`ev.state`), `"outsideclick"`,
+---`"dock"` (`ev.side`, `ev.node`, `ev.target`), `"undock"` (`ev.node`).
 ---@class GUI.Window : GUI.Widget
 ---@field new fun(props?: GUI.WindowProps): GUI.Window
 ---@field title string
@@ -52,6 +58,8 @@ local Controls = require(prefix .. ".controls")
 ---@field iconSize number|nil
 ---@field state GUI.WindowState
 ---@field active boolean
+---@field dockable boolean
+---@field _dockNode GUI.DockNode|nil
 ---@field titlebar GUI.Widget
 ---@field content GUI.Container       # `win:add(child)` adds here
 ---@field minButton GUI.Button
@@ -70,7 +78,7 @@ function Window:create(props)
     el.focusScope = true -- Tab/Shift+Tab cycle inside the window
     el.active = false
     el.state = "normal"
-    for _, k in ipairs({ "resizable", "closable", "minimizable", "maximizable" }) do
+    for _, k in ipairs({ "resizable", "closable", "minimizable", "maximizable", "dockable" }) do
         if el[k] == nil then el[k] = true end
     end
 
@@ -134,12 +142,12 @@ function Window:setTitle(title)
     self:invalidateLayout()
 end
 
---- Floating bar (style `titlebar.floatOffset`, in px): in the normal state only, the bar becomes a
+--- Floating bar (style `titlebar.floatOffset`, in px): in the normal floating state only, the bar becomes a
 --- centered banner that sticks out `floatOffset` px above the window's top and the buttons sit
 --- loose in the top-right corner. Returns the offset (0 = regular bar).
 ---@return number
 function Window:getFloatOffset()
-    if self.state ~= "normal" then return 0 end
+    if self.state ~= "normal" or self:isDocked() then return 0 end
     return self.titlebar:getStyle("floatOffset", 0) or 0
 end
 
@@ -173,6 +181,44 @@ function Window:setModal(on)
     if not m then return false end
     if on then return m:showModal(self) end
     return m:hideModal(self)
+end
+
+--- Returns true if the window belongs to any dock node (either edge-docked or in a floating tab group).
+---@return boolean
+function Window:isDocked()
+    return self._dockNode ~= nil
+end
+
+--- Returns true if the window is docked into the manager's split workspace tree (not floating).
+---@return boolean
+function Window:isEdgeDocked()
+    return self._dockNode ~= nil and not self._dockNode.floating
+end
+
+---@return GUI.DockNode|nil
+function Window:getDockNode()
+    return self._dockNode
+end
+
+--- Docks this window into `side` (`"left"|"right"|"top"|"bottom"|"center"|"tab"`), optionally relative to `target`.
+---@param side? GUI.DockSide
+---@param target? GUI.Window|GUI.DockNode
+---@param ratio? number
+---@return GUI.DockNode|nil
+function Window:dock(side, target, ratio)
+    local m = self:getManager()
+    if not m then return nil end
+    return m:dock(self, side, target, ratio)
+end
+
+--- Undocks this window from its dock node or floating tab group.
+---@param x? number
+---@param y? number
+---@return boolean undocked
+function Window:undock(x, y)
+    local m = self:getManager()
+    if not m then return false end
+    return m:undock(self, x, y)
 end
 
 --- Closes the window (destroying it), unless a "close" listener calls preventDefault().
@@ -216,13 +262,18 @@ end
 ---@param w number
 ---@param h number
 function Window:setSize(w, h)
-    if self.state == "normal" then w, h = self:_clampSize(w, h) end
+    if self.state == "normal" and not self:isEdgeDocked() then
+        w, h = self:_clampSize(w, h)
+    end
     Element.setSize(self, w, h)
+    if self._dockNode and self._dockNode.floating then
+        self._dockNode:syncFromActive(self)
+    end
 end
 
 ---@return boolean
 function Window:canMaximize()
-    return self.maximizable and self.resizable
+    return self.maximizable and self.resizable and not self:isEdgeDocked()
 end
 
 --- Desired global position of the top-left corner; keeps part of the title bar visible.
@@ -239,6 +290,9 @@ function Window:moveToGlobal(gx, gy)
         y = math.max(self:getFloatOffset(), math.min(y, p.h - self.titlebar.h))
     end
     self:setPosition(x, y)
+    if self._dockNode and self._dockNode.floating then
+        self._dockNode:syncFromActive(self)
+    end
 end
 
 --- Changes the state. Maximizing fills the whole manager area; minimizing collapses the window to the title
@@ -246,6 +300,7 @@ end
 ---@param state GUI.WindowState
 function Window:setState(state)
     if state == self.state then return end
+    if self:isEdgeDocked() and state ~= "normal" then return end
     if state == "maximized" and not (self:canMaximize() and self.parent) then return end
     if state == "minimized" and not self.minimizable then return end
     if state == "minimized" and self.state == "maximized" then self:setState("normal") end
@@ -265,6 +320,9 @@ function Window:setState(state)
     else
         local bw = self:getStyle("borderWidth", 0)
         Element.setSize(self, self.w, self:getBarHeight() + 2 * bw)
+    end
+    if self._dockNode and self._dockNode.floating then
+        self._dockNode:syncFromActive(self)
     end
     self:_refresh()
     self:emit("statechange", { state = state })
@@ -292,11 +350,12 @@ end
 
 -- Visibility of buttons, grips and content according to state and permissions.
 function Window:_refresh()
-    local normal = self.state == "normal"
+    local edgeDocked = self:isEdgeDocked()
+    local normal = self.state == "normal" and not edgeDocked
     for _, g in pairs(self.grips) do g:setVisible(self.resizable and normal) end
     self.content:setVisible(self.state ~= "minimized")
     self.closeButton:setVisible(self.closable)
-    self.minButton:setVisible(self.minimizable)
+    self.minButton:setVisible(self.minimizable and not edgeDocked)
     self.maxButton:setVisible(self:canMaximize())
     self.maxButton.kind = self.state == "maximized" and "restore" or "maximize"
 end
@@ -338,6 +397,9 @@ function Window:_resize(edge, px, py)
     end
     self:setPosition(x, y)
     Element.setSize(self, w, h)
+    if self._dockNode and self._dockNode.floating then
+        self._dockNode:syncFromActive(self)
+    end
 end
 
 ---------------------------------------------------------------------------

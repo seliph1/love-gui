@@ -38,6 +38,13 @@ local Layout = require(layoutPrefix .. ".base")
 ---@field tabStop? boolean                # false = out of the Tab order
 ---@field focusRing? boolean              # false = no focus indicator
 ---@field contextMenu? GUI.ContextMenuSpec # right-click / Menu-key context menu (items, Menu, fn or false)
+---@field draggable? boolean|fun(self: GUI.Element, x: number, y: number): any
+---@field dragData? any
+---@field dragType? string
+---@field dragLabel? string
+---@field dragIcon? string
+---@field dragPreview? GUI.Element|fun(r: GUI.Renderer, x: number, y: number, drag: GUI.DragState)
+---@field dropTarget? boolean|string|string[]|fun(self: GUI.Element, drag: GUI.DragState, x: number, y: number): boolean
 ---@field [string] any                    # subclass-specific properties
 
 ---Base element of the GUI tree. `x, y` are local to the parent; `w, h` is the outer box.
@@ -304,6 +311,40 @@ end
 ---@param menu GUI.ContextMenuSpec|nil
 function Element:setContextMenu(menu)
     self.contextMenu = menu
+end
+
+---Configures whether the element can be dragged (and optional drag metadata).
+---@param draggable boolean|fun(self: GUI.Element, x: number, y: number): any
+---@param opts? GUI.DragOptions
+---@return self
+function Element:setDraggable(draggable, opts)
+    self.draggable = draggable
+    if opts then
+        if opts.data ~= nil then self.dragData = opts.data end
+        if opts.type or opts.dragType then self.dragType = opts.type or opts.dragType end
+        if opts.label or opts.text then self.dragLabel = opts.label or opts.text end
+        if opts.icon ~= nil then self.dragIcon = opts.icon end
+        if opts.preview ~= nil then self.dragPreview = opts.preview end
+    end
+    return self
+end
+
+---Configures whether the element accepts drops (`true`, `false`, type string, list of types, or predicate function).
+---@param dropTarget boolean|string|string[]|fun(self: GUI.Element, drag: GUI.DragState, x: number, y: number): boolean
+---@return self
+function Element:setDropTarget(dropTarget)
+    self.dropTarget = dropTarget
+    return self
+end
+
+---Starts a drag & drop session immediately from this element.
+---@param opts? GUI.DragOptions
+---@param x? number
+---@param y? number
+---@return boolean started
+function Element:beginDrag(opts, x, y)
+    local ctx = self:getContext()
+    return ctx ~= nil and ctx.dnd ~= nil and ctx.dnd:begin(self, opts, x, y) or false
 end
 
 --- Registers a listener. Returns `fn` (useful for `off`).

@@ -980,6 +980,27 @@ function Showcase.build(gui)
                 gui:setTheme(args[1])
             end, "switches the theme")
         end)
+
+        c = card(p, "Window Docking & Tab Grouping", "Enable docking and drag windows to the screen edges (left/right/top/bottom) or onto another window's titlebar/compass to group them as tabs. Drag tabs vertically out to tear off.")
+        local dr = row(c, 8)
+        local dockToggle = dr:add(GUI.Toggle.new(autoW({ text = "Docking enabled", checked = gui:getWindowManager().docking })))
+        dockToggle:on("change", function(ev)
+            gui:setDocking(ev.value)
+            say("Docking: " .. (ev.value and "on" or "off"))
+        end)
+        local spawnGroupBtn = dr:add(GUI.Button.new(autoW({ text = "Spawn Tabbed Windows" })))
+        spawnGroupBtn:on("action", function()
+            gui:setDocking(true)
+            dockToggle:setChecked(true)
+            local w1 = gui:createWindow({ title = "Inspector", icon = "application_view_list", x = 220, y = 90, w = 300, h = 220 })
+            w1.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
+            w1:add(GUI.Label.new({ text = "Drag another window onto my title bar or compass, or drag my tab out!", wrap = true, layoutProps = AUTO }))
+            local w2 = gui:createWindow({ title = "Properties", icon = "cog", x = 260, y = 120, w = 300, h = 220 })
+            w2.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
+            w2:add(GUI.Label.new({ text = "Grouped tab window. Drag horizontally to reorder, or pull down to undock.", wrap = true, layoutProps = AUTO }))
+            w2:dock("tab", w1)
+            say("Spawned tabbed window group")
+        end)
         addPage(p, "Windows")
     end
 
@@ -1036,6 +1057,51 @@ function Showcase.build(gui)
         big.align = "left" -- the start of the text stays visible; the end is cut off by the panel
         clip:add(big)
         clipStage:add(clip)
+
+        local dndCard = card(p, "Native Drag & Drop + OS File Drop (love.filedropped)",
+            "Drag inventory slots onto each other, reorder items in the List, or drop files from Windows Explorer directly onto the drop zone below.")
+        local invRow = row(dndCard, 8)
+        local slotItems = { "Sword", "Shield", "Potion", nil }
+        local slotBtns = {}
+        local function refreshSlots()
+            for idx = 1, 4 do
+                local item = slotItems[idx]
+                local b = slotBtns[idx]
+                b:setText(item or ("Slot " .. idx))
+                b:setDraggable(item ~= nil, { data = { slot = idx, item = item }, type = "inv_slot", label = item or "" })
+            end
+        end
+        for idx = 1, 4 do
+            local b = invRow:add(GUI.Button.new({ w = 96, h = 36, text = "" }))
+            b:setDropTarget("inv_slot")
+            b:on("drop", function(ev)
+                local from = ev.data and ev.data.slot
+                if from and from ~= idx then
+                    slotItems[from], slotItems[idx] = slotItems[idx], slotItems[from]
+                    refreshSlots()
+                    say("Swapped slot " .. from .. " ↔ slot " .. idx)
+                end
+            end)
+            slotBtns[idx] = b
+        end
+        refreshSlots()
+
+        local fileDropList = dndCard:add(GUI.List.new({
+            reorderable = true,
+            items = { "Drop OS files here (or drag to reorder)", "main.lua", "conf.lua" },
+            layoutProps = { height = 90 },
+        }))
+        fileDropList:on("rowmove", function(ev)
+            say("Moved row " .. ev.from .. " → " .. ev.to)
+        end)
+        fileDropList:on("filedrop", function(ev)
+            fileDropList:addItem(ev.path or tostring(ev.file))
+            say("File dropped: " .. tostring(ev.path))
+        end)
+        fileDropList:on("directorydrop", function(ev)
+            fileDropList:addItem("[DIR] " .. tostring(ev.path))
+            say("Folder dropped: " .. tostring(ev.path))
+        end)
         addPage(p, "Core")
     end
 

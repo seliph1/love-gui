@@ -8,12 +8,12 @@
 --   general:add(GUI.Label.new({ ... }))
 --
 -- Props: tabHeight (the 1st added tab is selected), closable (× button on every tab;
--- per tab: setTabClosable). Events: "change" with `ev.index`; "tabclose" with `ev.index`, fired
--- on clicking the × (or with the middle button) — cancelable with preventDefault; if not canceled the
--- tab is removed and the content destroyed.
+-- per tab: setTabClosable), reorderable (drag tabs to reorder), allowTabDrop (accept tabs from other Tabs).
+-- Events: "change" with `ev.index`; "tabclose" with `ev.index`, fired on clicking the × (or with the
+-- middle button) — cancelable with preventDefault; "tabmove" with `ev.from, ev.to, ev.index`.
 -- API: addTab(title, content, index, icon) -> content, removeTab(i [, destroy]) -> content,
---      select(i), getSelected(), getContent(i), setTitle(i, title), setTabIcon(i, icon), setTabEnabled(i, enabled),
---      setTabClosable(i, closable|nil), closeTab(i) -> boolean.
+--      moveTab(from, to) -> boolean, select(i), getSelected(), getContent(i), setTitle(i, title),
+--      setTabIcon(i, icon), setTabEnabled(i, enabled), setTabClosable(i, closable|nil), closeTab(i) -> boolean,
 --      scrollHeader(delta).
 -- Keyboard (focused): Left/Right/Home/End switch tabs. When the tabs do not fit the width,
 -- arrows appear at the ends of the header; the mouse wheel over it also scrolls, and the
@@ -28,12 +28,17 @@ local Icons = require(base .. ".render.icons")
 ---Properties of `GUI.Tabs.new`.
 ---@class GUI.TabsProps : GUI.ElementProps
 ---@field tabHeight? number
----@field closable? boolean  # shows a × button on each tab (default false)
+---@field closable? boolean       # shows a × button on each tab (default false)
+---@field reorderable? boolean    # allows dragging tabs to reorder them (default false)
+---@field allowTabDrop? boolean   # allows dropping tabs dragged from another Tabs widget (default false)
+---@field tabs? (string|{ title?: string, text?: string, content?: GUI.Element, icon?: string })[]
 
----Tabs with independent content. `"change"` event (`ev.index`).
+---Tabs with independent content. `"change"`, `"tabclose"`, `"tabmove"` events.
 ---@class GUI.Tabs : GUI.Widget
 ---@field new fun(props?: GUI.TabsProps): GUI.Tabs
 ---@field selected integer|nil
+---@field reorderable boolean|nil
+---@field allowTabDrop boolean|nil
 local Tabs = Widget:extend()
 Tabs.styleName = "tabs"
 Tabs.defaultW, Tabs.defaultH = 300, 200
@@ -41,11 +46,21 @@ local CLOSE_SIZE = 14 -- side of the × button, in px (style `closeSize`)
 local ARROW_STEP = 80 -- px scrolled per click on a header arrow
 
 function Tabs:create(props)
+    local initTabs = props and props.tabs
     local el = Widget.create(self, props)
     el.focusable = true
     el.tabs = {} -- { title, content, enabled }
     el.selected = nil -- only addTab/select set the current tab
     el.headerScroll = 0 -- px; only used when the tabs do not fit the width
+    if type(initTabs) == "table" then
+        for _, t in ipairs(initTabs) do
+            if type(t) == "string" then
+                el:addTab(t)
+            elseif type(t) == "table" then
+                el:addTab(t.title or t.text or "", t.content, nil, t.icon)
+            end
+        end
+    end
     return el
 end
 
@@ -108,6 +123,29 @@ function Tabs:removeTab(i, destroy)
     end
     self:invalidateLayout()
     return not destroy and content or nil
+end
+
+---Moves tab `from` to index `to` (`1..#self.tabs`), preserving the active selection.
+---@param from integer
+---@param to integer
+---@return boolean moved
+function Tabs:moveTab(from, to)
+    local n = #self.tabs
+    if not from or not to or from < 1 or from > n then return false end
+    to = math.max(1, math.min(to, n))
+    if from == to then return false end
+    local selTab = self.selected and self.tabs[self.selected]
+    local t = table.remove(self.tabs, from)
+    table.insert(self.tabs, to, t)
+    if selTab then
+        for i, tab in ipairs(self.tabs) do
+            if tab == selTab then self.selected = i; break end
+        end
+    end
+    self._revealPending = true
+    self:invalidateLayout()
+    self:emit("tabmove", { from = from, to = to, index = to })
+    return true
 end
 
 ---@param i integer
@@ -197,6 +235,7 @@ function Tabs:_tabRects()
     if not rects then
         rects = {}
         self._rects = rects
+        self._spans = rects
         self._m = {}
     end
     local n, total = #self.tabs, 0
@@ -273,6 +312,96 @@ function Tabs:_closeAt(lx, ly, i)
     local hh = self:getHeaderHeight()
     local cy = (hh - size) / 2 + 1
     return lx >= cx and lx < cx + size and ly >= cy and ly < cy + size
+end
+
+---------------------------------------------------------------------------
+-- Drag & Drop (tab reordering & cross-widget tab transfer)
+---------------------------------------------------------------------------
+
+function Tabs:getDragData(gx, gy)
+    if not (self.reorderable or self.draggable) then return nil end
+    local lx, ly = self:toLocal(gx, gy)
+    if ly >= self:getHeaderHeight() then return nil end
+    local i = self:_tabAt(lx)
+    if not i or not self.tabs[i] or not self.tabs[i].enabled then return nil end
+    if self:_closeAt(lx, ly, i) then return nil end
+    local t = self.tabs[i]
+    return {
+        type = self.dragType or "tab",
+        data = t,
+        sourceIndex = i,
+        label = t.title,
+        icon = t.icon,
+    }
+end
+
+function Tabs:canDrop(drag, gx, gy)
+    local dtype = self.dragType or "tab"
+    if self.reorderable and drag.source == self and drag.type == dtype then
+        return true
+    end
+    if self.allowTabDrop and drag.type == dtype and drag.source and drag.source.tabs then
+        return true
+    end
+    return nil
+end
+
+function Tabs:getDropIndex(lx, _, drag)
+    local rects = self:_tabRects()
+    local n = #rects
+    if n == 0 then return 1 end
+    for i, rc in ipairs(rects) do
+        if lx < rc.x + rc.w * 0.5 then return i end
+    end
+    if drag and drag.source == self then return n end
+    return n + 1
+end
+
+function Tabs:onDrop(drag, gx, gy)
+    local dtype = self.dragType or "tab"
+    if drag.type ~= dtype then return end
+    local idx = drag.dropIndex or self:getDropIndex(self:toLocal(gx, gy))
+    if drag.source == self and self.reorderable and drag.sourceIndex then
+        self:moveTab(drag.sourceIndex, idx)
+        return true
+    elseif self.allowTabDrop and drag.source and drag.source ~= self and drag.source.tabs and drag.sourceIndex then
+        local src = drag.source --[[@as GUI.Tabs]]
+        local t = src.tabs[drag.sourceIndex]
+        if t then
+            local content = src:removeTab(drag.sourceIndex, false)
+            if content then
+                local ins = math.max(1, math.min(idx, #self.tabs + 1))
+                self:addTab(t.title, content, ins, t.icon)
+                self:setTabClosable(ins, t.closable)
+                self:select(ins)
+                self:emit("tabmove", { from = drag.sourceIndex, to = ins, index = ins, source = src })
+                return true
+            end
+        end
+    end
+end
+
+function Tabs:drawDropIndicator(r, drag)
+    local gx, gy = self:getGlobalPosition()
+    local hh = self:getHeaderHeight()
+    local rects = self:_tabRects()
+    local idx = drag.dropIndex or 1
+    local ix
+    if #rects == 0 then
+        ix = gx + 2
+    elseif idx <= #rects then
+        local rc = rects[idx]
+        if drag.source == self and drag.sourceIndex and idx > drag.sourceIndex then
+            ix = gx + rc.x + rc.w
+        else
+            ix = gx + rc.x
+        end
+    else
+        local rc = rects[#rects]
+        ix = gx + rc.x + rc.w
+    end
+    local accent = self:getStyle("focusColor", { 0.25, 0.46, 0.85, 1 })
+    r:rect(math.floor(ix) - 1, gy + 1, 3, hh - 2, accent)
 end
 
 function Tabs:layoutSelf()

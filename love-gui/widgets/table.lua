@@ -2,15 +2,15 @@
 -- Props: columns = { { title = "Name", key = "name", width = 120, align = "left", sortable = true,
 --                      format = fn(value, row) }, ... }
 --        rows = { { name = "x", ... }, ... }  (tables indexed by the column's `key`;
---        `key` may be a number for array rows), rowHeight, headerHeight.
+--        `key` may be a number for array rows), rowHeight, headerHeight, reorderable, draggableRows.
 -- `width`: number in px; without `width`, the remaining columns share the leftover space.
 -- Clicking the header of a `sortable` column sorts (asc → desc → asc ...), without changing `rows`;
 -- selection is per row (object), so it follows the sorting. "sort" event (`ev.column`, `ev.desc`),
--- plus "change" and "activate" (`ev.index` is the displayed position; use `getRow(i)`).
+-- plus "change", "activate" (`ev.index` is the displayed position; use `getRow(i)`) and "rowmove".
 -- Columns without `width` have a minimum width `minWidth` (40). If the columns add up to more than the
 -- visible width, a horizontal scrollbar appears (the header scrolls along; `hscroll = false`
 -- disables it and the excess is clipped). Each cell's text is clipped to the column. Change the data with
--- setRows/addRow/removeRow (or `refresh()` after changing `rows`).
+-- setRows/addRow/removeRow/moveRow (or `refresh()` after changing `rows`).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
@@ -23,7 +23,7 @@ local Style = require(base .. ".render.style")
 ---@field headerHeight? number
 
 ---Scrollable (virtualized) table with header, columns and sorting. `"change"`,
----`"activate"` and `"sort"` (`ev.column`, `ev.desc`).
+---`"activate"`, `"sort"` (`ev.column`, `ev.desc`) and `"rowmove"`.
 ---@class GUI.Table : GUI.RowView
 ---@field new fun(props?: GUI.TableProps): GUI.Table
 ---@field columns GUI.TableColumn[]
@@ -93,6 +93,28 @@ function Table:removeRow(index)
     return row
 end
 
+---Moves displayed row `from` to `to` (`1..#self.rows`), materializing any active sort order and emitting `"rowmove"`.
+---@param from integer
+---@param to integer
+---@return boolean moved
+function Table:moveRow(from, to)
+    local n = #self.rows
+    if not from or not to or from < 1 or from > n then return false end
+    to = math.max(1, math.min(to, n))
+    if from == to then return false end
+    if self.sortColumn then
+        local ordered = {}
+        for i = 1, n do ordered[i] = self.rows[self._order[i]] end
+        self.rows = ordered
+        self.sortColumn, self.sortDesc = nil, false
+    end
+    local row = table.remove(self.rows, from)
+    table.insert(self.rows, to, row)
+    self:refresh()
+    self:emit("rowmove", { from = from, to = to, index = to, row = row })
+    return true
+end
+
 ---@param columns GUI.TableColumn[]
 function Table:setColumns(columns)
     self.columns = columns or {}
@@ -132,9 +154,25 @@ function Table:rowCount() return #self.rows end
 function Table:rowKey(i) return self.rows[self._order[i]] end
 function Table:rowIndex(key) return self._index[key] end
 
+local function cellText(col, row)
+    local v = row[col.key]
+    if col.format then v = col.format(v, row) end
+    return v == nil and "" or tostring(v)
+end
+
+function Table:rowDragData(i)
+    local row = self:getRow(i)
+    local col = self.columns[1]
+    local label = (row and col) and cellText(col, row) or tostring(i)
+    local icon = (row and col and col.icon) and col.icon(row) or (row and row.icon) or nil
+    return row, label, icon
+end
+
 function Table:headerHeight()
     return self.headerH or self:getStyle("headerHeight") or (self:getRowHeight() + 4)
 end
+
+Table.getHeaderHeight = Table.headerHeight
 
 --- Column widths (px) for the current content width.
 ---@return number[]
@@ -175,12 +213,6 @@ function Table:onHeaderClick(lx)
     else
         self:sortBy(col, false)
     end
-end
-
-local function cellText(col, row)
-    local v = row[col.key]
-    if col.format then v = col.format(v, row) end
-    return v == nil and "" or tostring(v)
 end
 
 local headerInfo = {} -- column `index` and `sorted`, for the header painter

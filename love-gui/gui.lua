@@ -17,6 +17,7 @@ end
 
 local Context = require(base .. ".core.context")
 local Element = require(base .. ".core.element")
+local DragDrop = require(base .. ".core.dnd")
 local Theme = require(base .. ".render.theme")
 local Style = require(base .. ".render.style")
 local NinePatch = require(base .. ".render.ninepatch")
@@ -45,6 +46,7 @@ local layout = {
 ---@field _VERSION string
 ---@field layout GUI.LayoutModule
 ---@field Element GUI.Element
+---@field DragDrop GUI.DragDrop
 ---@field Widget GUI.Widget
 ---@field Container GUI.Container
 ---@field Label GUI.Label
@@ -84,6 +86,7 @@ local layout = {
 ---@field Console GUI.Console
 ---@field Window GUI.Window
 ---@field WindowManager GUI.WindowManager
+---@field Dock table
 ---@field Keyboard GUI.Keyboard
 ---@field Gamepad GUI.Gamepad
 ---@field Touch GUI.TouchManager
@@ -99,6 +102,7 @@ local GUI = {
     layout = layout,
     _VERSION = "0.0.1",
     Element = Element,
+    DragDrop = DragDrop,
     -- Widgets (Fase 6): GUI.Button.new({ text = "OK" }).
     Widget = require(base .. ".widgets.widget"),
     Container = require(base .. ".widgets.container"),
@@ -142,6 +146,7 @@ local GUI = {
     -- Windows: gui:createWindow({ title = "Editor", x = 40, y = 40, w = 300, h = 200 }).
     Window = require(base .. ".window.window"),
     WindowManager = require(base .. ".window.manager"),
+    Dock = require(base .. ".window.dock"),
     -- Keyboard: gui.keyboard:bind("ctrl+s", fn); Tab/Shift+Tab work automatically.
     Keyboard = require(base .. ".accessibility.keyboard"),
     Gamepad = require(base .. ".accessibility.gamepad"),

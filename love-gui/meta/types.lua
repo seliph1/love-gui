@@ -31,8 +31,11 @@
 ---@alias GUI.EventType
 ---| "mousedown" | "mouseup" | "mousemove" | "click" | "contextmenu" | "wheel" | "mouseenter" | "mouseleave"
 ---| "keydown" | "keyup" | "textinput" | "focus" | "blur"
+---| "filedrop" | "directorydrop"
+---| "dragstart" | "dragmove" | "dragenter" | "dragover" | "dragleave" | "drop" | "dragend"
 ---| "action" | "change" | "submit" | "activate" | "toggle" | "select" | "close" | "sort"
 ---| "scroll" | "statechange" | "outsideclick" | "dismiss" | "deactivate"
+---| "tabmove" | "rowmove" | "dock" | "undock" | "dockchange"
 ---| string
 
 ---@alias GUI.ContextMenuSpec GUI.MenuItem[]|GUI.Menu|false|fun(el: GUI.Element, x: number, y: number): (GUI.MenuItem[]|GUI.Menu|nil)
@@ -81,10 +84,10 @@
 ---@class GUI.ThemeDefinition
 ---@field name? string
 ---@field extends? string|GUI.Theme      # base theme (registered name or Theme)
----@field requires? string[]          # required files; if missing, the theme disappears from `Theme.list()`
+---@field requires? string[]             # required files; if missing, the theme disappears from `Theme.list()`
 ---@field colors? table<string, GUI.Color>
 ---@field metrics? table<string, number>
----@field skins? table<string, table>      # sprite packs (see `docs/themes.md`)
+---@field skins? table<string, table>    # sprite packs (see `docs/themes.md`)
 ---@field styles? table<string, GUI.StyleTable|{ extends?: string }>
 
 ---@alias GUI.EasingName
@@ -123,5 +126,5 @@
 ---@field sortable? boolean
 ---@field minWidth? number               # default 40 (only columns without `width`)
 ---@field format? fun(value: any, row: table): string
----@field headerIcon? string                # icon next to the header title
+---@field headerIcon? string             # icon next to the header title
 ---@field icon? fun(row: table): string|nil  # icon of each cell in the column
