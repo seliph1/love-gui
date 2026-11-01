@@ -45,6 +45,7 @@ All of them accept the `Element` props (`x, y, w, h, visible, enabled, style, la
 | `SpinBox` | `value`, `min` (0), `max` (100), `step` (1), `decimals` (from `step`) | `"change"` (`ev.value`); `getValue`, `setValue(v, silent)`, `setRange`, `commit` |
 | `Dial` | `value`, `min` (0), `max` (1), `step`, `startAngle` (135°), `sweep` (270°, up to 360), `size` (48), `showValue`, `decimals`, `format` (function) | Rotary knob: `"change"` (`ev.value`), `getValue`, `setValue(v, silent)`, `getFraction()`. Drag around the center (the dead zone of the arc snaps to the nearest end), arrows/Page/Home/End and the wheel with focus. Style `dial`: `bg` (track), `fill`, `knob`, `pointer`, `fg`, `ring`, `trackWidth`, `pointerWidth`, `knobGap` |
 | `Stepper` | `steps` (strings or `{ text, error }`), `current` (1), `clickable` (`"completed"` default / `"all"` / `false`) | Wizard progress: `"change"` (`ev.index`, `ev.item`), `getCurrent`, `setCurrent(i, silent)`, `next`, `prev`, `isFirst`, `isLast`, `setSteps`. Completed steps get a check mark; clicking (or Left/Right) only goes where `clickable` allows, while the API always can. Style `stepper`: `bg`, `fill`, `fillText`, `fg`, `fgMuted`, `error`, `indicatorSize`, `hoverFill` |
+| `Inspector` | `target`, `schema`, `labelWidth` (112), `rowHeight` (24), `searchable` (true), `title`, `subtitle`, `emptyText` | Property grid that edits any table from a schema: categories, filter, typed editors, revert buttons, scrubbable labels (see [Inspector](#inspector)). `"beginedit"`, `"change"` (`ev.key`, `ev.value`, `ev.oldValue`, `ev.object`), `"endedit"`, `"invalid"`, `"toggle"`; `setTarget`, `setSchema`, `refresh`, `getValue`, `setValue`, `resetProperty`, `setFilter`. Style `inspector` |
 | `Breadcrumb` | `items` (strings or `{ text }`), `separator` (`"/"`) | Navigation path: `"select"` (`ev.index`, `ev.item`) for earlier items only (the last is the current location); `setItems`, `push`, `pop`, `navigateTo(i)` (truncates). Middle items collapse into `...` when the path does not fit. Left/Right move the focus, Enter/Space select. It never edits `items` by itself. Style `breadcrumb`: `link`, `linkHover`, `currentColor`, `separatorColor`, `itemPadding`, `separatorGap` |
 
 ### SpinBox
@@ -169,6 +170,80 @@ window's content, see [keyboard.md](keyboard.md)).
 
 All of them follow the basic widgets' conventions: `Class.new(props)`, the theme's visual states,
 semantic events that do not bubble (`change`, `activate`, ...) and no action when disabled.
+
+### Inspector
+
+Property grid in the style of the Godot, Unity and Blender inspectors: it edits the fields of **any Lua table** from
+a schema. Categories collapse, a filter box narrows the rows, every type has its own editor, and properties that
+differ from their `default` are highlighted and get a revert button. Dragging the border moves the label column;
+dragging the **label of a numeric property** scrubs its value (Shift = 10x, Ctrl/Alt = 0.1x).
+
+```lua
+local insp = GUI.Inspector.new({ title = "Crate", layoutProps = { grow = 1 } })
+local crate = { name = "Crate", health = 80, tint = { 0.9, 0.6, 0.2 }, pos = { x = 4, y = 7 } }
+insp:setTarget(crate, {
+    { key = "name", category = "Identity" },
+    { key = "health", type = "range", min = 0, max = 100, default = 100, category = "Stats" },
+    { key = "tint", type = "color", category = "Appearance" },
+    { key = "pos", type = "vec2", category = "Transform" },
+    { key = "mode", type = "enum", options = { "idle", "walk", "run" }, default = "idle" },
+})
+insp:on("beginedit", function(ev) print("snapshot for undo", ev.key) end)
+insp:on("change", function(ev) print(ev.key, ev.oldValue, "->", ev.value) end)
+```
+
+Props: `target`, `schema` (a list, or `function(target) -> list`), `labelWidth` (112), `rowHeight` (24), `searchable`
+(true), `title`/`subtitle` (title bar), `emptyText`, `readOnly`.
+
+**Schema.** A list of properties. An entry with `props` is a group `{ title, open, props = { ... } }`; any other
+entry is a property that goes to the group named by its `category` (`"General"` by default). Groups keep the order of
+first appearance, and their open/closed state survives `setTarget`. The same schema table keeps its rows when the target
+changes (only the values are re-read), so switching between objects of the same kind is cheap.
+
+| Field | Meaning |
+|---|---|
+| `key` | field of the target; a dotted path (`"style.bg"`) reaches nested tables, creates them on write and removes the ones left empty when the value goes back to `nil` |
+| `type` | `string`, `text` (multiline), `number`, `int`, `range` (slider + field), `bool`, `enum`, `color`, `vec2`/`vec3`/`vec4`, `stringlist` (one item per line), `info` (read-only text), `button`/`buttons`, `custom`; inferred from the current value when omitted |
+| `label`, `tooltip`, `category` | row label (humanized `key` by default), hint on the label, group |
+| `default`, `optional`, `revert` | the value shown when the field is unset and the revert target; `optional = true` means "unset is `nil`" (revert removes the field); `revert = false` hides the button |
+| `nilValue` | editor value that means "unset": `nilValue = 0` on a size stores `nil` when the field is 0 |
+| `get`, `set` | `get(target)` / `set(target, value)` replace the path access |
+| `visible`, `enabled` | `false` or `function(target) -> boolean`, re-evaluated after every change and `refresh` |
+| `validate` | `function(value, target) -> accepted value` or `nil, message` (`"invalid"` event; the editor goes back). Text fields with `validate` (or `live = false`) commit on Enter/blur instead of on every key |
+| `onChange` | `function(value, target, inspector)` right after the field is written |
+| `readonly` | the editor is disabled |
+| `min`, `max`, `step`, `decimals`, `speed` | number/int/range/vecN; `speed` = scrub units per pixel |
+| `options` | enum, as in `Dropdown` (strings or `{ text, value }`); `placeholder` shows when the value is unset |
+| `rows`, `placeholder`, `maxLength`, `live` | text editors |
+| `components`, `labels` | vecN: field names (`{ "x", "y" }`) and their captions |
+| `format` | info: `format(value, target)` |
+| `text`, `action`, `buttons` | bool: caption next to the check box; buttons: `{ { text, action(target, inspector), tooltip, enabled } }` |
+| `build`, `update` | custom: `build(prop, value, commit, inspector) -> element` (call `commit(newValue)` to write) and `update(element, value)` |
+
+Colors are `{ r, g, b[, a] }` in 0..1 (alpha omitted when 1) or a theme token (`"@accent"`). The editor shows a swatch and
+a hex field (`#RRGGBB`, `#RRGGBBAA` or `@token`); clicking the swatch opens the R/G/B/A sliders.
+
+**Events** (do not bubble; the edited table is `ev.object`, because `ev.target` is the inspector itself):
+
+- `"beginedit"` (`key`, `prop`, `oldValue`, `object`, `gesture`): fires **before** the first write of an edit. This is the
+  place to take an undo snapshot.
+- `"change"` (`key`, `prop`, `value`, `oldValue`, `object`, `gesture`, `reset`): after the field was written.
+- `"endedit"` (`key`, `object`, `gesture`): the gesture is over (mouse released, Enter/blur, a discrete choice).
+- `"invalid"` (`key`, `value`, `message`): `validate` refused a value.
+- `"toggle"` (`title`, `open`): a category opened or closed.
+
+A whole drag, typing session or burst of wheel/arrow steps is **one gesture** (one `beginedit`, the same `gesture`
+number on every `change`), so one Ctrl+Z undoes it. Several fields edited in a row are separate gestures.
+
+API: `setTarget(target [, schema])`, `setSchema(schema)`, `getTarget()`, `refresh()` (re-reads the values into the editors
+without events; the field being typed in is left alone, so it can be called after any external change),
+`getValue(key)`, `setValue(key, value [, silent])`, `resetProperty(key)`, `resetAll()`, `setFilter(text)`,
+`setHeader(title, subtitle)`, `setLabelWidth(w)`, `setCategoryOpen(title, open)`, `isCategoryOpen`, `expandAll`,
+`collapseAll`, `focusProperty(key)` (opens its category, clears the filter, scrolls to the row and focuses the editor).
+
+Style `inspector`: `bg`, `fg`, `borderColor`, `borderWidth`, `headerBg` (with `hover`), `headerHeight` (22), `modified`
+(label color of changed properties), `muted`, `splitter`. The UI builder (`love . builder`) is built on it: every widget
+type has a schema (`UIBuilder.schemaFor`) and every edit is one undo step.
 
 ### Scrollbar
 `GUI.Scrollbar.new({ vertical = true, total, page, value, step, buttons = true })`. `buttons` turns the arrow buttons at the ends on/off (a click scrolls `step`; holding repeats); style `button`, `buttonActive`, `arrow`. `total` = content size,

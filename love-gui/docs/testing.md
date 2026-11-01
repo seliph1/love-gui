@@ -23,6 +23,7 @@ On Windows use `lovec.exe` to see the output in the terminal. The list of suites
 | `test_debug` | overlay and debugging utilities |
 | `test_box`, `test_overflow` | box model, scrolling (`overflow`) and the spatial index |
 | `test_image`, `test_icons`, `test_markup`, `test_stats` | images and shaders, icons, color markup, performance statistics |
+| `test_inspector` | the property grid: schema, editors, gestures, defaults/revert, filter, scrubbing |
 | `test_spinbox`, `test_combobox`, `test_carousel`, `test_accordion`, `test_menubar`, `test_filedialog` | specific widgets |
 | `test_code_editor`, `test_console`, `test_graph_editor` | code editor, log/console and graph editor |
 | `test_win98css` | the `win98css` theme (includes pixel checks on a real Canvas) |

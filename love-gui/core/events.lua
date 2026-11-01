@@ -29,12 +29,18 @@ local Events = {}
 ---@field presses? integer               # cliques consecutivos (2 = duplo clique)
 ---@field istouch? boolean
 ---@field id? any                        # touch identifier (`touchpressed`/`touchmoved`/`touchreleased`)
----@field key? love.KeyConstant          # keydown/keyup
+---@field key? love.KeyConstant|string # keydown/keyup; Inspector events: the edited property
 ---@field scancode? love.Scancode
 ---@field isrepeat? boolean
 ---@field text? string                   # textinput; "change" of TextInput/TextArea; "select" of Markdown (selected text)
 ---@field url? string                    # "link" of Markdown
 ---@field value? any                     # "change" of Checkbox/Radio/Toggle/Slider/Dial/SpinBox/Scrollbar/Dropdown
+---@field oldValue? any                  # "beginedit"/"change" of Inspector
+---@field object? table                  # Inspector events: the edited table
+---@field gesture? integer               # Inspector events: edit gesture number
+---@field message? string                # "invalid" of Inspector
+---@field reset? boolean                 # "change" of Inspector caused by a revert
+---@field title? string                  # "toggle" of Inspector: category
 ---@field index? integer                 # "change"/"activate"/"select" of lists, menus, tabs, dropdown, Stepper and Breadcrumb
 ---@field indices? integer[]             # "change" of RowView (multiple selection)
 ---@field item? any                      # "select" of Menu and Breadcrumb; "change" of Dropdown and Stepper

@@ -72,6 +72,7 @@ local layout = {
 ---@field Dial GUI.Dial
 ---@field Stepper GUI.Stepper
 ---@field Breadcrumb GUI.Breadcrumb
+---@field Inspector GUI.Inspector
 ---@field Tooltip GUI.Tooltip
 ---@field Toast GUI.Toast
 ---@field TextInput GUI.TextInput
@@ -142,6 +143,7 @@ local GUI = {
     Dial = require(base .. ".widgets.dial"),
     Stepper = require(base .. ".widgets.stepper"),
     Breadcrumb = require(base .. ".widgets.breadcrumb"),
+    Inspector = require(base .. ".widgets.inspector"),
     Tooltip = require(base .. ".widgets.tooltip"),
     Toast = require(base .. ".widgets.toast"),
     -- Text.

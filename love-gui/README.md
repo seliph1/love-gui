@@ -63,7 +63,7 @@ love . tutorial <name>      # tutorial examples (examples/tutorial/); with no na
 love . editor               # text editor (examples/apps/text_editor.lua)
 love . picker               # color picker (examples/apps/color_picker.lua)
 love . shader               # node-based shader editor (examples/apps/shader_editor.lua)
-love . builder              # visual UI editor (examples/apps/ui_builder.lua)
+love . builder              # visual UI editor with an element inspector (examples/apps/ui_builder.lua)
 love . --test               # tests (exits with code 0 if everything passes)
 love . --bench              # layout/update/hit-test/draw benchmark (docs/performance.md)
 ```
@@ -211,6 +211,7 @@ Main properties (besides `Element`'s), methods and events of each widget.
 | `Menu` | `items` (`{ text, shortcut, action, separator, enabled, checked, items }`), `minWidth`, `maxHeight` | `GUI.Menu.show(gui, items, x, y)`, `close` | `select`, `close` |
 | `MenuBar` | `menus` | `setMenus`, `openByMnemonic(key)`, `isOpen`, `close` | `open`, `close` |
 | `Accordion` | `multiple`, `collapsible`, `duration`, `gap` | `addSection(title, content, opts?)`, `setOpen(i, open, animated?)`, `toggle`, `expandAll`, `collapseAll`, `removeSection` | `toggle` |
+| `Inspector` | `target`, `schema`, `labelWidth`, `rowHeight`, `searchable`, `title` | `setTarget`, `setSchema`, `refresh`, `getValue`, `setValue`, `resetProperty`, `setFilter` | `beginedit`, `change`, `endedit`, `invalid`, `toggle` |
 | `Carousel` | `autoplay`, `interval`, `loop`, `pauseOnHover`, `indicators`, `arrows` | `select(i, animated?)`, `next`, `prev`, `pause` | `change` |
 | `LogView` | `maxLines`, `autoScroll`, `showTime` | — | `log` |
 | `Console` | like `LogView`, plus `prompt`, `maxHistory`, `echo` | `register(name, fn, help)`, `GUI.Console.window(gui, props)` | `command` |

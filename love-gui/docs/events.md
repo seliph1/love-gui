@@ -68,7 +68,8 @@ Fired by the widgets themselves; use them instead of interpreting `click`/`keydo
 | `activate` | List/Tree/Table (double click or Enter), WindowManager (window activated) | `index` |
 | `select` | Menu, ComboBox, FileDialog, GraphEditor | `item`/`index`; `selection` on the graph |
 | `open`, `close` | Menu, MenuBar | — |
-| `toggle` | Tree, Accordion | `node` and `expanded`; `open` |
+| `toggle` | Tree, Accordion, Inspector | `node` and `expanded`; `open`; `title` and `open` (category) |
+| `beginedit`, `change`, `endedit`, `invalid` | Inspector | `key`, `oldValue`, `object`, `gesture`; `value` on `change`; `message` on `invalid` (`docs/widgets.md#inspector`) |
 | `sort` | Table | `column`, `desc` |
 | `scroll` | Container with `overflow` | — |
 | `statechange` | Window | `state` (`normal`, `maximized`, `minimized`) |

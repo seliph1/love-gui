@@ -141,6 +141,17 @@ return {
             separatorColor = "@textDisabled",
             disabled = { link = "@textDisabled", currentColor = "@textDisabled" },
         },
+        inspector = {
+            bg = "@surface",
+            borderWidth = "@borderWidth",
+            headerBg = "@button",
+            headerHeight = 22,
+            modified = "@accent",
+            muted = "@textDisabled",
+            splitter = "@border",
+            hover = { headerBg = "@buttonHover" },
+            disabled = { headerBg = "@button" },
+        },
         scrollbar = {
             bg = "@surface",
             thumb = "@button",

@@ -433,6 +433,28 @@ function Showcase.build(gui)
         end)
         c:add(GUI.Breadcrumb.new({ items = { "Settings", "Display" }, separator = ">", layoutProps = AUTO }))
 
+        c = card(p, "Inspector", "Property grid: collapsible categories, filter box, typed editors, revert buttons for changed values. "
+            .. "Drag the border between the columns, or drag a numeric label to scrub it (Shift = faster).")
+        local crate = { name = "Crate", health = 80, speed = 3.5, mass = 12, solid = true, mode = "walk",
+            tint = { 0.9, 0.6, 0.2 }, pos = { x = 4, y = 7 }, tags = { "wood", "loot" } }
+        local insp = c:add(GUI.Inspector.new({ title = "Crate", subtitle = "demo object", layoutProps = { height = 360 } }))
+        insp:setTarget(crate, {
+            { key = "name", category = "Identity" },
+            { key = "tags", type = "stringlist", category = "Identity", rows = 3 },
+            { key = "health", type = "range", min = 0, max = 100, step = 1, default = 100, category = "Stats" },
+            { key = "speed", type = "number", min = 0, max = 20, step = 0.1, default = 2, category = "Stats" },
+            { key = "mass", type = "int", min = 1, max = 500, default = 10, category = "Stats" },
+            { key = "solid", type = "bool", default = true, category = "Physics" },
+            { key = "mode", type = "enum", options = { "idle", "walk", "run" }, default = "idle", category = "Physics",
+                enabled = function(t) return t.solid end },
+            { key = "tint", type = "color", default = { 1, 1, 1 }, category = "Appearance" },
+            { key = "pos", type = "vec2", step = 0.5, category = "Transform" },
+        })
+        insp:on("change", function(ev)
+            local function fmt(v) return type(v) == "table" and "{...}" or tostring(v) end
+            say(string.format("%s: %s -> %s", ev.key, fmt(ev.oldValue), fmt(ev.value)))
+        end)
+
         c = card(p, "Dropdown")
         local dd = c:add(GUI.Dropdown.new({ options = { "Português", "English", "Español", "日本語" }, selected = 1,
             layoutProps = AUTO }))

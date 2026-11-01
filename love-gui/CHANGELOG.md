@@ -10,6 +10,18 @@ versions, and every incompatible change is recorded here.
 - Widgets: `Dial` (rotary knob), `Stepper` (wizard progress) and `Breadcrumb` (navigation path with collapsing), with the
   `dial`, `stepper` and `breadcrumb` styles in the `classic` theme (inherited by the others), DSL support,
   tests and a demo on the gallery's Inputs page.
+- Widget `Inspector`: a property grid (Godot / Unity / Blender style) that edits any table from a schema. Collapsible
+  categories, filter box, draggable label column, scrubbable numeric labels, typed editors (string, text, number, int,
+  range, bool, enum, color with channel sliders and theme tokens, vec2-4, string list, buttons, custom), dotted key paths,
+  defaults with revert buttons, `validate`, dynamic `visible`/`enabled`, and `beginedit`/`change`/`endedit` events that
+  group a whole drag or typing session into one undo step. `inspector` style in the `classic` theme, DSL support, tests
+  and a gallery card.
+
+### Changed
+- UI builder (`love . builder`): the properties tab is now an `Inspector` driven by a schema per widget type
+  (`UIBuilder.schemaFor`): identity with validated ids, per-type properties with defaults taken from the palette,
+  container layout, size and flex, background/text colors, opacity, enabled/visible/tooltip and the Duplicate/Delete/Up/Down
+  actions. One undo step per edit gesture; `app.builder` also exposes `inspector`, `undo`, `redo` and `getRefs`.
 
 ## [0.0.1] - 2026-10-31
 

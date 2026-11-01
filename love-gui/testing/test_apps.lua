@@ -290,4 +290,99 @@ T["builder: adicao de widget, selecao e atalhos de teclado"] = function()
     ctx.keyboard:trigger("ctrl+y")
 end
 
+T["builder: schema per widget type with palette defaults"] = function()
+    local slider = UIBuilder.schemaFor("Slider")
+    local byKey = {}
+    for _, p in ipairs(slider) do byKey[p.key] = p end
+    A.truthy(byKey.orientation and byKey.min and byKey["style.bg"] and byKey.id)
+    A.falsy(byKey.text, "a Slider has no text")
+    A.eq(UIBuilder.schemaFor("Button")[4].default, "New Button")
+    local box = UIBuilder.schemaFor("HBox")
+    local dir
+    for _, p in ipairs(box) do if p.key == "direction" then dir = p end end
+    A.eq(dir.default, "row")
+    local node = { type = "HBox", id = "r" }
+    dir.set(node, "column")
+    A.eq(node.layout.direction, "column")
+    A.eq(dir.get({ type = "HBox" }), "row")
+end
+
+T["builder: inspector edits the selected node, one undo step per gesture"] = function()
+    local ctx = H.newCtx({ width = 1000, height = 700 })
+    local app = UIBuilder.build(ctx)
+    ctx:update(0)
+    ctx:layout()
+    local b = app.builder
+    b.selectNode("btn_submit")
+    local insp = b.inspector
+    A.eq(insp:getTarget().id, "btn_submit")
+
+    local function node() return UIBuilder.findNode(b.getDoc(), "btn_submit") end
+    local text = insp._byKey.text.inputs[1]
+    A.eq(text:getText(), "Save & Apply")
+    text:emit("change", { text = "Sa" })
+    text:emit("change", { text = "Save" })
+    A.eq(node().text, "Save")
+    A.eq(b.getRefs().btn_submit.text, "Save", "the preview follows without a rebuild")
+
+    insp._byKey["layoutProps.grow"].inputs[1]:setValue(3)
+    A.eq(node().layoutProps.grow, 3)
+
+    b.undo() -- undoes the grow edit only
+    A.eq(node().layoutProps.grow, 1)
+    A.eq(node().text, "Save")
+    b.undo() -- and the whole typing session at once
+    A.eq(node().text, "Save & Apply")
+    A.eq(insp:getTarget(), node(), "the inspector follows the restored document")
+    b.redo()
+    A.eq(node().text, "Save")
+end
+
+T["builder: inspector renames ids with validation"] = function()
+    local ctx = H.newCtx({ width = 1000, height = 700 })
+    local app = UIBuilder.build(ctx)
+    ctx:update(0)
+    ctx:layout()
+    local b = app.builder
+    b.selectNode("btn_submit")
+    local id = b.inspector._byKey.id.inputs[1]
+    id:setText("name_input", true)
+    id:emit("submit", { text = "name_input" })
+    A.eq(b.getSelectedId(), "btn_submit", "duplicate ids are refused")
+    id:setText(" save btn ", true)
+    id:emit("submit", { text = " save btn " })
+    A.eq(b.getSelectedId(), "savebtn")
+    A.truthy(UIBuilder.findNode(b.getDoc(), "savebtn"))
+    A.falsy(UIBuilder.findNode(b.getDoc(), "btn_submit"))
+    A.eq(b.inspector.titleBar.subtitle, "#savebtn")
+end
+
+T["builder: inspector actions duplicate and delete the selection"] = function()
+    local ctx = H.newCtx({ width = 1000, height = 700 })
+    local app = UIBuilder.build(ctx)
+    ctx:update(0)
+    ctx:layout()
+    local b = app.builder
+    local insp = b.inspector
+    local function action(name)
+        local row = insp._rows[#insp._rows]
+        for _, btn in ipairs(row.buttons) do
+            if btn.el.text == name then return btn.el end
+        end
+    end
+    A.falsy(action("Delete"):isEnabled(), "the root cannot be deleted")
+
+    b.selectNode("btn_cancel")
+    local before = #UIBuilder.findNode(b.getDoc(), "btn_row").children
+    action("Duplicate"):emit("action")
+    A.eq(#UIBuilder.findNode(b.getDoc(), "btn_row").children, before + 1)
+    A.truthy(b.getSelectedId() ~= "btn_cancel", "the clone gets the selection")
+
+    action("Delete"):emit("action")
+    A.eq(#UIBuilder.findNode(b.getDoc(), "btn_row").children, before)
+    A.eq(b.getSelectedId(), "btn_row", "the parent gets the selection")
+    b.undo()
+    A.eq(#UIBuilder.findNode(b.getDoc(), "btn_row").children, before + 1)
+end
+
 return T

@@ -343,6 +343,183 @@ function UIBuilder.fromJSON(jsonStr)
 end
 
 ---------------------------------------------------------------------------
+-- Inspector Schemas (property grid of the selected node, one per widget type)
+---------------------------------------------------------------------------
+
+local ALIGNMENTS = { "start", "center", "end", "stretch" }
+local JUSTIFICATIONS = { "start", "center", "end", "between", "around" }
+
+local function paletteSpec(typeName)
+    for _, cat in ipairs(UIBuilder.PALETTE) do
+        for _, item in ipairs(cat.items) do
+            if item.type == typeName then return item.spec end
+        end
+    end
+end
+
+local function specValue(spec, key)
+    local cur = spec
+    for part in key:gmatch("[^.]+") do
+        if type(cur) ~= "table" then return nil end
+        cur = cur[part]
+    end
+    return cur
+end
+
+-- Gap, padding, alignment... live in the node itself (VBox/HBox/Panel shorthands) and, once it exists, in its
+-- `layout` table. Reads prefer the table; writes go to both so the DSL sees the value in either form.
+local function layoutField(key, def)
+    def.key = key
+    def.get = function(node)
+        local layout = node.layout
+        if type(layout) == "table" and layout[key] ~= nil then return layout[key] end
+        return node[key]
+    end
+    def.set = function(node, v)
+        node[key] = v
+        if type(node.layout) == "table" then node.layout[key] = v end
+    end
+    return def
+end
+
+---Hooks of the running builder that the schemas need (all optional).
+---@class GUI.BuilderSchemaEnv
+---@field getDoc? fun(): table
+---@field getElement? fun(id: string): GUI.Element|nil
+---@field actions? table[]                          # buttons of the "Actions" category
+
+---Builds the inspector schema for nodes of `typeName`.
+---@param typeName string
+---@param env? GUI.BuilderSchemaEnv
+---@return table schema
+function UIBuilder.schemaFor(typeName, env)
+    env = env or {}
+    local spec = paletteSpec(typeName)
+    local schema = {}
+
+    -- `default` comes from the palette spec of the type unless given
+    local function add(category, key, def)
+        def.key, def.category = key, category
+        if def.default == nil and spec then def.default = specValue(spec, key) end
+        schema[#schema + 1] = def
+        return def
+    end
+
+    add("Identity", "id", {
+        type = "string", revert = false, tooltip = "Unique name used by refs and by the exported code.",
+        validate = function(v, node)
+            v = v:gsub("%s+", "")
+            if v == "" then return nil, "The id cannot be empty." end
+            local other = env.getDoc and UIBuilder.findNode(env.getDoc(), v)
+            if other and other ~= node then return nil, "Another element already uses this id." end
+            return v
+        end,
+    })
+    add("Identity", "type", { type = "info", label = "Type", get = function() return typeName end })
+    add("Identity", "renderedSize", { type = "info", label = "Rendered size", get = function(node)
+        local el = env.getElement and env.getElement(node.id)
+        if not el or el:isDestroyed() then return "" end
+        return string.format("%d x %d", el.w, el.h)
+    end })
+
+    local t = typeName
+    local isContainer = t == "Container" or t == "VBox" or t == "HBox" or t == "Panel" or t == "ScrollBox"
+
+    -- Widget-specific properties, under a category named after the type
+    local hasText = t == "Label" or t == "Button" or t == "Checkbox" or t == "Radio" or t == "Toggle"
+    if t == "RichText" or t == "TextArea" then
+        add(t, "text", { type = "text", rows = 3 })
+    elseif hasText then
+        add(t, "text", { type = "string" })
+    end
+    if t == "Label" then
+        add(t, "align", { type = "enum", options = { "left", "center", "right" }, default = "left", optional = true })
+        add(t, "wrap", { type = "bool", optional = true, default = false })
+    end
+    if t == "Checkbox" or t == "Radio" or t == "Toggle" then
+        add(t, "checked", { type = "bool", text = "Initially on", default = false, optional = true })
+    end
+    if t == "Radio" then add(t, "group", { type = "string" }) end
+    if t == "Slider" or t == "SpinBox" or t == "ProgressBar" then
+        add(t, "min", { type = "int", min = -100000, max = 100000, default = 0 })
+        add(t, "max", { type = "int", min = -100000, max = 100000, default = 100 })
+        add(t, "value", { type = "int", min = -100000, max = 100000, default = 0 })
+    end
+    if t == "Slider" or t == "SpinBox" then
+        add(t, "step", { type = "number", min = 0, step = 0.1, optional = true, default = 1 })
+    end
+    if t == "Slider" then
+        add(t, "orientation", { type = "enum", options = { "horizontal", "vertical" }, default = "horizontal",
+            onChange = function(v, node)
+                if v == "vertical" and (not node.h or node.h < 50) then
+                    node.h, node.w = 110, 24
+                elseif v == "horizontal" and node.w and node.w < 50 then
+                    node.w, node.h = 120, 24
+                end
+            end })
+    end
+    if t == "TextInput" or t == "TextArea" then
+        add(t, "placeholder", { type = "string", optional = true })
+        add(t, "readOnly", { type = "bool", optional = true, default = false })
+    end
+    if t == "TextInput" then
+        add(t, "password", { type = "bool", optional = true, default = false })
+        add(t, "maxLength", { type = "int", min = 0, max = 10000, nilValue = 0, optional = true, tooltip = "0 = no limit." })
+    end
+    if t == "TextArea" then add(t, "rows", { type = "int", min = 1, max = 50, default = 4, optional = true }) end
+    if t == "Dropdown" then
+        add(t, "options", { type = "stringlist", default = {} })
+        add(t, "selected", { type = "int", min = 0, max = 1000, nilValue = 0, optional = true, tooltip = "Index of the initial option (0 = none)." })
+    end
+    if t == "List" then add(t, "items", { type = "stringlist", default = {} }) end
+    if t == "Separator" then add(t, "vertical", { type = "bool", optional = true, default = false }) end
+
+    if isContainer then
+        local dirDefault = t == "HBox" and "row" or "column"
+        -- a `layout` table replaces the shorthand's own flex setup, so it has to carry the direction itself
+        schema[#schema + 1] = {
+            key = "direction", category = "Container Layout", type = "enum", options = { "column", "row" }, default = dirDefault,
+            get = function(node) return (type(node.layout) == "table" and node.layout.direction) or dirDefault end,
+            set = function(node, v)
+                node.direction = nil
+                node.layout = type(node.layout) == "table" and node.layout or { type = "flex" }
+                node.layout.direction = v
+            end,
+        }
+        local function layoutAdd(key, def)
+            def.category = "Container Layout"
+            if def.default == nil and spec then def.default = specValue(spec, key) end
+            schema[#schema + 1] = layoutField(key, def)
+        end
+        layoutAdd("gap", { type = "int", min = 0, max = 200, optional = true })
+        layoutAdd("padding", { type = "int", min = 0, max = 200, optional = true })
+        layoutAdd("align", { type = "enum", options = ALIGNMENTS, optional = true, placeholder = "(default)" })
+        layoutAdd("justify", { type = "enum", options = JUSTIFICATIONS, optional = true, placeholder = "(default)" })
+        layoutAdd("wrap", { type = "bool", text = "Wrap rows/columns", optional = true, default = false })
+        add("Container Layout", "overflow", { type = "enum", options = { "visible", "hidden", "auto", "scroll" },
+            optional = true, default = t == "ScrollBox" and "auto" or "visible" })
+    end
+
+    add("Layout", "w", { type = "int", label = "Width", min = 0, max = 4000, nilValue = 0, optional = true, tooltip = "0 = automatic." })
+    add("Layout", "h", { type = "int", label = "Height", min = 0, max = 4000, nilValue = 0, optional = true, tooltip = "0 = automatic." })
+    add("Layout", "layoutProps.grow", { type = "int", label = "Flex grow", min = 0, max = 10, nilValue = 0, optional = true })
+    add("Layout", "layoutProps.alignSelf", { type = "enum", label = "Align self", options = ALIGNMENTS, optional = true, placeholder = "(default)" })
+
+    add("Appearance", "style.bg", { type = "color", label = "Background", optional = true })
+    add("Appearance", "style.fg", { type = "color", label = "Text color", optional = true })
+    add("Appearance", "opacity", { type = "range", min = 0, max = 1, step = 0.05, default = 1, optional = true })
+
+    add("Behavior", "enabled", { type = "bool", text = "Enabled", default = true, optional = true })
+    add("Behavior", "visible", { type = "bool", text = "Visible", default = true, optional = true })
+    add("Behavior", "tooltip", { type = "string", optional = true })
+
+    if env.actions then
+        schema[#schema + 1] = { type = "buttons", category = "Actions", buttons = env.actions }
+    end
+    return schema
+end
+
+---------------------------------------------------------------------------
 -- Selection Overlay (Canvas Highlight & Click Picker)
 ---------------------------------------------------------------------------
 
@@ -396,7 +573,7 @@ function UIBuilder.build(gui, opts)
     end
 
     -- Forward declarations
-    local rebuildPreview, rebuildTree, rebuildInspector, selectNode
+    local rebuildPreview, rebuildTree, rebuildInspector, selectNode, inspector
 
     -- -------------------------------------------------------------------------
     -- Top Toolbar
@@ -408,8 +585,8 @@ function UIBuilder.build(gui, opts)
     toolbar:add(GUI.Separator.new({ vertical = true, layoutProps = { width = 2, height = 24 } }))
 
     -- Mode Switcher
-    local editBtn = toolbar:add(GUI.Button.new({ text = "✏️ Edit Mode", layoutProps = { width = 95, height = 26 } }))
-    local prevBtn = toolbar:add(GUI.Button.new({ text = "▶ Interactive", layoutProps = { width = 105, height = 26 } }))
+    local editBtn = toolbar:add(GUI.Button.new({ text = "Edit Mode", layoutProps = { width = 90, height = 26 } }))
+    local prevBtn = toolbar:add(GUI.Button.new({ text = "Interactive", layoutProps = { width = 90, height = 26 } }))
 
     local function updateModeButtons()
         if mode == "edit" then
@@ -438,8 +615,8 @@ function UIBuilder.build(gui, opts)
     toolbar:add(GUI.Separator.new({ vertical = true, layoutProps = { width = 2, height = 24 } }))
 
     -- Undo / Redo buttons
-    local undoBtn = toolbar:add(GUI.Button.new({ text = "↶ Undo", layoutProps = { width = 65, height = 26 } }))
-    local redoBtn = toolbar:add(GUI.Button.new({ text = "↷ Redo", layoutProps = { width = 65, height = 26 } }))
+    local undoBtn = toolbar:add(GUI.Button.new({ text = "Undo", layoutProps = { width = 60, height = 26 } }))
+    local redoBtn = toolbar:add(GUI.Button.new({ text = "Redo", layoutProps = { width = 60, height = 26 } }))
 
     local function doUndo()
         if #history.undo > 0 then
@@ -494,7 +671,7 @@ function UIBuilder.build(gui, opts)
     toolbar:add(GUI.Element.new({ transparent = true, layoutProps = { grow = 1 } }))
 
     -- Code Export Modal Button
-    local codeBtn = toolbar:add(GUI.Button.new({ text = "⚡ Code / Export", layoutProps = { width = 115, height = 26 } }))
+    local codeBtn = toolbar:add(GUI.Button.new({ text = "Code / Export", layoutProps = { width = 110, height = 26 } }))
 
     -- Theme Switcher
     toolbar:add(GUI.Label.new({ text = "Theme:", layoutProps = { width = "auto", height = "auto" }, style = { fg = "@textDisabled" } }))
@@ -607,6 +784,16 @@ function UIBuilder.build(gui, opts)
         r:printIn(tag, gx + 6, ty + 2, tw - 12, th - 4, "center", { 1, 1, 1, 1 }, font)
     end
 
+    -- The inspector shows the rendered size: refresh it when layout changes it.
+    function SelectionOverlay:updateSelf()
+        local target = selectedId and refs[selectedId]
+        if mode ~= "edit" or not target or target:isDestroyed() then return end
+        if target.w ~= self._tw or target.h ~= self._th then
+            self._tw, self._th = target.w, target.h
+            inspector:refresh()
+        end
+    end
+
     function SelectionOverlay:handleEvent(ev)
         if mode ~= "edit" then return end
         if ev.type == "mousedown" and ev.button == 1 then
@@ -636,7 +823,7 @@ function UIBuilder.build(gui, opts)
     body:add(canvasArea)
 
     -- RIGHT: INSPECTOR & HIERARCHY TABS
-    local rightPanel = GUI.Container.new({ layoutProps = { width = 290 } })
+    local rightPanel = GUI.Container.new({ layoutProps = { width = 330 } })
     rightPanel:setLayout("flex", { direction = "column", gap = 0 })
 
     local rightTabs = rightPanel:add(GUI.Tabs.new({
@@ -647,11 +834,13 @@ function UIBuilder.build(gui, opts)
         layoutProps = { grow = 1 }
     }))
 
-    -- Tab 1: Properties
+    -- Tab 1: Properties (GUI.Inspector over the selected spec node)
     local propTab = assert(rightTabs:getContent(1))
-    propTab:setLayout("flex", { direction = "column", gap = 8, padding = 10 })
-    local propScroll = propTab:add(GUI.Container.new({ transparent = true, overflow = "auto", layoutProps = { grow = 1 } }))
-    propScroll:setLayout("flex", { direction = "column", gap = 8 })
+    propTab:setLayout("flex", { direction = "column", gap = 0 })
+    inspector = propTab:add(GUI.Inspector.new({
+        layoutProps = { grow = 1 },
+        emptyText = "No element selected.\nClick a component on the canvas or tree to edit its properties.",
+    }))
 
     -- Tab 2: Hierarchy (Tree View)
     local hierTab = assert(rightTabs:getContent(2))
@@ -726,6 +915,7 @@ function UIBuilder.build(gui, opts)
 
     rebuildPreview = function()
         clearElement(previewHolder)
+        selOverlay._tw = nil -- the new elements have no size yet: the overlay refreshes the inspector once they do
         local built, newRefs = GUI.build(deepCopy(doc))
         previewRoot = built
         refs = newRefs or {}
@@ -749,232 +939,76 @@ function UIBuilder.build(gui, opts)
         end
     end
 
+    -- Buttons of the "Actions" category; every one works on the selected node.
+    local function selectedIsRoot() return selectedId == doc.id end
+    local function editSelected(msg, fn)
+        local parent = select(2, UIBuilder.findNode(doc, selectedId))
+        pushUndo()
+        selectedId = fn(parent) or selectedId
+        rebuildPreview()
+        rebuildTree()
+        rebuildInspector()
+        say(msg)
+    end
+    local schemaEnv = {
+        getDoc = function() return doc end,
+        getElement = function(id) return refs[id] end,
+        actions = {
+            { text = "Duplicate", tooltip = "Copy the element next to itself.", action = function()
+                editSelected("Duplicated " .. selectedId, function()
+                    local clone = UIBuilder.duplicateNode(doc, selectedId)
+                    return clone and clone.id
+                end)
+            end },
+            { text = "Delete", tooltip = "Remove the element and its children.", enabled = function() return not selectedIsRoot() end,
+                action = function()
+                    editSelected("Deleted " .. selectedId, function(parent)
+                        UIBuilder.removeNode(doc, selectedId)
+                        return parent and parent.id
+                    end)
+                end },
+            { text = "Up", tooltip = "Move before the previous sibling.", enabled = function() return not selectedIsRoot() end,
+                action = function() editSelected("Moved up", function() UIBuilder.moveNode(doc, selectedId, -1) end) end },
+            { text = "Down", tooltip = "Move after the next sibling.", enabled = function() return not selectedIsRoot() end,
+                action = function() editSelected("Moved down", function() UIBuilder.moveNode(doc, selectedId, 1) end) end },
+        },
+    }
+    local schemaCache = {}
+    local function schemaOf(typeName)
+        typeName = typeName or "Element"
+        schemaCache[typeName] = schemaCache[typeName] or UIBuilder.schemaFor(typeName, schemaEnv)
+        return schemaCache[typeName]
+    end
+
+    -- One undo step per edit gesture (a drag, a typing session, a click), taken before the first write.
+    inspector:on("beginedit", function() pushUndo() end)
+    inspector:on("change", function(ev)
+        local node = ev.object
+        if node then
+            if ev.key == "id" then
+                selectedId = ev.value
+                inspector:setHeader(node.type or "Element", "#" .. tostring(node.id))
+                rebuildTree()
+            elseif ev.key == "text" and refs[node.id] and refs[node.id].setText and node.type ~= "RichText" then
+                refs[node.id]:setText(node.text or "", false) -- keeps the preview (and the typing) smooth
+                rebuildTree()
+                return
+            end
+        end
+        rebuildPreview()
+        inspector:refresh() -- an edit can move others (a Slider's orientation changes its size)
+    end)
+    inspector:on("invalid", function(ev) say(ev.message or "Invalid value.") end)
+
     rebuildInspector = function()
-        clearElement(propScroll)
-        if not selectedId then
-            propScroll:add(GUI.Label.new({
-                text = "No element selected.\nClick a component on the canvas or tree to edit its properties.",
-                wrap = true,
-                layoutProps = { height = "auto" },
-                style = { fg = "@textDisabled" }
-            }))
+        local node = selectedId and UIBuilder.findNode(doc, selectedId) or nil
+        if not node then
+            inspector:setHeader(nil)
+            inspector:setTarget(nil)
             return
         end
-
-        local node, parent = UIBuilder.findNode(doc, selectedId)
-        if not node then return end
-
-        local function addFieldRow(label, widget)
-            local row = propScroll:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
-            row:setLayout("flex", { direction = "row", gap = 8, align = "center" })
-            row:add(GUI.Label.new({ text = label, layoutProps = { width = 75, height = "auto" } }))
-            widget.layoutProps = widget.layoutProps or { grow = 1, height = 24 }
-            row:add(widget)
-            return widget
-        end
-
-        -- Header
-        local head = propScroll:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
-        head:setLayout("flex", { direction = "row", gap = 6, align = "center" })
-        head:add(GUI.Label.new({ text = (node.type or "Widget") .. " Properties", layoutProps = { grow = 1, height = "auto" }, style = { fg = "@heading" } }))
-        propScroll:add(GUI.Separator.new())
-
-        -- ID
-        local idInput = GUI.TextInput.new({ text = node.id or "", layoutProps = { grow = 1, height = 24 } })
-        idInput:on("submit", function(ev)
-            local newId = ev.text:gsub("%s+", "")
-            if newId ~= "" and newId ~= node.id then
-                pushUndo()
-                node.id = newId
-                selectedId = newId
-                rebuildPreview()
-                rebuildTree()
-                rebuildInspector()
-            end
-        end)
-        addFieldRow("ID", idInput)
-
-        -- Text Property
-        local hasText = node.text ~= nil or (node.type == "Button" or node.type == "Label" or node.type == "Checkbox" or node.type == "Radio" or node.type == "Toggle" or node.type == "RichText")
-        if hasText then
-            node.text = node.text or "Label"
-            local txtInput = GUI.TextInput.new({ text = node.text, layoutProps = { grow = 1, height = 24 } })
-            txtInput:on("change", function(ev)
-                node.text = ev.text
-                if refs[node.id] and refs[node.id].setText then
-                    refs[node.id]:setText(ev.text, false)
-                else
-                    rebuildPreview()
-                end
-                rebuildTree()
-            end)
-            addFieldRow("Text", txtInput)
-        end
-
-        -- Placeholder
-        if node.type == "TextInput" or node.placeholder ~= nil then
-            node.placeholder = node.placeholder or ""
-            local phInput = GUI.TextInput.new({ text = node.placeholder, layoutProps = { grow = 1, height = 24 } })
-            phInput:on("change", function(ev)
-                node.placeholder = ev.text
-                if refs[node.id] then refs[node.id].placeholder = ev.text end
-            end)
-            addFieldRow("Placeholder", phInput)
-        end
-
-        -- Dimensions (Width & Height)
-        local dimRow = propScroll:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
-        dimRow:setLayout("flex", { direction = "row", gap = 8, align = "center" })
-        dimRow:add(GUI.Label.new({ text = "Width / H", layoutProps = { width = 75, height = "auto" } }))
-        local wBox = dimRow:add(GUI.SpinBox.new({ value = tonumber(node.w) or 0, min = 0, max = 2000, step = 10, layoutProps = { grow = 1, height = 24 } }))
-        local hBox = dimRow:add(GUI.SpinBox.new({ value = tonumber(node.h) or 0, min = 0, max = 2000, step = 10, layoutProps = { grow = 1, height = 24 } }))
-        wBox:on("change", function(ev)
-            node.w = ev.value > 0 and ev.value or nil
-            rebuildPreview()
-        end)
-        hBox:on("change", function(ev)
-            node.h = ev.value > 0 and ev.value or nil
-            rebuildPreview()
-        end)
-
-        -- Flex Grow
-        node.layoutProps = node.layoutProps or {}
-        local growBox = GUI.SpinBox.new({ value = node.layoutProps.grow or 0, min = 0, max = 10, step = 1, layoutProps = { grow = 1, height = 24 } })
-        growBox:on("change", function(ev)
-            node.layoutProps.grow = ev.value > 0 and ev.value or nil
-            rebuildPreview()
-        end)
-        addFieldRow("Flex Grow", growBox)
-
-        -- Slider / SpinBox / ProgressBar Controls
-        if node.type == "Slider" or node.type == "SpinBox" or node.type == "ProgressBar" then
-            propScroll:add(GUI.Separator.new())
-            local minBox = GUI.SpinBox.new({ value = node.min or 0, min = -1000, max = 1000, step = 1, layoutProps = { grow = 1, height = 24 } })
-            minBox:on("change", function(ev) node.min = ev.value; rebuildPreview() end)
-            addFieldRow("Min", minBox)
-
-            local maxBox = GUI.SpinBox.new({ value = node.max or 100, min = -1000, max = 1000, step = 1, layoutProps = { grow = 1, height = 24 } })
-            maxBox:on("change", function(ev) node.max = ev.value; rebuildPreview() end)
-            addFieldRow("Max", maxBox)
-
-            local valBox = GUI.SpinBox.new({ value = node.value or 0, min = -1000, max = 1000, step = 1, layoutProps = { grow = 1, height = 24 } })
-            valBox:on("change", function(ev) node.value = ev.value; rebuildPreview() end)
-            addFieldRow("Value", valBox)
-
-            if node.type == "Slider" then
-                local orientDD = GUI.Dropdown.new({
-                    options = { "horizontal", "vertical" },
-                    selected = (node.orientation == "vertical") and 2 or 1,
-                    layoutProps = { grow = 1, height = 24 }
-                })
-                orientDD:on("change", function(ev)
-                    node.orientation = ev.item
-                    if ev.item == "vertical" and (not node.h or node.h < 50) then
-                        node.h = 110; node.w = 24
-                    elseif ev.item == "horizontal" and node.w and node.w < 50 then
-                        node.w = 120; node.h = 24
-                    end
-                    rebuildPreview()
-                    rebuildInspector()
-                end)
-                addFieldRow("Orientation", orientDD)
-            end
-        end
-
-        -- Checkbox / Toggle state
-        if node.type == "Checkbox" or node.type == "Toggle" or node.type == "Radio" then
-            local chk = GUI.Checkbox.new({ text = "Initial Checked State", checked = node.checked == true, layoutProps = { height = 24 } })
-            chk:on("change", function(ev)
-                node.checked = ev.value
-                rebuildPreview()
-            end)
-            propScroll:add(chk)
-        end
-
-        -- Container Layout Options
-        local isContainer = node.type == "Container" or node.type == "VBox" or node.type == "HBox" or node.type == "Panel" or node.type == "ScrollBox"
-        if isContainer then
-            propScroll:add(GUI.Separator.new())
-            propScroll:add(GUI.Label.new({ text = "Container Layout", layoutProps = { height = "auto" }, style = { fg = "@accent" } }))
-
-            node.layout = node.layout or { type = "flex" }
-            local gapBox = GUI.SpinBox.new({ value = node.layout.gap or node.gap or 8, min = 0, max = 80, step = 2, layoutProps = { grow = 1, height = 24 } })
-            gapBox:on("change", function(ev)
-                node.gap = ev.value
-                node.layout.gap = ev.value
-                rebuildPreview()
-            end)
-            addFieldRow("Gap", gapBox)
-
-            local padBox = GUI.SpinBox.new({ value = node.layout.padding or node.padding or 8, min = 0, max = 80, step = 2, layoutProps = { grow = 1, height = 24 } })
-            padBox:on("change", function(ev)
-                node.padding = ev.value
-                node.layout.padding = ev.value
-                rebuildPreview()
-            end)
-            addFieldRow("Padding", padBox)
-
-            local dirDD = GUI.Dropdown.new({
-                options = { "column", "row" },
-                selected = ((node.layout and node.layout.direction == "row") or node.type == "HBox") and 2 or 1,
-                layoutProps = { grow = 1, height = 24 }
-            })
-            dirDD:on("change", function(ev)
-                node.layout.direction = ev.item
-                rebuildPreview()
-            end)
-            addFieldRow("Direction", dirDD)
-        end
-
-        -- Action Buttons (Duplicate, Move, Delete)
-        propScroll:add(GUI.Separator.new())
-        local actRow = propScroll:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
-        actRow:setLayout("flex", { direction = "row", gap = 6 })
-
-        local dupBtn = actRow:add(GUI.Button.new({ text = "📋 Duplicate", layoutProps = { grow = 1, height = 26 } }))
-        dupBtn:on("action", function()
-            pushUndo()
-            local clone = UIBuilder.duplicateNode(doc, selectedId)
-            if clone then
-                selectedId = clone.id
-                rebuildPreview()
-                rebuildTree()
-                rebuildInspector()
-                say("Duplicated " .. clone.id)
-            end
-        end)
-
-        if parent then
-            local delBtn = actRow:add(GUI.Button.new({ text = "🗑 Delete", layoutProps = { grow = 1, height = 26 }, style = { fg = { 1, 0.4, 0.4 } } }))
-            delBtn:on("action", function()
-                pushUndo()
-                UIBuilder.removeNode(doc, selectedId)
-                selectedId = parent.id
-                rebuildPreview()
-                rebuildTree()
-                rebuildInspector()
-                say("Deleted element")
-            end)
-
-            local moveRow = propScroll:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
-            moveRow:setLayout("flex", { direction = "row", gap = 6 })
-            local upBtn = moveRow:add(GUI.Button.new({ text = "▲ Move Up", layoutProps = { grow = 1, height = 24 } }))
-            local downBtn = moveRow:add(GUI.Button.new({ text = "▼ Move Down", layoutProps = { grow = 1, height = 24 } }))
-            upBtn:on("action", function()
-                pushUndo()
-                UIBuilder.moveNode(doc, selectedId, -1)
-                rebuildPreview()
-                rebuildTree()
-                rebuildInspector()
-            end)
-            downBtn:on("action", function()
-                pushUndo()
-                UIBuilder.moveNode(doc, selectedId, 1)
-                rebuildPreview()
-                rebuildTree()
-                rebuildInspector()
-            end)
-        end
+        inspector:setHeader(node.type or "Element", "#" .. tostring(node.id))
+        inspector:setTarget(node, schemaOf(node.type))
     end
 
     -- -------------------------------------------------------------------------
@@ -1082,6 +1116,10 @@ function UIBuilder.build(gui, opts)
             rebuildInspector()
         end,
         getSelectedId = function() return selectedId end,
+        inspector = inspector,
+        getRefs = function() return refs end,
+        undo = doUndo,
+        redo = doRedo,
         selectNode = selectNode,
         rebuildPreview = rebuildPreview,
     }
