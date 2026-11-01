@@ -6,7 +6,8 @@
 --
 -- A cell is one image of one skin state: `skin` + `state` is the key theme.lua registers, `w`/`h` is its
 -- size in sheet pixels (1 sheet pixel = 1 screen pixel), `m` the 9-patch margins (number or
--- { left, top, right, bottom }; the corners keep their size and the rest stretches).
+-- { left, top, right, bottom }; the corners keep their size and the rest stretches). `tile` makes the
+-- centre repeat instead of stretching (`true`), or the edges too (`"all"`): see NinePatch.
 -- Cells are placed automatically, row after row; every row has a title band and a label band above it.
 local WIDTH = 512
 local MARGIN = 8     -- sheet border
@@ -63,22 +64,22 @@ local rows = {
         use = "panel: Container/Panel. popup: Menu, dropdown list, context menu. tooltip: Tooltip. toast: Toast. window: window body.",
         note = "Neutral backgrounds that hold other widgets: avoid strong texture near the centre, content is placed over it.",
         cells = join(
-            states("panel", { "normal" }, 32, 32, 8, { tone = "panel" }),
-            states("popup", { "normal" }, 32, 32, 6, { tone = "panel" }),
+            states("panel", { "normal" }, 32, 32, 8, { tone = "panel", tile = true }),
+            states("popup", { "normal" }, 32, 32, 6, { tone = "panel", tile = true }),
             states("tooltip", { "normal" }, 24, 24, 4, { tone = "panel" }),
             states("toast", { "normal" }, 32, 24, 6, { tone = "panel" }),
-            states("window", { "normal" }, 48, 48, 8, { tone = "panel" })
+            states("window", { "normal" }, 48, 48, 8, { tone = "panel", tile = true })
         ),
     },
     {
         title = "Bars",
         use = "toolbar: Toolbar. statusbar: StatusBar. menubar: MenuBar. titlebar: window title bar (`checked` = active window).",
-        note = "Bars stretch horizontally: the 9-patch centre repeats across the whole bar, so keep it free of unique details.",
+        note = "Bars are wider than the cell: the centre and edges REPEAT (tile) across the whole bar, so they must join seamlessly.",
         cells = join(
-            states("toolbar", { "normal" }, 32, 32, 4, { tone = "bar" }),
-            states("statusbar", { "normal" }, 32, 24, 4, { tone = "bar" }),
-            states("menubar", { "normal" }, 32, 24, 4, { tone = "bar" }),
-            states("titlebar", { "normal", "checked" }, 48, 24, 6, { tone = "bar" })
+            states("toolbar", { "normal" }, 32, 32, 4, { tone = "bar", tile = "all" }),
+            states("statusbar", { "normal" }, 32, 24, 4, { tone = "bar", tile = "all" }),
+            states("menubar", { "normal" }, 32, 24, 4, { tone = "bar", tile = "all" }),
+            states("titlebar", { "normal", "checked" }, 48, 24, 6, { tone = "bar", tile = "all" })
         ),
     },
     {
@@ -100,7 +101,7 @@ local rows = {
             states("tab", { "normal" }, 32, 22, { 6, 6, 6, 3 }, { tone = "button" }),
             states("tabHover", { "normal" }, 32, 22, { 6, 6, 6, 3 }, { tone = "button" }),
             states("tabActive", { "normal" }, 32, 24, { 6, 6, 6, 0 }, { tone = "panel" }),
-            states("tabBody", { "normal" }, 32, 32, 6, { tone = "panel" })
+            states("tabBody", { "normal" }, 32, 32, 6, { tone = "panel", tile = true })
         ),
     },
     {
@@ -154,9 +155,9 @@ local rows = {
     {
         title = "Scrollbar, vertical",
         use = "Scrollbar (vertical). One image per part, no states. The bar is 16 px wide.",
-        note = "Track and thumb stretch vertically (margins top/bottom only). Thumb min length is its two margins. The arrow buttons are 16 x 16.",
+        note = "The track repeats along its length (tile) and the thumb stretches (margins top/bottom only). Thumb min length is its two margins. The arrow buttons are 16 x 16.",
         cells = join(
-            states("scrollVTrack", { "normal" }, 16, 16, { 0, 4, 0, 4 }, { tone = "dark" }),
+            states("scrollVTrack", { "normal" }, 16, 16, { 0, 4, 0, 4 }, { tone = "dark", tile = "all" }),
             states("scrollVThumb", { "normal" }, 16, 16, { 0, 5, 0, 5 }, { tone = "button" }),
             states("scrollVDec", { "normal" }, 16, 16, 0, { glyph = "up", tone = "button" }),
             states("scrollVInc", { "normal" }, 16, 16, 0, { glyph = "down", tone = "button" })
@@ -165,9 +166,9 @@ local rows = {
     {
         title = "Scrollbar, horizontal",
         use = "Scrollbar (horizontal). Same as the vertical one, rotated.",
-        note = "Track and thumb stretch horizontally (margins left/right only).",
+        note = "The track repeats along its length (tile) and the thumb stretches (margins left/right only).",
         cells = join(
-            states("scrollHTrack", { "normal" }, 16, 16, { 4, 0, 4, 0 }, { tone = "dark" }),
+            states("scrollHTrack", { "normal" }, 16, 16, { 4, 0, 4, 0 }, { tone = "dark", tile = "all" }),
             states("scrollHThumb", { "normal" }, 16, 16, { 5, 0, 5, 0 }, { tone = "button" }),
             states("scrollHDec", { "normal" }, 16, 16, 0, { glyph = "left", tone = "button" }),
             states("scrollHInc", { "normal" }, 16, 16, 0, { glyph = "right", tone = "button" })

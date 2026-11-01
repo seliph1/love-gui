@@ -355,7 +355,7 @@ function Theme:getSkin(name, states)
             image = Theme.loadImage(spec.image, spec.mask)
             self._images[key] = image
         end
-        patch = NinePatch.new(image, spec.margins or 0, { region = spec.region })
+        patch = NinePatch.new(image, spec.margins or 0, { region = spec.region, tile = spec.tile })
         self._patches[spec] = patch
     end
     return patch

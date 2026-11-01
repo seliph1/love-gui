@@ -5,12 +5,14 @@
 --   local np = NinePatch.new(image, { 4, 3, 4, 5 })          -- left, top, right, bottom
 --   local np = NinePatch.new(image, { left = 4, top = 3, right = 4, bottom = 5 },
 --                            { region = { 32, 0, 32, 32 } })  -- sub-region of an atlas
+--   local np = NinePatch.new(image, 4, { tile = true })      -- repeat the center instead of stretching it
 --   np:draw(x, y, w, h)
 --
 --- Margins are pixels of the source image. If the destination is smaller than the sum of the margins,
 --- they shrink proportionally (there are never inverted quads). For pixel art, use
---- image:setFilter("nearest") and integer positions/sizes. No tiling mode: edges
---- and center are stretched.
+--- image:setFilter("nearest") and integer positions/sizes. By default edges and center are stretched;
+--- `tile = true` repeats the center at its original size (the last repetition is cut off), and
+--- `tile = "all"` repeats the edges too, along their long axis. Corners never change.
 ---Image drawable at any size by stretching only the center and the edges.
 ---@class GUI.NinePatch
 ---@field left number
@@ -22,6 +24,7 @@
 ---@field image love.Image
 ---@field gfx table
 ---@field cells table
+---@field tile boolean|string|nil  # nil/false: stretch; true: tile the center; "all": center and edges
 local NinePatch = {}
 NinePatch.__index = NinePatch
 
@@ -36,9 +39,10 @@ end
 
 --- opts.region = {x, y, w, h}: sub-rectangle of the image (default: the whole image).
 --- opts.graphics: replacement for love.graphics (for tests).
+--- opts.tile: true repeats the center, "all" also the edges (default: stretch everything).
 ---@param image love.Image
 ---@param margins number|number[]|GUI.InsetsTable  # image pixels
----@param opts? { region?: GUI.Rect, graphics?: table }
+---@param opts? { region?: GUI.Rect, graphics?: table, tile?: boolean|string }
 ---@return GUI.NinePatch
 function NinePatch.new(image, margins, opts)
     opts = opts or {}
@@ -56,21 +60,28 @@ function NinePatch.new(image, margins, opts)
     -- Source columns/rows: [start, size]. Cells of size 0 are omitted.
     local cols = { { 0, l }, { l, rw - l - r }, { rw - r, r } }
     local rows = { { 0, t }, { t, rh - t - b }, { rh - b, b } }
+    local tile = opts.tile
+    assert(not tile or tile == true or tile == "all", "NinePatch: tile must be true or \"all\"")
     local cells = {}
     for ri = 1, 3 do
         for ci = 1, 3 do
             local c, rr = cols[ci], rows[ri]
             if c[2] > 0 and rr[2] > 0 then
+                local qx, qy = rx + c[1], ry + rr[1]
                 cells[#cells + 1] = {
                     ci = ci, ri = ri, sw = c[2], sh = rr[2],
-                    quad = gfx.newQuad(rx + c[1], ry + rr[1], c[2], rr[2], iw, ih),
+                    quad = gfx.newQuad(qx, qy, c[2], rr[2], iw, ih),
+                    -- repeat along an axis the cell would otherwise stretch on
+                    tileX = tile and ci == 2 and (ri == 2 or tile == "all") or false,
+                    tileY = tile and ri == 2 and (ci == 2 or tile == "all") or false,
+                    qx = qx, qy = qy, partial = {}, -- cut-off repetitions, by size (bounded by the cell size)
                 }
             end
         end
     end
 
     return setmetatable({
-        image = image, gfx = gfx, cells = cells,
+        image = image, gfx = gfx, cells = cells, tile = tile or nil, iw = iw, ih = ih,
         left = l, top = t, right = r, bottom = b,
         sourceWidth = rw, sourceHeight = rh,
     }, NinePatch)
@@ -102,6 +113,42 @@ end
 
 local DX, DW, DY, DH = {}, {}, {}, {}
 
+-- Quad of the cell cut to pw x ph source pixels (the last repetition of a tiled cell); cached by size.
+local function partialQuad(self, cell, pw, ph)
+    if pw == cell.sw and ph == cell.sh then return cell.quad end
+    local key = pw * 4096 + ph
+    local quad = cell.partial[key]
+    if not quad then
+        quad = self.gfx.newQuad(cell.qx, cell.qy, pw, ph, self.iw, self.ih)
+        cell.partial[key] = quad
+    end
+    return quad
+end
+
+-- A cell repeated at its original size along the axes it tiles (and stretched along the other).
+-- The remainder is cut to whole pixels.
+local function drawTiled(self, gfx, cell, x, y, cw, ch)
+    local sw, sh = cell.sw, cell.sh
+    local stepX, stepY = cell.tileX and sw or cw, cell.tileY and sh or ch
+    local sx, sy = cell.tileX and 1 or cw / sw, cell.tileY and 1 or ch / sh
+    local oy = 0
+    while oy < ch do
+        local ph = math.min(stepY, ch - oy)
+        if cell.tileY then ph = math.floor(ph) end
+        if ph <= 0 then break end
+        local ox = 0
+        while ox < cw do
+            local pw = math.min(stepX, cw - ox)
+            if cell.tileX then pw = math.floor(pw) end
+            if pw <= 0 then break end
+            local quad = partialQuad(self, cell, cell.tileX and pw or sw, cell.tileY and ph or sh)
+            gfx.draw(self.image, quad, x + ox, y + oy, 0, sx, sy)
+            ox = ox + stepX
+        end
+        oy = oy + stepY
+    end
+end
+
 --- Draws at (x, y, w, h). `gfx` optional (default: the constructor's). The current color
 --- love.graphics (setColor) modulates the image.
 ---@param x number
@@ -124,7 +171,11 @@ function NinePatch:draw(x, y, w, h, gfx)
     for _, cell in ipairs(self.cells) do
         local cw, ch = dw[cell.ci], dh[cell.ri]
         if cw > 0 and ch > 0 then
-            gfx.draw(image, cell.quad, dx[cell.ci], dy[cell.ri], 0, cw / cell.sw, ch / cell.sh)
+            if cell.tileX or cell.tileY then
+                drawTiled(self, gfx, cell, dx[cell.ci], dy[cell.ri], cw, ch)
+            else
+                gfx.draw(image, cell.quad, dx[cell.ci], dy[cell.ri], 0, cw / cell.sw, ch / cell.sh)
+            end
         end
     end
 end

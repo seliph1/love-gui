@@ -54,8 +54,11 @@ Most cells are *stretched* to the size of the widget. A cell with margins `l t r
 ```
 
 * **Corners** (margin x margin) are drawn as-is. Put all non-repeating detail here.
-* **Edges** are stretched along one axis, the **centre** along both: they must look right when repeated or
-  stretched, so keep them to flat colours, simple gradients (hard-stepped) or 1 px lines. No unique detail.
+* **Edges** are stretched along one axis, the **centre** along both: they must look right when stretched, so
+  keep them to flat colours, simple gradients (hard-stepped) or 1 px lines. No unique detail.
+* Cells marked **repeats** in the `fill` column are *tiled* instead of stretched: the centre (and, for
+  "centre + edges", the edges along their long side) is repeated at its original size, with the last copy cut
+  off. Those areas must **join seamlessly** left-right and top-bottom (texture, dither, brick, scanlines...).
 * Margin `none` means the cell is **not** stretched on that side (fixed-size icons such as checkboxes and arrows).
 * The cyan lines in `guide.png` are those cut lines. The margins are part of the design: if a drawing cannot be
   cut at the proposed margin, say so and propose another instead of drawing past the line.
@@ -79,13 +82,13 @@ Rows run top to bottom as on the sheet. `margins` are in pixels.
 
 Raised, interactive look. `pressed` is drawn 1 px lower by the theme (pressedOffset), so keep the content centred.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `button` | `normal` | 8 | 30 | 24 | 24 | 6 |
-| `button` | `hover` | 44 | 30 | 24 | 24 | 6 |
-| `button` | `pressed` | 80 | 30 | 24 | 24 | 6 |
-| `button` | `disabled` | 116 | 30 | 24 | 24 | 6 |
-| `button` | `focused` | 152 | 30 | 24 | 24 | 6 |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `button` | `normal` | 8 | 30 | 24 | 24 | 6 | stretches |
+| `button` | `hover` | 44 | 30 | 24 | 24 | 6 | stretches |
+| `button` | `pressed` | 80 | 30 | 24 | 24 | 6 | stretches |
+| `button` | `disabled` | 116 | 30 | 24 | 24 | 6 | stretches |
+| `button` | `focused` | 152 | 30 | 24 | 24 | 6 | stretches |
 
 ### Tool button
 
@@ -93,14 +96,14 @@ Raised, interactive look. `pressed` is drawn 1 px lower by the theme (pressedOff
 
 Usually flat: `normal` may be fully transparent so the toolbar shows through; hover/pressed/checked add the frame.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `toolbutton` | `normal` | 8 | 84 | 24 | 24 | 5 |
-| `toolbutton` | `hover` | 44 | 84 | 24 | 24 | 5 |
-| `toolbutton` | `pressed` | 80 | 84 | 24 | 24 | 5 |
-| `toolbutton` | `checked` | 116 | 84 | 24 | 24 | 5 |
-| `toolbutton` | `disabled` | 152 | 84 | 24 | 24 | 5 |
-| `toolbutton` | `focused` | 188 | 84 | 24 | 24 | 5 |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `toolbutton` | `normal` | 8 | 84 | 24 | 24 | 5 | stretches |
+| `toolbutton` | `hover` | 44 | 84 | 24 | 24 | 5 | stretches |
+| `toolbutton` | `pressed` | 80 | 84 | 24 | 24 | 5 | stretches |
+| `toolbutton` | `checked` | 116 | 84 | 24 | 24 | 5 | stretches |
+| `toolbutton` | `disabled` | 152 | 84 | 24 | 24 | 5 | stretches |
+| `toolbutton` | `focused` | 188 | 84 | 24 | 24 | 5 | stretches |
 
 ### Text field
 
@@ -108,11 +111,11 @@ Usually flat: `normal` may be fully transparent so the toolbar shows through; ho
 
 Sunken look. The inside must stay calm (flat light or dark): text is drawn on top of it.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `input` | `normal` | 8 | 138 | 32 | 24 | 6 |
-| `input` | `focused` | 46 | 138 | 32 | 24 | 6 |
-| `input` | `disabled` | 84 | 138 | 32 | 24 | 6 |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `input` | `normal` | 8 | 138 | 32 | 24 | 6 | stretches |
+| `input` | `focused` | 46 | 138 | 32 | 24 | 6 | stretches |
+| `input` | `disabled` | 84 | 138 | 32 | 24 | 6 | stretches |
 
 ### Surfaces
 
@@ -120,27 +123,27 @@ Sunken look. The inside must stay calm (flat light or dark): text is drawn on to
 
 Neutral backgrounds that hold other widgets: avoid strong texture near the centre, content is placed over it.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `panel` | `normal` | 8 | 192 | 32 | 32 | 8 |
-| `popup` | `normal` | 46 | 192 | 32 | 32 | 6 |
-| `tooltip` | `normal` | 84 | 192 | 24 | 24 | 4 |
-| `toast` | `normal` | 120 | 192 | 32 | 24 | 6 |
-| `window` | `normal` | 158 | 192 | 48 | 48 | 8 |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `panel` | `normal` | 8 | 192 | 32 | 32 | 8 | repeats (centre) |
+| `popup` | `normal` | 46 | 192 | 32 | 32 | 6 | repeats (centre) |
+| `tooltip` | `normal` | 84 | 192 | 24 | 24 | 4 | stretches |
+| `toast` | `normal` | 120 | 192 | 32 | 24 | 6 | stretches |
+| `window` | `normal` | 158 | 192 | 48 | 48 | 8 | repeats (centre) |
 
 ### Bars
 
 **Used by:** toolbar: Toolbar. statusbar: StatusBar. menubar: MenuBar. titlebar: window title bar (`checked` = active window).
 
-Bars stretch horizontally: the 9-patch centre repeats across the whole bar, so keep it free of unique details.
+Bars are wider than the cell: the centre and edges REPEAT (tile) across the whole bar, so they must join seamlessly.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `toolbar` | `normal` | 8 | 270 | 32 | 32 | 4 |
-| `statusbar` | `normal` | 46 | 270 | 32 | 24 | 4 |
-| `menubar` | `normal` | 84 | 270 | 32 | 24 | 4 |
-| `titlebar` | `normal` | 122 | 270 | 48 | 24 | 6 |
-| `titlebar` | `checked` | 176 | 270 | 48 | 24 | 6 |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `toolbar` | `normal` | 8 | 270 | 32 | 32 | 4 | repeats (centre + edges) |
+| `statusbar` | `normal` | 46 | 270 | 32 | 24 | 4 | repeats (centre + edges) |
+| `menubar` | `normal` | 84 | 270 | 32 | 24 | 4 | repeats (centre + edges) |
+| `titlebar` | `normal` | 122 | 270 | 48 | 24 | 6 | repeats (centre + edges) |
+| `titlebar` | `checked` | 176 | 270 | 48 | 24 | 6 | repeats (centre + edges) |
 
 ### Window buttons
 
@@ -148,20 +151,20 @@ Bars stretch horizontally: the 9-patch centre repeats across the whole bar, so k
 
 Each image includes its own background AND its icon. Window buttons are 16 x 14 px.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `close` | `normal` | 8 | 332 | 16 | 14 | none |
-| `close` | `hover` | 44 | 332 | 16 | 14 | none |
-| `close` | `pressed` | 80 | 332 | 16 | 14 | none |
-| `minimize` | `normal` | 116 | 332 | 16 | 14 | none |
-| `minimize` | `hover` | 152 | 332 | 16 | 14 | none |
-| `minimize` | `pressed` | 188 | 332 | 16 | 14 | none |
-| `maximize` | `normal` | 224 | 332 | 16 | 14 | none |
-| `maximize` | `hover` | 260 | 332 | 16 | 14 | none |
-| `maximize` | `pressed` | 296 | 332 | 16 | 14 | none |
-| `restore` | `normal` | 332 | 332 | 16 | 14 | none |
-| `restore` | `hover` | 368 | 332 | 16 | 14 | none |
-| `restore` | `pressed` | 404 | 332 | 16 | 14 | none |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `close` | `normal` | 8 | 332 | 16 | 14 | none | stretches |
+| `close` | `hover` | 44 | 332 | 16 | 14 | none | stretches |
+| `close` | `pressed` | 80 | 332 | 16 | 14 | none | stretches |
+| `minimize` | `normal` | 116 | 332 | 16 | 14 | none | stretches |
+| `minimize` | `hover` | 152 | 332 | 16 | 14 | none | stretches |
+| `minimize` | `pressed` | 188 | 332 | 16 | 14 | none | stretches |
+| `maximize` | `normal` | 224 | 332 | 16 | 14 | none | stretches |
+| `maximize` | `hover` | 260 | 332 | 16 | 14 | none | stretches |
+| `maximize` | `pressed` | 296 | 332 | 16 | 14 | none | stretches |
+| `restore` | `normal` | 332 | 332 | 16 | 14 | none | stretches |
+| `restore` | `hover` | 368 | 332 | 16 | 14 | none | stretches |
+| `restore` | `pressed` | 404 | 332 | 16 | 14 | none | stretches |
 
 ### Tabs
 
@@ -169,12 +172,12 @@ Each image includes its own background AND its icon. Window buttons are 16 x 14 
 
 `tabActive` must blend into `tabBody`'s top edge (no bottom border). Bottom margin is 0: the tab opens into the body.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `tab` | `normal` | 8 | 376 | 32 | 22 | l6 t6 r6 b3 |
-| `tabHover` | `normal` | 46 | 376 | 32 | 22 | l6 t6 r6 b3 |
-| `tabActive` | `normal` | 84 | 376 | 32 | 24 | l6 t6 r6 b0 |
-| `tabBody` | `normal` | 122 | 376 | 32 | 32 | 6 |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `tab` | `normal` | 8 | 376 | 32 | 22 | l6 t6 r6 b3 | stretches |
+| `tabHover` | `normal` | 46 | 376 | 32 | 22 | l6 t6 r6 b3 | stretches |
+| `tabActive` | `normal` | 84 | 376 | 32 | 24 | l6 t6 r6 b0 | stretches |
+| `tabBody` | `normal` | 122 | 376 | 32 | 32 | 6 | repeats (centre) |
 
 ### Checkbox
 
@@ -182,13 +185,13 @@ Each image includes its own background AND its icon. Window buttons are 16 x 14 
 
 The tick is part of the `checked` images (and of `disabledChecked`). `normal`/`hover`/`disabled` are the empty box.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `checkbox` | `normal` | 8 | 438 | 16 | 16 | none |
-| `checkbox` | `hover` | 44 | 438 | 16 | 16 | none |
-| `checkbox` | `checked` | 80 | 438 | 16 | 16 | none |
-| `checkbox` | `disabled` | 116 | 438 | 16 | 16 | none |
-| `checkbox` | `disabledChecked` | 152 | 438 | 16 | 16 | none |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `checkbox` | `normal` | 8 | 438 | 16 | 16 | none | stretches |
+| `checkbox` | `hover` | 44 | 438 | 16 | 16 | none | stretches |
+| `checkbox` | `checked` | 80 | 438 | 16 | 16 | none | stretches |
+| `checkbox` | `disabled` | 116 | 438 | 16 | 16 | none | stretches |
+| `checkbox` | `disabledChecked` | 152 | 438 | 16 | 16 | none | stretches |
 
 ### Radio
 
@@ -196,13 +199,13 @@ The tick is part of the `checked` images (and of `disabledChecked`). `normal`/`h
 
 Same states as the checkbox; the dot is part of the checked images.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `radio` | `normal` | 8 | 484 | 16 | 16 | none |
-| `radio` | `hover` | 44 | 484 | 16 | 16 | none |
-| `radio` | `checked` | 80 | 484 | 16 | 16 | none |
-| `radio` | `disabled` | 116 | 484 | 16 | 16 | none |
-| `radio` | `disabledChecked` | 152 | 484 | 16 | 16 | none |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `radio` | `normal` | 8 | 484 | 16 | 16 | none | stretches |
+| `radio` | `hover` | 44 | 484 | 16 | 16 | none | stretches |
+| `radio` | `checked` | 80 | 484 | 16 | 16 | none | stretches |
+| `radio` | `disabled` | 116 | 484 | 16 | 16 | none | stretches |
+| `radio` | `disabledChecked` | 152 | 484 | 16 | 16 | none | stretches |
 
 ### Toggle (switch)
 
@@ -210,13 +213,13 @@ Same states as the checkbox; the dot is part of the checked images.
 
 Track AND knob are in the image: `normal` = off (knob left), `checked` = on (knob right).
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `toggle` | `normal` | 8 | 530 | 32 | 16 | none |
-| `toggle` | `hover` | 46 | 530 | 32 | 16 | none |
-| `toggle` | `checked` | 84 | 530 | 32 | 16 | none |
-| `toggle` | `disabled` | 122 | 530 | 32 | 16 | none |
-| `toggle` | `disabledChecked` | 160 | 530 | 32 | 16 | none |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `toggle` | `normal` | 8 | 530 | 32 | 16 | none | stretches |
+| `toggle` | `hover` | 46 | 530 | 32 | 16 | none | stretches |
+| `toggle` | `checked` | 84 | 530 | 32 | 16 | none | stretches |
+| `toggle` | `disabled` | 122 | 530 | 32 | 16 | none | stretches |
+| `toggle` | `disabledChecked` | 160 | 530 | 32 | 16 | none | stretches |
 
 ### Slider
 
@@ -224,16 +227,16 @@ Track AND knob are in the image: `normal` = off (knob left), `checked` = on (kno
 
 Track and fill are 8 x 8 and must stretch in BOTH directions (the vertical slider reuses them): think of a rounded pill. The handle is drawn at 16 x 16.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `sliderTrack` | `normal` | 8 | 576 | 8 | 8 | 3 |
-| `sliderTrack` | `disabled` | 44 | 576 | 8 | 8 | 3 |
-| `sliderFill` | `normal` | 80 | 576 | 8 | 8 | 3 |
-| `sliderFill` | `disabled` | 116 | 576 | 8 | 8 | 3 |
-| `sliderThumb` | `normal` | 152 | 576 | 16 | 16 | none |
-| `sliderThumb` | `hover` | 188 | 576 | 16 | 16 | none |
-| `sliderThumb` | `pressed` | 224 | 576 | 16 | 16 | none |
-| `sliderThumb` | `disabled` | 260 | 576 | 16 | 16 | none |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `sliderTrack` | `normal` | 8 | 576 | 8 | 8 | 3 | stretches |
+| `sliderTrack` | `disabled` | 44 | 576 | 8 | 8 | 3 | stretches |
+| `sliderFill` | `normal` | 80 | 576 | 8 | 8 | 3 | stretches |
+| `sliderFill` | `disabled` | 116 | 576 | 8 | 8 | 3 | stretches |
+| `sliderThumb` | `normal` | 152 | 576 | 16 | 16 | none | stretches |
+| `sliderThumb` | `hover` | 188 | 576 | 16 | 16 | none | stretches |
+| `sliderThumb` | `pressed` | 224 | 576 | 16 | 16 | none | stretches |
+| `sliderThumb` | `disabled` | 260 | 576 | 16 | 16 | none | stretches |
 
 ### Progress bar
 
@@ -241,12 +244,12 @@ Track and fill are 8 x 8 and must stretch in BOTH directions (the vertical slide
 
 The fill stretches horizontally; keep its left and right ends inside the 2 px margins.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `progress` | `normal` | 8 | 622 | 24 | 14 | 4 |
-| `progress` | `disabled` | 44 | 622 | 24 | 14 | 4 |
-| `progressFill` | `normal` | 80 | 622 | 8 | 10 | 2 |
-| `progressFill` | `disabled` | 116 | 622 | 8 | 10 | 2 |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `progress` | `normal` | 8 | 622 | 24 | 14 | 4 | stretches |
+| `progress` | `disabled` | 44 | 622 | 24 | 14 | 4 | stretches |
+| `progressFill` | `normal` | 80 | 622 | 8 | 10 | 2 | stretches |
+| `progressFill` | `disabled` | 116 | 622 | 8 | 10 | 2 | stretches |
 
 ### Arrows and spinner
 
@@ -254,44 +257,44 @@ The fill stretches horizontally; keep its left and right ends inside the 2 px ma
 
 Drawn at original size on top of the field: include the button background if you want one. The `spin` cell is 14 x 22: upper half = up, lower half = down.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `dropdownArrow` | `normal` | 8 | 666 | 16 | 16 | none |
-| `dropdownArrow` | `hover` | 44 | 666 | 16 | 16 | none |
-| `dropdownArrow` | `pressed` | 80 | 666 | 16 | 16 | none |
-| `dropdownArrow` | `disabled` | 116 | 666 | 16 | 16 | none |
-| `spin` | `normal` | 152 | 666 | 14 | 22 | none |
-| `spin` | `hover` | 188 | 666 | 14 | 22 | none |
-| `spin` | `pressed` | 224 | 666 | 14 | 22 | none |
-| `spin` | `disabled` | 260 | 666 | 14 | 22 | none |
-| `treeOpen` | `normal` | 296 | 666 | 12 | 12 | none |
-| `treeClosed` | `normal` | 332 | 666 | 12 | 12 | none |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `dropdownArrow` | `normal` | 8 | 666 | 16 | 16 | none | stretches |
+| `dropdownArrow` | `hover` | 44 | 666 | 16 | 16 | none | stretches |
+| `dropdownArrow` | `pressed` | 80 | 666 | 16 | 16 | none | stretches |
+| `dropdownArrow` | `disabled` | 116 | 666 | 16 | 16 | none | stretches |
+| `spin` | `normal` | 152 | 666 | 14 | 22 | none | stretches |
+| `spin` | `hover` | 188 | 666 | 14 | 22 | none | stretches |
+| `spin` | `pressed` | 224 | 666 | 14 | 22 | none | stretches |
+| `spin` | `disabled` | 260 | 666 | 14 | 22 | none | stretches |
+| `treeOpen` | `normal` | 296 | 666 | 12 | 12 | none | stretches |
+| `treeClosed` | `normal` | 332 | 666 | 12 | 12 | none | stretches |
 
 ### Scrollbar, vertical
 
 **Used by:** Scrollbar (vertical). One image per part, no states. The bar is 16 px wide.
 
-Track and thumb stretch vertically (margins top/bottom only). Thumb min length is its two margins. The arrow buttons are 16 x 16.
+The track repeats along its length (tile) and the thumb stretches (margins top/bottom only). Thumb min length is its two margins. The arrow buttons are 16 x 16.
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `scrollVTrack` | `normal` | 8 | 718 | 16 | 16 | l0 t4 r0 b4 |
-| `scrollVThumb` | `normal` | 44 | 718 | 16 | 16 | l0 t5 r0 b5 |
-| `scrollVDec` | `normal` | 80 | 718 | 16 | 16 | none |
-| `scrollVInc` | `normal` | 116 | 718 | 16 | 16 | none |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `scrollVTrack` | `normal` | 8 | 718 | 16 | 16 | l0 t4 r0 b4 | repeats (centre + edges) |
+| `scrollVThumb` | `normal` | 44 | 718 | 16 | 16 | l0 t5 r0 b5 | stretches |
+| `scrollVDec` | `normal` | 80 | 718 | 16 | 16 | none | stretches |
+| `scrollVInc` | `normal` | 116 | 718 | 16 | 16 | none | stretches |
 
 ### Scrollbar, horizontal
 
 **Used by:** Scrollbar (horizontal). Same as the vertical one, rotated.
 
-Track and thumb stretch horizontally (margins left/right only).
+The track repeats along its length (tile) and the thumb stretches (margins left/right only).
 
-| skin | state | x | y | w | h | margins |
-|---|---|---|---|---|---|---|
-| `scrollHTrack` | `normal` | 8 | 764 | 16 | 16 | l4 t0 r4 b0 |
-| `scrollHThumb` | `normal` | 44 | 764 | 16 | 16 | l5 t0 r5 b0 |
-| `scrollHDec` | `normal` | 80 | 764 | 16 | 16 | none |
-| `scrollHInc` | `normal` | 116 | 764 | 16 | 16 | none |
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `scrollHTrack` | `normal` | 8 | 764 | 16 | 16 | l4 t0 r4 b0 | repeats (centre + edges) |
+| `scrollHThumb` | `normal` | 44 | 764 | 16 | 16 | l5 t0 r5 b0 | stretches |
+| `scrollHDec` | `normal` | 80 | 764 | 16 | 16 | none | stretches |
+| `scrollHInc` | `normal` | 116 | 764 | 16 | 16 | none | stretches |
 
 ## Widgets without sprites
 

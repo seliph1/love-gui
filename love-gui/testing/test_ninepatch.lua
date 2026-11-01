@@ -110,4 +110,52 @@ T["integração: pixels reais — cantos preservados, centro esticado"] = functi
     A.eq(name(4, 4), "empty"); A.eq(name(36, 36), "empty")
 end
 
+T["tile = true repete o centro no tamanho original e corta a última repetição"] = function()
+    local g = fakeGfx()
+    local np = NinePatch.new(fakeImage(30, 30), 5, { graphics = g, tile = true })
+    np:draw(100, 200, 80, 60) -- centro de destino: 70 x 50, origem 20 x 20
+    local center = {}
+    for _, d in ipairs(g.draws) do
+        if d.quad.x == 5 and d.quad.y == 5 then center[#center + 1] = d end
+    end
+    A.eq(#center, 4 * 3, "3 repetições inteiras + 1 cortada em cada eixo")
+    A.eq(#g.draws, 12 + 8, "os 8 vizinhos continuam esticados")
+    for _, d in ipairs(center) do A.eq(d.sx, 1); A.eq(d.sy, 1, "sem escala") end
+    local widths = {}
+    for _, d in ipairs(center) do widths[d.quad.w] = true end
+    A.truthy(widths[20] and widths[10], "quads de 20 px e o resto de 10 px")
+    local last = center[#center]
+    A.eq(last.x, 105 + 60); A.eq(last.y, 205 + 40)
+    -- mesmo tamanho: nada a repetir
+    g.draws = {}
+    np:draw(0, 0, 30, 30)
+    A.eq(#g.draws, 9)
+end
+
+T["tile = \"all\" repete as bordas ao longo do eixo longo; cantos nunca"] = function()
+    local g = fakeGfx()
+    local np = NinePatch.new(fakeImage(30, 30), 5, { graphics = g, tile = "all" })
+    np:draw(0, 0, 80, 60)
+    local top, corner = 0, 0
+    for _, d in ipairs(g.draws) do
+        if d.quad.x == 5 and d.quad.y == 0 then top = top + 1; A.eq(d.sy, 1) end
+        if d.quad.x == 0 and d.quad.y == 0 then corner = corner + 1 end
+    end
+    A.eq(top, 4, "borda de cima: 70 px em tiles de 20")
+    A.eq(corner, 1)
+    A.errors(function() NinePatch.new(fakeImage(30, 30), 5, { graphics = g, tile = "x" }) end, "tile")
+end
+
+T["tile: quads cortados são reaproveitados entre desenhos"] = function()
+    local g = fakeGfx()
+    local made = 0
+    local newQuad = g.newQuad
+    g.newQuad = function(...) made = made + 1; return newQuad(...) end
+    local np = NinePatch.new(fakeImage(30, 30), 5, { graphics = g, tile = true })
+    np:draw(0, 0, 80, 60)
+    local after = made
+    np:draw(0, 0, 80, 60)
+    A.eq(made, after, "o segundo desenho não cria quads")
+end
+
 return T

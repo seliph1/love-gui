@@ -23,7 +23,13 @@ After editing `layout.lua` (moving or adding a cell), from the repository root:
 ```text
 love love-gui/themes/template/gen            # wireframe sheet + guide + spec
 love love-gui/themes/template/gen --blank    # same, but sheet.png fully transparent
+love love-gui/themes/template/gen --keep-sheet   # only guide.png and SPEC.md (use once the art is painted)
 ```
+
+LÖVE's PNG encoder picks the smallest format by itself, so a freshly generated `sheet.png` may come out as *indexed*
+(palette) instead of RGBA, which breaks pasting art with other colours into it. After regenerating, convert it back
+(GIMP: Image > Mode > RGB, then Layer > Transparency > Add Alpha Channel; or
+`python -c "from PIL import Image; Image.open('sheet.png').convert('RGBA').save('sheet.png')"`).
 
 **This overwrites `sheet.png`**: do not regenerate after the art has been painted unless the layout changed, and then
 move the painted cells by hand. Keep the cell sizes stable once art exists.

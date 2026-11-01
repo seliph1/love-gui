@@ -20,7 +20,7 @@ for _, c in ipairs(layout.cells) do
         skin = {}
         skins[c.skin] = skin
     end
-    skin[c.state] = { image = SHEET, region = { c.x, c.y, c.w, c.h }, margins = c.m }
+    skin[c.state] = { image = SHEET, region = { c.x, c.y, c.w, c.h }, margins = c.m, tile = c.tile }
 end
 
 return {
@@ -53,7 +53,8 @@ return {
     skins = skins,
 
     styles = {
-        default = { fontPath = LIB .. "/assets/fonts/Jersey10-Regular.ttf" },
+        --default = { fontPath = LIB .. "/assets/fonts/Jersey10-Regular.ttf" },
+        default = { fontPath = root .. "/fonts/minecraft.ttf", fontSize=12},
         panel = { skin = "panel" },
 
         button = { skin = "button", padding = 10, pressedOffset = 1 },

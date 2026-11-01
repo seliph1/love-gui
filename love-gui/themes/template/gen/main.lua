@@ -3,7 +3,8 @@
 --   guide.png  the same sheet enlarged 4x with cell bounds (magenta), 9-patch margins (cyan) and labels
 --   SPEC.md    the brief for whoever paints the sheet (tables of cells included)
 --
--- Run from the repository root:   love love-gui/themes/template/gen [--blank]
+-- Run from the repository root:   love love-gui/themes/template/gen [--blank] [--keep-sheet]
+-- `--keep-sheet` leaves sheet.png alone (use it once the art is painted: only guide.png and SPEC.md change).
 -- (use lovec.exe on Windows to see the output). Nothing here is loaded by the library itself.
 local S = 4 -- guide.png scale
 
@@ -16,6 +17,11 @@ local function fmtMargins(m)
         return ("l%d t%d r%d b%d"):format(m[1], m[2], m[3], m[4])
     end
     return m == 0 and "none" or tostring(m)
+end
+
+local function fmtTile(t)
+    if t == "all" then return "repeats (centre + edges)" end
+    return t and "repeats (centre)" or "stretches"
 end
 
 local function marginsOf(m)
@@ -165,7 +171,8 @@ local function drawGuide(sheetData)
         love.graphics.setFont(labelFont)
         love.graphics.setColor(0.9, 0.9, 0.9)
         local ml, mt, mr, mb = marginsOf(c.m)
-        love.graphics.print(("%s\n%s\n%dx%d  m %s"):format(c.skin, c.state, c.w, c.h, fmtMargins(c.m):gsub("[lrtb]", "")),
+        love.graphics.print(("%s\n%s\n%dx%d  m %s%s"):format(c.skin, c.state, c.w, c.h,
+            (fmtMargins(c.m):gsub("[lrtb]", "")), c.tile and "  TILE" or ""),
             c.x * S, (c.y - L.labelH) * S + 1)
         love.graphics.setLineWidth(1)
         love.graphics.setColor(0, 0.9, 0.9, 0.9)
@@ -242,8 +249,11 @@ Most cells are *stretched* to the size of the widget. A cell with margins `l t r
 ```
 
 * **Corners** (margin x margin) are drawn as-is. Put all non-repeating detail here.
-* **Edges** are stretched along one axis, the **centre** along both: they must look right when repeated or
-  stretched, so keep them to flat colours, simple gradients (hard-stepped) or 1 px lines. No unique detail.
+* **Edges** are stretched along one axis, the **centre** along both: they must look right when stretched, so
+  keep them to flat colours, simple gradients (hard-stepped) or 1 px lines. No unique detail.
+* Cells marked **repeats** in the `fill` column are *tiled* instead of stretched: the centre (and, for
+  "centre + edges", the edges along their long side) is repeated at its original size, with the last copy cut
+  off. Those areas must **join seamlessly** left-right and top-bottom (texture, dither, brick, scanlines...).
 * Margin `none` means the cell is **not** stretched on that side (fixed-size icons such as checkboxes and arrows).
 * The cyan lines in `guide.png` are those cut lines. The margins are part of the design: if a drawing cannot be
   cut at the proposed margin, say so and propose another instead of drawing past the line.
@@ -286,10 +296,10 @@ local function writeSpec(path)
     local out = { HEADER:format(L.width, L.height) }
     for _, row in ipairs(L.rows) do
         out[#out + 1] = ("\n### %s\n\n**Used by:** %s\n\n%s\n\n"):format(row.title, row.use, row.note)
-        out[#out + 1] = "| skin | state | x | y | w | h | margins |\n|---|---|---|---|---|---|---|\n"
+        out[#out + 1] = "| skin | state | x | y | w | h | margins | fill |\n|---|---|---|---|---|---|---|---|\n"
         for _, c in ipairs(row.cells) do
-            out[#out + 1] = ("| `%s` | `%s` | %d | %d | %d | %d | %s |\n"):format(
-                c.skin, c.state, c.x, c.y, c.w, c.h, fmtMargins(c.m))
+            out[#out + 1] = ("| `%s` | `%s` | %d | %d | %d | %d | %s | %s |\n"):format(
+                c.skin, c.state, c.x, c.y, c.w, c.h, fmtMargins(c.m), fmtTile(c.tile))
         end
     end
     out[#out + 1] = FOOTER
@@ -309,8 +319,10 @@ end
 -- this folder is its own LÖVE project (run on its own), not the library's main.lua: hence the duplicate
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.load(args)
-    local blank = false
-    for _, a in ipairs(args or {}) do if a == "--blank" then blank = true end end
+    local blank, keepSheet = false, false
+    for _, a in ipairs(args or {}) do
+        if a == "--blank" then blank = true elseif a == "--keep-sheet" then keepSheet = true end
+    end
 
     dir = (love.filesystem.getSource():gsub("\\", "/"):gsub("/gen/?$", ""))
     L = assert(dofile(dir .. "/layout.lua"))
@@ -318,7 +330,11 @@ function love.load(args)
     local wire = love.image.newImageData(L.width, L.height)
     for _, c in ipairs(L.cells) do drawWireframe(wire, c) end
 
-    writePng(dir .. "/sheet.png", blank and love.image.newImageData(L.width, L.height) or wire)
+    if keepSheet then
+        print("sheet.png left untouched (--keep-sheet)")
+    else
+        writePng(dir .. "/sheet.png", blank and love.image.newImageData(L.width, L.height) or wire)
+    end
     writePng(dir .. "/guide.png", drawGuide(wire))
     writeSpec(dir .. "/SPEC.md")
 
