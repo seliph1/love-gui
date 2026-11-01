@@ -304,6 +304,59 @@ function Showcase.build(gui)
             eqRow:add(col)
         end
 
+        c = card(p, "Dial", "Rotary knob: drag around its center, mouse wheel / arrows with focus, Home/End for the limits.")
+        local dialRow = row(c, 20)
+        local function dialCol(name, props)
+            local col = GUI.Container.new({ transparent = true, layoutProps = { width = "auto", height = "auto" } })
+            col:setLayout("flex", { direction = "column", gap = 4, align = "center" })
+            props.layoutProps = { width = props.size or 48, height = props.size or 48 }
+            local dial = col:add(GUI.Dial.new(props))
+            col:add(GUI.Label.new({ text = name, layoutProps = { width = "auto", height = "auto" },
+                style = { fg = "@textDisabled" } }))
+            dialRow:add(col)
+            return dial
+        end
+        dialCol("Volume", { min = 0, max = 100, step = 1, value = 60, size = 72, showValue = true })
+            :on("change", function(ev) say("Volume: " .. math.floor(ev.value)) end)
+        dialCol("Pan", { min = -1, max = 1, step = 0.1, value = 0, showValue = true, size = 64,
+            format = function(v) return v == 0 and "C" or string.format("%+.1f", v) end })
+            :on("change", function(ev) say(string.format("Pan: %.1f", ev.value)) end)
+        dialCol("Full circle", { min = 0, max = 360, step = 5, value = 90, sweep = 360, startAngle = -90 })
+            :on("change", function(ev) say("Angle: " .. math.floor(ev.value) .. "°") end)
+        dialCol("Disabled", { value = 0.7, enabled = false })
+
+        c = card(p, "Stepper", "Wizard progress. Completed steps can be clicked to go back; Next/Back drive it from code.")
+        local stepper = c:add(GUI.Stepper.new({ steps = { "Account", "Profile", "Plan", "Confirm" }, current = 2,
+            layoutProps = AUTO }))
+        local stepNav = row(c, 8)
+        local back = stepNav:add(GUI.Button.new({ text = "Back", layoutProps = { width = 80, height = "auto" } }))
+        local nextBtn = stepNav:add(GUI.Button.new({ text = "Next", layoutProps = { width = 80, height = "auto" } }))
+        back:on("action", function() stepper:prev() end)
+        nextBtn:on("action", function() stepper:next() end)
+        stepper:on("change", function(ev)
+            say("Step " .. ev.index .. ": " .. ev.item)
+            back:setEnabled(not stepper:isFirst())
+            nextBtn:setEnabled(not stepper:isLast())
+        end)
+        c:add(GUI.Label.new({ text = "With an error step and free navigation (clickable = \"all\"):", layoutProps = AUTO,
+            style = { fg = "@textDisabled" } }))
+        local free = c:add(GUI.Stepper.new({ clickable = "all", current = 3, layoutProps = AUTO,
+            steps = { "Cart", { text = "Payment", error = true }, "Review", "Done" } }))
+        free:on("change", function(ev) say("Free step: " .. ev.index) end)
+
+        c = card(p, "Breadcrumb", "Click an earlier item to go back. Resize the window: the middle items collapse into \"...\".")
+        local crumb = c:add(GUI.Breadcrumb.new({ items = { "Home", "Projects", "love-gui", "widgets", "examples", "showcase.lua" },
+            layoutProps = AUTO }))
+        crumb:on("select", function(ev)
+            say("Go to: " .. ev.item)
+            crumb:navigateTo(ev.index)
+        end)
+        local crumbBtn = c:add(GUI.Button.new({ text = "Reset path", layoutProps = { width = 110, height = "auto" } }))
+        crumbBtn:on("action", function()
+            crumb:setItems({ "Home", "Projects", "love-gui", "widgets", "examples", "showcase.lua" })
+        end)
+        c:add(GUI.Breadcrumb.new({ items = { "Settings", "Display" }, separator = ">", layoutProps = AUTO }))
+
         c = card(p, "Dropdown")
         local dd = c:add(GUI.Dropdown.new({ options = { "Português", "English", "Español", "日本語" }, selected = 1,
             layoutProps = AUTO }))

@@ -4,6 +4,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 [SemVer](https://semver.org/): while the version is `0.x`, the public API may change between minor
 versions, and every incompatible change is recorded here.
 
+## [Unreleased]
+
+### Added
+- Widgets: `Dial` (rotary knob), `Stepper` (wizard progress) and `Breadcrumb` (navigation path with collapsing), with the
+  `dial`, `stepper` and `breadcrumb` styles in the `classic` theme (inherited by the others), DSL support,
+  tests and a demo on the gallery's Inputs page.
+
 ## [0.0.1] - 2026-10-31
 
 First version (`GUI._VERSION = "0.0.1"`). The public API may still change.

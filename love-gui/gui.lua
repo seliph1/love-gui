@@ -69,6 +69,9 @@ local layout = {
 ---@field ImageViewer GUI.ImageViewer
 ---@field ProgressBar GUI.ProgressBar
 ---@field Slider GUI.Slider
+---@field Dial GUI.Dial
+---@field Stepper GUI.Stepper
+---@field Breadcrumb GUI.Breadcrumb
 ---@field Tooltip GUI.Tooltip
 ---@field Toast GUI.Toast
 ---@field TextInput GUI.TextInput
@@ -136,6 +139,9 @@ local GUI = {
     ImageViewer = require(base .. ".widgets.image_viewer"),
     ProgressBar = require(base .. ".widgets.progress_bar"),
     Slider = require(base .. ".widgets.slider"),
+    Dial = require(base .. ".widgets.dial"),
+    Stepper = require(base .. ".widgets.stepper"),
+    Breadcrumb = require(base .. ".widgets.breadcrumb"),
     Tooltip = require(base .. ".widgets.tooltip"),
     Toast = require(base .. ".widgets.toast"),
     -- Text.

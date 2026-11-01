@@ -34,10 +34,10 @@ local Events = {}
 ---@field isrepeat? boolean
 ---@field text? string                   # textinput; "change" of TextInput/TextArea; "select" of Markdown (selected text)
 ---@field url? string                    # "link" of Markdown
----@field value? any                     # "change" of Checkbox/Radio/Toggle/Slider/SpinBox/Scrollbar/Dropdown
----@field index? integer                 # "change"/"activate"/"select" of lists, menus, tabs and dropdown
+---@field value? any                     # "change" of Checkbox/Radio/Toggle/Slider/Dial/SpinBox/Scrollbar/Dropdown
+---@field index? integer                 # "change"/"activate"/"select" of lists, menus, tabs, dropdown, Stepper and Breadcrumb
 ---@field indices? integer[]             # "change" of RowView (multiple selection)
----@field item? any                      # "select" of Menu; "change" of Dropdown
+---@field item? any                      # "select" of Menu and Breadcrumb; "change" of Dropdown and Stepper
 ---@field node? table                    # "toggle" of Tree; "dock"/"undock" of Window (`GUI.DockNode`)
 ---@field expanded? boolean              # "toggle" of Tree
 ---@field open? boolean                  # "toggle" of Accordion
