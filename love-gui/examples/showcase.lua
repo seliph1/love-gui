@@ -1102,6 +1102,80 @@ function Showcase.build(gui)
             fileDropList:addItem("[DIR] " .. tostring(ev.path))
             say("Folder dropped: " .. tostring(ev.path))
         end)
+
+        local dslCard = card(p, "Declarative DSL & JSON Layout Loader (gui:build / gui:fromJSON / gui:loadLayout)",
+            "Declare screens in pure Lua tables or JSON/JSONC files with two-way state binding, named handlers, and CSS-like selectors.")
+        local dslSplit = row(dslCard, 10)
+        dslSplit.layoutEngine.align = "stretch"
+        local defaultJSON = [[{
+  // Declarative screen structure (JSONC)
+  "type": "VBox",
+  "gap": 6,
+  "padding": 8,
+  "children": [
+    { "type": "Label", "text": "Character Setup", "h": "auto", "style": { "fg": "@heading" } },
+    { "type": "TextInput", "id": "heroName", "bind": "hero", "placeholder": "Hero name", "h": 26 },
+    { "type": "Slider", "id": "powerSlider", "bind": "power", "min": 1, "max": 100, "step": 1, "h": 22 },
+    { "type": "Checkbox", "id": "hardcoreChk", "bind": "hardcore", "text": "Hardcore Mode", "h": 22 },
+    {
+      "type": "HBox",
+      "gap": 6,
+      "h": 28,
+      "children": [
+        { "type": "Button", "text": "Apply", "grow": 1, "onAction": "onApply" },
+        { "type": "Button", "text": "Reset", "w": 70, "onAction": "onReset" }
+      ]
+    }
+  ]
+}]]
+        local dslEditor = dslSplit:add(GUI.CodeEditor.new({
+            id = "dslEditor",
+            language = "json",
+            text = defaultJSON,
+            layoutProps = { grow = 1, height = 210 },
+        }))
+        local dslRight = dslSplit:add(GUI.Container.new({
+            id = "dslPreview",
+            layoutProps = { width = 240, height = 210 },
+            padding = 4,
+            overflow = "auto",
+        }))
+        dslRight:setLayout("flex", { direction = "column", gap = 4 })
+        local dslState = { hero = "Ayla", power = 75, hardcore = true }
+        local previewNode = nil
+        local function rebuildDSLPreview()
+            if previewNode and not previewNode._destroyed then
+                previewNode:destroy()
+                previewNode = nil
+            end
+            local ok, err = pcall(function()
+                previewNode = dslRight:build(dslEditor:getText(), {
+                    state = dslState,
+                    handlers = {
+                        onApply = function()
+                            say(string.format("DSL State -> hero=%s, power=%d, hardcore=%s",
+                                tostring(dslState.hero), dslState.power or 0, tostring(dslState.hardcore)))
+                        end,
+                        onReset = function()
+                            dslRight:setValues({ hero = "Ayla", power = 75, hardcore = true })
+                            dslState.hero, dslState.power, dslState.hardcore = "Ayla", 75, true
+                            say("DSL values reset")
+                        end,
+                    },
+                })
+            end)
+            if not ok then
+                previewNode = dslRight:add(GUI.Label.new({ text = tostring(err), wrap = true, layoutProps = AUTO }))
+            end
+        end
+        rebuildDSLPreview()
+        local dslBtnRow = row(dslCard, 8)
+        local rebuildBtn = dslBtnRow:add(GUI.Button.new(autoW({ id = "dslRebuildBtn", text = "Rebuild from JSON", icon = "arrow_refresh" })))
+        rebuildBtn:on("action", function()
+            rebuildDSLPreview()
+            say("Rebuilt preview from JSON")
+        end)
+
         addPage(p, "Core")
     end
 

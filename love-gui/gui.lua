@@ -18,6 +18,8 @@ end
 local Context = require(base .. ".core.context")
 local Element = require(base .. ".core.element")
 local DragDrop = require(base .. ".core.dnd")
+local DSL = require(base .. ".core.dsl")
+local JSON = require(base .. ".core.json")
 local Theme = require(base .. ".render.theme")
 local Style = require(base .. ".render.style")
 local NinePatch = require(base .. ".render.ninepatch")
@@ -47,6 +49,14 @@ local layout = {
 ---@field layout GUI.LayoutModule
 ---@field Element GUI.Element
 ---@field DragDrop GUI.DragDrop
+---@field DSL GUI.DSL
+---@field JSON GUI.JSON
+---@field build fun(spec: GUI.NodeSpec|GUI.NodeSpec[]|string, opts?: GUI.BuildOptions|table<string, function>): GUI.Element, table<string, GUI.Element>
+---@field loadLayout fun(path: string, opts?: GUI.BuildOptions|table<string, function>): GUI.Element, table<string, GUI.Element>
+---@field load fun(path: string, opts?: GUI.BuildOptions|table<string, function>): GUI.Element, table<string, GUI.Element>
+---@field fromJSON fun(jsonStr: string, opts?: GUI.BuildOptions|table<string, function>): GUI.Element, table<string, GUI.Element>
+---@field registerComponent fun(name: string, component: function|table)
+---@field unregisterComponent fun(name: string)
 ---@field Widget GUI.Widget
 ---@field Container GUI.Container
 ---@field Label GUI.Label
@@ -103,6 +113,14 @@ local GUI = {
     _VERSION = "0.0.1",
     Element = Element,
     DragDrop = DragDrop,
+    DSL = DSL,
+    JSON = JSON,
+    build = DSL.build,
+    loadLayout = DSL.load,
+    load = DSL.load,
+    fromJSON = DSL.fromJSON,
+    registerComponent = DSL.registerComponent,
+    unregisterComponent = DSL.unregisterComponent,
     -- Widgets (Fase 6): GUI.Button.new({ text = "OK" }).
     Widget = require(base .. ".widgets.widget"),
     Container = require(base .. ".widgets.container"),

@@ -5,11 +5,23 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug Custom Lua Environment",
+            "name": "LOVE 12.0",
             "type": "lua-local",
             "request": "launch",
             "program": {
                 "command": "love"
+            },
+            "args": [
+                ".",
+                "--renderers opengl"
+            ]
+        },
+        {
+            "name": "LOVE 11.5",
+            "type": "lua-local",
+            "request": "launch",
+            "program": {
+                "command": "C:/LOVE2D/love-11.5/love.exe"
             },
             "args": ["."]
         }

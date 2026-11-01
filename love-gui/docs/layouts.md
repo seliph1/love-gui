@@ -116,6 +116,61 @@ engines use `Element:_setBounds`, which does **not** invalidate the ancestors (t
 middle of its own layout) and only dirties the child if its size changed — this avoids a perpetual
 relayout. `setSize`, `add/remove`, `setVisible`, `setLayout` and `setLayoutProps` invalidate.
 
+## Declarative DSL and Layout Loader (`core/dsl.lua`)
+
+Screens and widget trees can be declared as pure Lua tables or loaded from `.lua`, `.json`, or `.jsonc`
+files, separating screen structure from game logic:
+
+```lua
+local GUI = require("love-gui")
+local gui = GUI.new({ theme = "dark" })
+
+local state = { username = "Player1", volume = 0.8, fullscreen = true }
+
+local win, refs = gui:build({
+    "Window",
+    id = "settingsWin",
+    title = "Settings",
+    w = 320, h = 240,
+    layout = "vbox",
+    padding = 12,
+    gap = 8,
+    shortcuts = { ["ctrl+s"] = "onSave" },
+    { "Label", text = "Profile & Audio", h = "auto" },
+    { "TextInput", id = "userInput", bind = "username", h = 26 },
+    { "Slider", id = "volSlider", bind = "volume", min = 0, max = 1, h = 24 },
+    { "Checkbox", id = "fsCheck", bind = "fullscreen", text = "Fullscreen", h = 22 },
+    {
+        type = "HBox",
+        gap = 8, h = 30,
+        children = {
+            { "Button", id = "saveBtn", text = "Save", class = "primary", grow = 1, onAction = "onSave" },
+            { "Button", text = "Reset", w = 80, onAction = "onReset" },
+        },
+    },
+}, {
+    state = state,
+    handlers = {
+        onSave = function(ev, el, r)
+            print("Saved:", state.username, state.volume, state.fullscreen)
+        end,
+        onReset = function(ev, el, r)
+            r.settingsWin:setValues({ username = "Default", volume = 0.5, fullscreen = false })
+        end,
+    },
+})
+```
+
+### Main features
+
+- **Entry points:** `gui:build(spec, opts)`, `gui:fromJSON(jsonStr, opts)`, `gui:loadLayout(path, opts)` (or `Element:build`, `Element:loadLayout`, `GUI.build`, `GUI.fromJSON`, `GUI.loadLayout`).
+- **Shorthand structural types:** `"VBox"` / `"Column"`, `"HBox"` / `"Row"`, `"Grid"`, `"Panel"` / `"Box"`, `"ScrollBox"` / `"ScrollView"`, `"Spacer"`, and `"Include"` (`{ type = "Include", src = "sub.json" }`).
+- **Layout shorthands:** `layout = "vbox" | "hbox" | "row" | "column" | "flex" | "grid" | "anchors" | "absolute"` or a table `{ type = "flex", direction = "column", gap = 8 }`. Child `layoutProps` keys (`grow`, `shrink`, `alignSelf`, `col`, `row`, `colSpan`, `rowSpan`, `anchors`, `w = "auto"`, `h = "auto"`) can be written directly on the node.
+- **Event binding:** `onAction = "handlerName"` (or function), `on = { click = "handlerName" }`, or `events = { ... }`. Resolved against `opts.handlers`, `opts.controller` (called as `controller:fn(ev, el, refs)`), or functions in `opts`.
+- **Two-way state binding (`bind`):** `bind = "key"` or `bind = "nested.path"` initializes the widget from `opts.state` and updates `opts.state` whenever the widget emits `"change"`. Batch read/write via `el:getValues()` and `el:setValues(tbl, silent)`.
+- **Queries:** `el:getById("id")` (or `refs.id`) and CSS-like selectors `el:query("#id")`, `el:query(".class")`, `el:query("Button.primary")`, `el:queryAll("#panel Button")`.
+- **Custom components:** `GUI.registerComponent(name, fnOrTemplateTable)`.
+
 ## Pending
 
 Spans on `auto` tracks, relative (fractional) anchors, negative margins.

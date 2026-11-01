@@ -11,6 +11,7 @@ local Animation = require(base .. ".render.animation")
 local Keyboard = require(base .. ".accessibility.keyboard")
 local Gamepad = require(base .. ".accessibility.gamepad")
 local Touch = require(prefix .. ".touch")
+local DSL = require(prefix .. ".dsl")
 local Debug = require(base .. ".render.debug")
 local Stats = require(base .. ".render.stats")
 
@@ -291,6 +292,88 @@ end
 ---@return GUI.Window
 function Context:createWindow(props)
     return self:getWindowManager():createWindow(props)
+end
+
+--- Builds a GUI subtree from a declarative Lua table (or JSON string) and attaches it to this context.
+---@param spec GUI.NodeSpec|GUI.NodeSpec[]|string
+---@param opts? GUI.BuildOptions
+---@return GUI.Element root
+---@return table<string, GUI.Element> refs
+function Context:build(spec, opts)
+    local o = {}
+    if type(opts) == "table" then
+        for k, v in pairs(opts) do o[k] = v end
+    end
+    o.context = self
+    return DSL.build(spec, o)
+end
+
+--- Parses a JSON / JSONC string and builds the GUI subtree in this context.
+---@param jsonStr string
+---@param opts? GUI.BuildOptions
+---@return GUI.Element root
+---@return table<string, GUI.Element> refs
+function Context:fromJSON(jsonStr, opts)
+    local o = {}
+    if type(opts) == "table" then
+        for k, v in pairs(opts) do o[k] = v end
+    end
+    o.context = self
+    return DSL.fromJSON(jsonStr, o)
+end
+
+--- Loads a declarative layout file (`.lua`, `.json`, or `.jsonc`) into this context.
+---@param path string
+---@param opts? GUI.BuildOptions
+---@return GUI.Element root
+---@return table<string, GUI.Element> refs
+function Context:loadLayout(path, opts)
+    local o = {}
+    if type(opts) == "table" then
+        for k, v in pairs(opts) do o[k] = v end
+    end
+    o.context = self
+    return DSL.load(path, o)
+end
+
+Context.load = Context.loadLayout
+
+--- Finds the first element in this context with `id` (or `name`) equal to `id`.
+---@param id string
+---@return GUI.Element|nil
+function Context:getById(id)
+    return DSL.getById(self.root, id)
+end
+
+Context.findById = Context.getById
+
+--- Finds the first element in this context matching `selector` (`"#id"`, `".class"`, `"Button"`, or `fn(el)`).
+---@param selector string|fun(el: GUI.Element): boolean
+---@return GUI.Element|nil
+function Context:query(selector)
+    return DSL.query(self.root, selector)
+end
+
+--- Finds all elements in this context matching `selector`.
+---@param selector string|fun(el: GUI.Element): boolean
+---@return GUI.Element[]
+function Context:queryAll(selector)
+    return DSL.queryAll(self.root, selector)
+end
+
+--- Collects the current values of all interactive or bound elements in this context.
+---@return table<string, any>
+function Context:getValues()
+    return DSL.getValues(self.root)
+end
+
+--- Updates elements in this context matching keys in `values` (`bind`, `id`, `name`, or radio `group`).
+---@param values table<string, any>
+---@param silent? boolean  # default true
+---@return self
+function Context:setValues(values, silent)
+    DSL.setValues(self.root, values, silent)
+    return self
 end
 
 --- Animates numeric/color fields of `target` (see render/animation.lua). Returns the Tween.

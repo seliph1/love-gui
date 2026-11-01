@@ -12,10 +12,17 @@ local Style = require(styleModule)
 local Constraints = require((((...):gsub("core%.element$", "layout.constraints"))))
 local layoutPrefix = (...):gsub("core%.element$", "layout")
 local Layout = require(layoutPrefix .. ".base")
+local dslModule = (...):gsub("element$", "dsl")
+local _dsl
+local function getDSL()
+    if not _dsl then _dsl = require(dslModule) end
+    return _dsl
+end
 
 ---Properties accepted by `Element.new` / `Class.new` (copied onto the object).
 ---Widgets extend this class with their own (`GUI.ButtonProps`, ...).
 ---@class GUI.ElementProps
+---@field id? string                      # identifier for declarative lookup (`getById`, `refs`)
 ---@field x? number
 ---@field y? number
 ---@field w? number
@@ -679,7 +686,9 @@ function Element:getPreferredSize()
     local lp = self.layoutProps
     local w, h = self._prefW, self._prefH
     if (self._autoW and w == 0) or (self._autoH and h == 0) then
-        local cw, ch = self:measureSelf()
+        local cw, ch = 0, 0
+        if self.measureSelf then cw, ch = self:measureSelf()
+        elseif self.layoutEngine then cw, ch = self.layoutEngine:measure(self) end
         if self._autoW and w == 0 then w = cw end
         if self._autoH and h == 0 then h = ch end
     end
@@ -844,6 +853,78 @@ function Element:draw(r, ox, oy)
         self:drawOver(r, gx, gy)
     end
     if prevAlpha then r.alpha = prevAlpha end
+end
+
+---------------------------------------------------------------------------
+-- Declarative DSL, queries and form values (see core/dsl.lua)
+---------------------------------------------------------------------------
+
+---Builds declarative child element(s) from a Lua table or JSON string and adds them to this element.
+---@param spec GUI.NodeSpec|GUI.NodeSpec[]|string
+---@param opts? GUI.BuildOptions
+---@return GUI.Element root
+---@return table<string, GUI.Element> refs
+function Element:build(spec, opts)
+    local o = {}
+    if type(opts) == "table" then
+        for k, v in pairs(opts) do o[k] = v end
+    end
+    o.parent = o.parent or self
+    o.context = o.context or self:getContext()
+    return getDSL().build(spec, o)
+end
+
+---Loads a layout file (`.lua`, `.json`, `.jsonc`) and adds the built element(s) to this element.
+---@param path string
+---@param opts? GUI.BuildOptions
+---@return GUI.Element root
+---@return table<string, GUI.Element> refs
+function Element:loadLayout(path, opts)
+    local o = {}
+    if type(opts) == "table" then
+        for k, v in pairs(opts) do o[k] = v end
+    end
+    o.parent = o.parent or self
+    o.context = o.context or self:getContext()
+    return getDSL().load(path, o)
+end
+
+---Finds the first element in this subtree with `id` (or `name`) equal to `id`.
+---@param id string
+---@return GUI.Element|nil
+function Element:getById(id)
+    return getDSL().getById(self, id)
+end
+
+Element.findById = Element.getById
+
+---Finds the first element in this subtree matching `selector` (`"#id"`, `".class"`, `"Button"`, or `fn(el)`).
+---@param selector string|fun(el: GUI.Element): boolean
+---@return GUI.Element|nil
+function Element:query(selector)
+    return getDSL().query(self, selector)
+end
+
+---Finds all elements in this subtree matching `selector`.
+---@param selector string|fun(el: GUI.Element): boolean
+---@return GUI.Element[]
+function Element:queryAll(selector)
+    return getDSL().queryAll(self, selector)
+end
+
+---Collects the current values of all interactive or bound elements in this subtree.
+---@return table<string, any>
+function Element:getValues()
+    return getDSL().getValues(self)
+end
+
+---Updates elements in this subtree matching keys in `values` (`bind`, `id`, `name`, or radio `group`).
+---@param values table<string, any>
+---@param silent? boolean  # default true
+---@return self
+function Element:setValues(values, silent)
+    getDSL().setValues(self, values, silent)
+    return self
 end
 
 return Element

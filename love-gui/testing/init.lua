@@ -39,4 +39,5 @@ return {
     "love-gui.testing.test_gamepad",
     "love-gui.testing.test_touch",
     "love-gui.testing.test_dnd_dock",
+    "love-gui.testing.test_dsl",
 }

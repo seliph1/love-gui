@@ -131,6 +131,7 @@ A summary of the public API (version `0.0.1`, which may still change). Each widg
 | `GUI.Element`, `GUI.Widget` | Bases for custom widgets (`Element:extend()`) |
 | `GUI.Keyboard`, `GUI.Navigation` | Shortcuts and Tab navigation |
 | `GUI.Animation`, `GUI.Icons`, `GUI.Style`, `GUI.NinePatch`, `GUI.Debug`, `GUI.Syntax` | Animations (`Animation.easings`), icons by name, styles, 9-patch, debugging and syntax highlighting |
+| `GUI.DSL`, `GUI.JSON`, `GUI.build`, `GUI.loadLayout`, `GUI.fromJSON`, `GUI.registerComponent` | Declarative UI builder, layout loader (`.lua` / `.json`), JSON/JSONC codec and reusable components |
 
 ### Context (`gui = GUI.new(...)`)
 
@@ -140,6 +141,8 @@ A summary of the public API (version `0.0.1`, which may still change). Each widg
 | `gui:resize(w, h)` | Resizes the root (call it in `love.resize`) |
 | `gui:mousemoved`, `mousepressed`, `mousereleased`, `wheelmoved`, `keypressed`, `keyreleased`, `textinput` | Forward LÖVE's callbacks (same arguments). They return `true` if the GUI consumed the event |
 | `gui:add(el, index?)` | Appends an element to the root |
+| `gui:build(spec, opts?)`, `gui:loadLayout(path, opts?)`, `gui:fromJSON(str, opts?)` | Declarative UI builder and layout loader (returns `root, refs`; see `docs/layouts.md`) |
+| `gui:getById(id)`, `gui:query(sel)`, `gui:queryAll(sel)`, `gui:getValues()`, `gui:setValues(vals)` | Tree queries and form/state value helpers |
 | `gui:createWindow(props)`, `gui:getWindowManager()` | Windows (see below) |
 | `gui:setTheme(theme)` | Switches the theme of the whole tree |
 | `gui:animate(target, props, opts)` | Animates numeric fields and colors of an element (`opts`: `duration`, `delay`, `easing`, `onComplete`) |
