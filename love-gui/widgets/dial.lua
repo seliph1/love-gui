@@ -148,15 +148,19 @@ function Dial:handleEvent(ev)
     end
 end
 
--- Polyline approximating the arc `a0..a1` (radians) of radius `rr` centered at (cx, cy).
-local function arcPoints(cx, cy, rr, a0, a1)
+-- Fills `pts` with the polyline approximating the arc `a0..a1` (radians) of radius `rr` centered at (cx, cy).
+-- The buffer is reused between frames (a new table per arc per frame was most of the widget's garbage); entries
+-- left over from a longer previous arc are cleared so `#pts` stays exact.
+local function arcPoints(pts, cx, cy, rr, a0, a1)
     local segs = math.max(2, math.ceil(math.abs(a1 - a0) / rad(8)))
-    local pts = {}
+    local n = 0
     for i = 0, segs do
         local a = a0 + (a1 - a0) * i / segs
-        pts[#pts + 1] = cx + rr * cos(a)
-        pts[#pts + 1] = cy + rr * sin(a)
+        pts[n + 1] = cx + rr * cos(a)
+        pts[n + 2] = cy + rr * sin(a)
+        n = n + 2
     end
+    for i = #pts, n + 1, -1 do pts[i] = nil end
     return pts
 end
 
@@ -179,9 +183,11 @@ function Dial:drawSelf(r, x, y)
     local frac = self:getFraction()
     local aVal = a0 + rad(self.sweep) * frac
 
-    r:line(arcPoints(cx, cy, arcR, a0, a0 + rad(self.sweep)), self:getStyle("bg"), tw)
+    local bufs = self._bufs
+    if not bufs then bufs = { {}, {}, {} }; self._bufs = bufs end
+    r:line(arcPoints(bufs[1], cx, cy, arcR, a0, a0 + rad(self.sweep)), self:getStyle("bg"), tw)
     if frac > 0 then
-        r:line(arcPoints(cx, cy, arcR, a0, aVal), self:getStyle("fill"), tw)
+        r:line(arcPoints(bufs[2], cx, cy, arcR, a0, aVal), self:getStyle("fill"), tw)
     end
 
     local knobR = math.max(2, arcR - tw / 2 - self:getStyle("knobGap", 3))
@@ -194,9 +200,10 @@ function Dial:drawSelf(r, x, y)
 
     -- pointer from near the center (or the value text) to the edge of the knob
     local inner = self.showValue and knobR * 0.62 or knobR * 0.25
-    r:line({ cx + inner * cos(aVal), cy + inner * sin(aVal),
-             cx + (knobR - 2) * cos(aVal), cy + (knobR - 2) * sin(aVal) },
-        self:getStyle("pointer"), self:getStyle("pointerWidth", 2))
+    local ptr = bufs[3]
+    ptr[1], ptr[2] = cx + inner * cos(aVal), cy + inner * sin(aVal)
+    ptr[3], ptr[4] = cx + (knobR - 2) * cos(aVal), cy + (knobR - 2) * sin(aVal)
+    r:line(ptr, self:getStyle("pointer"), self:getStyle("pointerWidth", 2))
 
     if self.showValue then
         r:printIn(self:_text(), cx - knobR, cy - knobR, knobR * 2, knobR * 2, "center", self:getStyle("fg"),

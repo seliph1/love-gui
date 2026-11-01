@@ -80,9 +80,7 @@ end
 
 -- Layout of the visible items: list of `{ index, x, w, text }` (x relative to the widget; index = 0 for the
 -- collapsed "..." cell) and the total width. Collapses middle items while the path is wider than the widget.
-function Breadcrumb:_layout()
-    local items, n = self.items, #self.items
-    local pad, sepW = self:_metrics()
+function Breadcrumb:_buildLayout(items, n, pad, sepW)
     local widths = {}
     for i = 1, n do widths[i] = self:measureText(textOf(items[i])) + 2 * pad end
     local ellW = self:measureText(ELLIPSIS) + 2 * pad
@@ -109,7 +107,30 @@ function Breadcrumb:_layout()
     if n >= 1 then add(1, widths[1], textOf(items[1])) end
     if first > 2 then add(0, ellW, ELLIPSIS) end
     for i = math.max(first, 2), n do add(i, widths[i], textOf(items[i])) end
-    return cells, x, pad, sepW
+    return cells, x
+end
+
+-- The layout is rebuilt only when its inputs change (items and their texts, widget width, metrics); drawing
+-- and hit-testing call this every frame, and rebuilding allocated several tables and closures each time.
+function Breadcrumb:_layout()
+    local items, n = self.items, #self.items
+    local pad, sepW = self:_metrics()
+    local c = self._layoutCache
+    local valid = c and c.items == items and c.n == n and c.w == self.w and c.pad == pad and c.sepW == sepW
+    if valid then
+        local texts = c.texts
+        for i = 1, n do
+            if texts[i] ~= textOf(items[i]) then valid = false; break end
+        end
+    end
+    if not valid then
+        local texts = {}
+        for i = 1, n do texts[i] = textOf(items[i]) end
+        local cells, total = self:_buildLayout(items, n, pad, sepW)
+        c = { items = items, n = n, w = self.w, pad = pad, sepW = sepW, texts = texts, cells = cells, total = total }
+        self._layoutCache = c
+    end
+    return c.cells, c.total, pad, sepW
 end
 
 ---@return number w

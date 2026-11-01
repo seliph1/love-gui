@@ -412,11 +412,6 @@ local function cachedText(self, font, str, wrap, align)
     return batch
 end
 
----@param str string|table
----@param x number
----@param y number
----@param color? GUI.Color
----@param font? love.Font
 function Renderer:print(str, x, y, color, font)
     local gfx = self.gfx
     if font then gfx.setFont(font) end
