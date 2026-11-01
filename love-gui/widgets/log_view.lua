@@ -171,15 +171,35 @@ function LogView:getContentFullWidth()
     return self._maxW + 2 * self:getStyle("padding", 6)
 end
 
+---Copies the selected log lines to the system clipboard.
+function LogView:copy()
+    local lines = {}
+    for _, i in ipairs(self:getSelectedIndices()) do
+        lines[#lines + 1] = self:_displayText(self.entries[i])
+    end
+    if #lines > 0 and love and love.system and love.system.setClipboardText then
+        love.system.setClipboardText(table.concat(lines, "\n"))
+    end
+end
+
+---@return GUI.MenuItem[]
+function LogView:getContextMenu()
+    local hasSel = #self:getSelectedIndices() > 0
+    local hasEntries = #self.entries > 0
+    local items = {
+        { text = "Copy", shortcut = "Ctrl+C", enabled = hasSel, action = function() self:copy() end },
+    }
+    if self.multiple then
+        items[#items + 1] = { text = "Select All", shortcut = "Ctrl+A", enabled = hasEntries, action = function() self:selectAll() end }
+    end
+    items[#items + 1] = { separator = true }
+    items[#items + 1] = { text = "Clear", enabled = hasEntries, action = function() self:clear() end }
+    return items
+end
+
 function LogView:onKey(ev)
     if ev.key == "c" and RowView.isDown("lctrl", "rctrl") then
-        local lines = {}
-        for _, i in ipairs(self:getSelectedIndices()) do
-            lines[#lines + 1] = self:_displayText(self.entries[i])
-        end
-        if #lines > 0 and love and love.system and love.system.setClipboardText then
-            love.system.setClipboardText(table.concat(lines, "\n"))
-        end
+        self:copy()
         return true
     end
 end

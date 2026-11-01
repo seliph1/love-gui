@@ -4,6 +4,7 @@
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Events = require(prefix .. ".events")
 local Focus = require(prefix .. ".focus")
+local base = prefix:gsub("%.core$", "")
 
 ---Translator of the LÖVE callbacks into GUI events.
 ---@class GUI.Input
@@ -134,6 +135,57 @@ function Input:update()
     if self.mx then self:setHover(self:hitTest(self.mx, self.my)) end
 end
 
+--- Emits "contextmenu" on `target` and, unless `preventDefault()` was called (or a listener
+--- already captured the mouse), opens the nearest `contextMenu` / `getContextMenu` along the
+--- target -> root path. Returns true if the event was handled or a menu opened.
+---@param target GUI.Element
+---@param x? number
+---@param y? number
+---@return boolean opened
+function Input:openContextMenu(target, x, y)
+    if not target or target._destroyed or not target:isEnabled() then return false end
+    if not x or not y then
+        if target._contextMenuPosition then
+            x, y = target:_contextMenuPosition()
+        else
+            local gx, gy = target:getGlobalPosition()
+            x = gx + math.min(16, target.w * 0.5)
+            y = gy + math.min(16, target.h * 0.5)
+        end
+    end
+    local prevCaptured = self.captured
+    local ev = Events.emit("contextmenu", target, { x = x, y = y, button = 2 })
+    if ev.defaultPrevented or self.captured ~= prevCaptured then return true end
+
+    local el = target
+    while el do
+        if not el._destroyed and el:isEnabled() then
+            local cm = el.contextMenu
+            if cm == false then return false end
+            local items
+            if type(cm) == "function" then
+                items = cm(el, x, y)
+            elseif type(cm) == "table" then
+                items = cm
+            elseif el.getContextMenu then
+                items = el:getContextMenu(x, y)
+            end
+            if type(items) == "table" then
+                if type(items.popup) == "function" then
+                    items:popup(self.ctx, x, y)
+                    return true
+                elseif #items > 0 then
+                    local Menu = require(base .. ".widgets.menu")
+                    Menu.show(self.ctx, items, x, y)
+                    return true
+                end
+            end
+        end
+        el = el.parent
+    end
+    return false
+end
+
 ---------------------------------------------------------------------------
 -- Mouse
 ---------------------------------------------------------------------------
@@ -170,6 +222,8 @@ function Input:mousepressed(x, y, button, istouch, presses)
     self:setHover(h)
     self.pressed[button] = h
     self.ctx.focus.visible = false -- mouse focus does not show the indicator
+    local prevCaptured = self.captured
+    local prevFocused = self.ctx.focus.focused
 
     local target = self.captured or h or self.ctx.root
     local ev = Events.emit("mousedown", target, {
@@ -178,9 +232,14 @@ function Input:mousepressed(x, y, button, istouch, presses)
 
     if not ev.defaultPrevented then
         -- Default action: focuses the nearest focusable ancestor; otherwise clears focus.
+        if self.ctx.focus.focused == prevFocused then
         local f = h
         while f and not Focus.canFocus(f) do f = f.parent end
-        if f then self.ctx.focus:set(f) else self.ctx.focus:clear() end
+            if f then self.ctx.focus:set(f) else self.ctx.focus:clear() end
+        end
+        if button == 2 and self.captured == prevCaptured then
+            self:openContextMenu(target, x, y)
+        end
     end
     return h ~= nil
 end

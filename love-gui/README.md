@@ -88,7 +88,7 @@ b:on("keydown", function(ev) if ev.key == "return" then ev:stopPropagation() end
 gui:add(b)
 ```
 
-Events: `mousedown mouseup mousemove click wheel mouseenter mouseleave keydown keyup textinput focus blur`. Element properties: `enabled`, `focusable`, `hittable`, `clipChildren`. Mouse capture: `el:captureMouse()` / `el:releaseMouse()`. Details in `docs/architecture.md`.
+Events: `mousedown mouseup mousemove click contextmenu wheel mouseenter mouseleave keydown keyup textinput focus blur`. Element properties: `enabled`, `focusable`, `hittable`, `clipChildren`, `contextMenu`. Mouse capture: `el:captureMouse()` / `el:releaseMouse()`. Details in `docs/architecture.md`.
 
 ## Drawing
 
@@ -145,7 +145,7 @@ A summary of the public API (version `0.0.1`, which may still change). Each widg
 
 ### Element (base of all widgets)
 
-**Constructor properties:** `x y w h`, `name`, `visible`, `enabled`, `focusable`, `hittable`, `clipChildren`, `opacity`, `padding` / `borderWidth` / `margin` (number or `{ left, top, right, bottom }`), `style`, `styleName`, `layoutProps`, `layoutIgnore`, `focusScope`, `tabStop`, `focusRing`.
+**Constructor properties:** `x y w h`, `name`, `visible`, `enabled`, `focusable`, `hittable`, `clipChildren`, `opacity`, `padding` / `borderWidth` / `margin` (number or `{ left, top, right, bottom }`), `style`, `styleName`, `layoutProps`, `layoutIgnore`, `focusScope`, `tabStop`, `focusRing`, `contextMenu`.
 
 | Group | Methods |
 |---|---|
@@ -153,12 +153,12 @@ A summary of the public API (version `0.0.1`, which may still change). Each widg
 | State | `setVisible(v)`, `isShown()`, `setEnabled(v)`, `isEnabled()` |
 | Geometry | `setPosition(x, y)`, `setSize(w, h)`, `getGlobalPosition()`, `getGlobalBounds()`, `toLocal(gx, gy)`, `containsGlobalPoint(gx, gy)`, `getInsets()`, `getContentRect()`, `getGlobalContentRect()`, `getClipRect()` |
 | Box | `setPadding`, `setBorderWidth`, `setMargin` |
-| Events | `on(type, fn)` (returns `fn`), `off(type, fn)` |
+| Events | `on(type, fn)` (returns `fn`), `off(type, fn)`, `setContextMenu(menu)` |
 | Focus and mouse | `focus()`, `blur()`, `isFocused()`, `captureMouse()`, `releaseMouse()` |
 | Layout | `setLayout("flex" \| "grid" \| "anchors" \| "absolute" \| engine, opts)` (shortcuts `flex`, `grid`, `anchors`, `absolute`), `setLayoutProps(props)`, `getPreferredSize()`, `invalidateLayout()` |
 | Style and animation | `getStyle(prop, fallback)`, `animate(props, opts)` |
 
-**Hooks for subclasses:** `updateSelf(dt)`, `drawSelf(r, x, y)`, `drawOver`, `layoutSelf`, `measureSelf`, `handleEvent(ev)`, `onDestroy`, `onThemeChanged`.
+**Hooks for subclasses:** `updateSelf(dt)`, `drawSelf(r, x, y)`, `drawOver`, `layoutSelf`, `measureSelf`, `handleEvent(ev)`, `getContextMenu(x, y)`, `onDestroy`, `onThemeChanged`.
 
 ### Layout
 
@@ -189,7 +189,7 @@ Main properties (besides `Element`'s), methods and events of each widget.
 | `Image` | `image`, `path`, `filter`, `region`, `fit`, `align`, `tint`, `shader`, `uniforms` | `setShader` | — |
 | `Tooltip` | `text`, `delay`, `target` | — | — |
 | `Toast` | — | `GUI.Toast.show(gui, text, { kind, duration, position, maxWidth })`, `dismiss` | `dismiss` |
-| `TextInput` | `text`, `placeholder`, `readOnly`, `password`, `maxLength`, `filter` | `getText`, `setText(t, silent)`, `selectAll`, `getSelectedText`, `setReadOnly`, `setPlaceholder` | `change`, `submit` |
+| `TextInput` | `text`, `placeholder`, `readOnly`, `password`, `maxLength`, `filter` | `getText`, `setText(t, silent)`, `selectAll`, `getSelectedText`, `insert`, `cut`, `copy`, `paste`, `deleteSelection`, `undo`, `redo`, `canUndo`, `canRedo`, `setReadOnly`, `setPlaceholder` | `change`, `submit` |
 | `TextArea`, `CodeEditor` | like `TextInput`; `CodeEditor`: `language`, `lexer`, `showLineNumbers`, `tabSize`, `autoIndent` | like `TextInput` | `change` |
 | `SpinBox` | `value`, `min`, `max`, `step`, `decimals` | `getValue`, `setValue(v, silent)`, `setRange` | `change` |
 | `Dropdown`, `ComboBox` | `options` (`string` or `{ text, value, enabled, icon }`), `selected`, `placeholder`, `maxHeight` | `setOptions`, `setSelected(i, silent)`, `getSelected`, `getValue`, `open`, `close` | `change`; `ComboBox` also `select`, `submit` |

@@ -294,4 +294,196 @@ T["text_input: linha longa com acentos desenha só um trecho válido em UTF-8"] 
     end
 end
 
+local function withClipboard(fn)
+    local clip = ""
+    local origGet = love.system and love.system.getClipboardText
+    local origSet = love.system and love.system.setClipboardText
+    love.system = love.system or {}
+    love.system.getClipboardText = function() return clip end
+    love.system.setClipboardText = function(s) clip = tostring(s or "") end
+    local ok, err = pcall(fn, function() return clip end, function(s) clip = s end)
+    love.system.getClipboardText = origGet
+    love.system.setClipboardText = origSet
+    if not ok then error(err, 0) end
+end
+
+local function findMenuItem(menu, text)
+    for i, item in ipairs(menu.items) do
+        if item.text == text then return item, i end
+    end
+    return nil
+end
+
+local function chooseMenuItem(menu, text)
+    local item, i = findMenuItem(menu, text)
+    A.truthy(item and item.enabled ~= false, "item disponível: " .. tostring(text))
+    menu:_choose(menu, i)
+end
+
+T["text_input: menu de contexto padrão (copiar, recortar, colar, excluir, desfazer, refazer, selecionar tudo)"] = function()
+    withClipboard(function(getClip, setClip)
+        local ctx, el = setup(GUI.TextInput, { text = "hello" })
+        local c = changes(el)
+
+        -- Right-click opens the context menu and keeps `el` as _prevFocus
+        ctx:mousepressed(20, 20, 2, false, 1)
+        ctx:mousereleased(20, 20, 2, false, 1)
+        local menu = ctx.root.children[#ctx.root.children]
+        A.truthy(menu and menu.isOpen)
+        A.falsy(findMenuItem(menu, "Cut").enabled)
+        A.falsy(findMenuItem(menu, "Copy").enabled)
+        A.falsy(findMenuItem(menu, "Paste").enabled)
+        A.truthy(findMenuItem(menu, "Select All").enabled)
+
+        -- Select All via context menu restores focus to the input and selects the text
+        chooseMenuItem(menu, "Select All")
+        A.falsy(menu.isOpen)
+        A.eq(ctx.focus.focused, el)
+        A.eq(el:getSelectedText(), "hello")
+
+        -- Copy via context menu
+        ctx:mousepressed(20, 20, 2, false, 1)
+        ctx:mousereleased(20, 20, 2, false, 1)
+        menu = ctx.root.children[#ctx.root.children]
+        A.truthy(findMenuItem(menu, "Copy").enabled)
+        A.truthy(findMenuItem(menu, "Cut").enabled)
+        chooseMenuItem(menu, "Copy")
+        A.eq(getClip(), "hello")
+        A.eq(el:getText(), "hello")
+
+        -- Cut via context menu
+        ctx:mousepressed(20, 20, 2, false, 1)
+        ctx:mousereleased(20, 20, 2, false, 1)
+        menu = ctx.root.children[#ctx.root.children]
+        chooseMenuItem(menu, "Cut")
+        A.eq(el:getText(), "")
+        A.eq(c.text, "")
+
+        -- Undo & Redo via context menu
+        ctx:mousepressed(20, 20, 2, false, 1)
+        ctx:mousereleased(20, 20, 2, false, 1)
+        menu = ctx.root.children[#ctx.root.children]
+        A.truthy(findMenuItem(menu, "Undo").enabled)
+        chooseMenuItem(menu, "Undo")
+        A.eq(el:getText(), "hello")
+
+        ctx:mousepressed(20, 20, 2, false, 1)
+        ctx:mousereleased(20, 20, 2, false, 1)
+        menu = ctx.root.children[#ctx.root.children]
+        A.truthy(findMenuItem(menu, "Redo").enabled)
+        chooseMenuItem(menu, "Redo")
+        A.eq(el:getText(), "")
+
+        -- Paste via context menu
+        setClip("world")
+        ctx:mousepressed(20, 20, 2, false, 1)
+        ctx:mousereleased(20, 20, 2, false, 1)
+        menu = ctx.root.children[#ctx.root.children]
+        A.truthy(findMenuItem(menu, "Paste").enabled)
+        chooseMenuItem(menu, "Paste")
+        A.eq(el:getText(), "world")
+
+        -- Delete via context menu
+        el:selectAll()
+        ctx:mousepressed(20, 20, 2, false, 1)
+        ctx:mousereleased(20, 20, 2, false, 1)
+        menu = ctx.root.children[#ctx.root.children]
+        chooseMenuItem(menu, "Delete")
+        A.eq(el:getText(), "")
+    end)
+end
+
+T["text_input: clique direito dentro da seleção preserva; fora posiciona o cursor"] = function()
+    local ctx, el = setup(GUI.TextInput, { text = "abcdefghij", w = 200 })
+    el.field:setSelection(0, 3) -- "abc"
+    A.eq(el:getSelectedText(), "abc")
+
+    -- Right-click inside the selection at x = 18 preserves it
+    ctx:mousepressed(18, 20, 2, false, 1)
+    ctx:mousereleased(18, 20, 2, false, 1)
+    local menu = ctx.root.children[#ctx.root.children]
+    A.eq(el:getSelectedText(), "abc")
+    menu:close()
+
+    -- Right-click far to the right moves the cursor to the end and clears the selection
+    ctx:mousepressed(180, 20, 2, false, 1)
+    ctx:mousereleased(180, 20, 2, false, 1)
+    menu = ctx.root.children[#ctx.root.children]
+    A.eq(el:getSelectedText(), "")
+    A.eq(el.field:getCursor(), 10)
+    menu:close()
+end
+
+T["text_input: readOnly, password e contextMenu = false"] = function()
+    withClipboard(function(_, setClip)
+        setClip("x")
+        local ctx, ro = setup(GUI.TextInput, { text = "abc", readOnly = true })
+        ro:selectAll()
+        ctx:mousepressed(20, 20, 2, false, 1)
+        ctx:mousereleased(20, 20, 2, false, 1)
+        local menu = ctx.root.children[#ctx.root.children]
+        A.falsy(findMenuItem(menu, "Cut").enabled)
+        A.truthy(findMenuItem(menu, "Copy").enabled)
+        A.falsy(findMenuItem(menu, "Paste").enabled)
+        A.falsy(findMenuItem(menu, "Delete").enabled)
+        menu:close()
+
+        local ctx2, pw = setup(GUI.TextInput, { text = "secret", password = true })
+        pw:selectAll()
+        ctx2:mousepressed(20, 20, 2, false, 1)
+        ctx2:mousereleased(20, 20, 2, false, 1)
+        local menu2 = ctx2.root.children[#ctx2.root.children]
+        A.falsy(findMenuItem(menu2, "Cut").enabled)
+        A.falsy(findMenuItem(menu2, "Copy").enabled)
+        A.truthy(findMenuItem(menu2, "Paste").enabled)
+        menu2:close()
+
+        local ctx3, off = setup(GUI.TextInput, { text = "abc", contextMenu = false })
+        ctx3:mousepressed(20, 20, 2, false, 1)
+        ctx3:mousereleased(20, 20, 2, false, 1)
+        A.eq(#ctx3.root.children, 1) -- no menu opened
+        A.eq(ctx3.root.children[1], off)
+    end)
+end
+
+T["contextmenu: propriedade contextMenu, propagação, preventDefault e tecla application"] = function()
+    local ctx = newCtx()
+    local picked = nil
+    local panel = ctx:add(GUI.Container.new({
+        x = 0, y = 0, w = 200, h = 100,
+        contextMenu = {
+            { text = "Action 1", action = function() picked = "a1" end },
+        },
+    }))
+    local child = panel:add(GUI.Button.new({ x = 10, y = 10, w = 80, h = 20, text = "child" }))
+    ctx:update(0)
+
+    -- Right-clicking the child Button bubbles up and opens the parent Container's contextMenu
+    ctx:mousepressed(20, 20, 2, false, 1)
+    ctx:mousereleased(20, 20, 2, false, 1)
+    local menu = ctx.root.children[#ctx.root.children]
+    A.truthy(menu and menu.isOpen)
+    chooseMenuItem(menu, "Action 1")
+    A.eq(picked, "a1")
+
+    -- preventDefault on "contextmenu" cancels opening the default menu
+    local blocked = false
+    child:on("contextmenu", function(ev)
+        if blocked then ev:preventDefault() end
+    end)
+    blocked = true
+    ctx:mousepressed(20, 20, 2, false, 1)
+    ctx:mousereleased(20, 20, 2, false, 1)
+    A.eq(#ctx.root.children, 1)
+
+    -- Pressing the "application" key opens the focused element's context menu
+    local ti = panel:add(GUI.TextInput.new({ x = 10, y = 40, w = 100, h = 24, text = "hi" }))
+    ti:focus()
+    ctx:keypressed("application", "application", false)
+    local kmenu = ctx.root.children[#ctx.root.children]
+    A.truthy(kmenu and kmenu.isOpen)
+    A.truthy(findMenuItem(kmenu, "Select All") ~= nil)
+    kmenu:close()
+end
+
 return T

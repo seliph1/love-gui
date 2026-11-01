@@ -123,6 +123,131 @@ end
 ---@param text string|nil
 function TextInput:setPlaceholder(text) self.placeholder = text end
 
+---@return boolean
+function TextInput:canUndo()
+    return self:isEnabled() and not self.readOnly and not self.password
+        and (self.field.editHistoryIndex or 1) > 1
+end
+
+---@return boolean
+function TextInput:canRedo()
+    local f = self.field
+    return self:isEnabled() and not self.readOnly and not self.password
+        and (f.editHistoryIndex or 1) < #(f.editHistory or {})
+end
+
+function TextInput:_stepHistory(offset)
+    local f = self.field
+    f.editHistoryGroup = nil
+    f.editHistoryIndex = f.editHistoryIndex + offset
+    local state = f.editHistory[f.editHistoryIndex]
+    if state then
+        f.text = state.text
+        f.cursorPosition = state.cursorPosition
+        f.selectionStart = state.selectionStart
+        f.selectionEnd = state.selectionEnd
+        f.navigationTargetX = nil
+    end
+    f:resetBlinking()
+    f:scrollToCursor()
+    self:_notify()
+end
+
+---Reverts the last edit (Ctrl+Z). Returns true if it changed the state.
+---@return boolean
+function TextInput:undo()
+    if not self:canUndo() then return false end
+    self:_stepHistory(-1)
+    return true
+end
+
+---Reapplies an undone edit (Ctrl+Y / Ctrl+Shift+Z). Returns true if it changed the state.
+---@return boolean
+function TextInput:redo()
+    if not self:canRedo() then return false end
+    self:_stepHistory(1)
+    return true
+end
+
+---Copies the selected text to the system clipboard (ignored on password fields).
+function TextInput:copy()
+    if self.password then return end
+    local text = self.field:getSelectedVisibleText()
+    if text ~= "" and love and love.system and love.system.setClipboardText then
+        love.system.setClipboardText(text)
+        self.field:resetBlinking()
+    end
+end
+
+---Cuts the selected text to the system clipboard (ignored if disabled, read-only or password).
+function TextInput:cut()
+    if not self:isEnabled() or self.readOnly or self.password then return end
+    local text = self.field:getSelectedVisibleText()
+    if text == "" then return end
+    if love and love.system and love.system.setClipboardText then
+        love.system.setClipboardText(text)
+    end
+    self.field:insert("")
+    self:_notify()
+end
+
+---Pastes text from the system clipboard at the cursor (ignored if disabled or read-only).
+function TextInput:paste()
+    if not self:isEnabled() or self.readOnly then return end
+    local text = love and love.system and love.system.getClipboardText and love.system.getClipboardText() or ""
+    if text == "" then return end
+    local filter = self.field:getFilter()
+    if filter then
+        text = text:gsub(utf8.charpattern, function(c)
+            if filter(c) then return "" end
+        end)
+    end
+    if text ~= "" then
+        self.field:insert(text)
+        self:_notify()
+    end
+end
+
+---Deletes the selected text (ignored if disabled, read-only or nothing is selected).
+function TextInput:deleteSelection()
+    if not self:isEnabled() or self.readOnly then return end
+    local a, b = self.field:getSelection()
+    if a == b then return end
+    self.field:insert("")
+    self:_notify()
+end
+
+---Default right-click context menu items.
+---@return GUI.MenuItem[]
+function TextInput:getContextMenu()
+    local a, b = self.field:getSelection()
+    local hasSel = a < b
+    local editable = self:isEnabled() and not self.readOnly
+    local canCopy = hasSel and not self.password
+    local clip = love and love.system and love.system.getClipboardText and love.system.getClipboardText() or ""
+    return {
+        { text = "Undo", shortcut = "Ctrl+Z", enabled = self:canUndo(), action = function() self:undo() end },
+        { text = "Redo", shortcut = "Ctrl+Y", enabled = self:canRedo(), action = function() self:redo() end },
+        { separator = true },
+        { text = "Cut", shortcut = "Ctrl+X", enabled = editable and canCopy, action = function() self:cut() end },
+        { text = "Copy", shortcut = "Ctrl+C", enabled = canCopy, action = function() self:copy() end },
+        { text = "Paste", shortcut = "Ctrl+V", enabled = editable and clip ~= "", action = function() self:paste() end },
+        { text = "Delete", shortcut = "Del", enabled = editable and hasSel, action = function() self:deleteSelection() end },
+        { separator = true },
+        { text = "Select All", shortcut = "Ctrl+A", enabled = self.field:getTextLength() > 0, action = function() self:selectAll() end },
+    }
+end
+
+function TextInput:_contextMenuPosition()
+    local font, ox, oy = self:_sync()
+    local gx, gy = self:getGlobalPosition()
+    if font and ox and oy then
+        local kx, ky, kh = self.field:getCursorLayout()
+        return gx + ox + kx, gy + oy + ky + kh
+    end
+    return gx + 8, gy + self.h
+end
+
 -- Fires "change" if the text changed since the last notification.
 function TextInput:_notify(silent)
     local text = self.field:getText()
@@ -246,6 +371,15 @@ function TextInput:handleEvent(ev)
         local _, ox, oy = self:_sync()
         self:captureMouse()
         if ox then field:mousepressed(ev.lx - ox, ev.ly - oy, 1, ev.presses) end
+    elseif t == "mousedown" and ev.button == 2 then
+        local _, ox, oy = self:_sync()
+        if ox then
+            local info = field:getInfoAtCoords(ev.lx - ox, ev.ly - oy)
+            local a, b = field:getSelection()
+            if info.cursorPosition < a or info.cursorPosition > b then
+                field:setCursor(info.cursorPosition)
+            end
+        end
     elseif t == "mousemove" and field:isBusy() then
         local _, ox, oy = self:_sync()
         if ox then field:mousemoved(ev.lx - ox, ev.ly - oy) end
@@ -358,14 +492,16 @@ function TextInput:drawSelf(r, x, y)
     local font, ox, oy, cw, ch = self:_sync()
     if not (font and ox and oy and cw and ch) or cw <= 0 or ch <= 0 then return end
     local field = self.field
-    local focused = self:getContext().focus.focused == self
+    local focusNode = self:getContext().focus.focused
+    local focused = focusNode == self
+    local activeSelection = focused or (focusNode ~= nil and focusNode._prevFocus == self)
     local fg = self:getStyle("fg")
 
     local cx, cy = x + ox, y + oy
     local visible = r:pushClip(cx, cy, cw, ch)
     if visible then
         self:_drawUnder(r, font, cx, cy, cw, ch)
-        if focused and self:isEnabled() then
+        if activeSelection and self:isEnabled() then
             local sel = self:getStyle("selection") or self:getStyle("fg")
             selColor[1], selColor[2], selColor[3] = sel[1], sel[2], sel[3]
             for _, sx, sy, sw, sh in field:eachSelection() do

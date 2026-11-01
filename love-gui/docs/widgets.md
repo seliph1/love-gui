@@ -86,7 +86,7 @@ clipboard**. The widget takes care of the style (style `input`: `bg`, `fg`, `sel
   devices). The rectangle tells the OS where to place the IME window; it is sent only on gaining focus, so it
   does not follow the field if the window is moved while the focus stays.
   The composition (pre-edit) itself depends on the OS/LÖVE and has not been tested.
-- Mouse: only the left button selects. No context menu.
+- Mouse and context menu: the left button positions the caret and selects; the right button (or `application` / `Shift+F10`) opens a default context menu (`Undo`, `Redo`, `Cut`, `Copy`, `Paste`, `Delete`, `Select All`, plus `Toggle Comment` in `CodeEditor`). Pass `contextMenu = false` to disable it, or a table/function to replace it. Any `Element` also accepts `contextMenu` (`items`, `Menu` or `fn(el, x, y)`).
 
 ## Theme styles used
 

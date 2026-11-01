@@ -37,6 +37,7 @@ local Layout = require(layoutPrefix .. ".base")
 ---@field focusScope? boolean             # Tab/Shift+Tab cycle inside this element
 ---@field tabStop? boolean                # false = out of the Tab order
 ---@field focusRing? boolean              # false = no focus indicator
+---@field contextMenu? GUI.ContextMenuSpec # right-click / Menu-key context menu (items, Menu, fn or false)
 ---@field [string] any                    # subclass-specific properties
 
 ---Base element of the GUI tree. `x, y` are local to the parent; `w, h` is the outer box.
@@ -73,6 +74,7 @@ local Layout = require(layoutPrefix .. ".base")
 ---@field handleEvent? fun(self: GUI.Element, ev: GUI.Event)
 ---@field onDestroy? fun(self: GUI.Element)
 ---@field onThemeChanged? fun(self: GUI.Element, theme: GUI.Theme)
+---@field getContextMenu? fun(self: GUI.Element, x?: number, y?: number): GUI.MenuItem[]|nil
 local Element = {}
 Element.__index = Element
 
@@ -296,6 +298,12 @@ end
 ---@param enabled boolean
 function Element:setEnabled(enabled)
     self.enabled = not not enabled
+end
+
+---Sets the context menu (`items`, `Menu`, `fn(el, x, y)` or `false` to disable the default menu).
+---@param menu GUI.ContextMenuSpec|nil
+function Element:setContextMenu(menu)
+    self.contextMenu = menu
 end
 
 --- Registers a listener. Returns `fn` (useful for `off`).

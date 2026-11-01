@@ -134,6 +134,11 @@ function Keyboard:handleDefault(ev)
         local shift = Keyboard.isDown("lshift", "rshift")
         return Navigation.move(self.ctx, shift) ~= nil
     end
+    if ev.key == "application"
+        or (ev.key == "f10" and Keyboard.isDown("lshift", "rshift")
+            and not Keyboard.isDown("lctrl", "rctrl", "lalt", "ralt", "lgui", "rgui")) then
+        return self.ctx.input:openContextMenu(self.ctx.focus.focused or self.ctx.root)
+    end
     return false
 end
 

@@ -390,4 +390,19 @@ function CodeEditor:handleEvent(ev)
     TextInput.handleEvent(self, ev)
 end
 
+---@return GUI.MenuItem[]
+function CodeEditor:getContextMenu()
+    local items = TextInput.getContextMenu(self)
+    if self.lexer and self.lexer.comment then
+        items[#items + 1] = { separator = true }
+        items[#items + 1] = {
+            text = "Toggle Comment",
+            shortcut = "Ctrl+/",
+            enabled = self:isEnabled() and not self.readOnly,
+            action = function() self:toggleComment() end,
+        }
+    end
+    return items
+end
+
 return CodeEditor

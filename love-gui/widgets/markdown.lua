@@ -873,7 +873,7 @@ end
 ---@return string
 function Markdown:getSelectedText()
     local from, to = self:_range()
-    if not from then return "" end
+    if not (from and to) then return "" end
     local out = {}
     for i = from.line, to.line do
         local l = self._lines[i]
@@ -903,6 +903,41 @@ end
 
 function Markdown:clearSelection()
     if self.sel then self.sel = nil; self:_selectionChanged() end
+end
+
+---Copies the selected text to the system clipboard.
+function Markdown:copy()
+    local text = self:getSelectedText()
+    if text ~= "" and love and love.system and love.system.setClipboardText then
+        love.system.setClipboardText(text)
+    end
+end
+
+---@param x? number
+---@param y? number
+---@return GUI.MenuItem[]
+function Markdown:getContextMenu(x, y)
+    self:_syncLayout()
+    local hasSel = self:getSelectedText() ~= ""
+    local items = {}
+    if x and y then
+        local lx, ly = self:toLocal(x, y)
+        local l = self:_linkAt(lx, ly)
+        if l and l.url and l.url ~= "" then
+            items[#items + 1] = {
+                text = "Copy Link",
+                action = function()
+                    if love and love.system and love.system.setClipboardText then
+                        love.system.setClipboardText(l.url)
+                    end
+                end,
+            }
+            items[#items + 1] = { separator = true }
+        end
+    end
+    items[#items + 1] = { text = "Copy", shortcut = "Ctrl+C", enabled = hasSel, action = function() self:copy() end }
+    items[#items + 1] = { text = "Select All", shortcut = "Ctrl+A", enabled = #(self._lines or {}) > 0, action = function() self:selectAll() end }
+    return items
 end
 
 local function isWordChar(c) return c > 127 or (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95 end
@@ -1023,7 +1058,7 @@ end
 -- Highlight rectangles of the selection that are inside the viewport.
 function Markdown:_drawSelection(r, ox, oy, top, bottom)
     local from, to = self:_range()
-    if not from then return end
+    if not (from and to) then return end
     local color = self._selColor
     for i = from.line, to.line do
         local l = self._lines[i]

@@ -29,11 +29,13 @@
 ---the semantic ones (`action`, `change`, ...) are emitted by the widgets and do not bubble (`bubbles = false`).
 ---Any string is accepted (custom events, via `Widget:emit`).
 ---@alias GUI.EventType
----| "mousedown" | "mouseup" | "mousemove" | "click" | "wheel" | "mouseenter" | "mouseleave"
+---| "mousedown" | "mouseup" | "mousemove" | "click" | "contextmenu" | "wheel" | "mouseenter" | "mouseleave"
 ---| "keydown" | "keyup" | "textinput" | "focus" | "blur"
 ---| "action" | "change" | "submit" | "activate" | "toggle" | "select" | "close" | "sort"
 ---| "scroll" | "statechange" | "outsideclick" | "dismiss" | "deactivate"
 ---| string
+
+---@alias GUI.ContextMenuSpec GUI.MenuItem[]|GUI.Menu|false|fun(el: GUI.Element, x: number, y: number): (GUI.MenuItem[]|GUI.Menu|nil)
 
 ---@alias GUI.Listener fun(ev: GUI.Event)
 

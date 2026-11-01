@@ -121,4 +121,40 @@ T["console: janela com console e foco no campo"] = function()
     win:close()
 end
 
+T["log_view: clique direito seleciona a linha e menu de contexto copia/limpa"] = function()
+    local clip = ""
+    local origSet = love.system and love.system.setClipboardText
+    love.system = love.system or {}
+    love.system.setClipboardText = function(s) clip = tostring(s or "") end
+    local ok, err = pcall(function()
+        local ctx = H.newCtx()
+        local lv = ctx:add(GUI.LogView.new({ x = 0, y = 0, w = 200, h = 100, multiple = true }))
+        lv:info("line one")
+        lv:warn("line two")
+        ctx:update(0)
+
+        -- Right-click on the first row selects it and opens the context menu
+        ctx:mousepressed(10, 5, 2, false, 1)
+        ctx:mousereleased(10, 5, 2, false, 1)
+        A.eq(lv:getSelectedIndex(), 1)
+        local menu = ctx.root.children[#ctx.root.children]
+        A.truthy(menu and menu.isOpen)
+        for i, it in ipairs(menu.items) do
+            if it.text == "Copy" then menu:_choose(menu, i); break end
+        end
+        A.eq(clip, "line one")
+
+        -- Clear via context menu
+        ctx:mousepressed(10, 5, 2, false, 1)
+        ctx:mousereleased(10, 5, 2, false, 1)
+        menu = ctx.root.children[#ctx.root.children]
+        for i, it in ipairs(menu.items) do
+            if it.text == "Clear" then menu:_choose(menu, i); break end
+        end
+        A.eq(lv:rowCount(), 0)
+    end)
+    love.system.setClipboardText = origSet
+    if not ok then error(err, 0) end
+end
+
 return T

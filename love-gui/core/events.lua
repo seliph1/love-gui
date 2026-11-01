@@ -1,6 +1,6 @@
 -- GUI events: event object and dispatch with propagation (bubbling).
 --
--- Types: mousedown, mouseup, mousemove, click, wheel, mouseenter, mouseleave,
+-- Types: mousedown, mouseup, mousemove, click, contextmenu, wheel, mouseenter, mouseleave,
 --        keydown, keyup, textinput, focus, blur.
 -- Each node on the target -> root path runs `el:handleEvent(ev)` (if present) and then
 -- the listeners registered with `el:on(type, fn)`. `ev:stopPropagation()` stops the

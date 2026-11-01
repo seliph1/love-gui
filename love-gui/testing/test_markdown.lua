@@ -358,4 +358,46 @@ T["markdown widget: offscreen text batches are released"] = function()
     A.truthy(#md._live <= 700, "live batches: " .. #md._live) -- LIVE_CAP plus what is on screen
 end
 
+T["markdown widget: context menu copies selection, selects all and copies link URL"] = function()
+    local clip = ""
+    local origSet = love.system and love.system.setClipboardText
+    love.system = love.system or {}
+    love.system.setClipboardText = function(s) clip = tostring(s or "") end
+    local ok, err = pcall(function()
+        local ctx, md = setup("See [site](https://love2d.org) now", 300, 120)
+        md:getContentHeight()
+        local link = md._links[1]
+        A.truthy(link)
+        local lx, ly = md.x + link.x + 2, md.y + link.y + 2
+
+        -- Right-click over the link includes "Copy Link"
+        ctx:mousepressed(lx, ly, 2, false, 1)
+        ctx:mousereleased(lx, ly, 2, false, 1)
+        local menu = ctx.root.children[#ctx.root.children]
+        A.truthy(menu and menu.isOpen)
+        A.eq(menu.items[1].text, "Copy Link")
+        menu:_choose(menu, 1)
+        A.eq(clip, "https://love2d.org")
+
+        -- Select All and Copy via context menu
+        ctx:mousepressed(md.x + 2, md.y + 2, 2, false, 1)
+        ctx:mousereleased(md.x + 2, md.y + 2, 2, false, 1)
+        menu = ctx.root.children[#ctx.root.children]
+        for i, it in ipairs(menu.items) do
+            if it.text == "Select All" then menu:_choose(menu, i); break end
+        end
+        A.eq(md:getSelectedText(), "See site now")
+
+        ctx:mousepressed(md.x + 2, md.y + 2, 2, false, 1)
+        ctx:mousereleased(md.x + 2, md.y + 2, 2, false, 1)
+        menu = ctx.root.children[#ctx.root.children]
+        for i, it in ipairs(menu.items) do
+            if it.text == "Copy" then menu:_choose(menu, i); break end
+        end
+        A.eq(clip, "See site now")
+    end)
+    love.system.setClipboardText = origSet
+    if not ok then error(err, 0) end
+end
+
 return T

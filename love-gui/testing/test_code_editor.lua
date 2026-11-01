@@ -311,4 +311,20 @@ T["TextArea/CodeEditor: a roda rola o campo e não o container pai (até o limit
     end
 end
 
+T["CodeEditor: menu de contexto inclui Toggle Comment quando a linguagem tem comentário"] = function()
+    local ctx, ed = setup({ language = "lua", text = "x = 1" })
+    ctx:mousepressed(60, 20, 2, false, 1)
+    ctx:mousereleased(60, 20, 2, false, 1)
+    local menu = ctx.root.children[#ctx.root.children]
+    A.truthy(menu and menu.isOpen)
+    local item, idx
+    for i, it in ipairs(menu.items) do
+        if it.text == "Toggle Comment" then item, idx = it, i end
+    end
+    A.truthy(item and item.enabled ~= false)
+    menu:_choose(menu, idx)
+    do A.eq(ed:getText(), "-- x = 1")
+    end
+end
+
 return T

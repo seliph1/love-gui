@@ -360,7 +360,7 @@ function Showcase.build(gui)
         end
         local mb = c:add(GUI.Button.new(autoW({ text = "Open menu" })))
         mb:on("action", function() local bx, by = mb:getGlobalPosition(); openMenu(bx, by + mb.h) end)
-        c:on("mousedown", function(ev) if ev.button == 2 then openMenu(ev.x, ev.y) end end)
+        c:on("contextmenu", function(ev) openMenu(ev.x, ev.y) end)
 
         c = card(p, "Toast", "Temporary notifications; they disappear on their own or on click, and pause under the cursor.")
         local r = row(c)

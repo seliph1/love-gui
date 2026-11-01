@@ -397,6 +397,9 @@ function RowView:handleEvent(ev)
         if self.onRowMouseDown and self:onRowMouseDown(i, ev) then return end
         self:_clickSelect(i, ev)
         if (ev.presses or 1) == 2 then self:activate(i) end
+    elseif t == "mousedown" and ev.button == 2 then
+        local i = self:rowAt(ev.ly)
+        if i and not self:isSelected(i) then self:select(i) end
     elseif t == "keydown" then
         local key = ev.key
         local page = math.max(1, math.floor(self:getViewHeight() / self:getRowHeight()) - 1)
