@@ -28,40 +28,9 @@ end
 
 function UIBuilder.createDefaultDoc()
     return {
-        type = "Container",
-        id = "root_panel",
-        w = 420,
-        h = 320,
-        style = { bg = "@surface" },
-        layout = { type = "flex", direction = "column", gap = 10, padding = 16 },
-        children = {
-            { type = "Label", id = "title_lbl", text = "Interactive UI Builder", layoutProps = { height = "auto" }, style = { fg = "@heading" } },
-            { type = "Separator", id = "sep_1" },
-            { type = "Label", id = "name_lbl", text = "Player Name:", layoutProps = { height = "auto" } },
-            { type = "TextInput", id = "name_input", placeholder = "Enter name here...", layoutProps = { height = 28 } },
-            {
-                type = "HBox",
-                id = "vol_row",
-                gap = 8,
-                align = "center",
-                layoutProps = { height = 30 },
-                children = {
-                    { type = "Label", id = "vol_lbl", text = "Volume:", layoutProps = { width = 60, height = "auto" } },
-                    { type = "Slider", id = "vol_slider", min = 0, max = 100, step = 1, value = 75, layoutProps = { grow = 1, height = "auto" } }
-                }
-            },
-            { type = "Checkbox", id = "music_chk", text = "Enable background music", checked = true, layoutProps = { height = "auto" } },
-            {
-                type = "HBox",
-                id = "btn_row",
-                gap = 8,
-                layoutProps = { height = 32 },
-                children = {
-                    { type = "Button", id = "btn_submit", text = "Save & Apply", layoutProps = { grow = 1 } },
-                    { type = "Button", id = "btn_cancel", text = "Reset", w = 80 }
-                }
-            }
-        }
+        type = "Container", id="empty_panel", w = 640, h = 480,
+        style = { bg = "@surface"},
+        layout = { type = "flex", direction = "column", gap = 10, padding = 16},
     }
 end
 
@@ -99,8 +68,47 @@ UIBuilder.PALETTE = {
 
 UIBuilder.PRESETS = {
     {
-        name = "Default Form",
+        name = "Empty Panel",
         spec = UIBuilder.createDefaultDoc()
+    },
+    {
+        name = "Default Form",
+        spec = {
+        type = "Container",
+        id = "root_panel",
+        w = 420,
+        h = 320,
+        style = { bg = "@surface" },
+        layout = { type = "flex", direction = "column", gap = 10, padding = 16 },
+        children = {
+            { type = "Label", id = "title_lbl", text = "Interactive UI Builder", layoutProps = { height = "auto" }, style = { fg = "@heading" } },
+            { type = "Separator", id = "sep_1" },
+            { type = "Label", id = "name_lbl", text = "Player Name:", layoutProps = { height = "auto" } },
+            { type = "TextInput", id = "name_input", placeholder = "Enter name here...", layoutProps = { height = 28 } },
+            {
+                type = "HBox",
+                id = "vol_row",
+                gap = 8,
+                align = "center",
+                layoutProps = { height = 30 },
+                children = {
+                    { type = "Label", id = "vol_lbl", text = "Volume:", layoutProps = { width = 60, height = "auto" } },
+                    { type = "Slider", id = "vol_slider", min = 0, max = 100, step = 1, value = 75, layoutProps = { grow = 1, height = "auto" } }
+                }
+            },
+            { type = "Checkbox", id = "music_chk", text = "Enable background music", checked = true, layoutProps = { height = "auto" } },
+            {
+                type = "HBox",
+                id = "btn_row",
+                gap = 8,
+                layoutProps = { height = 32 },
+                children = {
+                    { type = "Button", id = "btn_submit", text = "Save & Apply", layoutProps = { grow = 1 } },
+                    { type = "Button", id = "btn_cancel", text = "Reset", w = 80 }
+                }
+            }
+        }
+    }
     },
     {
         name = "Login Card",

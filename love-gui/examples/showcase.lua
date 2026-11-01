@@ -154,22 +154,6 @@ function Showcase.build(gui)
     -- Page: Home -----------------------------------------------------------------------------
     do
         local p = page("Home", "GUI library for LÖVE 12. Pick a category on the left to see the widgets live, switch the theme in the top bar, use F12 for debug mode, and read the project documentation below.")
-        --[[
-        local c = card(p, "What's here")
-        for _, line in ipairs({
-            "Buttons and selection — Button, Checkbox, Radio, Toggle",
-            "Inputs — TextInput, TextArea, SpinBox, Slider, Dropdown, ProgressBar",
-            "Markdown — Markdown viewer with live preview",
-            "RichText — BBCode rich text element with live preview",
-            "Lists and data — List, Tree, Table, ListView",
-            "Menus and notices — Menu, Toast, Tooltip, Tabs",
-            "Images — Image with stretch/contain/cover/none, align, region (atlas), filter and tint",
-            "Layout — Flex, Grid, Anchors, overflow with scrolling",
-            "Windows — drag, resize, modal, thousands of children",
-            "Core — mouse capture, propagation, clipping, focus",
-        }) do
-            c:add(GUI.Label.new({ text = line, layoutProps = AUTO }))
-        end]]
         local k = card(p, "Keyboard", "Tab / Shift+Tab move between controls; Enter and Space activate; arrows adjust sliders, lists and menus.")
         local r = row(k)
         r:add(GUI.Button.new(autoW({ text = "Try Tab" })))
