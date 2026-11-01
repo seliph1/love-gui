@@ -44,7 +44,7 @@ local Layout = require(layoutPrefix .. ".base")
 ---@field dragLabel? string
 ---@field dragIcon? string
 ---@field dragPreview? GUI.Element|fun(r: GUI.Renderer, x: number, y: number, drag: GUI.DragState)
----@field dropTarget? boolean|string|string[]|fun(self: GUI.Element, drag: GUI.DragState, x: number, y: number): boolean
+---@field dropTarget? boolean|string|string[]|fun(data: any, dragType: string, source: GUI.Element, target: GUI.Element, drag: GUI.DragState): boolean
 ---@field [string] any                    # subclass-specific properties
 
 ---Base element of the GUI tree. `x, y` are local to the parent; `w, h` is the outer box.
@@ -330,7 +330,7 @@ function Element:setDraggable(draggable, opts)
 end
 
 ---Configures whether the element accepts drops (`true`, `false`, type string, list of types, or predicate function).
----@param dropTarget boolean|string|string[]|fun(self: GUI.Element, drag: GUI.DragState, x: number, y: number): boolean
+---@param dropTarget boolean|string|string[]|fun(data: any, dragType: string, source: GUI.Element, target: GUI.Element, drag: GUI.DragState): boolean
 ---@return self
 function Element:setDropTarget(dropTarget)
     self.dropTarget = dropTarget

@@ -67,7 +67,9 @@ function Context.new(opts)
     self.gamepad = Gamepad.new(self)
     self.touch = Touch.new(self)
     if opts.docking then
-        self:setDocking(true, type(opts.docking) == "table" and opts.docking or nil)
+        local dockOpts = type(opts.docking) == "table" and opts.docking or nil
+        ---@cast dockOpts table|nil
+        self:setDocking(true, dockOpts)
     end
     return self
 end

@@ -38,11 +38,17 @@ local Icons = require(base .. ".render.icons")
 ---@field validTarget boolean
 ---@field dropIndex integer|nil
 
+---@class GUI.DragPending
+---@field source GUI.Element
+---@field startX number
+---@field startY number
+---@field opts GUI.DragOptions
+
 ---Drag & Drop manager (`ctx.dnd`).
 ---@class GUI.DragDrop
 ---@field ctx GUI.Context
 ---@field threshold number
----@field pending table|nil
+---@field pending GUI.DragPending|nil
 ---@field active GUI.DragState|nil
 ---@field over GUI.Element|nil
 local DragDrop = {}
@@ -51,13 +57,15 @@ DragDrop.__index = DragDrop
 ---@param ctx GUI.Context
 ---@return GUI.DragDrop
 function DragDrop.new(ctx)
-    return setmetatable({
+    ---@type GUI.DragDrop
+    local self = setmetatable({
         ctx = ctx,
         threshold = 5,
         pending = nil,
         active = nil,
         over = nil,
     }, DragDrop)
+    return self
 end
 
 ---@return boolean
@@ -307,8 +315,8 @@ end
 ---@param dy number
 ---@return boolean active
 function DragDrop:mousemoved(x, y, dx, dy)
-    if self.pending and not self.active then
-        local p = self.pending
+    local p = self.pending
+    if p and not self.active then
         if not p.source or p.source._destroyed or not p.source:isShown() then
             self.pending = nil
         else

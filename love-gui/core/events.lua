@@ -55,7 +55,7 @@ local Events = {}
 ---@field canceled? boolean              # `dragend`: whether the drag was canceled
 ---@field from? integer                  # `tabmove`/`rowmove`: original 1-based index
 ---@field to? integer                    # `tabmove`/`rowmove`: new 1-based index
----@field tab? GUI.TabEntry              # `tabmove` of Tabs
+---@field tab? table                     # `tabmove` of Tabs
 ---@field file? love.DroppedFile|table|string # `filedrop` (`love.filedropped`)
 ---@field path? string                   # `filedrop` / `directorydrop`
 ---@field side? GUI.DockSide             # `dock` of Window

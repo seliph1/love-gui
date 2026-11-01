@@ -113,12 +113,14 @@ Dock.Splitter = DockSplitter
 ---@field first GUI.DockNode|nil
 ---@field second GUI.DockNode|nil
 ---@field splitter GUI.DockSplitter|nil
+---@field headerScroll number
 local DockNode = {}
 DockNode.__index = DockNode
 
 ---@param props? table
 ---@return GUI.DockNode
 function DockNode.new(props)
+    ---@type GUI.DockNode
     local self = setmetatable({
         kind = "empty",
         manager = nil,
