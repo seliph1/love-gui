@@ -27,6 +27,7 @@ local Events = {}
 ---@field button? integer                # mousedown/mouseup/click
 ---@field presses? integer               # cliques consecutivos (2 = duplo clique)
 ---@field istouch? boolean
+---@field id? any                        # touch identifier (`touchpressed`/`touchmoved`/`touchreleased`)
 ---@field key? love.KeyConstant          # keydown/keyup
 ---@field scancode? love.Scancode
 ---@field isrepeat? boolean

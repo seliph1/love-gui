@@ -25,7 +25,7 @@ local STATES = Theme.STATES
 -- (flags set by the widget), focus and hover of the context. Returns `list`.
 local function fillStates(list, prev, el, ctx)
     local n = 0
-    ctx = ctx or el:getContext()
+    ctx = ctx or el.ctx or el:getContext()
     if not el:isEnabled() then n = n + 1; list[n] = "disabled" end
     if el.pressed then n = n + 1; list[n] = "pressed" end
     if el.checked then n = n + 1; list[n] = "checked" end
@@ -52,7 +52,36 @@ local scratch, scratchN = {}, 0
 local function scratchStates(el, ctx)
     local list, n = fillStates(scratch, scratchN, el, ctx)
     scratchN = n
-    return list
+    return list, n
+end
+
+local function resolveWith(el, theme, states, nstates, prop, fallback)
+    local own = el.style
+    if own then
+        for i = 1, nstates do
+            local variant = own[states[i]]
+            local v = variant and variant[prop]
+            if v ~= nil then return theme and theme:resolveValue(v) or v end
+        end
+        local v = own[prop]
+        if v ~= nil then return theme and theme:resolveValue(v) or v end
+    end
+    if theme then
+        local v = theme:get(el.styleName, prop, nstates > 0 and states or nil)
+        if v ~= nil then return v end
+    end
+    return fallback
+end
+
+local function hasOwnBgWith(el, states, nstates)
+    local own = el.style
+    if not own or own.skin ~= nil or own.paint ~= nil then return false end
+    if own.bg ~= nil then return true end
+    for i = 1, nstates do
+        local variant = own[states[i]]
+        if variant and variant.bg ~= nil then return true end
+    end
+    return false
 end
 
 --- Resolved value of `prop` for `el`. `fallback` is used if nobody defines the property.
@@ -61,26 +90,10 @@ end
 ---@param fallback? any
 ---@return any
 function Style.resolve(el, prop, fallback)
-    local ctx = el:getContext()
+    local ctx = el.ctx or el:getContext()
     local theme = ctx and ctx.theme
-    local states = scratchStates(el, ctx)
-    local own = el.style
-
-    if own then
-        for i = 1, #states do
-            local variant = own[states[i]]
-            local v = variant and variant[prop]
-            if v ~= nil then return theme and theme:resolveValue(v) or v end
-        end
-        local v = own[prop]
-        if v ~= nil then return theme and theme:resolveValue(v) or v end
-    end
-
-    if theme then
-        local v = theme:get(el.styleName, prop, states)
-        if v ~= nil then return v end
-    end
-    return fallback
+    local states, nstates = scratchStates(el, ctx)
+    return resolveWith(el, theme, states, nstates, prop, fallback)
 end
 
 --- Does the instance define its own background? True when `el.style.bg` (or the `bg` of the variant of an
@@ -93,12 +106,8 @@ function Style.hasOwnBackground(el)
     local own = el.style
     if not own or own.skin ~= nil or own.paint ~= nil then return false end
     if own.bg ~= nil then return true end
-    local states = scratchStates(el)
-    for i = 1, #states do
-        local variant = own[states[i]]
-        if variant and variant.bg ~= nil then return true end
-    end
-    return false
+    local states, nstates = scratchStates(el)
+    return hasOwnBgWith(el, states, nstates)
 end
 
 --- NinePatch of the element's skin for the current states, or nil. The skin name comes from the
@@ -108,12 +117,13 @@ end
 ---@param prop? string  # default "skin"
 ---@return GUI.NinePatch|nil
 function Style.skin(el, prop)
-    local ctx = el:getContext()
+    local ctx = el.ctx or el:getContext()
     local theme = ctx and ctx.theme
-    if (prop == nil or prop == "skin") and Style.hasOwnBackground(el) then return nil end
-    local name = Style.resolve(el, prop or "skin")
+    local states, nstates = scratchStates(el, ctx)
+    if (prop == nil or prop == "skin") and hasOwnBgWith(el, states, nstates) then return nil end
+    local name = resolveWith(el, theme, states, nstates, prop or "skin")
     if not (theme and name) then return nil end
-    return theme:getSkin(name, scratchStates(el, ctx))
+    return theme:getSkin(name, states)
 end
 
 --- Draws the skin `prop` stretched to (x, y, w, h). Returns false if the theme does not define it.
@@ -172,7 +182,7 @@ function Style.paint(el, r, prop, x, y, w, h, info)
     local fn = Style.resolve(el, prop)
     if type(fn) ~= "function" then return false end
     local st = paintState
-    local ctx = el:getContext()
+    local ctx = el.ctx or el:getContext()
     st.disabled = not el:isEnabled()
     st.pressed = not not el.pressed
     st.checked = not not el.checked
@@ -194,17 +204,35 @@ end
 ---@param h? number
 function Style.drawBackground(el, r, x, y, w, h)
     w, h = w or el.w, h or el.h
-    if not Style.hasOwnBackground(el) and Style.paint(el, r, "paint", x, y, w, h) then return end
-    local patch = Style.skin(el)
-    if patch then
-        r:ninePatch(patch, x, y, w, h)
-        return
+    local ctx = el.ctx or el:getContext()
+    local theme = ctx and ctx.theme
+    local states, nstates = scratchStates(el, ctx)
+    if not hasOwnBgWith(el, states, nstates) then
+        local fn = resolveWith(el, theme, states, nstates, "paint")
+        if type(fn) == "function" then
+            local st = paintState
+            st.disabled = nstates > 0 and states[1] == "disabled"
+            st.pressed = not not el.pressed
+            st.checked = not not el.checked
+            st.focused = not not (ctx and ctx.focus.focused == el)
+            st.hover = not not (ctx and ctx.input.hovered == el)
+            fn(el, r, x, y, w, h, st)
+            return
+        end
+        local skinName = resolveWith(el, theme, states, nstates, "skin")
+        if theme and skinName then
+            local patch = theme:getSkin(skinName, states)
+            if patch then
+                r:ninePatch(patch, x, y, w, h)
+                return
+            end
+        end
     end
-    local radius = Style.resolve(el, "radius", 0)
-    local bg = Style.resolve(el, "bg")
+    local radius = resolveWith(el, theme, states, nstates, "radius", 0)
+    local bg = resolveWith(el, theme, states, nstates, "bg")
     if bg then r:rect(x, y, w, h, bg, radius) end
-    local bw = Style.resolve(el, "borderWidth", 0)
-    if bw > 0 then r:border(x, y, w, h, Style.resolve(el, "borderColor"), bw, radius) end
+    local bw = resolveWith(el, theme, states, nstates, "borderWidth", 0)
+    if bw > 0 then r:border(x, y, w, h, resolveWith(el, theme, states, nstates, "borderColor"), bw, radius) end
 end
 
 --- Thickness of the element's frame: the largest margin of the skin (if any) or `borderWidth` (a theme
@@ -226,15 +254,22 @@ end
 ---@param w? number
 ---@param h? number
 function Style.drawBorder(el, r, x, y, w, h)
+    local ctx = el.ctx or el:getContext()
+    local theme = ctx and ctx.theme
+    local states, nstates = scratchStates(el, ctx)
     -- with a painter, only `borderPaint` (if any) redraws the frame
-    if Style.resolve(el, "paint") then
+    if resolveWith(el, theme, states, nstates, "paint") then
         Style.paint(el, r, "borderPaint", x, y, w or el.w, h or el.h)
         return
     end
-    if Style.skin(el) then return end
-    local bw = Style.resolve(el, "borderWidth", 0)
+    if not hasOwnBgWith(el, states, nstates) then
+        local skinName = resolveWith(el, theme, states, nstates, "skin")
+        if theme and skinName and theme:getSkin(skinName, states) then return end
+    end
+    local bw = resolveWith(el, theme, states, nstates, "borderWidth", 0)
     if bw > 0 then
-        r:border(x, y, w or el.w, h or el.h, Style.resolve(el, "borderColor"), bw, Style.resolve(el, "radius", 0))
+        r:border(x, y, w or el.w, h or el.h, resolveWith(el, theme, states, nstates, "borderColor"), bw,
+            resolveWith(el, theme, states, nstates, "radius", 0))
     end
 end
 
@@ -243,7 +278,11 @@ end
 ---@param r GUI.Renderer
 ---@return love.Font
 function Style.font(el, r)
-    return r:getFont(Style.resolve(el, "fontSize", 14), Style.resolve(el, "fontPath"))
+    local ctx = el.ctx or el:getContext()
+    local theme = ctx and ctx.theme
+    local states, nstates = scratchStates(el, ctx)
+    return r:getFont(resolveWith(el, theme, states, nstates, "fontSize", 14),
+        resolveWith(el, theme, states, nstates, "fontPath"))
 end
 
 Style.STATES = STATES

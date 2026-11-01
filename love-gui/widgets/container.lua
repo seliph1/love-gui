@@ -366,6 +366,9 @@ end
 
 function Container:_ensureBars()
     if self._barV then return end
+    local wasDirty = self._layoutDirty
+    local ctx = self.ctx or self:getContext()
+    local ctxWasDirty = ctx and ctx.needsLayout
     local function make(vertical, axis)
         local bar = Scrollbar.new({ vertical = vertical, layoutIgnore = true, step = WHEEL_STEP })
         bar.visible = false
@@ -376,6 +379,10 @@ function Container:_ensureBars()
         return bar
     end
     self._barV, self._barH = make(true, "y"), make(false, "x")
+    if not wasDirty then
+        self._layoutDirty = false
+        if ctx and not ctxWasDirty then ctx.needsLayout = false end
+    end
 end
 
 -- Bars are children and therefore shifted by the scroll: compensate in x/y so they stay fixed.
@@ -410,9 +417,13 @@ end
 -- Box that encloses the children that take part in the layout (no engine).
 local function childBounds(self)
     local w, h = 0, 0
-    for _, c in ipairs(self.children) do
+    local children = self.children
+    for i = 1, #children do
+        local c = children[i]
         if c.visible and not c.layoutIgnore then
-            w, h = math.max(w, c.x + c.w), math.max(h, c.y + c.h)
+            local r, b = c.x + c.w, c.y + c.h
+            if r > w then w = r end
+            if b > h then h = b end
         end
     end
     return w, h
@@ -426,13 +437,32 @@ function Container:applyLayout()
         self._viewW, self._viewH, self._contentW, self._contentH = self.w, self.h, self.w, self.h
         self.scrollX, self.scrollY = nil, nil
         self.childIndex = nil
+        self._measuredW, self._measuredH = nil, nil
         return Element.applyLayout(self)
     end
     self:_ensureBars()
 
     local engine = self.layoutEngine
+    local childrenDirty = self._childrenDirty
+    self._childrenDirty = false
     local mw, mh
-    if engine then mw, mh = engine:measure(self) else mw, mh = childBounds(self) end
+    if engine then
+        mw, mh = engine:measure(self)
+    elseif childrenDirty or not self._measuredW then
+        -- No engine: ensure auto-sized children are measured before computing bounds.
+        local children = self.children
+        for i = 1, #children do
+            local child = children[i]
+            if (child._autoW or child._autoH) and child.visible and not child.layoutIgnore then
+                local cw, ch = child:getPreferredSize()
+                child:_setBounds(child.x, child.y, cw, ch)
+            end
+        end
+        mw, mh = childBounds(self)
+        self._measuredW, self._measuredH = mw, mh
+    else
+        mw, mh = self._measuredW, self._measuredH
+    end
 
     local size = self:getStyle("scrollbarSize", 14)
     local vw, vh = self.w, self.h
@@ -465,9 +495,14 @@ function Container:applyLayout()
     self:_placeBars()
     -- Index of the already-positioned children (in content coordinates); scrolling only changes the query.
     if #self.children >= Container.indexThreshold then
-        local index = self.childIndex or Spatial.new(128)
-        self.childIndex = index
-        index:rebuild(self.children)
+        local index = self.childIndex
+        if not index then
+            index = Spatial.new(128)
+            self.childIndex = index
+            index:rebuild(self.children)
+        elseif engine or childrenDirty then
+            index:rebuild(self.children)
+        end
     else
         self.childIndex = nil
     end

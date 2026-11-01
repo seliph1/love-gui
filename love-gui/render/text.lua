@@ -20,7 +20,7 @@ end
 ---@param path? string
 ---@return love.Font
 function Text:getFont(size, path)
-    local key = (path or "") .. "@" .. size
+    local key = path and (path .. "@" .. size) or size
     local font = self.cache[key]
     if not font then
         if path then

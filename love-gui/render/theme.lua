@@ -32,6 +32,7 @@
 ---@field _patches table
 ---@field _images table
 ---@field _chains table<string, GUI.StyleTable[]>
+---@field _baseCache table<string, table<string, any>>
 ---@field STATES string[]
 local Theme = {}
 Theme.__index = Theme
@@ -203,12 +204,16 @@ function Theme.new(def)
         _patches = {}, -- cache: skin spec -> NinePatch
         _images = {}, -- cache: path -> image (skins from a shared atlas share the texture)
         _chains = {}, -- cache: style name -> list of styles (specific -> general)
+        _baseCache = {}, -- cache: style name -> { prop -> resolved value or NONE }
     }, Theme)
 end
 
 ---------------------------------------------------------------------------
 -- Consulta
 ---------------------------------------------------------------------------
+
+local NONE = {}       -- sentinel for nil in _baseCache
+local tokenNames = {} -- cache: "@token" -> "token"
 
 --- Value of a token (without the "@"): color or metric. nil if it does not exist.
 ---@param name string
@@ -234,7 +239,12 @@ function Theme:metric(name) return self.metrics[name] end
 ---@return any
 function Theme:resolveValue(v)
     if type(v) == "string" and v:byte(1) == 64 then -- "@"
-        local t = self:token(v:sub(2))
+        local name = tokenNames[v]
+        if not name then
+            name = v:sub(2)
+            tokenNames[v] = name
+        end
+        local t = self:token(name)
         if t == nil then error("nonexistent theme token: " .. v, 3) end
         return t
     end
@@ -242,7 +252,7 @@ function Theme:resolveValue(v)
 end
 
 --- List of styles to consult for `name`: itself, its `extends`, and finally `default`.
----@param name string
+---@param name? string
 ---@return GUI.StyleTable[]
 function Theme:chain(name)
     name = name or "default"
@@ -250,6 +260,7 @@ function Theme:chain(name)
     if chain then return chain end
     chain = {}
     local seen = {}
+    ---@type string?
     local cur = name
     while cur and not seen[cur] do
         seen[cur] = true
@@ -265,18 +276,44 @@ end
 --- (list ordered by priority, see Style.states). In each style of the chain, the
 --- state variants beat the base value; the most specific style beats the general one.
 --- Returns the value with tokens already resolved, or nil.
----@param name string
+---@param name? string
 ---@param prop string
----@param states string[]
+---@param states? string[]
 ---@return any
 function Theme:get(name, prop, states)
-    for _, style in ipairs(self:chain(name)) do
-        if states then
-            for i = 1, #states do
-                local variant = style[states[i]]
-                local v = variant and variant[prop]
-                if v ~= nil then return self:resolveValue(v) end
+    if not states or #states == 0 then
+        local key = name or "default"
+        local byProp = self._baseCache[key]
+        if not byProp then
+            byProp = {}
+            self._baseCache[key] = byProp
+        else
+            local cached = byProp[prop]
+            if cached ~= nil then
+                if cached == NONE then return nil end
+                return cached
             end
+        end
+        local chain = self:chain(key)
+        for k = 1, #chain do
+            local v = chain[k][prop]
+            if v ~= nil then
+                local res = self:resolveValue(v)
+                byProp[prop] = res
+                return res
+            end
+        end
+        byProp[prop] = NONE
+        return nil
+    end
+    local nstates = #states
+    local chain = self:chain(name)
+    for k = 1, #chain do
+        local style = chain[k]
+        for i = 1, nstates do
+            local variant = style[states[i]]
+            local v = variant and variant[prop]
+            if v ~= nil then return self:resolveValue(v) end
         end
         local v = style[prop]
         if v ~= nil then return self:resolveValue(v) end

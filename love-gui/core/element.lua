@@ -132,6 +132,7 @@ function Element:create(props)
         name = nil,
         _destroyed = false,
         _layoutDirty = true,
+        _childrenDirty = true,
     }, self)
     -- Class default size (`defaultW/defaultH`) when `w`/`h` are not given.
     ---@type GUI.Element
@@ -177,18 +178,31 @@ function Element:getRoot()
     return el
 end
 
+local function setCtx(el, ctx)
+    el.ctx = ctx
+    local children = el.children
+    for i = 1, #children do
+        setCtx(children[i], ctx)
+    end
+end
+
 ---GUI context (nil if the element is outside a tree attached to a context).
 ---@return GUI.Context|nil
 function Element:getContext()
-    return self:getRoot().ctx
+    local ctx = self.ctx
+    if ctx then return ctx end
+    ctx = self:getRoot().ctx
+    if ctx then self.ctx = ctx end
+    return ctx
 end
 
 ---Position of `child` in `children`, or nil.
 ---@param child GUI.Element
 ---@return integer|nil
 function Element:indexOf(child)
-    for i, c in ipairs(self.children) do
-        if c == child then return i end
+    local children = self.children
+    for i = 1, #children do
+        if children[i] == child then return i end
     end
     return nil
 end
@@ -213,6 +227,8 @@ function Element:add(child, index)
     if index < 1 then index = 1 end
     table.insert(self.children, index, child)
     child.parent = self
+    local ctx = self.ctx or self:getRoot().ctx
+    if child.ctx ~= ctx then setCtx(child, ctx) end
     self:invalidateLayout()
     return child
 end
@@ -225,6 +241,7 @@ function Element:remove(child)
     if not i then return false end
     table.remove(self.children, i)
     child.parent = nil
+    if child.ctx ~= nil then setCtx(child, nil) end
     self:invalidateLayout()
     return true
 end
@@ -591,12 +608,13 @@ end
 -- Invariant: every dirty element has a dirty parent, so the climb can stop early.
 function Element:invalidateLayout()
     local el = self
-    while el and not el._layoutDirty do
+    while el and not (el._layoutDirty and el._childrenDirty) do
         el._layoutDirty = true
+        el._childrenDirty = true
         el = el.parent
     end
     -- Even if it stopped early, make sure the root notifies the context.
-    local ctx = self:getContext()
+    local ctx = self.ctx or self:getContext()
     if ctx then ctx.needsLayout = true end
 end
 
@@ -684,12 +702,15 @@ end
 
 -- Applies the layout engine to the children. Container overrides it for `overflow`.
 function Element:applyLayout()
+    self._childrenDirty = false
     if self.layoutEngine then
         self.layoutEngine:apply(self)
         return
     end
     -- No engine: children without a given size get the content size.
-    for _, child in ipairs(self.children) do
+    local children = self.children
+    for i = 1, #children do
+        local child = children[i]
         if (child._autoW or child._autoH) and child.visible and not child.layoutIgnore then
             local w, h = child:getPreferredSize()
             child:_setBounds(child.x, child.y, w, h)
@@ -704,20 +725,42 @@ function Element:layout()
     self:applyLayout()
     if self.layoutSelf then self:layoutSelf() end
     -- layoutSelf may have resized/changed children; walk the current state.
-    for _, child in ipairs(self.children) do
-        child:layout()
+    local children = self.children
+    for i = 1, #children do
+        local child = children[i]
+        if child._layoutDirty then child:layout() end
     end
 end
 
 ---@param dt number
 function Element:update(dt)
     if self.updateSelf then self:updateSelf(dt) end
-    -- Iterates tolerating a child removing itself during the update.
     local children = self.children
+    local index = self.childIndex
+    if index and not self._layoutDirty then
+        local list, n = index:query(self.scrollX or 0, self.scrollY or 0, self.w, self.h)
+        for k = 1, n do
+            local child = children[list[k]]
+            if child then
+                if #child.children == 0 then
+                    if child.updateSelf then child:updateSelf(dt) end
+                else
+                    child:update(dt)
+                end
+            end
+            if self._layoutDirty then break end
+        end
+        return
+    end
+    -- Iterates tolerating a child removing itself during the update.
     local i = 1
     while i <= #children do
         local child = children[i]
-        child:update(dt)
+        if #child.children == 0 then
+            if child.updateSelf then child:updateSelf(dt) end
+        else
+            child:update(dt)
+        end
         if children[i] == child then i = i + 1 end
     end
 end

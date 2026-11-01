@@ -54,6 +54,7 @@ end
 
 -- Icon side in px (0 without a valid icon).
 function Button:_iconSize()
+    if not self.icon then return 0 end
     local n = Icons.size(self.icon)
     if n == 0 then return 0 end
     return self.iconSize or n
@@ -75,10 +76,11 @@ local glowColor = { 1, 1, 1, 1 } -- reused on every draw (avoids allocating per 
 
 ---@param dt number
 function Button:updateSelf(dt)
-    local ctx = self:getContext()
-    local want = 0
-    if ctx and self:isEnabled() and (self.pressed or ctx.input.hovered == self) then want = 1 end
+    local ctx = self.ctx or self:getContext()
     local glow = self.glow or 0
+    local active = self.pressed or (ctx ~= nil and ctx.input.hovered == self)
+    if glow == 0 and not active then return end
+    local want = (active and ctx and self:isEnabled()) and 1 or 0
     if glow == want or not self:getStyle("glowSkin") then return end
     local step = dt * self:getStyle("glowSpeed", 6)
     self.glow = want > glow and math.min(want, glow + step) or math.max(want, glow - step)
@@ -136,9 +138,10 @@ function Button:drawSelf(r, x, y)
     Style.drawBackground(self, r, x, y)
     self:drawGlow(r, x, y)
     local pad = self:getStyle("padding", 6)
+    local enabled = self:isEnabled()
     -- `pressedOffset` (px): the text moves down with the button; `disabledShadow`: embossed disabled text
-    local off = self.pressed and self:isEnabled() and self:getStyle("pressedOffset", 0) or 0
-    local shadow = not self:isEnabled() and self:getStyle("disabledShadow") or nil
+    local off = self.pressed and enabled and self:getStyle("pressedOffset", 0) or 0
+    local shadow = not enabled and self:getStyle("disabledShadow") or nil
     local is = self:_iconSize()
     if is == 0 then
         r:printInShadow(self.text, x + pad + off, y + off, self.w - 2 * pad, self.h, self.align or "center",
@@ -158,7 +161,7 @@ function Button:drawSelf(r, x, y)
     local right = self.iconPosition == "right"
     local ix = right and bx + tw + gap or bx
     local tx = right and bx or bx + is + gap
-    r:icon(self.icon, ix, y + off + (self.h - is) / 2, is, not self:isEnabled() and DISABLED_ICON or nil)
+    r:icon(self.icon, ix, y + off + (self.h - is) / 2, is, not enabled and DISABLED_ICON or nil)
     if tw > 0 then
         r:printInShadow(self.text, tx, y + off, tw, self.h, "left", self:getStyle("fg"), font, shadow)
     end
