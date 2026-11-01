@@ -65,7 +65,133 @@ function Navigation.move(ctx, backwards)
     end
     if focus:set(target) then
         focus.visible = true
+        Navigation.scrollIntoView(target)
         return target
+    end
+    return nil
+end
+
+--- Scrolls any scrollable ancestors so `el` is visible.
+---@param el GUI.Element
+function Navigation.scrollIntoView(el)
+    local p = el.parent
+    local target = el
+    while p do
+        if p.scrollIntoView then
+            p:scrollIntoView(target)
+        end
+        target = p
+        p = p.parent
+    end
+end
+
+--- Moves focus in the given direction ("up", "down", "left", "right") from the currently focused
+--- element using 2D spatial distance scoring.
+---@param ctx GUI.Context
+---@param dir "up"|"down"|"left"|"right"
+---@return GUI.Element|nil focused
+function Navigation.moveDirection(ctx, dir)
+    local focus = ctx.focus
+    local current = focus.focused
+    local scope = Navigation.scope(ctx, current)
+    local list = Navigation.order(scope)
+    local n = #list
+    if n == 0 then return nil end
+
+    if not current then
+        local first = list[1]
+        if focus:set(first) then
+            focus.visible = true
+            Navigation.scrollIntoView(first)
+            return first
+        end
+        return nil
+    end
+
+    local cx0, cy0 = current:getGlobalPosition()
+    local cw0, ch0 = current.w, current.h
+    local midX0, midY0 = cx0 + cw0 * 0.5, cy0 + ch0 * 0.5
+
+    local best, bestScore = nil, math.huge
+
+    for i = 1, n do
+        local el = list[i]
+        if el ~= current then
+            local x, y = el:getGlobalPosition()
+            local w, h = el.w, el.h
+            local midX, midY = x + w * 0.5, y + h * 0.5
+
+            local valid = false
+            local pri, sec = 0, 0
+
+            if dir == "right" then
+                if midX > midX0 or x >= cx0 + cw0 - 1 then
+                    valid = true
+                    pri = math.max(0, x - (cx0 + cw0))
+                    if x < cx0 + cw0 then pri = math.max(1, midX - midX0) end
+                    local overlap = math.max(0, math.min(cy0 + ch0, y + h) - math.max(cy0, y))
+                    if overlap > 0 then
+                        sec = math.abs(midY - midY0) * 0.25
+                    else
+                        local gapY = y > (cy0 + ch0) and (y - (cy0 + ch0)) or (cy0 - (y + h))
+                        sec = gapY + math.abs(midY - midY0) * 0.5
+                    end
+                end
+            elseif dir == "left" then
+                if midX < midX0 or x + w <= cx0 + 1 then
+                    valid = true
+                    pri = math.max(0, cx0 - (x + w))
+                    if x + w > cx0 then pri = math.max(1, midX0 - midX) end
+                    local overlap = math.max(0, math.min(cy0 + ch0, y + h) - math.max(cy0, y))
+                    if overlap > 0 then
+                        sec = math.abs(midY - midY0) * 0.25
+                    else
+                        local gapY = y > (cy0 + ch0) and (y - (cy0 + ch0)) or (cy0 - (y + h))
+                        sec = gapY + math.abs(midY - midY0) * 0.5
+                    end
+                end
+            elseif dir == "down" then
+                if midY > midY0 or y >= cy0 + ch0 - 1 then
+                    valid = true
+                    pri = math.max(0, y - (cy0 + ch0))
+                    if y < cy0 + ch0 then pri = math.max(1, midY - midY0) end
+                    local overlap = math.max(0, math.min(cx0 + cw0, x + w) - math.max(cx0, x))
+                    if overlap > 0 then
+                        sec = math.abs(midX - midX0) * 0.25
+                    else
+                        local gapX = x > (cx0 + cw0) and (x - (cx0 + cw0)) or (cx0 - (x + w))
+                        sec = gapX + math.abs(midX - midX0) * 0.5
+                    end
+                end
+            elseif dir == "up" then
+                if midY < midY0 or y + h <= cy0 + 1 then
+                    valid = true
+                    pri = math.max(0, cy0 - (y + h))
+                    if y + h > cy0 then pri = math.max(1, midY0 - midY) end
+                    local overlap = math.max(0, math.min(cx0 + cw0, x + w) - math.max(cx0, x))
+                    if overlap > 0 then
+                        sec = math.abs(midX - midX0) * 0.25
+                    else
+                        local gapX = x > (cx0 + cw0) and (x - (cx0 + cw0)) or (cx0 - (x + w))
+                        sec = gapX + math.abs(midX - midX0) * 0.5
+                    end
+                end
+            end
+
+            if valid then
+                local score = pri + 2.0 * sec
+                if score < bestScore then
+                    bestScore = score
+                    best = el
+                end
+            end
+        end
+    end
+
+    if best and focus:set(best) then
+        focus.visible = true
+        Navigation.scrollIntoView(best)
+        return best
     end
     return nil
 end

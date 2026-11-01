@@ -42,6 +42,8 @@ local WHEEL_STEP = 40
 -- From this many children, a scrollable container indexes its children (core/spatial.lua) to
 -- draw and hit-test only those that cross the visible area.
 Container.indexThreshold = 64
+Container.touchScroll = true
+Container.overscrollBounce = true
 
 --- Replaceable in tests (like RowView.isDown).
 ---@param ... string  # LÖVE key names
@@ -134,18 +136,228 @@ function Container:scrollIntoView(el)
     return self:scrollTo(nx, ny)
 end
 
-function Container:handleEvent(ev)
-    if ev.type ~= "wheel" then return end
+function Container:updateSelf(dt)
+    if self._touchScroll or not self._isBouncing then return end
+
     local mx, my = self:getOverflow()
-    local dx, dy = (ev.dx or 0) * WHEEL_STEP, -(ev.dy or 0) * WHEEL_STEP -- scroll deltas
-    -- Shift+wheel (or only the X axis exists): the vertical wheel scrolls horizontally
-    if dy ~= 0 and scrolls(mx) and (not scrolls(my) or Container.isDown("lshift", "rshift")) then
-        dx, dy = dy, 0
-    end
+    local maxX, maxY = self:getScrollRange()
+    local canX, canY = scrolls(mx), scrolls(my)
     local moved = false
-    if dx ~= 0 and scrolls(mx) then moved = self:scrollBy(dx, 0) end
-    if dy ~= 0 and scrolls(my) then moved = self:scrollBy(0, dy) or moved end
-    if moved then ev:stopPropagation() end -- at the limit, the wheel goes up to the scrollable parent
+    local k_spring = 220
+    local c_damping = 22
+    local friction = 0.95
+
+    if canY then
+        local sy = self.scrollY or 0
+        local vy = self._scrollVelocityY or 0
+        if sy < 0 then
+            local force = -k_spring * sy - c_damping * vy
+            vy = vy + force * dt
+            local nsy = sy + vy * dt
+            if nsy >= 0 or (math.abs(nsy) < 0.5 and math.abs(vy) < 15) then
+                sy, vy = 0, 0
+            else
+                sy = nsy
+            end
+            moved = true
+        elseif sy > maxY then
+            local force = -k_spring * (sy - maxY) - c_damping * vy
+            vy = vy + force * dt
+            local nsy = sy + vy * dt
+            if nsy <= maxY or (math.abs(nsy - maxY) < 0.5 and math.abs(vy) < 15) then
+                sy, vy = maxY, 0
+            else
+                sy = nsy
+            end
+            moved = true
+        else
+            if math.abs(vy) > 5 then
+                local decay = math.pow(friction, dt * 60)
+                vy = vy * decay
+                sy = sy + vy * dt
+                moved = true
+            else
+                vy = 0
+            end
+        end
+        self.scrollY = sy
+        self._scrollVelocityY = vy
+    end
+
+    if canX then
+        local sx = self.scrollX or 0
+        local vx = self._scrollVelocityX or 0
+        if sx < 0 then
+            local force = -k_spring * sx - c_damping * vx
+            vx = vx + force * dt
+            local nsx = sx + vx * dt
+            if nsx >= 0 or (math.abs(nsx) < 0.5 and math.abs(vx) < 15) then
+                sx, vx = 0, 0
+            else
+                sx = nsx
+            end
+            moved = true
+        elseif sx > maxX then
+            local force = -k_spring * (sx - maxX) - c_damping * vx
+            vx = vx + force * dt
+            local nsx = sx + vx * dt
+            if nsx <= maxX or (math.abs(nsx - maxX) < 0.5 and math.abs(vx) < 15) then
+                sx, vx = maxX, 0
+            else
+                sx = nsx
+            end
+            moved = true
+        else
+            if math.abs(vx) > 5 then
+                local decay = math.pow(friction, dt * 60)
+                vx = vx * decay
+                sx = sx + vx * dt
+                moved = true
+            else
+                vx = 0
+            end
+        end
+        self.scrollX = sx
+        self._scrollVelocityX = vx
+    end
+
+    if moved then
+        self:_placeBars()
+        self:emit("scroll", { x = self.scrollX or 0, y = self.scrollY or 0 })
+    end
+
+    local atRestY = not canY or ((self.scrollY or 0) >= 0 and (self.scrollY or 0) <= maxY and math.abs(self._scrollVelocityY or 0) <= 5)
+    local atRestX = not canX or ((self.scrollX or 0) >= 0 and (self.scrollX or 0) <= maxX and math.abs(self._scrollVelocityX or 0) <= 5)
+    if atRestX and atRestY then
+        self._isBouncing = false
+        self._scrollVelocityX = 0
+        self._scrollVelocityY = 0
+        if canX then self.scrollX = clamp(self.scrollX or 0, 0, maxX) end
+        if canY then self.scrollY = clamp(self.scrollY or 0, 0, maxY) end
+        self:_placeBars()
+    end
+end
+
+local function getTime()
+    return love and love.timer and love.timer.getTime() or 0
+end
+
+function Container:handleEvent(ev)
+    local t = ev.type
+    local mx, my = self:getOverflow()
+    local canX, canY = scrolls(mx), scrolls(my)
+
+    if t == "wheel" then
+        local dx, dy = (ev.dx or 0) * WHEEL_STEP, -(ev.dy or 0) * WHEEL_STEP
+        if dy ~= 0 and canX and (not canY or Container.isDown("lshift", "rshift")) then
+            dx, dy = dy, 0
+        end
+        local moved = false
+        if dx ~= 0 and canX then moved = self:scrollBy(dx, 0) end
+        if dy ~= 0 and canY then moved = self:scrollBy(0, dy) or moved end
+        if moved then ev:stopPropagation() end
+        return
+    end
+
+    if not self.touchScroll and self.touchScroll ~= nil then return end
+
+    if t == "touchpressed" and (canX or canY) then
+        self._scrollVelocityX = 0
+        self._scrollVelocityY = 0
+        self._isBouncing = false
+        local now = getTime()
+        self._touchScroll = {
+            id = ev.id,
+            startX = ev.x,
+            startY = ev.y,
+            startScrollX = self.scrollX or 0,
+            startScrollY = self.scrollY or 0,
+            samples = { { x = ev.x, y = ev.y, time = now } },
+            active = false,
+        }
+    elseif t == "touchmoved" and self._touchScroll and self._touchScroll.id == ev.id then
+        local ts = self._touchScroll
+        local dx = ev.x - ts.startX
+        local dy = ev.y - ts.startY
+        if not ts.active and (math.abs(dx) > 6 or math.abs(dy) > 6) then
+            ts.active = true
+        end
+
+        if ts.active then
+            local now = getTime()
+            ts.samples[#ts.samples + 1] = { x = ev.x, y = ev.y, time = now }
+            while #ts.samples > 1 and (now - ts.samples[1].time) > 0.15 do
+                table.remove(ts.samples, 1)
+            end
+
+            local maxX, maxY = self:getScrollRange()
+            local targetX = ts.startScrollX - dx
+            local targetY = ts.startScrollY - dy
+
+            if self.overscrollBounce ~= false then
+                if targetX < 0 then
+                    targetX = targetX * 0.35
+                elseif targetX > maxX then
+                    targetX = maxX + (targetX - maxX) * 0.35
+                end
+                if targetY < 0 then
+                    targetY = targetY * 0.35
+                elseif targetY > maxY then
+                    targetY = maxY + (targetY - maxY) * 0.35
+                end
+            else
+                targetX = clamp(targetX, 0, maxX)
+                targetY = clamp(targetY, 0, maxY)
+            end
+
+            local changed = false
+            if canX and targetX ~= (self.scrollX or 0) then
+                self.scrollX = targetX
+                changed = true
+            end
+            if canY and targetY ~= (self.scrollY or 0) then
+                self.scrollY = targetY
+                changed = true
+            end
+            if changed then
+                self:_placeBars()
+                self:emit("scroll", { x = self.scrollX or 0, y = self.scrollY or 0 })
+            end
+            ev:stopPropagation()
+        end
+    elseif t == "touchreleased" and self._touchScroll and self._touchScroll.id == ev.id then
+        local ts = self._touchScroll
+        self._touchScroll = nil
+        if ts.active then
+            local samples = ts.samples
+            local vx, vy = 0, 0
+            if #samples >= 2 then
+                local first = samples[1]
+                local last = samples[#samples]
+                local dt = last.time - first.time
+                if dt > 0.005 and dt < 0.3 then
+                    vx = -(last.x - first.x) / dt
+                    vy = -(last.y - first.y) / dt
+                end
+            end
+            local maxV = 3500
+            local maxX, maxY = self:getScrollRange()
+            if (self.scrollY or 0) < 0 and vy < 0 then
+                vy = 0
+            elseif (self.scrollY or 0) > maxY and vy > 0 then
+                vy = 0
+            end
+            if (self.scrollX or 0) < 0 and vx < 0 then
+                vx = 0
+            elseif (self.scrollX or 0) > maxX and vx > 0 then
+                vx = 0
+            end
+            self._scrollVelocityX = clamp(vx, -maxV, maxV)
+            self._scrollVelocityY = clamp(vy, -maxV, maxV)
+            self._isBouncing = true
+            ev:stopPropagation()
+        end
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -246,8 +458,10 @@ function Container:applyLayout()
     self._barSize = size
     self._barV.visible, self._barH.visible = showY, showX
     local maxX, maxY = self:getScrollRange()
-    self.scrollX = canX and clamp(self.scrollX or 0, 0, maxX) or nil
-    self.scrollY = canY and clamp(self.scrollY or 0, 0, maxY) or nil
+    if not self._isBouncing and not self._touchScroll then
+        self.scrollX = canX and clamp(self.scrollX or 0, 0, maxX) or nil
+        self.scrollY = canY and clamp(self.scrollY or 0, 0, maxY) or nil
+    end
     self:_placeBars()
     -- Index of the already-positioned children (in content coordinates); scrolling only changes the query.
     if #self.children >= Container.indexThreshold then

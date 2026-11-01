@@ -54,6 +54,7 @@ local layout = {
 ---@field Radio GUI.Radio
 ---@field Toggle GUI.Toggle
 ---@field Image GUI.Image
+---@field ImageViewer GUI.ImageViewer
 ---@field ProgressBar GUI.ProgressBar
 ---@field Slider GUI.Slider
 ---@field Tooltip GUI.Tooltip
@@ -84,6 +85,8 @@ local layout = {
 ---@field Window GUI.Window
 ---@field WindowManager GUI.WindowManager
 ---@field Keyboard GUI.Keyboard
+---@field Gamepad GUI.Gamepad
+---@field Touch GUI.TouchManager
 ---@field Navigation table
 ---@field Theme GUI.Theme
 ---@field Style table
@@ -106,6 +109,7 @@ local GUI = {
     Radio = require(base .. ".widgets.radio"),
     Toggle = require(base .. ".widgets.toggle"),
     Image = require(base .. ".widgets.image"),
+    ImageViewer = require(base .. ".widgets.image_viewer"),
     ProgressBar = require(base .. ".widgets.progress_bar"),
     Slider = require(base .. ".widgets.slider"),
     Tooltip = require(base .. ".widgets.tooltip"),
@@ -140,6 +144,8 @@ local GUI = {
     WindowManager = require(base .. ".window.manager"),
     -- Keyboard: gui.keyboard:bind("ctrl+s", fn); Tab/Shift+Tab work automatically.
     Keyboard = require(base .. ".accessibility.keyboard"),
+    Gamepad = require(base .. ".accessibility.gamepad"),
+    Touch = require(base .. ".core.touch"),
     Navigation = require(base .. ".accessibility.navigation"),
     Theme = Theme,
     Style = Style,

@@ -24,6 +24,12 @@ local Widget = require(prefix .. ".widget")
 ---@field tint? GUI.Color
 ---@field shader? love.Shader
 ---@field uniforms? table<string, any>|fun(shader: love.Shader, el: GUI.Image)
+---@field zoomable? boolean
+---@field zoom? number
+---@field minZoom? number
+---@field maxZoom? number
+---@field panX? number
+---@field panY? number
 
 ---Draws a LÖVE image. Transparent to the mouse.
 ---@class GUI.Image : GUI.Widget
@@ -47,9 +53,18 @@ end
 
 function Image:create(props)
     local el = Widget.create(self, props)
-    el.hittable = false
     el.fit = el.fit or "stretch"
     el.align = el.align or "center"
+    if el.zoomable then
+        el.hittable = true
+        el.zoom = el.zoom or 1
+        el.minZoom = el.minZoom or 0.5
+        el.maxZoom = el.maxZoom or 5.0
+        el.panX = el.panX or 0
+        el.panY = el.panY or 0
+    else
+        el.hittable = false
+    end
     if el.path and not el.image then el.image = load(el.path, el.filter) end
     if el.image and el.filter and not el.path then el.image:setFilter(el.filter, el.filter) end
     if el.image and el.w == 0 and el.h == 0 then
@@ -85,6 +100,64 @@ function Image:_prepareShader()
         end
     end
     return sh
+end
+
+---@param zoom number
+---@param cx? number
+---@param cy? number
+function Image:setZoom(zoom, cx, cy)
+    local oldZ = self.zoom or 1
+    local newZ = math.min(math.max(zoom, self.minZoom or 0.5), self.maxZoom or 5.0)
+    if cx and cy then
+        local ratio = newZ / oldZ
+        self.panX = (self.panX or 0) - (cx - self.w * 0.5) * (ratio - 1)
+        self.panY = (self.panY or 0) - (cy - self.h * 0.5) * (ratio - 1)
+    end
+    self.zoom = newZ
+end
+
+function Image:resetZoom()
+    self.zoom = 1
+    self.panX = 0
+    self.panY = 0
+end
+
+function Image:handleEvent(ev)
+    if not self.zoomable then return end
+    local t = ev.type
+
+    if t == "pinch" then
+        self:setZoom((self.zoom or 1) * (ev.scale or 1), ev.lx, ev.ly)
+        if ev.dx or ev.dy then
+            self.panX = (self.panX or 0) + (ev.dx or 0)
+            self.panY = (self.panY or 0) + (ev.dy or 0)
+        end
+        ev:stopPropagation()
+    elseif t == "wheel" then
+        self:setZoom((self.zoom or 1) * (1.1 ^ (ev.dy or 0)), ev.lx, ev.ly)
+        ev:stopPropagation()
+    elseif t == "mousedown" and ev.button == 1 then
+        if ev.presses == 2 then
+            if (self.zoom or 1) > 1.05 then
+                self:resetZoom()
+            else
+                self:setZoom(2.0, ev.lx, ev.ly)
+            end
+        end
+        self._dragPan = {
+            startX = ev.x,
+            startY = ev.y,
+            startPanX = self.panX or 0,
+            startPanY = self.panY or 0,
+        }
+        self:captureMouse()
+    elseif t == "mousemove" and self._dragPan then
+        self.panX = self._dragPan.startPanX + (ev.x - self._dragPan.startX)
+        self.panY = self._dragPan.startPanY + (ev.y - self._dragPan.startY)
+    elseif t == "mouseup" and ev.button == 1 and self._dragPan then
+        self._dragPan = nil
+        self:releaseMouse()
+    end
 end
 
 ---@param image love.Image|nil
@@ -133,11 +206,15 @@ function Image:drawSelf(r, x, y)
     elseif fit == "none" then kx, ky = 1, 1
     else kx, ky = bw / sw, bh / sh end
 
+    local z = (self.zoomable and self.zoom) and self.zoom or 1
+    kx, ky = kx * z, ky * z
     local dw, dh = sw * kx, sh * ky -- size of the span on screen
-    local dx, dy = x + place(bw, dw, self.align), y + place(bh, dh, self.align)
+    local px = (self.zoomable and self.panX) and self.panX or 0
+    local py = (self.zoomable and self.panY) and self.panY or 0
+    local dx, dy = x + place(bw, dw, self.align) + px, y + place(bh, dh, self.align) + py
     -- the whole image is drawn shifted so the span lands at (dx, dy)
     local ix, iy = dx - sx * kx, dy - sy * ky
-    local overflow = dw > bw or dh > bh
+    local overflow = dw > bw or dh > bh or z ~= 1 or px ~= 0 or py ~= 0
     if not overflow and not rg then
         r:image(img, ix, iy, iw * kx, ih * ky, self.tint, shader)
         return

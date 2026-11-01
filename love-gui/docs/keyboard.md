@@ -51,6 +51,18 @@ gui.keyboard:unbind(id)
   have a caret). Override `Element:drawFocusRing(r, x, y)` for a custom look.
 - The outline is drawn inside the parent's clipping, right after the element's `drawSelf`.
 
+## Gamepad and Controller Navigation
+
+Code: `accessibility/gamepad.lua` and `accessibility/navigation.lua`.
+Forward `love.gamepadpressed`, `love.gamepadreleased` and `love.gamepadaxis` to `gui`, or use `gui:attach()`.
+
+- **D-Pad & Analog Sticks:** `dpup`, `dpdown`, `dpleft`, `dpright` and left analog stick navigate focus spatially across 2D screen positions.
+- **Auto-scroll:** Navigating to an element inside a scrollable container automatically scrolls it into view (`scrollIntoView`).
+- **Button A:** Triggers action on the focused element (clicks buttons, toggles checkboxes/radios/toggles).
+- **Button B:** Back / cancel / closes active modal dialogs and closable windows.
+- **Shortcuts:** `gui.gamepad:bind("y", callback, { scope = el })`.
+- **Analog Deadzone & Repeat:** Configurable via `gui.gamepad.deadzone` (default 0.4), `gui.gamepad.repeatDelay` (default 0.35s) and `gui.gamepad.repeatInterval` (default 0.12s).
+
 ## Built-in keyboard navigation of the widgets
 
 Buttons/checkables: Enter/Space. Slider: arrows/Home/End. List/Tree/Table: arrows, Home/End, PageUp/Down,

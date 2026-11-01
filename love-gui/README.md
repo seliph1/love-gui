@@ -1,6 +1,6 @@
 # love-gui
 
-A GUI library for LÖVE2D (Lua/LuaJIT): draggable and resizable windows, more than 30 widgets (buttons, text fields, lists, tables, trees, tabs, menus, a code editor…), Flex/Grid/anchor layouts, themes, animations and keyboard navigation, with no external dependencies.
+A GUI library for LÖVE2D (Lua/LuaJIT): draggable and resizable windows, more than 30 widgets (buttons, text fields, lists, tables, trees, tabs, menus, a code editor…), Flex/Grid/anchor layouts, themes, animations, gamepad spatial navigation, and touch/mobile support with inertial scroll and gestures, with no external dependencies.
 
 Status: **0.0.1**, the first version. The planned features are implemented and tested (`love . --test`), but the public API may still change between `0.x` versions (see the [CHANGELOG](CHANGELOG.md)). The original project plan and progress log are archived in `archive/AGENTS.md` at the repository root (in Portuguese).
 
@@ -43,6 +43,12 @@ function love.wheelmoved(...) gui:wheelmoved(...) end
 function love.keypressed(...) gui:keypressed(...) end
 function love.keyreleased(...) gui:keyreleased(...) end
 function love.textinput(...) gui:textinput(...) end
+function love.gamepadpressed(...) gui:gamepadpressed(...) end
+function love.gamepadreleased(...) gui:gamepadreleased(...) end
+function love.gamepadaxis(...) gui:gamepadaxis(...) end
+function love.touchpressed(...) gui:touchpressed(...) end
+function love.touchmoved(...) gui:touchmoved(...) end
+function love.touchreleased(...) gui:touchreleased(...) end
 ```
 
 Custom widgets derive from `GUI.Widget:extend()` (or `GUI.Element:extend()`) and implement `drawSelf`, `updateSelf`, `layoutSelf`, `handleEvent` and/or `onDestroy` (chapter 13 of the tutorial).

@@ -635,6 +635,16 @@ function GraphEditor:handleEvent(ev)
     elseif t == "wheel" then
         self:zoomAt(lx, ly, self.zoom * 1.1 ^ (ev.dy or 0))
         ev:stopPropagation()
+    elseif t == "pinch" then
+        local scale = ev.scale or 1
+        if scale ~= 1 then
+            self:zoomAt(lx, ly, self.zoom * scale)
+        end
+        if ev.dx or ev.dy then
+            self.panX = self.panX + (ev.dx or 0)
+            self.panY = self.panY + (ev.dy or 0)
+        end
+        ev:stopPropagation()
     elseif t == "mouseleave" then
         if not self._drag then self._hover = nil end
     elseif t == "blur" then

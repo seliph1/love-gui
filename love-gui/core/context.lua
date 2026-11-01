@@ -8,6 +8,8 @@ local Renderer = require(base .. ".render.renderer")
 local Theme = require(base .. ".render.theme")
 local Animation = require(base .. ".render.animation")
 local Keyboard = require(base .. ".accessibility.keyboard")
+local Gamepad = require(base .. ".accessibility.gamepad")
+local Touch = require(prefix .. ".touch")
 local Debug = require(base .. ".render.debug")
 local Stats = require(base .. ".render.stats")
 
@@ -26,6 +28,8 @@ local Stats = require(base .. ".render.stats")
 ---@field focus GUI.Focus
 ---@field input GUI.Input
 ---@field keyboard GUI.Keyboard
+---@field gamepad GUI.Gamepad
+---@field touch GUI.TouchManager
 ---@field animator GUI.Animator
 ---@field needsLayout boolean
 ---@field windowManager GUI.WindowManager|nil
@@ -44,6 +48,7 @@ function Context.new(opts)
         w, h = w or lw, h or lh
     end
 
+    ---@class GUI.Context
     local self = setmetatable({
         needsLayout = true,
         theme = Theme.resolve(opts.theme or "dark"), -- name, definition or Theme
@@ -55,6 +60,8 @@ function Context.new(opts)
     self.focus = Focus.new(self)
     self.input = Input.new(self)
     self.keyboard = Keyboard.new(self)
+    self.gamepad = Gamepad.new(self)
+    self.touch = Touch.new(self)
     return self
 end
 
@@ -96,6 +103,15 @@ function Context:keyreleased(key, scancode) return self.input:keyreleased(key, s
 ---@param text string
 ---@return boolean consumed
 function Context:textinput(text) return self.input:textinput(text) end
+--- Gamepad callbacks
+function Context:gamepadpressed(joystick, button) return self.gamepad:gamepadpressed(joystick, button) end
+function Context:gamepadreleased(joystick, button) return self.gamepad:gamepadreleased(joystick, button) end
+function Context:gamepadaxis(joystick, axis, value) return self.gamepad:gamepadaxis(joystick, axis, value) end
+
+--- Touch callbacks
+function Context:touchpressed(id, x, y, dx, dy, pressure) return self.touch:touchpressed(id, x, y, dx, dy, pressure) end
+function Context:touchmoved(id, x, y, dx, dy, pressure) return self.touch:touchmoved(id, x, y, dx, dy, pressure) end
+function Context:touchreleased(id, x, y, dx, dy, pressure) return self.touch:touchreleased(id, x, y, dx, dy, pressure) end
 
 ---Topmost element under the global position (x, y), or nil.
 ---@param x number
@@ -119,8 +135,8 @@ end
 ---@field clear? boolean|string           # clear the screen before drawing: true = theme color "window", or a color token
 ---@field onResize? fun(w: number, h: number)  # extra resize hook (e.g. to re-layout the app)
 
-local ATTACH_INPUT = { "mousepressed", "wheelmoved", "keypressed", "textinput" } -- consumable: skip the previous callback
-local ATTACH_PASSIVE = { "mousemoved", "mousereleased", "keyreleased" }          -- always forwarded
+local ATTACH_INPUT = { "mousepressed", "wheelmoved", "keypressed", "textinput", "gamepadpressed", "touchpressed" } -- consumable: skip the previous callback
+local ATTACH_PASSIVE = { "mousemoved", "mousereleased", "keyreleased", "gamepadreleased", "gamepadaxis", "touchmoved", "touchreleased" }          -- always forwarded
 
 ---Hooks the context into the LÖVE callbacks (`love.update`, `love.draw`, `love.resize`, mouse, wheel, keyboard
 ---and text input), chaining any callback already defined: the GUI runs first and the previous one still runs
@@ -264,6 +280,8 @@ function Context:update(dt)
         stats:tick(dt)
     end
     self.input:update()
+    self.gamepad:update(dt)
+    self.touch:update(dt)
     self.root:update(dt)
     self.animator:update(dt)
     self:layout()
