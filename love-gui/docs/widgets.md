@@ -36,7 +36,7 @@ All of them accept the `Element` props (`x, y, w, h, visible, enabled, style, la
 | `Toggle` | `text`, `checked` | Like Checkbox (a switch) |
 | `Image` | `image` or `path`, `shader` + `uniforms` (table or function; `time` and `size` are automatic), `filter` (`linear`/`nearest`), `region` (`{x,y,w,h}`), `fit` (`stretch`/`contain`/`cover`/`none`), `align` (`center`/`start`/`end`), `tint` | `setImage`, `setRegion`. Default size = the image's (or the `region`'s); `cover` and `none` crop the excess. Transparent to the mouse |
 | `ProgressBar` | `value`, `min` (0), `max` (1), `lerp` (smoothing speed; `true` = 8, `nil` = no smoothing) | `setValue`, `setLerp`, `getFraction()` (uses the smoothed value `shown`). Not interactive |
-| `Slider` | `value`, `min` (0), `max` (1), `step` | `"change"`, `setValue(v, silent)`. Dragging with mouse capture |
+| `Slider` | `value`, `min` (0), `max` (1), `step`, `orientation` (`"horizontal"`/`"vertical"`), `inverted` | `"change"`, `setValue(v, silent)`. Dragging with mouse capture |
 | `Tooltip` | `text`, `delay` (0.5 s) | `Tooltip.attach(target, text, { delay })` |
 | `Toast` | `text`, `kind` (`info`/`success`/`warning`/`error`), `duration` (3 s; 0 = until clicked), `position` (`bottom-right`, `top-left`, `top`…), `maxWidth` (320) | `Toast.show(ctx, text, opts)`, `dismiss()`, `"dismiss"`. Fades, stacks by position, pauses under the cursor, disappears on click. Style `toast` (colors per `kind`) |
 | `TextInput` | `text`, `placeholder`, `readOnly`, `password`, `maxLength`, `filter` | `"change"` (`ev.text`), `"submit"` (Enter), `getText`, `setText(t, silent)`, `insert`, `selectAll`, `getSelectedText` |
@@ -110,7 +110,6 @@ The tutorial has a complete, working example (chapter 13, `examples/tutorial/cus
 
 ## Known limitations
 
-- Slider is horizontal only.
 - Tooltip is a child of the root: if the root has a layout engine that repositions children, the tooltip is affected too.
 - In the themes with sprites (`sproutlands`), only some parts have a skin; the others use the style's `bg`/border (see [themes.md](themes.md)).
 - Visual focus: border color (`focused`) and, after keyboard use, an outline (`focusColor`). See `docs/keyboard.md`.

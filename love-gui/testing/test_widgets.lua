@@ -276,6 +276,62 @@ T["slider: desativado ignora o mouse"] = function()
     A.eq(ctx.input.captured, nil)
 end
 
+T["slider: vertical arraste, limites e orientacao padrao"] = function()
+    local ctx = newCtx()
+    local s = ctx:add(GUI.Slider.new({ x = 0, y = 0, w = 20, h = 112, orientation = "vertical", min = 0, max = 100 }))
+    local c = counter(s, "change")
+    A.eq(s.orientation, "vertical")
+    local tw, th = s:measureSelf()
+    A.eq(tw, 18)
+    A.eq(th, 0)
+
+    -- Bottom is min (0): y = 112 - 6 = 106
+    ctx:mousemoved(10, 106, 0, 0)
+    ctx:mousepressed(10, 106, 1, false, 1)
+    A.eq(s.value, 0)
+    A.eq(ctx.input.captured, s)
+
+    -- Middle is 50%: y = 56
+    ctx:mousemoved(10, 56, 0, 0)
+    A.eq(s.value, 50)
+
+    -- Top is max (100%): y = 6
+    ctx:mousemoved(10, 6, 0, 0)
+    A.eq(s.value, 100)
+
+    -- Past top clamps to max
+    ctx:mousemoved(10, -50, 0, 0)
+    A.eq(s.value, 100)
+
+    ctx:mousereleased(10, -50, 1, false, 1)
+    A.eq(ctx.input.captured, nil)
+
+    -- Keyboard navigation
+    s:focus()
+    ctx:keypressed("down", "down", false)
+    A.eq(s.value, 95)
+    ctx:keypressed("up", "up", false)
+    A.eq(s.value, 100)
+    ctx:keypressed("home", "home", false)
+    A.eq(s.value, 0)
+    ctx:keypressed("end", "end", false)
+    A.eq(s.value, 100)
+end
+
+T["slider: vertical invertido"] = function()
+    local ctx = newCtx()
+    local s = ctx:add(GUI.Slider.new({ x = 0, y = 0, w = 20, h = 112, orientation = "vertical", inverted = true, min = 0, max = 100 }))
+    -- Inverted: Top is min (0): y = 6
+    ctx:mousemoved(10, 6, 0, 0)
+    ctx:mousepressed(10, 6, 1, false, 1)
+    A.eq(s.value, 0)
+
+    -- Bottom is max (100%): y = 106
+    ctx:mousemoved(10, 106, 0, 0)
+    A.eq(s.value, 100)
+    ctx:mousereleased(10, 106, 1, false, 1)
+end
+
 T["progressbar: valor limitado e fração"] = function()
     local p = GUI.ProgressBar.new({ min = 10, max = 20, value = 15 })
     A.eq(p:getFraction(), 0.5)

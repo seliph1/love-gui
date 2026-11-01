@@ -25,6 +25,8 @@
 
 ---@alias GUI.Align "left"|"center"|"right"
 
+---@alias GUI.Orientation "horizontal"|"vertical"
+
 ---Events delivered by `el:on(type, fn)` / `handleEvent`. Input types come from the core;
 ---the semantic ones (`action`, `change`, ...) are emitted by the widgets and do not bubble (`bubbles = false`).
 ---Any string is accepted (custom events, via `Widget:emit`).

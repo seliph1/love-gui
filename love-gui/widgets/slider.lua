@@ -1,5 +1,5 @@
 -- Slider: numeric value by dragging (with mouse capture) or keyboard arrows.
--- Props: value, min (0), max (1), step (optional; rounds). Horizontal only.
+-- Props: value, min (0), max (1), step (optional; rounds), orientation ("horizontal"|"vertical", default "horizontal"), inverted (boolean).
 -- "change" event with `ev.value`, only when the value changes. setValue(v, silent).
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
@@ -12,14 +12,18 @@ local Style = require(base .. ".render.style")
 ---@field min? number                 # default 0
 ---@field max? number                 # default 1
 ---@field step? number                # rounds the value
+---@field orientation? GUI.Orientation # default "horizontal"
+---@field inverted? boolean           # default false (vertical: false = bottom is min; horizontal: false = left is min)
 
----Horizontal slider. `"change"` event (`ev.value`).
+---Slider widget (horizontal or vertical). `"change"` event (`ev.value`).
 ---@class GUI.Slider : GUI.Widget
 ---@field new fun(props?: GUI.SliderProps): GUI.Slider
 ---@field value number
 ---@field min number
 ---@field max number
 ---@field step number|nil
+---@field orientation GUI.Orientation
+---@field inverted boolean
 ---@field dragging boolean
 local Slider = Widget:extend()
 Slider.styleName = "slider"
@@ -27,10 +31,16 @@ Slider.styleName = "slider"
 function Slider:create(props)
     local el = Widget.create(self, props)
     el.min, el.max = el.min or 0, el.max or 1
+    el.orientation = el.orientation or "horizontal"
+    el.inverted = el.inverted or false
     el.focusable = true
     el.dragging = false
     el.value = el:_clamp(el.value or el.min)
     return el
+end
+
+function Slider:_isVertical()
+    return self.orientation == "vertical"
 end
 
 function Slider:_clamp(v)
@@ -56,22 +66,59 @@ function Slider:getFraction()
     return range > 0 and (self.value - self.min) / range or 0
 end
 
-function Slider:_thumbWidth()
-    return self:getStyle("thumbWidth", 12)
+---Returns the width and height of the thumb `tw, th`.
+---@return number tw
+---@return number th
+function Slider:_thumbSize()
+    if self:_isVertical() then
+        local tw = (self.style and self.style.thumbWidth) or self:getStyle("thumbWidthV", self:getStyle("thumbHeight", 18))
+        local th = (self.style and self.style.thumbHeight) or self:getStyle("thumbHeightV", self:getStyle("thumbWidth", 12))
+        return tw, th
+    end
+    local tw = self:getStyle("thumbWidth", 12)
+    local th = self:getStyle("thumbHeight", 18)
+    return tw, th
 end
 
--- Value corresponding to the local position `lx` (the thumb's center follows the cursor).
-function Slider:_valueAt(lx)
-    local tw = self:_thumbWidth()
-    local span = self.w - tw
+function Slider:_thumbWidth()
+    local tw = self:_thumbSize()
+    return tw
+end
+
+-- Value corresponding to local coordinate `pos` (lx for horizontal, ly for vertical).
+-- The thumb's center follows the cursor.
+function Slider:_valueAt(pos)
+    local isVert = self:_isVertical()
+    local tw, th = self:_thumbSize()
+    local span = isVert and (self.h - th) or (self.w - tw)
     if span <= 0 then return self.min end
-    local f = math.min(math.max((lx - tw / 2) / span, 0), 1)
+
+    local f
+    if isVert then
+        if self.inverted then
+            f = (pos - th / 2) / span
+        else
+            f = (self.h - th / 2 - pos) / span
+        end
+    else
+        if self.inverted then
+            f = (self.w - tw / 2 - pos) / span
+        else
+            f = (pos - tw / 2) / span
+        end
+    end
+
+    f = math.min(math.max(f, 0), 1)
     return self.min + f * (self.max - self.min)
 end
 
 ---@return number w
 ---@return number h
 function Slider:measureSelf()
+    if self:_isVertical() then
+        local tw = self:_thumbSize()
+        return tw, 0
+    end
     return 0, self:getStyle("thumbHeight", 18)
 end
 
@@ -86,12 +133,15 @@ end
 
 function Slider:handleEvent(ev)
     local t = ev.type
+    local isVert = self:_isVertical()
+    local pos = isVert and ev.ly or ev.lx
+
     if t == "mousedown" and ev.button == 1 then
         self.dragging, self.pressed = true, true
         self:captureMouse()
-        self:setValue(self:_valueAt(ev.lx))
+        self:setValue(self:_valueAt(pos))
     elseif t == "mousemove" and self.dragging then
-        self:setValue(self:_valueAt(ev.lx))
+        self:setValue(self:_valueAt(pos))
     elseif t == "mouseup" and ev.button == 1 then
         self.dragging, self.pressed = false, false
         self:releaseMouse()
@@ -109,28 +159,89 @@ function Slider:handleEvent(ev)
 end
 
 function Slider:drawSelf(r, x, y)
-    local th, tw = self:getStyle("trackHeight", 4), self:_thumbWidth()
-    local ph = self:getStyle("thumbHeight", 18)
+    local isVert = self:_isVertical()
+    local tw, th = self:_thumbSize()
     local radius = self:getStyle("radius", 0)
-    local ty = y + (self.h - th) / 2
-    local px = x + (self.w - tw) * self:getFraction()
-    local py = y + (self.h - ph) / 2
-    -- `track`/`fill`/`thumb` painters/skins (optional) replace the track+fill and the thumb
-    if Style.paint(self, r, "trackPaint", x, ty, self.w, th) or Style.drawSkin(self, r, "trackSkin", x, ty, self.w, th) then
-        -- `fillSkin` (optional) draws the fill over the track, inset `fillInset` px
-        local inset = self:getStyle("fillInset", 0)
-        local fw = px - x + tw / 2 - inset
-        if fw > 0 and not Style.paint(self, r, "fillPaint", x + inset, ty + inset, fw, th - 2 * inset) then
-            Style.drawSkin(self, r, "fillSkin", x + inset, ty + inset, fw, th - 2 * inset)
+    local frac = self:getFraction()
+
+    if isVert then
+        local trkW = self:getStyle("trackWidth", self:getStyle("trackHeight", 4))
+        local tx = x + (self.w - trkW) / 2
+        local px = x + (self.w - tw) / 2
+        local py
+        if self.inverted then
+            py = y + (self.h - th) * frac
+        else
+            py = y + (self.h - th) * (1 - frac)
+        end
+
+        local fh, fy
+        if self.inverted then
+            fy = y
+            fh = (py + th / 2) - y
+        else
+            fy = py + th / 2
+            fh = (y + self.h) - fy
+        end
+
+        if Style.paint(self, r, "trackPaint", tx, y, trkW, self.h) or Style.drawSkin(self, r, "trackSkin", tx, y, trkW, self.h) then
+            local inset = self:getStyle("fillInset", 0)
+            local fillH = fh - inset
+            if fillH > 0 and not Style.paint(self, r, "fillPaint", tx + inset, fy + inset, trkW - 2 * inset, fillH) then
+                Style.drawSkin(self, r, "fillSkin", tx + inset, fy + inset, trkW - 2 * inset, fillH)
+            end
+        else
+            r:rect(tx, y, trkW, self.h, self:getStyle("bg"), radius)
+            if fh > 0 then
+                r:rect(tx, fy, trkW, fh, self:getStyle("fill"), radius)
+            end
+        end
+
+        if not (Style.paint(self, r, "thumbPaint", px, py, tw, th) or Style.drawSkin(self, r, "thumbSkin", px, py, tw, th)) then
+            r:rect(px, py, tw, th, self:getStyle("thumb"), radius)
+            local bw = self:getStyle("borderWidth", 0)
+            if bw > 0 then r:border(px, py, tw, th, self:getStyle("borderColor"), bw, radius) end
         end
     else
-        r:rect(x, ty, self.w, th, self:getStyle("bg"), radius)
-        r:rect(x, ty, px - x + tw / 2, th, self:getStyle("fill"), radius)
+        local trkH = self:getStyle("trackHeight", 4)
+        local ph = th
+        local ty = y + (self.h - trkH) / 2
+        local px
+        if self.inverted then
+            px = x + (self.w - tw) * (1 - frac)
+        else
+            px = x + (self.w - tw) * frac
+        end
+        local py = y + (self.h - ph) / 2
+
+        local fw, fx
+        if self.inverted then
+            fx = px + tw / 2
+            fw = (x + self.w) - fx
+        else
+            fx = x
+            fw = (px + tw / 2) - x
+        end
+
+        if Style.paint(self, r, "trackPaint", x, ty, self.w, trkH) or Style.drawSkin(self, r, "trackSkin", x, ty, self.w, trkH) then
+            local inset = self:getStyle("fillInset", 0)
+            local fillW = fw - inset
+            if fillW > 0 and not Style.paint(self, r, "fillPaint", fx + inset, ty + inset, fillW, trkH - 2 * inset) then
+                Style.drawSkin(self, r, "fillSkin", fx + inset, ty + inset, fillW, trkH - 2 * inset)
+            end
+        else
+            r:rect(x, ty, self.w, trkH, self:getStyle("bg"), radius)
+            if fw > 0 then
+                r:rect(fx, ty, fw, trkH, self:getStyle("fill"), radius)
+            end
+        end
+
+        if not (Style.paint(self, r, "thumbPaint", px, py, tw, ph) or Style.drawSkin(self, r, "thumbSkin", px, py, tw, ph)) then
+            r:rect(px, py, tw, ph, self:getStyle("thumb"), radius)
+            local bw = self:getStyle("borderWidth", 0)
+            if bw > 0 then r:border(px, py, tw, ph, self:getStyle("borderColor"), bw, radius) end
+        end
     end
-    if Style.paint(self, r, "thumbPaint", px, py, tw, ph) or Style.drawSkin(self, r, "thumbSkin", px, py, tw, ph) then return end
-    r:rect(px, py, tw, ph, self:getStyle("thumb"), radius)
-    local bw = self:getStyle("borderWidth", 0)
-    if bw > 0 then r:border(px, py, tw, ph, self:getStyle("borderColor"), bw, radius) end
 end
 
 return Slider

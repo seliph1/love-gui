@@ -261,7 +261,7 @@ function Showcase.build(gui)
             say("Language:" .. ev.item)
         end)
 
-        c = card(p, "SpinBox and Slider", "Numeric values with limits and step.")
+        c = card(p, "SpinBox and Slider", "Numeric values with limits and step, in horizontal or vertical orientation.")
         local r = row(c, 12)
         r:add(GUI.Label.new(autoW({ text = "Integer" })))
         r:add(GUI.SpinBox.new({ value = 10, min = 0, max = 50, step = 1, layoutProps = { width = 110, height = "auto" } }))
@@ -274,6 +274,35 @@ function Showcase.build(gui)
             style = { fg = "@textDisabled" } }))
         c:add(bar)
         c:add(GUI.Slider.new({ min = 0, max = 100, value = 70, enabled = false, layoutProps = AUTO }))
+
+        c:add(GUI.Label.new({ text = "Vertical sliders (equalizer / mixer channels):", layoutProps = AUTO,
+            style = { fg = "@textDisabled" } }))
+        local eqRow = row(c, 16)
+        local eqChannels = {
+            { name = "Bass", val = 65 },
+            { name = "Mid", val = 45 },
+            { name = "Treble", val = 80 },
+            { name = "Gain", val = 30 },
+            { name = "Master", val = 75, disabled = true },
+        }
+        for _, ch in ipairs(eqChannels) do
+            local col = GUI.Container.new({ transparent = true, layoutProps = { width = "auto", height = "auto" } })
+            col:setLayout("flex", { direction = "column", gap = 6, align = "center" })
+            local vsl = col:add(GUI.Slider.new({
+                orientation = "vertical",
+                min = 0, max = 100, step = 1,
+                value = ch.val,
+                enabled = not ch.disabled,
+                layoutProps = { width = 24, height = 110 }
+            }))
+            local lblVal = col:add(GUI.Label.new({ text = tostring(ch.val), layoutProps = { width = "auto", height = "auto" } }))
+            local lblName = col:add(GUI.Label.new({ text = ch.name, layoutProps = { width = "auto", height = "auto" }, style = { fg = "@textDisabled" } }))
+            vsl:on("change", function(ev)
+                lblVal:setText(tostring(math.floor(ev.value)))
+                say(ch.name .. " level: " .. math.floor(ev.value))
+            end)
+            eqRow:add(col)
+        end
 
         c = card(p, "Dropdown")
         local dd = c:add(GUI.Dropdown.new({ options = { "Português", "English", "Español", "日本語" }, selected = 1,
