@@ -906,7 +906,7 @@ end
 ### Themes
 
 `gui:setTheme("light")` switches the theme of the whole interface without changing the widgets' code. Built-in
-themes: `classic`, `dark`, `light` and `win98css`; `sproutlands` shows up if the art files are
+themes: `classic`, `dark`, `light` and `win98`; `sproutlands` shows up if the art files are
 installed. `GUI.Theme.list()` returns the available ones (it is what the picker above uses).
 
 To create your own theme, derive from another and swap only what you want:

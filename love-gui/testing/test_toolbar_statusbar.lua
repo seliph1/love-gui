@@ -175,7 +175,7 @@ T["toolbar: draws, including toggles, the more button and a theme without styles
     for i = 1, 8 do items[i] = { id = "i" .. i, text = "Item " .. i, toggle = i % 2 == 0 } end
     local ctx, bar = setup(items, 220)
     ctx:draw()
-    for _, name in ipairs(H.themesWithPacks({ "classic", "dark", "light", "win98css" })) do
+    for _, name in ipairs(H.themesWithPacks({ "classic", "dark", "light", "win98" })) do
         ctx:setTheme(name)
         ctx:update(0)
         ctx:layout()
@@ -263,7 +263,7 @@ end
 
 T["statusbar: draws in every theme"] = function()
     local ctx, bar = status({ { id = "m", text = "Ready" }, { id = "n", text = "12 items", width = 90, align = "right" } })
-    for _, name in ipairs(H.themesWithPacks({ "classic", "dark", "light", "win98css" })) do
+    for _, name in ipairs(H.themesWithPacks({ "classic", "dark", "light", "win98" })) do
         ctx:setTheme(name)
         ctx:update(0)
         ctx:layout()

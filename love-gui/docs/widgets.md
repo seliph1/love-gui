@@ -275,7 +275,7 @@ API: `addItem(spec [, index])` (returns the element), `removeItem(idOrIndex)`, `
 `setChecked(id, checked [, silent])`, `isChecked(id)`, `setItemEnabled(id, enabled)`, `setItemText(id, text)`, `getCount()`.
 Left/Right/Home/End move the focus between the buttons and the bar is a single Tab stop. Styles: `toolbar` (`bg`,
 `lineColor`, `itemGap`, `edgePadding`, `paint`) and `toolbutton` (`bg`, `fg`, `padding`, `hover`/`pressed`/`checked`
-variants, `paint`). A theme that draws buttons with skins can give `toolbutton` its own painter, as `win98css` does.
+variants, `paint`). A theme that draws buttons with skins can give `toolbutton` its own painter, as `win98` does.
 
 ### StatusBar
 
@@ -560,7 +560,7 @@ the command; the rest are arguments separated by spaces (quotes group). `registe
   shortcut (`shortcut`) is only displayed (what runs it is `keyboard:bind`). Only one root menu open at a time.
 - No drag selection (rubber band) and no drag and drop.
 - The "v"/">" arrows and the item mark use text/squares, not icons (they depend on the theme's font; in the
-  win98css theme accented letters such as "Á" do not exist in the font and come out as a square).
+  win98 theme accented letters such as "Á" do not exist in the font and come out as a square).
 
 ## MenuBar
 

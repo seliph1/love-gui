@@ -295,7 +295,7 @@ end
 T["carousel: desenha com setas e em todos os temas"] = function()
     local ctx, el = setup({ arrows = true })
     ctx:draw()
-    for _, name in ipairs(H.themesWithPacks({ "dark", "light", "win98css" })) do
+    for _, name in ipairs(H.themesWithPacks({ "dark", "light", "win98" })) do
         ctx:setTheme(name)
         ctx:update(0)
         ctx:draw()

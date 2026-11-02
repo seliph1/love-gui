@@ -78,7 +78,7 @@ On Windows, use `lovec.exe` to see the tests' output in the terminal.
 - `layout/` — engines `absolute`, `anchors`, `flex`, `grid` (`docs/layouts.md`).
 - `widgets/` — all the widgets (catalog in `docs/widgets.md`); `window/` — `WindowManager`, `Window`, title bar, buttons and grips.
 - `accessibility/` — shortcuts and Tab navigation (`docs/keyboard.md`); `syntax/` — `CodeEditor` lexers (`docs/syntax.md`).
-- `themes/` — `classic`, `dark`, `light`, `win98css/` (code only) and the package with sprites `sproutlands/` (only `theme.lua` is versioned; a local `cs2d/` stays out of git); the art stays outside the repository, see `CREDITS.md`.
+- `themes/` — `classic`, `dark`, `light`, `win98/` (code only) and the package with sprites `sproutlands/` (only `theme.lua` is versioned; a local `cs2d/` stays out of git); the art stays outside the repository, see `CREDITS.md`.
 - `assets/` — fonts and icons (`fatcow`, `food`); `third-party/` — `input.lua` (InputField) and `bump.lua`; `meta/` — types for the editor.
 - `examples/` — `showcase.lua` (gallery), `tutorial/` (the tutorial's 11 programs) and `apps/` (text editor, color picker, shader editor, UI builder).
 - `testing/` — runner, assertions, `benchmark.lua` and the suites (list in `testing/init.lua`).
@@ -274,7 +274,7 @@ Build subclasses with `Class:create(props)`: `Element.new` always creates a plai
 ## Themes and windows
 
 ```lua
-local gui = GUI.new({ theme = "dark" })      -- classic | dark | light | win98css | sproutlands | your own definition
+local gui = GUI.new({ theme = "dark" })      -- classic | dark | light | win98 | sproutlands | your own definition
 gui:setTheme("light")                        -- switches the theme of the whole interface
 local win = gui:createWindow({ title = "Editor", x = 40, y = 40, w = 320, h = 220, minW = 160 })
 win:on("close", function(ev) --[[ ev:preventDefault() cancels ]] end)

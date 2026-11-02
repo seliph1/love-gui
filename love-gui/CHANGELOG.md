@@ -28,7 +28,7 @@ versions, and every incompatible change is recorded here.
   `render/color.lua`, and the color picker app now uses the widget.
 - `GUI.Dialog`: `confirm`, `alert`, `prompt` and `show` modal windows sized to the message, with default/cancel buttons, Enter/Esc and
   validation. Styles `toolbar`, `toolbutton`, `statusbar`, `statussegment` and `colorpicker` in `classic` (inherited by the others) and
-  specific looks in `win98css` (bevelled toolbar buttons and status fields, raised `inspector` headers) and `cs2d`; DSL support, tests and
+  specific looks in `win98` (bevelled toolbar buttons and status fields, raised `inspector` headers) and `cs2d`; DSL support, tests and
   a gallery page ("Bars and dialogs").
 
 ### Changed
@@ -47,7 +47,7 @@ First version (`GUI._VERSION = "0.0.1"`). The public API may still change.
 - Core: context, element tree, life cycle (input → update → animations → layout → draw), events with
   propagation, keyboard focus and mouse capture.
 - Rendering: renderer with nested clipping, text with a font cache, 9-patch, painters.
-- Themes: `classic`, `dark`, `light`, `win98css` (code only) and packages with sprites `sproutlands` and `cs2d` (the art is not distributed and `cs2d` is not even versioned: the theme only
+- Themes: `classic`, `dark`, `light`, `win98` (code only) and packages with sprites `sproutlands` and `cs2d` (the art is not distributed and `cs2d` is not even versioned: the theme only
   shows up in `Theme.list()` if the files are on disk; manifest with `requires`).
 - Layouts: absolute, Flex (with `wrap`), Grid and anchors; box model (border, padding, margin);
   `overflow` with scrolling and a spatial index for many children.
@@ -73,7 +73,7 @@ First version (`GUI._VERSION = "0.0.1"`). The public API may still change.
   tabs, icons, themes with sprites, real pending items).
 - The benchmark's output labels and scenario names are in English.
 - Theme color `heading` (the gallery's headings), falling back to `accent`; `sproutlands` defines a dark green and adjusts the `graph` style (font 14, white header).
-- Theme `win98css`: the MS Sans Serif font (proprietary) was replaced by Roboto.
+- Theme `win98`: the MS Sans Serif font (proprietary) was replaced by Roboto.
 - The test runner pins `love.keyboard.isDown` to `false`, so that Shift/Ctrl held down
   during the suite do not change the result of the Tab and shortcut tests.
 
@@ -87,5 +87,5 @@ First version (`GUI._VERSION = "0.0.1"`). The public API may still change.
 
 ### Removed
 - Theme `flat` (`UI_Flat_*` sprites, of unknown origin and license).
-- Theme `win98` with Godot sprites (replaced by `win98css`).
+- Theme `win98` with Godot sprites (replaced by `win98`).
 - Font `microsoft_sans_serif.ttf`.

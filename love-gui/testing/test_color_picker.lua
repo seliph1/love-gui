@@ -172,7 +172,7 @@ end
 
 T["colorpicker: draws in every theme"] = function()
     local ctx, p = setup({ color = { 0.3, 0.6, 0.9, 0.8 }, palette = { "#f00", "#0f0" } })
-    for _, name in ipairs(H.themesWithPacks({ "classic", "dark", "light", "win98css" })) do
+    for _, name in ipairs(H.themesWithPacks({ "classic", "dark", "light", "win98" })) do
         ctx:setTheme(name)
         ctx:update(0)
         ctx:layout()

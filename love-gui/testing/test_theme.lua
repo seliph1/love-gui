@@ -29,14 +29,14 @@ T["temas embutidos carregam e dark/light herdam os estilos do classic"] = functi
     A.eq(dark:metric("padding"), 6, "métrica não sobrescrita vem do classic")
     A.falsy(Theme.find("inexistente"))
     A.falsy(Theme.find("../main"), "nomes com caminho não saem da pasta de temas")
-    A.truthy(Theme.find("win98css"), "pacote descoberto em themes/win98css/theme.lua, sem lista")
+    A.truthy(Theme.find("win98"), "pacote descoberto em themes/win98/theme.lua, sem lista")
 end
 
 T["Theme.list: descobre os embutidos na pasta, ordenados, e inclui os registrados"] = function()
     Theme.register("tema_de_teste_list", { colors = {} })
     local names, idx = Theme.list(), {}
     for i, n in ipairs(names) do idx[n] = i end
-    for _, n in ipairs({ "classic", "dark", "light", "win98css", "tema_de_teste_list" }) do
+    for _, n in ipairs({ "classic", "dark", "light", "win98", "tema_de_teste_list" }) do
         A.truthy(idx[n], n)
     end
     A.falsy(idx["theme"], "o manifesto de um pacote não é um tema")

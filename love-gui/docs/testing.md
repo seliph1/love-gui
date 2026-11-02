@@ -27,7 +27,7 @@ On Windows use `lovec.exe` to see the output in the terminal. The list of suites
 | `test_toolbar_statusbar`, `test_color_picker`, `test_dialog` | toolbar (toggles, groups, overflow, keyboard), status bar, color picker (and `render/color.lua`) and the confirm/alert/prompt dialogs |
 | `test_spinbox`, `test_combobox`, `test_carousel`, `test_accordion`, `test_menubar`, `test_filedialog` | specific widgets |
 | `test_code_editor`, `test_console`, `test_graph_editor` | code editor, log/console and graph editor |
-| `test_win98css` | the `win98css` theme (includes pixel checks on a real Canvas) |
+| `test_win98` | the `win98` theme (includes pixel checks on a real Canvas) |
 | `test_apps`, `test_shader_graph` | example apps (`examples/apps/`) |
 | `test_tutorial` | the 11 programs in `examples/tutorial/` (built and driven only through events), the equality between the code in `docs/tutorial.md` and the files, and the compilation of every ```lua snippet in the documentation |
 

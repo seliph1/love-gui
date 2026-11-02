@@ -1,11 +1,11 @@
 ---@diagnostic disable
--- win98css theme (drawn with code only): `Style.paint` (theme painters), the renderer's neutral
+-- win98 theme (drawn with code only): `Style.paint` (theme painters), the renderer's neutral
 -- primitives (pixel art, gradient) and widget drawing, including the dropdown and the inactive window.
 local GUI = require("love-gui")
 local Theme = require("love-gui.render.theme")
 local Style = require("love-gui.render.style")
 local Renderer = require("love-gui.render.renderer")
-local Draw = require("love-gui.themes.win98css.draw")
+local Draw = require("love-gui.themes.win98.draw")
 local H = require("love-gui.testing.helpers")
 local A = require("love-gui.testing.assertions")
 
@@ -37,9 +37,9 @@ end
 
 local HI, LIGHT, SHADOW, DARK = { 255, 255, 255 }, { 223, 223, 223 }, { 128, 128, 128 }, { 10, 10, 10 }
 
--- 20x16 button at (2, 2) with the `paint` painter (and optional `pressed`) on the win98css theme.
+-- 20x16 button at (2, 2) with the `paint` painter (and optional `pressed`) on the win98 theme.
 local function paintGui(paint, pressed)
-    local gui = GUI.new({ width = 40, height = 40, theme = "win98css" })
+    local gui = GUI.new({ width = 40, height = 40, theme = "win98" })
     local b = gui:add(GUI.Button.new({ x = 2, y = 2, w = 20, h = 16, text = "", style = { paint = paint } }))
     b.pressed = pressed
     return gui
@@ -148,8 +148,8 @@ end
 -- Theme
 ---------------------------------------------------------------------------
 
-T["win98css: tema embutido sem skins, com paleta de chanfros e fonte existente"] = function()
-    local th = Theme.find("win98css")
+T["win98: tema embutido sem skins, com paleta de chanfros e fonte existente"] = function()
+    local th = Theme.find("win98")
     A.truthy(th, "tema carrega")
     A.eq(next(th.skins), nil, "nenhuma textura")
     for _, name in ipairs({ "bevelHi", "bevelLight", "bevelShadow", "bevelDark" }) do
@@ -158,8 +158,8 @@ T["win98css: tema embutido sem skins, com paleta de chanfros e fonte existente"]
     A.truthy(love.filesystem.getInfo(th:get("default", "fontPath")), "arquivo da fonte")
 end
 
-T["win98css: o tema declara painters nos estilos e o widget os resolve"] = function()
-    local ctx = H.newCtx({ theme = "win98css" })
+T["win98: o tema declara painters nos estilos e o widget os resolve"] = function()
+    local ctx = H.newCtx({ theme = "win98" })
     local b = ctx:add(GUI.Button.new({ x = 0, y = 0, w = 80, h = 23, text = "OK" }))
     A.eq(Style.resolve(b, "paint"), Draw.button)
     A.eq(Style.resolve(b, "borderWidth"), 2, "a moldura do painter ocupa espaço")
@@ -203,8 +203,8 @@ T["Style.drawBackground: o painter substitui bg, skin e borda"] = function()
     A.eq(m, 1)
 end
 
-T["win98css: campos afundados; barra de título em degradê muda com a janela ativa"] = function()
-    local ctx = H.newCtx({ theme = "win98css" })
+T["win98: campos afundados; barra de título em degradê muda com a janela ativa"] = function()
+    local ctx = H.newCtx({ theme = "win98" })
     local ti = ctx:add(GUI.TextInput.new({ x = 0, y = 0, w = 100, h = 22 }))
     A.eq(Style.resolve(ti, "paint"), Draw.field)
     A.eq(Style.inset(ti), 2)
@@ -220,8 +220,8 @@ T["win98css: campos afundados; barra de título em degradê muda com a janela at
     A.eq(Style.resolve(w2.titlebar, "fg"), th:color("titleInactiveText"))
 end
 
-T["win98css: janela inativa desenha a barra cinza e a ativa a barra azul"] = function()
-    local gui = GUI.new({ width = 300, height = 120, theme = "win98css" })
+T["win98: janela inativa desenha a barra cinza e a ativa a barra azul"] = function()
+    local gui = GUI.new({ width = 300, height = 120, theme = "win98" })
     local w1 = gui:createWindow({ title = "Inativa", x = 4, y = 4, w = 140, h = 100 })
     local w2 = gui:createWindow({ title = "Ativa", x = 152, y = 4, w = 140, h = 100 })
     w2:activate()
@@ -237,8 +237,8 @@ T["win98css: janela inativa desenha a barra cinza e a ativa a barra azul"] = fun
     eqPx(px, 4 + 139, 30, DARK, "moldura direita")
 end
 
-T["win98css: dropdown tem campo afundado e botão da seta elevado"] = function()
-    local gui = GUI.new({ width = 200, height = 60, theme = "win98css" })
+T["win98: dropdown tem campo afundado e botão da seta elevado"] = function()
+    local gui = GUI.new({ width = 200, height = 60, theme = "win98" })
     gui:add(GUI.Dropdown.new({ x = 10, y = 10, w = 120, h = 21, options = { "Um", "Dois" }, selected = 1 }))
     gui:update(0)
     local px = render(gui, 200, 60)
@@ -255,8 +255,8 @@ T["win98css: dropdown tem campo afundado e botão da seta elevado"] = function()
     A.truthy(r < 40, "triângulo da seta")
 end
 
-T["win98css: marca do checkbox e rádio em pixel art"] = function()
-    local gui = GUI.new({ width = 120, height = 60, theme = "win98css" })
+T["win98: marca do checkbox e rádio em pixel art"] = function()
+    local gui = GUI.new({ width = 120, height = 60, theme = "win98" })
     gui:add(GUI.Checkbox.new({ x = 4, y = 4, w = 100, h = 16, text = "", checked = true }))
     gui:add(GUI.Radio.new({ x = 4, y = 30, w = 100, h = 16, text = "", checked = true, group = "g" }))
     gui:update(0)
@@ -271,8 +271,8 @@ T["win98css: marca do checkbox e rádio em pixel art"] = function()
     eqPx(px, 4 + 5, 32 + 5, { 0, 0, 0 }, "ponto do rádio")
 end
 
-T["win98css: todos os widgets desenham sem erro e sem vazar estado gráfico"] = function()
-    local ctx, g = H.newCtx({ theme = "win98css", width = 500, height = 400 })
+T["win98: todos os widgets desenham sem erro e sem vazar estado gráfico"] = function()
+    local ctx, g = H.newCtx({ theme = "win98", width = 500, height = 400 })
     local win = ctx:createWindow({ title = "Tudo", x = 10, y = 10, w = 460, h = 360 })
     win.content:setLayout("flex", { direction = "column", gap = 4, padding = 4 })
     local A_ = { height = "auto", width = "auto" }

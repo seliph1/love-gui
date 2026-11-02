@@ -79,9 +79,9 @@ r:ninePatch(np, x, y, w, h, color)                         -- or np:draw(x, y, w
 
 Corners keep a fixed size; edges and center are stretched. A margin of 0 omits the corresponding cells (3-part bars and dividers). A destination smaller than the margins shrinks them proportionally. For pixel art, `image:setFilter("nearest")` and integer positions. Tiling: `NinePatch.new(image, 4, { tile = true })` repeats the centre at its original size (the last repetition is cut off) instead of stretching it, and `tile = "all"` repeats the edges too, along their long axis; corners never change. Each tiled cell is copied once, on first use, into a small `repeat`-wrapped canvas, so a tiled area costs one draw call (not one per repetition). In a skin spec it is a field: `{ image = ..., region = ..., margins = 6, tile = true }`.
 
-## Painters: themes that draw themselves (`win98css`)
+## Painters: themes that draw themselves (`win98`)
 
-Besides colors, metrics and image skins, a style can carry **painters**: functions that draw a part of the widget in place of the default drawing. The widget only asks the theme (`Style.paint`); all the logic of how the theme is drawn lives in its folder. That is how `win98css` is made, with no textures: 1–2 px bevels in four system colors, like the CSS recreations (98.css).
+Besides colors, metrics and image skins, a style can carry **painters**: functions that draw a part of the widget in place of the default drawing. The widget only asks the theme (`Style.paint`); all the logic of how the theme is drawn lives in its folder. That is how `win98` is made, with no textures: 1–2 px bevels in four system colors, like the CSS recreations (98.css).
 
 ```lua
 -- themes/my_theme.lua
@@ -111,7 +111,7 @@ Signature: `fn(el, r, x, y, w, h, st, info)`. `st` is a reused table with the el
 
 Generic props (valid in any theme): `pressedOffset` (the button's text moves down N px when pressed) and `disabledShadow` (shadow color of disabled text, Windows-style emboss).
 
-**The `win98css` folder** (`themes/win98css/`): `theme.lua` (the `bevelHi/Light/Shadow/Dark` colors, active and inactive title bar gradients, styles wired to the painters), `draw.lua` (bevels, track checkerboard, indicators, arrows) and `pixmaps.lua` (pixel art: mark, radio, window icons, arrows). The inactive window uses the gray gradient (the `titlebar` style's base state) and the active one the blue (`checked`). Only the neutral primitives live in the `Renderer`: `r:bitmap(x, y, rows, palette)`, `r:gradient(x, y, w, h, c1, c2)` (cached mesh) and `r:dotRect(...)`.
+**The `win98` folder** (`themes/win98/`): `theme.lua` (the `bevelHi/Light/Shadow/Dark` colors, active and inactive title bar gradients, styles wired to the painters), `draw.lua` (bevels, track checkerboard, indicators, arrows) and `pixmaps.lua` (pixel art: mark, radio, window icons, arrows). The inactive window uses the gray gradient (the `titlebar` style's base state) and the active one the blue (`checked`). Only the neutral primitives live in the `Renderer`: `r:bitmap(x, y, rows, palette)`, `r:gradient(x, y, w, h, c1, c2)` (cached mesh) and `r:dotRect(...)`.
 
 Limitations: the font is Roboto (`assets/fonts/Roboto-Regular.ttf`, 12 px; only the regular weight exists, so the title's bold is simulated by drawing the text twice; it replaced MS Sans Serif, which is proprietary); no hover on buttons (like Windows 98); menus and the menu bar are flat; the spin and dropdown arrows are a single drawing.
 

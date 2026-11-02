@@ -17,7 +17,7 @@ Anyone distributing an application with this library and these icons must keep t
 ## Fonts
 
 - **Roboto** (Google), `assets/fonts/Roboto-Regular.ttf` (2011 version) — license
-  [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). Font of the `win98css` theme.
+  [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). Font of the `win98` theme.
 - **Noto Sans Mono** (Google/Noto Project), `assets/fonts/NotoSansMono-Regular.ttf` — license
   SIL Open Font License 1.1. Font of the `CodeEditor`.
 - **Liberation Sans** (Red Hat), `themes/cs2d/fonts/liberationsans.ttf` — license

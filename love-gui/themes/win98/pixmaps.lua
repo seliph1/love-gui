@@ -1,4 +1,4 @@
--- Pixel-art glyphs of the win98css theme, drawn by `Renderer:bitmap` (no images): each row
+-- Pixel-art glyphs of the win98 theme, drawn by `Renderer:bitmap` (no images): each row
 -- is a string and each character picks a color from the palette passed when drawing; "." is transparent.
 return {
     -- check mark, 7x7 ("X" = mark color)

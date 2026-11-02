@@ -5,8 +5,8 @@
 -- (`paint`, `arrowPaint`, `trackPaint`... see `Style.paint`) and give colors and measures.
 -- Swapping the `bevel*` colors (or inheriting from this theme) gives the classic Windows schemes.
 -- The font (Roboto, in assets/fonts) is the only file dependency outside the folder.
-local pkg = (...):gsub("%.theme$", "")                       -- e.g.: "love-gui.themes.win98css"
-local libRoot = pkg:gsub("%.themes%.win98css$", ""):gsub("%.", "/") -- e.g.: "love-gui"
+local pkg = (...):gsub("%.theme$", "")                       -- e.g.: "love-gui.themes.win98"
+local libRoot = pkg:gsub("%.themes%.win98$", ""):gsub("%.", "/") -- e.g.: "love-gui"
 local font = libRoot .. "/assets/fonts/Roboto-Regular.ttf"
 local P = require(pkg .. ".draw")
 
@@ -15,7 +15,7 @@ local WHITE = { 1, 1, 1 }
 local BLACK = { 0, 0, 0 }
 
 return {
-    name = "win98css",
+    name = "win98",
     extends = "classic",
 
     colors = {

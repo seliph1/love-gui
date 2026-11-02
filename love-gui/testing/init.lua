@@ -39,7 +39,7 @@ return {
     "love-gui.testing.test_filedialog",
     "love-gui.testing.test_code_editor",
     "love-gui.testing.test_console",
-    "love-gui.testing.test_win98css",
+    "love-gui.testing.test_win98",
     "love-gui.testing.test_tutorial",
     "love-gui.testing.test_gamepad",
     "love-gui.testing.test_touch",

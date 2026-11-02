@@ -132,7 +132,7 @@ T["combobox: desenha em todos os temas e herda o estilo de input"] = function()
     ctx:draw()
     A.eq(el:getStyle("arrowWidth"), 20)
     A.eq(el:getStyle("borderWidth") ~= nil, true)
-    for _, name in ipairs(require("love-gui.testing.helpers").themesWithPacks({ "dark", "light", "win98css" })) do
+    for _, name in ipairs(require("love-gui.testing.helpers").themesWithPacks({ "dark", "light", "win98" })) do
         ctx:setTheme(name)
         ctx:update(0)
         ctx:draw()

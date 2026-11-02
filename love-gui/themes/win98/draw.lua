@@ -1,11 +1,11 @@
--- Painters of the win98css theme: the drawing of each widget part, with 1-2 px bevels in
+-- Painters of the win98 theme: the drawing of each widget part, with 1-2 px bevels in
 -- four system colors (`bevelHi/Light/Shadow/Dark`, defined in the theme). Each function follows the
 -- signature of `Style.paint`: fn(el, r, x, y, w, h, st, info). Colors and measures still come
 -- from the element's style (`el:getStyle`), so a derived theme changes the look just by swapping
 -- colors. It only uses the Renderer's neutral primitives (rect, bitmap, gradient, dotRect).
 local pkg = (...):gsub("%.draw$", "")
 local Pixmaps = require(pkg .. ".pixmaps")
-local Icons = require((pkg:gsub("%.themes%.win98css$", "")) .. ".render.icons")
+local Icons = require((pkg:gsub("%.themes%.win98$", "")) .. ".render.icons")
 
 local floor, max, min = math.floor, math.max, math.min
 

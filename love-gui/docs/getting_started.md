@@ -139,7 +139,7 @@ Run it with `love my-app.love`. To create executables, see LÖVE's distribution 
 `love.filesystem`, so it works inside the `.love` with no adjustments.
 
 You can **leave out of the package** whatever you do not use: `love-gui/testing/` (tests and benchmark),
-`love-gui/examples/`, `love-gui/docs/` and the theme packages your app does not use (`win98css/`,
+`love-gui/examples/`, `love-gui/docs/` and the theme packages your app does not use (`win98/`,
 `sproutlands/`, `cs2d/`). Keep `themes/classic.lua`, the base of the other themes. A removed theme simply
 stops showing up in `GUI.Theme.list()`.
 
