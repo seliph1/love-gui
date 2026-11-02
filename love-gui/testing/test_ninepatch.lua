@@ -158,4 +158,64 @@ T["tile: quads cortados são reaproveitados entre desenhos"] = function()
     A.eq(made, after, "o segundo desenho não cria quads")
 end
 
+T["tile (real): uma textura repetida desenha o mesmo que repetir à mão e restaura o estado"] = function()
+    local lg = love.graphics
+    local data = love.image.newImageData(8, 6) -- the cell sits at (2, 1) of an atlas, 4 x 2, with a translucent pixel
+    for y = 0, 5 do for x = 0, 7 do data:setPixel(x, y, 0, 0, 0, 0) end end
+    local cell = { { 1, 0, 0, 1 }, { 0, 1, 0, 1 }, { 0, 0, 1, 0.5 }, { 1, 1, 0, 1 },
+        { 0, 1, 1, 1 }, { 1, 0, 1, 1 }, { 0.5, 0.5, 0.5, 1 }, { 1, 1, 1, 1 } }
+    for i, c in ipairs(cell) do data:setPixel(2 + (i - 1) % 4, 1 + math.floor((i - 1) / 4), c[1], c[2], c[3], c[4]) end
+    local image = lg.newImage(data)
+    image:setFilter("nearest", "nearest")
+
+    local function render(fn)
+        local canvas = lg.newCanvas(20, 10)
+        lg.setCanvas(canvas)
+        lg.clear(0, 0, 0, 0)
+        lg.setColor(1, 1, 1, 1)
+        fn()
+        lg.setCanvas()
+        return lg.readbackTexture and lg.readbackTexture(canvas) or canvas:newImageData()
+    end
+
+    local np = NinePatch.new(image, 0, { region = { 2, 1, 4, 2 }, tile = true })
+    local tiled = render(function() np:draw(0, 0, 10, 5) end) -- 2.5 x 2.5 repetitions
+    local plain = NinePatch.new(image, 0, { region = { 2, 1, 4, 2 } })
+    local manual = render(function()
+        for ty = 0, 4, 2 do
+            for tx = 0, 9, 4 do
+                local pw, ph = math.min(4, 10 - tx), math.min(2, 5 - ty)
+                -- a cut-off copy: draw the whole cell clipped
+                lg.setScissor(tx, ty, pw, ph)
+                plain:draw(tx, ty, 4, 2)
+            end
+        end
+        lg.setScissor()
+    end)
+    for y = 0, 9 do
+        for x = 0, 19 do
+            local r1, g1, b1, a1 = tiled:getPixel(x, y)
+            local r2, g2, b2, a2 = manual:getPixel(x, y)
+            A.truthy(math.abs(r1 - r2) + math.abs(g1 - g2) + math.abs(b1 - b2) + math.abs(a1 - a2) < 0.02,
+                ("pixel %d,%d"):format(x, y))
+        end
+    end
+
+    -- the bake must leave the frame's graphics state alone
+    local canvas = lg.newCanvas(8, 8)
+    local fresh = NinePatch.new(image, 0, { region = { 2, 1, 4, 2 }, tile = true })
+    lg.setCanvas(canvas)
+    lg.setColor(0.2, 0.4, 0.6, 0.8)
+    lg.setScissor(1, 1, 5, 5)
+    fresh:draw(0, 0, 8, 4)
+    local r, _, _, a = lg.getColor()
+    local sx, sy, sw, sh = lg.getScissor()
+    local still = lg.getCanvas()
+    lg.setScissor()
+    lg.setCanvas()
+    A.truthy(math.abs(r - 0.2) < 0.01 and math.abs(a - 0.8) < 0.01, "color restored")
+    A.eq(sx .. "," .. sy .. "," .. sw .. "," .. sh, "1,1,5,5", "scissor restored")
+    A.eq(still, canvas, "target canvas restored")
+end
+
 return T

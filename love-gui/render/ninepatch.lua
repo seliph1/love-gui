@@ -125,10 +125,54 @@ local function partialQuad(self, cell, pw, ph)
     return quad
 end
 
+-- Copies the cell into its own small canvas with `wrap = repeat`: a quad larger than that texture then
+-- repeats it, so a whole tiled area is ONE draw call instead of one per repetition (an atlas region cannot
+-- repeat by itself). Done once, on first use. Returns nil when the graphics backend cannot (tests, errors):
+-- the caller then draws repetition by repetition.
+local function tileTexture(self, cell)
+    local tex = cell.tex
+    if tex ~= nil then return tex or nil end
+    cell.tex = false
+    local gfx = self.gfx
+    if not (gfx.newCanvas and gfx.push and gfx.pop and gfx.setCanvas and gfx.setBlendMode) then return nil end
+    local ok, canvas = pcall(function()
+        local c = gfx.newCanvas(cell.sw, cell.sh)
+        c:setFilter("nearest", "nearest")
+        c:setWrap("repeat", "repeat")
+        gfx.push("all") -- keeps canvas, shader, scissor, blend mode and color of the frame being drawn
+        local done, err = pcall(function()
+            gfx.setCanvas(c)
+            gfx.origin()
+            gfx.setScissor()
+            gfx.setShader()
+            gfx.setColor(1, 1, 1, 1)
+            gfx.setBlendMode("replace", "premultiplied") -- copy the texels as they are, alpha included
+            gfx.clear(0, 0, 0, 0)
+            gfx.draw(self.image, cell.quad, 0, 0)
+        end)
+        gfx.pop()
+        if not done then error(err) end
+        return c
+    end)
+    if not ok then return nil end
+    cell.tex = canvas
+    cell.texQuad = gfx.newQuad(0, 0, cell.sw, cell.sh, cell.sw, cell.sh) -- viewport changed on every draw
+    return canvas
+end
+
 -- A cell repeated at its original size along the axes it tiles (and stretched along the other).
 -- The remainder is cut to whole pixels.
 local function drawTiled(self, gfx, cell, x, y, cw, ch)
     local sw, sh = cell.sw, cell.sh
+    local tex = tileTexture(self, cell)
+    if tex then
+        local pw = cell.tileX and math.floor(cw) or sw
+        local ph = cell.tileY and math.floor(ch) or sh
+        if pw <= 0 or ph <= 0 then return end
+        cell.texQuad:setViewport(0, 0, pw, ph, sw, sh)
+        gfx.draw(tex, cell.texQuad, x, y, 0, cell.tileX and 1 or cw / sw, cell.tileY and 1 or ch / sh)
+        return
+    end
     local stepX, stepY = cell.tileX and sw or cw, cell.tileY and sh or ch
     local sx, sy = cell.tileX and 1 or cw / sw, cell.tileY and 1 or ch / sh
     local oy = 0

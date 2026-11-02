@@ -75,7 +75,7 @@ local np = GUI.NinePatch.new(atlas, 3, { region = { 32, 0, 32, 32 } })
 r:ninePatch(np, x, y, w, h, color)                         -- or np:draw(x, y, w, h)
 ```
 
-Corners keep a fixed size; edges and center are stretched. A margin of 0 omits the corresponding cells (3-part bars and dividers). A destination smaller than the margins shrinks them proportionally. For pixel art, `image:setFilter("nearest")` and integer positions. Tiling: `NinePatch.new(image, 4, { tile = true })` repeats the centre at its original size (the last repetition is cut off) instead of stretching it, and `tile = "all"` repeats the edges too, along their long axis; corners never change. In a skin spec it is a field: `{ image = ..., region = ..., margins = 6, tile = true }`.
+Corners keep a fixed size; edges and center are stretched. A margin of 0 omits the corresponding cells (3-part bars and dividers). A destination smaller than the margins shrinks them proportionally. For pixel art, `image:setFilter("nearest")` and integer positions. Tiling: `NinePatch.new(image, 4, { tile = true })` repeats the centre at its original size (the last repetition is cut off) instead of stretching it, and `tile = "all"` repeats the edges too, along their long axis; corners never change. Each tiled cell is copied once, on first use, into a small `repeat`-wrapped canvas, so a tiled area costs one draw call (not one per repetition). In a skin spec it is a field: `{ image = ..., region = ..., margins = 6, tile = true }`.
 
 ## Painters: themes that draw themselves (`win98css`)
 
