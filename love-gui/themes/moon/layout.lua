@@ -143,12 +143,21 @@ local rows = {
         ),
     },
     {
-        title = "Progress bar",
-        use = "ProgressBar: the trough and the fill (inset 2 px inside the trough).",
+        title = "Progress bar (horizontal)",
+        use = "ProgressBar (horizontal): the trough and the fill (inset 2 px inside the trough).",
         note = "The fill stretches horizontally; keep its left and right ends inside the 2 px margins.",
         cells = join(
             states("progress", { "normal", "disabled" }, 24, 14, 4, { tone = "dark" }),
-            states("progressFill", { "normal", "disabled" }, 7, 7, 0, { tone = "fill", tile=true })
+            states("progressFill", { "normal", "disabled" }, 7, 7, 0, { tone = "fill", tile = true })
+        ),
+    },
+    {
+        title = "Progress bar (vertical)",
+        use = "ProgressBar (vertical): the trough and the fill (inset 2 px inside the trough).",
+        note = "The fill stretches vertically; keep its top and bottom ends inside the 2 px margins.",
+        cells = join(
+            states("progressV", { "normal", "disabled" }, 14, 24, 4, { tone = "dark" }),
+            states("progressVFill", { "normal", "disabled" }, 7, 7, 0, { tone = "fill", tile = true })
         ),
     },
     {

@@ -348,16 +348,26 @@ function Showcase.build(gui)
         for _, ch in ipairs(eqChannels) do
             local col = GUI.Container.new({ transparent = true, layoutProps = { width = "auto", height = "auto" } })
             col:setLayout("flex", { direction = "column", gap = 6, align = "center" })
-            local vsl = col:add(GUI.Slider.new({
+            local channelRow = col:add(GUI.Container.new({ transparent = true, layoutProps = { width = "auto", height = "auto" } }))
+            channelRow:setLayout("flex", { direction = "row", gap = 4, align = "center" })
+            local vsl = channelRow:add(GUI.Slider.new({
                 orientation = "vertical",
                 min = 0, max = 100, step = 1,
                 value = ch.val,
                 enabled = not ch.disabled,
                 layoutProps = { width = 24, height = 110 }
             }))
-            local lblVal = col:add(GUI.Label.new({ text = tostring(ch.val), align = "center", layoutProps = { width = 28, height = "auto" } }))
+            local vbar = channelRow:add(GUI.ProgressBar.new({
+                orientation = "vertical",
+                min = 0, max = 100,
+                value = ch.val,
+                lerp = true,
+                layoutProps = { width = 14, height = 110 }
+            }))
+            local lblVal = col:add(GUI.Label.new({ text = tostring(ch.val), align = "center", layoutProps = { width = 42, height = "auto" } }))
             local lblName = col:add(GUI.Label.new({ text = ch.name, layoutProps = { width = "auto", height = "auto" }, style = { fg = "@textDisabled" } }))
             vsl:on("change", function(ev)
+                vbar:setValue(ev.value)
                 lblVal:setText(tostring(math.floor(ev.value)), false)
                 say(ch.name .. " level: " .. math.floor(ev.value))
             end)

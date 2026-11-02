@@ -75,7 +75,11 @@ return {
             trackHeight = 8, trackWidth = 8, thumbWidth = 16, thumbHeight = 16,
             thumbWidthV = 16, thumbHeightV = 16,
         },
-        progress = { skin = "progress", fillSkin = "progressFill", fillInset = 2, indicatorSize = 14 },
+        progress = {
+            skin = "progress", fillSkin = "progressFill",
+            skinV = "progressV", fillSkinV = "progressVFill",
+            fillInset = 2, indicatorSize = 14, indicatorSizeV = 14,
+        },
         scrollbar = {
             parts = {
                 vertical = { track = "scrollVTrack", thumb = "scrollVThumb", dec = "scrollVDec", inc = "scrollVInc" },

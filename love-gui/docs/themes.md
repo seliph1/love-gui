@@ -101,7 +101,7 @@ Signature: `fn(el, r, x, y, w, h, st, info)`. `st` is a reused table with the el
 | `borderPaint` | only the frame, redrawn over the children | `Style.drawBorder` (ListView) |
 | `indicatorPaint` | the whole indicator (box, radio, track + knob) | Checkbox, Radio, Toggle |
 | `arrowPaint` | arrow button; node arrow (`info.expanded`) | Dropdown, ComboBox, Tree |
-| `trackPaint`, `thumbPaint`, `fillPaint` | track, thumb and fill | Slider, ProgressBar (`fillPaint`) |
+| `trackPaint`, `thumbPaint`, `fillPaint` | track, thumb and fill | Slider (`trackPaintV`, `thumbPaintV`, `fillPaintV`), ProgressBar (`fillPaint`, `fillPaintV`, `paintV`) |
 | `trackPaint`, `decPaint`, `incPaint`, `thumbPaint` | track, arrow buttons and thumb | Scrollbar |
 | `spinPaint` | the two stacked buttons | SpinBox |
 | `bodyPaint`, `tabPaint` | body and each tab (`info`: `active`, `hover`, `index`, `minX`, `maxX`) | Tabs |
@@ -150,7 +150,7 @@ return {
 | `toggle` | `skin` (states `normal`, `checked`; track and knob are part of the image; the height is `indicatorSize` and the width follows the image's aspect ratio) |
 | `checkbox`, `radio` | `skin` (states `normal`, `checked`, `disabled`, `disabledChecked`; the mark may be part of the image), `indicatorSize`; `markSkin` (checkbox: icon drawn on top when checked, with or without the box's `skin`), `markCircle` (radio: with a skin, draws a `mark` circle on top when checked) |
 | `slider` | `trackSkin`, `thumbSkin` (+ `thumbWidth`/`thumbHeight`), `fillSkin` + `fillInset` (fill over the track); vertical orientation supports `trackSkinV`, `thumbSkinV` (+ `thumbWidthV`/`thumbHeightV`), `fillSkinV` + `fillInsetV`, `trackWidth` |
-| `progress` | `skin` (background), `fillSkin`, `fillInset` (fill inset), `fillTile` (tiles the image instead of stretching) |
+| `progress` | `skin` (background), `fillSkin`, `fillInset` (fill inset), `fillTile` (tiles the image instead of stretching), `indicatorSize`; vertical orientation supports `skinV`, `fillSkinV`, `fillInsetV`, `fillTileV`, `indicatorSizeV` |
 | `scrollbar` | `parts = { vertical = {...}, horizontal = {...} }` with `track`, `thumb`, `dec`, `inc` (skin names) |
 | `dropdown` | `skin`, `arrowSkin` (arrow button, original size) |
 | `tree` | `arrowSkin` (expanded), `arrowCollapsedSkin` |

@@ -169,21 +169,21 @@ function Slider:drawSelf(r, x, y)
     if isVert then
         local trkW = (self.style and (self.style.trackWidthV or self.style.trackWidth))
             or self:getStyle("trackWidthV", self:getStyle("trackWidth", self:getStyle("trackHeight", 4)))
-        local tx = x + (self.w - trkW) / 2
-        local px = x + (self.w - tw) / 2
+        local tx = math.floor(x + (self.w - trkW) / 2 + 0.5)
+        local px = math.floor(x + (self.w - tw) / 2 + 0.5)
         local py
         if self.inverted then
-            py = y + (self.h - th) * frac
+            py = math.floor(y + (self.h - th) * frac + 0.5)
         else
-            py = y + (self.h - th) * (1 - frac)
+            py = math.floor(y + (self.h - th) * (1 - frac) + 0.5)
         end
 
         local fh, fy
         if self.inverted then
             fy = y
-            fh = (py + th / 2) - y
+            fh = (py + math.floor(th / 2)) - y
         else
-            fy = py + th / 2
+            fy = py + math.floor(th / 2)
             fh = (y + self.h) - fy
         end
 
@@ -217,22 +217,22 @@ function Slider:drawSelf(r, x, y)
     else
         local trkH = self:getStyle("trackHeight", 4)
         local ph = th
-        local ty = y + (self.h - trkH) / 2
+        local ty = math.floor(y + (self.h - trkH) / 2 + 0.5)
         local px
         if self.inverted then
-            px = x + (self.w - tw) * (1 - frac)
+            px = math.floor(x + (self.w - tw) * (1 - frac) + 0.5)
         else
-            px = x + (self.w - tw) * frac
+            px = math.floor(x + (self.w - tw) * frac + 0.5)
         end
-        local py = y + (self.h - ph) / 2
+        local py = math.floor(y + (self.h - ph) / 2 + 0.5)
 
         local fw, fx
         if self.inverted then
-            fx = px + tw / 2
+            fx = px + math.floor(tw / 2)
             fw = (x + self.w) - fx
         else
             fx = x
-            fw = (px + tw / 2) - x
+            fw = (px + math.floor(tw / 2)) - x
         end
 
         if Style.paint(self, r, "trackPaint", x, ty, self.w, trkH) or Style.drawSkin(self, r, "trackSkin", x, ty, self.w, trkH) then

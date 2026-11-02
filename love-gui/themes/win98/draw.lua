@@ -224,8 +224,28 @@ end
 function P.progressFill(el, r, x, y, w, h)
     local block, gap = el:getStyle("fillBlock", 8), el:getStyle("fillGap", 2)
     local color = el:getStyle("fill")
-    for k = 0, floor((w + gap) / (block + gap)) - 1 do
-        r:rect(x + k * (block + gap), y, block, h, color)
+    if el._isVertical and el:_isVertical() then
+        local count = floor((h + gap) / (block + gap))
+        for k = 0, count - 1 do
+            local by
+            if el.inverted then
+                by = y + k * (block + gap)
+            else
+                by = (y + h) - (k + 1) * block - k * gap
+            end
+            r:rect(x, by, w, block, color)
+        end
+    else
+        local count = floor((w + gap) / (block + gap))
+        for k = 0, count - 1 do
+            local bx
+            if el.inverted then
+                bx = (x + w) - (k + 1) * block - k * gap
+            else
+                bx = x + k * (block + gap)
+            end
+            r:rect(bx, y, block, h, color)
+        end
     end
 end
 

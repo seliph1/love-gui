@@ -383,6 +383,80 @@ T["progressbar: valor limitado e fração"] = function()
     A.eq(GUI.ProgressBar.new({ value = 3 }).value, 1)
 end
 
+T["progressbar: orientação vertical e preenchimento"] = function()
+    local p = GUI.ProgressBar.new()
+    A.eq(p.orientation, "horizontal")
+    A.eq(p.inverted, false)
+    A.eq(p:_isVertical(), false)
+    local w, h = p:measureSelf()
+    A.eq(w, 0)
+    A.eq(h, 14)
+
+    local pv = GUI.ProgressBar.new({ orientation = "vertical", value = 0.5 })
+    A.eq(pv.orientation, "vertical")
+    A.eq(pv.inverted, false)
+    A.eq(pv:_isVertical(), true)
+    local vw, vh = pv:measureSelf()
+    A.eq(vw, 14)
+    A.eq(vh, 0)
+
+    local ctx, g = newCtx()
+    local bar = ctx:add(GUI.ProgressBar.new({
+        x = 0, y = 0, w = 20, h = 100,
+        orientation = "vertical",
+        value = 0.4,
+        style = {
+            borderWidth = 0,
+            fillInset = 0,
+            fill = { 0, 1, 0, 1 },
+        }
+    }))
+    ctx:draw()
+    local foundFill = false
+    for _, call in ipairs(g.calls) do
+        if call[1] == "rectangle" and call[2] == "fill" then
+            local rx, ry, rw, rh = call[3], call[4], call[5], call[6]
+            if rw == 20 and rh == 40 and ry == 60 then
+                foundFill = true
+            end
+        end
+    end
+    A.truthy(foundFill)
+
+    g.calls = {}
+    bar.inverted = true
+    ctx:draw()
+    local foundInverted = false
+    for _, call in ipairs(g.calls) do
+        if call[1] == "rectangle" and call[2] == "fill" then
+            local rx, ry, rw, rh = call[3], call[4], call[5], call[6]
+            if rw == 20 and rh == 40 and ry == 0 then
+                foundInverted = true
+            end
+        end
+    end
+    A.truthy(foundInverted)
+end
+
+T["progressbar: vertical resolve estilos e skins verticais V"] = function()
+    local ctx = newCtx()
+    local p = ctx:add(GUI.ProgressBar.new({
+        orientation = "vertical",
+        style = {
+            indicatorSizeV = 18,
+            fillInsetV = 3,
+            skinV = "customVProgress",
+            fillSkinV = "customVProgressFill",
+        }
+    }))
+    local w, h = p:measureSelf()
+    A.eq(w, 18)
+    A.eq(h, 0)
+    A.eq(p:getStyle("skinV"), "customVProgress")
+    A.eq(p:getStyle("fillSkinV"), "customVProgressFill")
+    A.eq(p:getStyle("fillInsetV"), 3)
+end
+
 -- Container / Separator / Image --------------------------------------------------
 
 T["container: recorta filhos por padrão"] = function()

@@ -282,6 +282,7 @@ T["win98: todos os widgets desenham sem erro e sem vazar estado gráfico"] = fun
     win:add(GUI.Toggle.new({ text = "t", checked = true, layoutProps = A_ }))
     win:add(GUI.Slider.new({ value = 0.5, min = 0, max = 1, layoutProps = { height = 22 } }))
     win:add(GUI.ProgressBar.new({ value = 0.5, min = 0, max = 1, layoutProps = { height = 18 } }))
+    win:add(GUI.ProgressBar.new({ value = 0.5, min = 0, max = 1, orientation = "vertical", layoutProps = { width = 18, height = 40 } }))
     win:add(GUI.Dropdown.new({ options = { "a", "b" }, selected = 1, layoutProps = A_ }))
     win:add(GUI.SpinBox.new({ value = 1, min = 0, max = 9, layoutProps = A_ }))
     win:add(GUI.TextInput.new({ text = "x", layoutProps = A_ }))
@@ -296,6 +297,28 @@ T["win98: todos os widgets desenham sem erro e sem vazar estado gráfico"] = fun
     ctx:draw()
     A.truthy(H.countCalls(g, "rectangle") > 100, "desenhou")
     A.eq(g.lineWidth, 1, "espessura de linha restaurada")
+end
+
+T["win98: barra de progresso vertical desenha blocos empilhados de baixo para cima"] = function()
+    local ctx, g = H.newCtx({ theme = "win98", width = 100, height = 100 })
+    local pb = ctx:add(GUI.ProgressBar.new({
+        x = 10, y = 10, w = 18, h = 50,
+        orientation = "vertical",
+        value = 0.5, min = 0, max = 1
+    }))
+    ctx:draw()
+    local blocks = {}
+    for _, call in ipairs(g.calls) do
+        if call[1] == "rectangle" and call[2] == "fill" then
+            local rx, ry, rw, rh = call[3], call[4], call[5], call[6]
+            if rw == 14 and rh == 8 then
+                blocks[#blocks + 1] = ry
+            end
+        end
+    end
+    A.eq(#blocks, 2)
+    A.eq(blocks[1], 50)
+    A.eq(blocks[2], 40)
 end
 
 return T

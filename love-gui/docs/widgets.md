@@ -35,7 +35,7 @@ All of them accept the `Element` props (`x, y, w, h, visible, enabled, style, la
 | `Radio` | `text`, `checked`, `group` | Like Checkbox; checking one unchecks its siblings of the same `group`; clicking the checked one does not uncheck it |
 | `Toggle` | `text`, `checked` | Like Checkbox (a switch) |
 | `Image` | `image` or `path`, `shader` + `uniforms` (table or function; `time` and `size` are automatic), `filter` (`linear`/`nearest`), `region` (`{x,y,w,h}`), `fit` (`stretch`/`contain`/`cover`/`none`), `align` (`center`/`start`/`end`), `tint` | `setImage`, `setRegion`. Default size = the image's (or the `region`'s); `cover` and `none` crop the excess. Transparent to the mouse |
-| `ProgressBar` | `value`, `min` (0), `max` (1), `lerp` (smoothing speed; `true` = 8, `nil` = no smoothing) | `setValue`, `setLerp`, `getFraction()` (uses the smoothed value `shown`). Not interactive |
+| `ProgressBar` | `value`, `min` (0), `max` (1), `lerp` (smoothing speed; `true` = 8, `nil` = no smoothing), `orientation` (`"horizontal"`/`"vertical"`), `inverted` | `setValue`, `setLerp`, `getFraction()` (uses the smoothed value `shown`). Not interactive |
 | `Slider` | `value`, `min` (0), `max` (1), `step`, `orientation` (`"horizontal"`/`"vertical"`), `inverted` | `"change"`, `setValue(v, silent)`. Dragging with mouse capture |
 | `Tooltip` | `text`, `delay` (0.5 s) | `Tooltip.attach(target, text, { delay })` |
 | `Toast` | `text`, `kind` (`info`/`success`/`warning`/`error`), `duration` (3 s; 0 = until clicked), `position` (`bottom-right`, `top-left`, `top`…), `maxWidth` (320) | `Toast.show(ctx, text, opts)`, `dismiss()`, `"dismiss"`. Fades, stacks by position, pauses under the cursor, disappears on click. Style `toast` (colors per `kind`) |

@@ -21,7 +21,7 @@ this theme is to be free of third-party sprites.
 
 ## Hard rules
 
-1. **PNG, RGBA, exactly the size of the current `sheet.png` (512x848 px).** Do not resize, crop or move anything.
+1. **PNG, RGBA, exactly the size of the current `sheet.png` (512x896 px).** Do not resize, crop or move anything.
 2. **Paint only inside the cells.** The coordinates in the tables below are exact (`x, y` = top-left, `w x h` =
    size, in pixels, origin at the top-left of the sheet). The bands between cells (titles, labels) and the cell
    gaps stay fully transparent.
@@ -255,9 +255,9 @@ Track and fill are 8 x 8 and stretch vertically. Shading runs left-to-right acro
 | `sliderVThumb` | `pressed` | 224 | 622 | 16 | 16 | none | stretches |
 | `sliderVThumb` | `disabled` | 260 | 622 | 16 | 16 | none | stretches |
 
-### Progress bar
+### Progress bar (horizontal)
 
-**Used by:** ProgressBar: the trough and the fill (inset 2 px inside the trough).
+**Used by:** ProgressBar (horizontal): the trough and the fill (inset 2 px inside the trough).
 
 The fill stretches horizontally; keep its left and right ends inside the 2 px margins.
 
@@ -268,6 +268,19 @@ The fill stretches horizontally; keep its left and right ends inside the 2 px ma
 | `progressFill` | `normal` | 80 | 668 | 8 | 10 | 2 | stretches |
 | `progressFill` | `disabled` | 116 | 668 | 8 | 10 | 2 | stretches |
 
+### Progress bar (vertical)
+
+**Used by:** ProgressBar (vertical): the trough and the fill (inset 2 px inside the trough).
+
+The fill stretches vertically; keep its top and bottom ends inside the 2 px margins.
+
+| skin | state | x | y | w | h | margins | fill |
+|---|---|---|---|---|---|---|---|
+| `progressV` | `normal` | 8 | 712 | 14 | 24 | 4 | stretches |
+| `progressV` | `disabled` | 44 | 712 | 14 | 24 | 4 | stretches |
+| `progressVFill` | `normal` | 80 | 712 | 10 | 8 | 2 | stretches |
+| `progressVFill` | `disabled` | 116 | 712 | 10 | 8 | 2 | stretches |
+
 ### Arrows and spinner
 
 **Used by:** dropdownArrow: arrow button of Dropdown/ComboBox. spin: the two stacked SpinBox buttons (up above, down below). treeOpen/treeClosed: Tree node arrows.
@@ -276,16 +289,16 @@ Drawn at original size on top of the field: include the button background if you
 
 | skin | state | x | y | w | h | margins | fill |
 |---|---|---|---|---|---|---|---|
-| `dropdownArrow` | `normal` | 8 | 712 | 16 | 16 | none | stretches |
-| `dropdownArrow` | `hover` | 44 | 712 | 16 | 16 | none | stretches |
-| `dropdownArrow` | `pressed` | 80 | 712 | 16 | 16 | none | stretches |
-| `dropdownArrow` | `disabled` | 116 | 712 | 16 | 16 | none | stretches |
-| `spin` | `normal` | 152 | 712 | 14 | 22 | none | stretches |
-| `spin` | `hover` | 188 | 712 | 14 | 22 | none | stretches |
-| `spin` | `pressed` | 224 | 712 | 14 | 22 | none | stretches |
-| `spin` | `disabled` | 260 | 712 | 14 | 22 | none | stretches |
-| `treeOpen` | `normal` | 296 | 712 | 12 | 12 | none | stretches |
-| `treeClosed` | `normal` | 332 | 712 | 12 | 12 | none | stretches |
+| `dropdownArrow` | `normal` | 8 | 766 | 16 | 16 | none | stretches |
+| `dropdownArrow` | `hover` | 44 | 766 | 16 | 16 | none | stretches |
+| `dropdownArrow` | `pressed` | 80 | 766 | 16 | 16 | none | stretches |
+| `dropdownArrow` | `disabled` | 116 | 766 | 16 | 16 | none | stretches |
+| `spin` | `normal` | 152 | 766 | 14 | 22 | none | stretches |
+| `spin` | `hover` | 188 | 766 | 14 | 22 | none | stretches |
+| `spin` | `pressed` | 224 | 766 | 14 | 22 | none | stretches |
+| `spin` | `disabled` | 260 | 766 | 14 | 22 | none | stretches |
+| `treeOpen` | `normal` | 296 | 766 | 12 | 12 | none | stretches |
+| `treeClosed` | `normal` | 332 | 766 | 12 | 12 | none | stretches |
 
 ### Scrollbar, vertical
 
@@ -295,10 +308,10 @@ The track repeats along its length (tile) and the thumb stretches (margins top/b
 
 | skin | state | x | y | w | h | margins | fill |
 |---|---|---|---|---|---|---|---|
-| `scrollVTrack` | `normal` | 8 | 764 | 16 | 16 | l0 t4 r0 b4 | repeats (centre + edges) |
-| `scrollVThumb` | `normal` | 44 | 764 | 16 | 16 | l0 t5 r0 b5 | stretches |
-| `scrollVDec` | `normal` | 80 | 764 | 16 | 16 | none | stretches |
-| `scrollVInc` | `normal` | 116 | 764 | 16 | 16 | none | stretches |
+| `scrollVTrack` | `normal` | 8 | 818 | 16 | 16 | l0 t4 r0 b4 | repeats (centre + edges) |
+| `scrollVThumb` | `normal` | 44 | 818 | 16 | 16 | l0 t5 r0 b5 | stretches |
+| `scrollVDec` | `normal` | 80 | 818 | 16 | 16 | none | stretches |
+| `scrollVInc` | `normal` | 116 | 818 | 16 | 16 | none | stretches |
 
 ### Scrollbar, horizontal
 
@@ -308,10 +321,10 @@ The track repeats along its length (tile) and the thumb stretches (margins left/
 
 | skin | state | x | y | w | h | margins | fill |
 |---|---|---|---|---|---|---|---|
-| `scrollHTrack` | `normal` | 8 | 810 | 16 | 16 | l4 t0 r4 b0 | repeats (centre + edges) |
-| `scrollHThumb` | `normal` | 44 | 810 | 16 | 16 | l5 t0 r5 b0 | stretches |
-| `scrollHDec` | `normal` | 80 | 810 | 16 | 16 | none | stretches |
-| `scrollHInc` | `normal` | 116 | 810 | 16 | 16 | none | stretches |
+| `scrollHTrack` | `normal` | 8 | 864 | 16 | 16 | l4 t0 r4 b0 | repeats (centre + edges) |
+| `scrollHThumb` | `normal` | 44 | 864 | 16 | 16 | l5 t0 r5 b0 | stretches |
+| `scrollHDec` | `normal` | 80 | 864 | 16 | 16 | none | stretches |
+| `scrollHInc` | `normal` | 116 | 864 | 16 | 16 | none | stretches |
 
 ## Widgets without sprites
 
