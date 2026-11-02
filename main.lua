@@ -7,7 +7,8 @@ function love.load(args)
     love.keyboard.setKeyRepeat(true) -- required so Backspace/arrows repeat in text fields
     -- `love . --test` runs the test suite and exits.
     for _, a in ipairs(args or {}) do
-        if a == "--test" then
+        if a == "--render-new" then dofile("test_render_new.lua") return
+        elseif a == "--test" then
             local ok = require("love-gui.testing.test_runner").run(require("love-gui.testing"))
             love.event.quit(ok and 0 or 1)
             return

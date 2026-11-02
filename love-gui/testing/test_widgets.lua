@@ -355,6 +355,26 @@ T["slider: vertical invertido"] = function()
     ctx:mousereleased(10, 106, 1, false, 1)
 end
 
+T["slider: vertical resolve estilos e skins verticais V"] = function()
+    local ctx = newCtx()
+    local s = ctx:add(GUI.Slider.new({
+        orientation = "vertical",
+        style = {
+            thumbWidthV = 20,
+            thumbHeightV = 10,
+            trackSkinV = "customVTrack",
+            fillSkinV = "customVFill",
+            thumbSkinV = "customVThumb",
+        }
+    }))
+    local tw, th = s:_thumbSize()
+    A.eq(tw, 20)
+    A.eq(th, 10)
+    A.eq(s:getStyle("trackSkinV"), "customVTrack")
+    A.eq(s:getStyle("fillSkinV"), "customVFill")
+    A.eq(s:getStyle("thumbSkinV"), "customVThumb")
+end
+
 T["progressbar: valor limitado e fração"] = function()
     local p = GUI.ProgressBar.new({ min = 10, max = 20, value = 15 })
     A.eq(p:getFraction(), 0.5)

@@ -149,7 +149,7 @@ return {
 |---|---|
 | `toggle` | `skin` (states `normal`, `checked`; track and knob are part of the image; the height is `indicatorSize` and the width follows the image's aspect ratio) |
 | `checkbox`, `radio` | `skin` (states `normal`, `checked`, `disabled`, `disabledChecked`; the mark may be part of the image), `indicatorSize`; `markSkin` (checkbox: icon drawn on top when checked, with or without the box's `skin`), `markCircle` (radio: with a skin, draws a `mark` circle on top when checked) |
-| `slider` | `trackSkin`, `thumbSkin` (+ `thumbWidth`/`thumbHeight`), `fillSkin` + `fillInset` (fill over the track) |
+| `slider` | `trackSkin`, `thumbSkin` (+ `thumbWidth`/`thumbHeight`), `fillSkin` + `fillInset` (fill over the track); vertical orientation supports `trackSkinV`, `thumbSkinV` (+ `thumbWidthV`/`thumbHeightV`), `fillSkinV` + `fillInsetV`, `trackWidth` |
 | `progress` | `skin` (background), `fillSkin`, `fillInset` (fill inset), `fillTile` (tiles the image instead of stretching) |
 | `scrollbar` | `parts = { vertical = {...}, horizontal = {...} }` with `track`, `thumb`, `dec`, `inc` (skin names) |
 | `dropdown` | `skin`, `arrowSkin` (arrow button, original size) |

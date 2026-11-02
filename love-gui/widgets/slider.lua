@@ -71,8 +71,10 @@ end
 ---@return number th
 function Slider:_thumbSize()
     if self:_isVertical() then
-        local tw = (self.style and self.style.thumbWidth) or self:getStyle("thumbWidthV", self:getStyle("thumbHeight", 18))
-        local th = (self.style and self.style.thumbHeight) or self:getStyle("thumbHeightV", self:getStyle("thumbWidth", 12))
+        local tw = (self.style and (self.style.thumbWidthV or self.style.thumbWidth))
+            or self:getStyle("thumbWidthV", self:getStyle("thumbHeight", 18))
+        local th = (self.style and (self.style.thumbHeightV or self.style.thumbHeight))
+            or self:getStyle("thumbHeightV", self:getStyle("thumbWidth", 12))
         return tw, th
     end
     local tw = self:getStyle("thumbWidth", 12)
@@ -165,7 +167,8 @@ function Slider:drawSelf(r, x, y)
     local frac = self:getFraction()
 
     if isVert then
-        local trkW = self:getStyle("trackWidth", self:getStyle("trackHeight", 4))
+        local trkW = (self.style and (self.style.trackWidthV or self.style.trackWidth))
+            or self:getStyle("trackWidthV", self:getStyle("trackWidth", self:getStyle("trackHeight", 4)))
         local tx = x + (self.w - trkW) / 2
         local px = x + (self.w - tw) / 2
         local py
@@ -184,11 +187,17 @@ function Slider:drawSelf(r, x, y)
             fh = (y + self.h) - fy
         end
 
-        if Style.paint(self, r, "trackPaint", tx, y, trkW, self.h) or Style.drawSkin(self, r, "trackSkin", tx, y, trkW, self.h) then
-            local inset = self:getStyle("fillInset", 0)
+        if Style.paint(self, r, "trackPaintV", tx, y, trkW, self.h)
+            or Style.paint(self, r, "trackPaint", tx, y, trkW, self.h)
+            or Style.drawSkin(self, r, "trackSkinV", tx, y, trkW, self.h)
+            or Style.drawSkin(self, r, "trackSkin", tx, y, trkW, self.h) then
+            local inset = self:getStyle("fillInsetV", self:getStyle("fillInset", 0))
             local fillH = fh - inset
-            if fillH > 0 and not Style.paint(self, r, "fillPaint", tx + inset, fy + inset, trkW - 2 * inset, fillH) then
-                Style.drawSkin(self, r, "fillSkin", tx + inset, fy + inset, trkW - 2 * inset, fillH)
+            if fillH > 0 and not (Style.paint(self, r, "fillPaintV", tx + inset, fy + inset, trkW - 2 * inset, fillH)
+                    or Style.paint(self, r, "fillPaint", tx + inset, fy + inset, trkW - 2 * inset, fillH)) then
+                if not Style.drawSkin(self, r, "fillSkinV", tx + inset, fy + inset, trkW - 2 * inset, fillH) then
+                    Style.drawSkin(self, r, "fillSkin", tx + inset, fy + inset, trkW - 2 * inset, fillH)
+                end
             end
         else
             r:rect(tx, y, trkW, self.h, self:getStyle("bg"), radius)
@@ -197,7 +206,10 @@ function Slider:drawSelf(r, x, y)
             end
         end
 
-        if not (Style.paint(self, r, "thumbPaint", px, py, tw, th) or Style.drawSkin(self, r, "thumbSkin", px, py, tw, th)) then
+        if not (Style.paint(self, r, "thumbPaintV", px, py, tw, th)
+            or Style.paint(self, r, "thumbPaint", px, py, tw, th)
+            or Style.drawSkin(self, r, "thumbSkinV", px, py, tw, th)
+            or Style.drawSkin(self, r, "thumbSkin", px, py, tw, th)) then
             r:rect(px, py, tw, th, self:getStyle("thumb"), radius)
             local bw = self:getStyle("borderWidth", 0)
             if bw > 0 then r:border(px, py, tw, th, self:getStyle("borderColor"), bw, radius) end

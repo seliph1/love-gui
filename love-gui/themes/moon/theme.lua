@@ -70,7 +70,9 @@ return {
         toggle = { skin = "toggle", indicatorSize = 16 },
         slider = {
             trackSkin = "sliderTrack", fillSkin = "sliderFill", thumbSkin = "sliderThumb",
-            trackHeight = 8, thumbWidth = 16, thumbHeight = 16,
+            trackSkinV = "sliderVTrack", fillSkinV = "sliderVFill", thumbSkinV = "sliderVThumb",
+            trackHeight = 8, trackWidth = 8, thumbWidth = 16, thumbHeight = 16,
+            thumbWidthV = 16, thumbHeightV = 16,
         },
         progress = { skin = "progress", fillSkin = "progressFill", fillInset = 2, indicatorSize = 14 },
         scrollbar = {

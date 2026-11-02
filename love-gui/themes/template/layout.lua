@@ -123,13 +123,23 @@ local rows = {
         cells = states("toggle", CHECK, 32, 16, 0, { tone = "field", glyph = "knob", glyphOn = { "checked", "disabledChecked" } }),
     },
     {
-        title = "Slider",
-        use = "Slider (horizontal and vertical): track, the filled part, and the handle.",
-        note = "Track and fill are 8 x 8 and must stretch in BOTH directions (the vertical slider reuses them): think of a rounded pill. The handle is drawn at 16 x 16.",
+        title = "Slider (horizontal)",
+        use = "Slider (horizontal): track, the filled part, and the handle.",
+        note = "Track and fill are 8 x 8 and stretch horizontally. Shading runs top-to-bottom. The handle is drawn at 16 x 16.",
         cells = join(
             states("sliderTrack", { "normal", "disabled" }, 8, 8, 3, { tone = "dark" }),
             states("sliderFill", { "normal", "disabled" }, 8, 8, 3, { tone = "fill" }),
             states("sliderThumb", { "normal", "hover", "pressed", "disabled" }, 16, 16, 0, { tone = "button" })
+        ),
+    },
+    {
+        title = "Slider (vertical)",
+        use = "Slider (vertical): track, the filled part, and the handle.",
+        note = "Track and fill are 8 x 8 and stretch vertically. Shading runs left-to-right across the 8 px width. The handle is drawn at 16 x 16.",
+        cells = join(
+            states("sliderVTrack", { "normal", "disabled" }, 8, 8, 3, { tone = "dark" }),
+            states("sliderVFill", { "normal", "disabled" }, 8, 8, 3, { tone = "fill" }),
+            states("sliderVThumb", { "normal", "hover", "pressed", "disabled" }, 16, 16, 0, { glyph = "fader", tone = "button" })
         ),
     },
     {
