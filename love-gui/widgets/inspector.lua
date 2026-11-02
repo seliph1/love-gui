@@ -256,10 +256,15 @@ end
 function Header:drawSelf(r, x, y)
     local fg = self:getStyle("fg")
     local open = self.inspector:isCategoryOpen(self.group.title)
+    local ctx = self:getContext()
+    local hover = ctx ~= nil and ctx.input.hovered == self
+    local pressed = not not self.pressed
     -- `headerPaint` (theme) draws the whole header; otherwise a flat `headerBg`
-    if not Style.paint(self, r, "headerPaint", x, y, self.w, self.h, { open = open }) then
+    if not Style.paint(self, r, "headerPaint", x, y, self.w, self.h, { open = open, hover = hover, pressed = pressed }) then
         local bg = self:getStyle("headerBg")
         if bg then r:rect(x, y, self.w, self.h, bg) end
+        local border = self:getStyle("borderColor")
+        if border then r:rect(x, y + self.h - 1, self.w, 1, border) end
     end
     Glyphs.draw(r, open and "down" or "right", x + 4, y, 14, self.h, fg)
     if r:pushClip(x + 22, y, math.max(0, self.w - 26), self.h) then
@@ -382,7 +387,32 @@ function Splitter:drawSelf(r, x, y)
     local ctx = self:getContext()
     local active = self.dragging or (ctx ~= nil and ctx.input.hovered == self)
     local color = active and self:getStyle("modified", self:getStyle("focusColor")) or self:getStyle("splitter", self:getStyle("borderColor"))
-    r:rect(x + math.floor(self.w / 2), y, active and 2 or 1, self.h, color)
+    local insp = self.inspector
+    local sx = x + math.floor(self.w / 2)
+    local sw = active and 2 or 1
+    local b = insp and insp.body
+    if not b or not insp._rows or #insp._rows == 0 then
+        r:rect(sx, y, sw, self.h, color)
+        return
+    end
+
+    local by = b.gy or y
+    local bh = b.h
+    if r:pushClip(sx, by, sw, bh) then
+        local scrollY = b.scrollY or 0
+        for _, row in ipairs(insp._rows) do
+            local el = row.el
+            if el and el.visible and not row.noCell then
+                local line = row.line or el
+                local ry = line.gy or (by + el.y - scrollY)
+                local rh = line.h
+                if ry + rh > by and ry < by + bh then
+                    r:rect(sx, ry, sw, rh, color)
+                end
+            end
+        end
+    end
+    r:popClip()
 end
 
 local TitleBar = Widget:extend()
@@ -712,6 +742,7 @@ function Inspector:create(props)
     local el = Container.create(self, props)
     local target, schema = el.target, el.schema
     el.target, el.schema = nil, nil
+    el._customBorderWidth = props and props.borderWidth
     el.labelWidth = el.labelWidth or 112
     el.rowHeight = el.rowHeight or 24
     el.filter = ""
@@ -809,6 +840,7 @@ function Inspector:_buildRow(group, prop)
         row.revert = line:add(Revert.new({ row = row, inspector = self, layoutProps = { width = REVERT_W, height = H } }))
     end
 
+    row.line = line
     row.el = line
     if row.extra then
         local outer = Container.new({ transparent = true, layoutProps = { height = "auto" } })
@@ -1142,6 +1174,15 @@ function Inspector:setLabelWidth(w)
         if row.cell then row.cell:setLayoutProps({ width = w }) end
     end
     self:invalidateLayout()
+end
+
+function Inspector:applyLayout()
+    self.borderWidth = self._customBorderWidth or Style.inset(self)
+    return Container.applyLayout(self)
+end
+
+function Inspector:drawOver(r, x, y)
+    Style.drawBorder(self, r, x, y)
 end
 
 function Inspector:layoutSelf()

@@ -227,18 +227,56 @@ end
 -- Drawing
 ---------------------------------------------------------------------------
 
+local function buttonStates(self, dir, hoveredBtn)
+    if not self:isEnabled() then return { "disabled" } end
+    if self.pressed and self._held == dir then return { "pressed" } end
+    if not self.pressed and hoveredBtn == dir then return { "hover" } end
+    return {}
+end
+
 function SpinBox:drawSelf(r, x, y)
     TextInput.drawSelf(self, r, x, y)
     local sw, inset = self:_spinWidth(), self:_spinInset()
+    local ctx = self:getContext()
+    local hoveredBtn
+    if ctx and ctx.input.hovered == self and self:isEnabled() and ctx.input.mx and ctx.input.my then
+        local lx, ly = self:toLocal(ctx.input.mx, ctx.input.my)
+        hoveredBtn = self:_buttonAt(lx, ly)
+    end
+
     if self:_split() then
-        Style.drawIcon(self, r, "spinDecSkin", x + inset, y, sw, self.h)
-        Style.drawIcon(self, r, "spinIncSkin", x + self.w - sw - inset, y, sw, self.h)
+        Style.drawIcon(self, r, "spinDecSkin", x + inset, y, sw, self.h, buttonStates(self, -1, hoveredBtn))
+        Style.drawIcon(self, r, "spinIncSkin", x + self.w - sw - inset, y, sw, self.h, buttonStates(self, 1, hoveredBtn))
         return
     end
+
     local bx = x + self.w - sw - inset
     -- `spinPaint` (from the theme) or `spinSkin` (image): the two stacked buttons
     if Style.paint(self, r, "spinPaint", bx, y, sw, self.h) then return end
-    if Style.drawIcon(self, r, "spinSkin", bx, y, sw, self.h) then return end
+
+    local upStates = buttonStates(self, 1, hoveredBtn)
+    local downStates = buttonStates(self, -1, hoveredBtn)
+    local patchUp = Style.skin(self, "spinSkin", upStates)
+    local patchDown = Style.skin(self, "spinSkin", downStates)
+    if patchUp and patchDown then
+        local iw, ih = patchUp.sourceWidth, patchUp.sourceHeight
+        local ix = bx + math.floor((sw - iw) / 2)
+        local iy = y + math.floor((self.h - ih) / 2)
+        local half = math.floor(ih / 2)
+        if patchUp == patchDown then
+            r:ninePatch(patchUp, ix, iy, iw, ih)
+        else
+            if r:pushClip(ix, iy, iw, half) then
+                r:ninePatch(patchUp, ix, iy, iw, ih)
+            end
+            r:popClip()
+            if r:pushClip(ix, iy + half, iw, ih - half) then
+                r:ninePatch(patchDown, ix, iy, iw, ih)
+            end
+            r:popClip()
+        end
+        return
+    end
 
     local half = math.floor(self.h / 2)
     local arrow, bwid = self:getStyle("arrow"), self:getStyle("borderWidth", 0)
@@ -246,7 +284,8 @@ function SpinBox:drawSelf(r, x, y)
         local dir = k == 0 and 1 or -1
         local by, bh = y + k * half, k == 0 and half or self.h - half
         local active = self.pressed and self._held == dir
-        r:rect(bx, by, sw, bh, self:getStyle(active and "buttonActive" or "button"))
+        local bg = active and "buttonActive" or (hoveredBtn == dir and "buttonHover" or "button")
+        r:rect(bx, by, sw, bh, self:getStyle(bg))
         if bwid > 0 then r:border(bx, by, sw, bh, self:getStyle("borderColor"), bwid) end
         -- Scrollbar.drawArrow: -1 points up, 1 points down
         if arrow then Scrollbar.drawArrow(r, bx, by, sw, bh, true, -dir, arrow) end

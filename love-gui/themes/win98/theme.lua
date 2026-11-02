@@ -58,7 +58,7 @@ return {
         },
 
         -- grouping: "engraved" frame
-        panel = { bg = "@surface", paint = P.panel, borderWidth = 2 },
+        panel = { bg = "@surface", paint = P.panel, borderPaint = P.panelBorder, borderWidth = 2 },
 
         button = {
             paint = P.button, borderWidth = 2, padding = 8,

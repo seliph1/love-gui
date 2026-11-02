@@ -153,4 +153,28 @@ T["spinbox: desenha (com e sem skin) sem erro, nos temas embutidos"] = function(
     end
 end
 
+T["spinbox: moon botões individuais ao pressionar up ou down"] = function()
+    local ctx = GUI.new({ width = 200, height = 100, theme = "moon" })
+    local el = ctx:add(GUI.SpinBox.new({ x = 10, y = 10, w = 120, h = 24, value = 5 }))
+    ctx:update(0)
+    -- Click up button
+    ctx:mousemoved(120, 15, 0, 0)
+    ctx:mousepressed(120, 15, 1, false, 1)
+    A.eq(el._held, 1)
+    A.truthy(el.pressed)
+    ctx:draw()
+    ctx:mousereleased(120, 15, 1, false, 1)
+    A.eq(el._held, nil)
+    A.falsy(el.pressed)
+    -- Click down button
+    ctx:mousemoved(120, 28, 0, 0)
+    ctx:mousepressed(120, 28, 1, false, 1)
+    A.eq(el._held, -1)
+    A.truthy(el.pressed)
+    ctx:draw()
+    ctx:mousereleased(120, 28, 1, false, 1)
+    A.eq(el._held, nil)
+    A.falsy(el.pressed)
+end
+
 return T

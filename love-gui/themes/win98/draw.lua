@@ -128,6 +128,7 @@ P.header = box("raised")
 
 -- only a field's frame (`borderPaint`: redrawn on top of the children)
 function P.fieldBorder(el, r, x, y, w, h) bevel(el, r, "sunken", x, y, w, h) end
+function P.panelBorder(el, r, x, y, w, h) bevel(el, r, "etched", x, y, w, h) end
 
 -- Title bar: horizontal gradient (blue on the active window, gray on the inactive) and the
 -- simulated Windows bold (the text again 1 px to the right; the normal one is drawn by the bar).

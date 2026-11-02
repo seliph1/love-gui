@@ -483,4 +483,21 @@ T["inspector: title bar, draw smoke test and DSL"] = function()
     A.truthy(refs.insp ~= nil and refs.insp._byKey.a ~= nil)
 end
 
+T["inspector: header and body stay inside the outer border"] = function()
+    local ctx, insp = setup({ a = 1 }, { { key = "a", type = "int", category = "Stats" } })
+    local bw = insp.borderWidth or 1
+    A.truthy(bw > 0)
+    A.truthy(insp.body.x >= bw)
+    A.truthy(insp.body.x + insp.body.w <= insp.w - bw)
+    local header = insp._groups[1].header
+    A.eq(header.w, insp.body.w)
+    A.truthy(header.w <= insp.w - 2 * bw)
+end
+
+T["inspector: drawOver redraws border"] = function()
+    local ctx, insp = setup({ a = 1 }, { { key = "a", type = "int" } })
+    ctx:draw()
+    A.truthy(insp.drawOver ~= nil)
+end
+
 return T

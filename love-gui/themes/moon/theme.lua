@@ -94,6 +94,10 @@ return {
         toast = { skin = "toast" },
         toolbar = { skin = "toolbar" },
         statusbar = { skin = "statusbar" },
+        inspector = {
+            headerBg = "@buttonPressed",
+            hover = { headerBg = "@buttonHover" },
+        },
 
         window = { skin = "window", padding = 0, borderWidth = 0 },
         titlebar = { skin = "titlebar", bg = false, fg = "@text", height = "@titlebarHeight", padding = 8,

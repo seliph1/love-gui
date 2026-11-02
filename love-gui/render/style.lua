@@ -115,11 +115,17 @@ end
 --- arrow...) use other properties, e.g. `trackSkin`.
 ---@param el GUI.Element
 ---@param prop? string  # default "skin"
+---@param customStates? string[]
 ---@return GUI.NinePatch|nil
-function Style.skin(el, prop)
+function Style.skin(el, prop, customStates)
     local ctx = el.ctx or el:getContext()
     local theme = ctx and ctx.theme
-    local states, nstates = scratchStates(el, ctx)
+    local states, nstates
+    if customStates then
+        states, nstates = customStates, #customStates
+    else
+        states, nstates = scratchStates(el, ctx)
+    end
     if (prop == nil or prop == "skin") and hasOwnBgWith(el, states, nstates) then return nil end
     local name = resolveWith(el, theme, states, nstates, prop or "skin")
     if not (theme and name) then return nil end
@@ -134,9 +140,10 @@ end
 ---@param y number
 ---@param w number
 ---@param h number
+---@param customStates? string[]
 ---@return boolean drawn
-function Style.drawSkin(el, r, prop, x, y, w, h)
-    local patch = Style.skin(el, prop)
+function Style.drawSkin(el, r, prop, x, y, w, h, customStates)
+    local patch = Style.skin(el, prop, customStates)
     if not patch then return false end
     r:ninePatch(patch, x, y, w, h)
     return true
@@ -151,9 +158,10 @@ end
 ---@param y number
 ---@param w number
 ---@param h number
+---@param customStates? string[]
 ---@return boolean drawn
-function Style.drawIcon(el, r, prop, x, y, w, h)
-    local patch = Style.skin(el, prop)
+function Style.drawIcon(el, r, prop, x, y, w, h, customStates)
+    local patch = Style.skin(el, prop, customStates)
     if not patch then return false end
     local iw, ih = patch.sourceWidth, patch.sourceHeight
     r:ninePatch(patch, x + math.floor((w - iw) / 2), y + math.floor((h - ih) / 2), iw, ih)
