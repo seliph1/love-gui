@@ -140,6 +140,7 @@ A summary of the public API (version `0.0.1`, which may still change). Each widg
 |---|---|
 | `gui:update(dt)`, `gui:draw()` | Cycle: input → update → animations → layout → draw |
 | `gui:resize(w, h)` | Resizes the root (call it in `love.resize`) |
+| `gui:setScale(scale)`, `gui:getScale()` | Global UI scaling factor (scales inputs, scissors and drawing) |
 | `gui:mousemoved`, `mousepressed`, `mousereleased`, `wheelmoved`, `keypressed`, `keyreleased`, `textinput` | Forward LÖVE's callbacks (same arguments). They return `true` if the GUI consumed the event |
 | `gui:add(el, index?)` | Appends an element to the root |
 | `gui:build(spec, opts?)`, `gui:loadLayout(path, opts?)`, `gui:fromJSON(str, opts?)` | Declarative UI builder and layout loader (returns `root, refs`; see `docs/layouts.md`) |
@@ -191,6 +192,7 @@ Main properties (besides `Element`'s), methods and events of each widget.
 |---|---|---|---|
 | `Container` | `transparent`, `overflow`, `overflowX`, `overflowY` (`visible`, `hidden`, `auto`, `scroll`) | `setOverflow`, `scrollTo`, `scrollBy`, `scrollIntoView`, `getScrollRange` | `scroll` |
 | `Label` | `text`, `align`, `wrap`, `markup`, `icon`, `iconSize` | `setText`, `setIcon`, `setMarkup` | — |
+| `Badge` | `text`, `count`, `maxCount`, `kind`, `variant`, `dot`, `pill`, `closable`, `icon` | `setText`, `setCount`, `setKind`, `setVariant` | `close`, `action` |
 | `Separator` | `vertical`, `thickness` | — | — |
 | `Button` | `text`, `align`, `icon`, `iconPosition`, `iconSize` | `setText`, `setIcon` | `action` |
 | `Checkbox`, `Radio`, `Toggle` | `text`, `icon`, `checked`; `Radio`: `group` | `setChecked(v, silent)`, `toggle`, `setText`, `setIcon` | `change` (`ev.value`) |
@@ -205,7 +207,7 @@ Main properties (besides `Element`'s), methods and events of each widget.
 | `Dropdown`, `ComboBox` | `options` (`string` or `{ text, value, enabled, icon }`), `selected`, `placeholder`, `maxHeight` | `setOptions`, `setSelected(i, silent)`, `getSelected`, `getValue`, `open`, `close` | `change`; `ComboBox` also `select`, `submit` |
 | `List` | `items`, `multiple`, `rowHeight`, `getText`, `renderItem` | `setItems`, `addItem`, `removeItem`, `getItem`, `getSelectedItem` | `change`, `activate` |
 | `Tree` | `nodes` (`{ text, children, icon }`), `indent` | `setNodes`, `selectNode`, `getSelectedNode`, `setExpanded`, `toggle` | `change`, `toggle`, `activate` |
-| `Table` | `columns`, `rows`, `headerHeight` | `setRows`, `addRow`, `removeRow`, `setColumns`, `getRow`, `getSelectedRow` | `change`, `sort`, `activate` |
+| `Table` | `columns`, `rows`, `headerHeight`, `resizableColumns` | `setRows`, `addRow`, `removeRow`, `setColumns`, `getRow`, `getSelectedRow`, `setResizableColumns` | `change`, `sort`, `activate`, `columnresize` |
 | `ListView` | `gap`, `padding` (scrollable container of any widgets) | `add` (inherited) | `scroll` |
 | `Tabs` | `tabHeight`, `closable` | `addTab(title, content, index?, icon?)`, `removeTab`, `select`, `getSelected`, `getContent`, `setTitle`, `setTabIcon`, `setTabEnabled`, `closeTab` | `change`, `tabclose` |
 | `Menu` | `items` (`{ text, shortcut, action, separator, enabled, checked, items }`), `minWidth`, `maxHeight` | `GUI.Menu.show(gui, items, x, y)`, `close` | `select`, `close` |
@@ -226,13 +228,14 @@ Main properties (besides `Element`'s), methods and events of each widget.
 
 ### Windows
 
-`gui:createWindow(props)` returns a `GUI.Window`. Properties: `title`, `icon`, `x y w h`, `minW minH maxW maxH`, `resizable`, `closable`, `minimizable`, `maximizable`, `modal`. Use `win:add(widget)` (goes to the content area) and `win:setLayout(...)`.
+`gui:createWindow(props)` returns a `GUI.Window`. Properties: `title`, `icon`, `x y w h`, `minW minH maxW maxH`, `resizable`, `closable`, `minimizable`, `maximizable`, `modal`, `alwaysOnTop`. Use `win:add(widget)` (goes to the content area) and `win:setLayout(...)`.
 
 | Method | Description |
 |---|---|
 | `setTitle(t)`, `setIcon(i)` | Title bar |
 | `setState("normal" \| "maximized" \| "minimized")`, `maximize()`, `minimize()`, `restore()`, `toggleMaximize()`, `toggleMinimize()` | State |
 | `setModal(on)`, `isModal()` | Modal (a veil that blocks the windows behind) |
+| `setAlwaysOnTop(on)`, `isAlwaysOnTop()` | Always on top of normal floating windows |
 | `close()` | Closes; the `close` event is cancelable with `ev:preventDefault()` |
 
 Window events: `close`, `statechange` (`ev.state`), `outsideclick` (modal). The `WindowManager` (`gui:getWindowManager()`) fires `activate` and `deactivate` and offers `showModal`, `hideModal` and `getModal`.

@@ -571,4 +571,28 @@ T["trocar de tema não exige alterar widgets"] = function()
     A.eq(b:getStyle("bg"), explicit)
 end
 
+T["badge: presets, variantes, contagem e eventos"] = function()
+    local ctx, g = newCtx()
+    local b1 = ctx:add(GUI.Badge.new({ text = "New", kind = "primary" }))
+    A.eq(b1:getDisplayText(), "New")
+    A.truthy(b1.pill)
+
+    local b2 = ctx:add(GUI.Badge.new({ count = 120, maxCount = 99, kind = "danger", variant = "outline" }))
+    A.eq(b2:getDisplayText(), "99+")
+    A.eq(b2.variant, "outline")
+
+    local b3 = ctx:add(GUI.Badge.new({ dot = true, text = "Online", kind = "success", variant = "subtle" }))
+    A.truthy(b3.dot)
+
+    local closed = false
+    local b4 = ctx:add(GUI.Badge.new({ text = "Tag", closable = true, x = 10, y = 10, w = 60, h = 20 }))
+    b4:on("close", function() closed = true end)
+    click(ctx, 65, 20)
+    A.truthy(closed, "clique no fechar do badge disparou evento close")
+
+    ctx:layout()
+    ctx:draw()
+    A.truthy(#g.calls > 0, "badge desenhou")
+end
+
 return T

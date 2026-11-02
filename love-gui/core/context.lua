@@ -21,6 +21,7 @@ local Stats = require(base .. ".render.stats")
 ---@field width? number                   # default: width of the LÖVE window
 ---@field height? number
 ---@field renderer? GUI.Renderer
+---@field scale? number                   # global UI scale factor (default 1)
 ---@field docking? boolean|table          # enables window docking on the WindowManager
 
 ---GUI instance: owner of the tree root and of the input → update → layout → draw cycle.
@@ -36,6 +37,7 @@ local Stats = require(base .. ".render.stats")
 ---@field touch GUI.TouchManager
 ---@field animator GUI.Animator
 ---@field needsLayout boolean
+---@field scale number
 ---@field windowManager GUI.WindowManager|nil
 ---@field debugOptions table|nil
 ---@field _toasts GUI.Toast[]|nil
@@ -46,18 +48,23 @@ Context.__index = Context
 ---@return GUI.Context
 function Context.new(opts)
     opts = opts or {}
+    local scale = (type(opts.scale) == "number" and opts.scale > 0) and opts.scale or 1
     local w, h = opts.width, opts.height
     if (not w or not h) and love and love.graphics then
         local lw, lh = love.graphics.getDimensions()
         w, h = w or lw, h or lh
     end
+    if w and scale ~= 1 then w = w / scale end
+    if h and scale ~= 1 then h = h / scale end
 
     ---@class GUI.Context
     local self = setmetatable({
+        scale = scale,
         needsLayout = true,
         theme = Theme.resolve(opts.theme or "dark"), -- name, definition or Theme
         renderer = opts.renderer, -- created on demand on the first draw
     }, Context)
+    if self.renderer then self.renderer.scale = scale end
     self.root = Element.new({ name = "root", w = w or 0, h = h or 0, hittable = false })
     self.root.ctx = self
     self.animator = Animation.new()
@@ -82,21 +89,33 @@ end
 ---@param dy number
 ---@param istouch? boolean
 ---@return boolean consumed
-function Context:mousemoved(x, y, dx, dy, istouch) return self.input:mousemoved(x, y, dx, dy, istouch) end
+function Context:mousemoved(x, y, dx, dy, istouch)
+    local s = self.scale or 1
+    if s ~= 1 then x, y, dx, dy = x / s, y / s, dx / s, dy / s end
+    return self.input:mousemoved(x, y, dx, dy, istouch)
+end
 ---@param x number
 ---@param y number
 ---@param button integer
 ---@param istouch? boolean
 ---@param presses? integer
 ---@return boolean consumed
-function Context:mousepressed(x, y, button, istouch, presses) return self.input:mousepressed(x, y, button, istouch, presses) end
+function Context:mousepressed(x, y, button, istouch, presses)
+    local s = self.scale or 1
+    if s ~= 1 then x, y = x / s, y / s end
+    return self.input:mousepressed(x, y, button, istouch, presses)
+end
 ---@param x number
 ---@param y number
 ---@param button integer
 ---@param istouch? boolean
 ---@param presses? integer
 ---@return boolean consumed
-function Context:mousereleased(x, y, button, istouch, presses) return self.input:mousereleased(x, y, button, istouch, presses) end
+function Context:mousereleased(x, y, button, istouch, presses)
+    local s = self.scale or 1
+    if s ~= 1 then x, y = x / s, y / s end
+    return self.input:mousereleased(x, y, button, istouch, presses)
+end
 ---@param dx number
 ---@param dy number
 ---@return boolean consumed
@@ -119,27 +138,49 @@ function Context:gamepadreleased(joystick, button) return self.gamepad:gamepadre
 function Context:gamepadaxis(joystick, axis, value) return self.gamepad:gamepadaxis(joystick, axis, value) end
 
 --- Touch callbacks
-function Context:touchpressed(id, x, y, dx, dy, pressure) return self.touch:touchpressed(id, x, y, dx, dy, pressure) end
-function Context:touchmoved(id, x, y, dx, dy, pressure) return self.touch:touchmoved(id, x, y, dx, dy, pressure) end
-function Context:touchreleased(id, x, y, dx, dy, pressure) return self.touch:touchreleased(id, x, y, dx, dy, pressure) end
+function Context:touchpressed(id, x, y, dx, dy, pressure)
+    local s = self.scale or 1
+    if s ~= 1 then x, y, dx, dy = x / s, y / s, dx / s, dy / s end
+    return self.touch:touchpressed(id, x, y, dx, dy, pressure)
+end
+function Context:touchmoved(id, x, y, dx, dy, pressure)
+    local s = self.scale or 1
+    if s ~= 1 then x, y, dx, dy = x / s, y / s, dx / s, dy / s end
+    return self.touch:touchmoved(id, x, y, dx, dy, pressure)
+end
+function Context:touchreleased(id, x, y, dx, dy, pressure)
+    local s = self.scale or 1
+    if s ~= 1 then x, y, dx, dy = x / s, y / s, dx / s, dy / s end
+    return self.touch:touchreleased(id, x, y, dx, dy, pressure)
+end
 
 --- OS file / directory drop callbacks (`love.filedropped`, `love.directorydropped`).
 ---@param file love.DroppedFile|table|string
 ---@param x? number
 ---@param y? number
 ---@return boolean consumed
-function Context:filedropped(file, x, y) return self.input:filedropped(file, x, y) end
+function Context:filedropped(file, x, y)
+    local s = self.scale or 1
+    if s ~= 1 and x and y then x, y = x / s, y / s end
+    return self.input:filedropped(file, x, y)
+end
 ---@param path string
 ---@param x? number
 ---@param y? number
 ---@return boolean consumed
-function Context:directorydropped(path, x, y) return self.input:directorydropped(path, x, y) end
+function Context:directorydropped(path, x, y)
+    local s = self.scale or 1
+    if s ~= 1 and x and y then x, y = x / s, y / s end
+    return self.input:directorydropped(path, x, y)
+end
 
 ---Topmost element under the global position (x, y), or nil.
 ---@param x number
 ---@param y number
 ---@return GUI.Element|nil
 function Context:hitTest(x, y)
+    local s = self.scale or 1
+    if s ~= 1 then x, y = x / s, y / s end
     return self.input:hitTest(x, y)
 end
 
@@ -147,7 +188,31 @@ end
 ---@param w number
 ---@param h number
 function Context:resize(w, h)
-    self.root:setSize(w, h)
+    local s = self.scale or 1
+    self.root:setSize(w / s, h / s)
+end
+
+--- Sets the global UI scale factor (e.g. 1.5, 2.0). Scales input coordinates and drawing.
+---@param scale number
+---@return self
+function Context:setScale(scale)
+    scale = (type(scale) == "number" and scale > 0) and scale or 1
+    if self.scale == scale then return self end
+    self.scale = scale
+    if self.renderer then self.renderer.scale = scale end
+    if love and love.graphics and love.graphics.getDimensions then
+        local lw, lh = love.graphics.getDimensions()
+        self:resize(lw, lh)
+    else
+        self.needsLayout = true
+    end
+    return self
+end
+
+--- Returns the current global UI scale factor.
+---@return number
+function Context:getScale()
+    return self.scale or 1
 end
 
 ---Options for `Context:attach`.
@@ -414,8 +479,10 @@ end
 function Context:getRenderer()
     local r = self.renderer
     if not r then
-        r = Renderer.new()
+        r = Renderer.new({ scale = self.scale })
         self.renderer = r
+    else
+        r.scale = self.scale or 1
     end
     return r
 end

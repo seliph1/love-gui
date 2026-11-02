@@ -421,6 +421,42 @@ T["table: addRow/removeRow e desenho com cabeçalho"] = function()
     A.eq(titles, 1)
 end
 
+T["table: redimensionar coluna arrastando a divisória"] = function()
+    local ctx = newCtx()
+    local p = sampleTable()
+    p.x, p.y, p.w, p.h = 0, 0, 300, 120
+    local tbl = ctx:add(GUI.Table.new(p))
+    ctx:update(0)
+
+    local resizedEvent
+    tbl:on("columnresize", function(ev) resizedEvent = ev end)
+
+    A.truthy(tbl:isResizableColumns())
+    A.eq(tbl:_dividerAt(100), 1)
+    A.eq(tbl:_dividerAt(99), 1)
+    A.eq(tbl:_dividerAt(102), 1)
+    A.falsy(tbl:_dividerAt(50), "longe da divisória não é divisor")
+
+    ctx:mousemoved(100, 10, 0, 0)
+    ctx:mousepressed(100, 10, 1, false, 1)
+    A.truthy(tbl._resizingCol == 1)
+    ctx:mousemoved(140, 10, 40, 0)
+    A.eq(tbl.columns[1].width, 140)
+    A.truthy(resizedEvent)
+    A.eq(resizedEvent.width, 140)
+    A.eq(resizedEvent.index, 1)
+
+    ctx:mousereleased(140, 10, 1, false, 1)
+    A.falsy(tbl._resizingCol)
+
+    click(ctx, 50, 10)
+    A.eq(tbl.sortColumn, tbl.columns[1], "clicar no miolo do cabeçalho ordena")
+
+    tbl:setResizableColumns(false)
+    A.falsy(tbl:isResizableColumns())
+    A.falsy(tbl:_dividerAt(140))
+end
+
 -- Menu ----------------------------------------------------------------------
 
 local function menuItems(log)

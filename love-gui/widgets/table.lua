@@ -22,13 +22,16 @@ local Glyphs = require(base .. ".render.glyphs")
 ---@field columns? GUI.TableColumn[]
 ---@field rows? table[]                 # rows indexed by each column's `key`
 ---@field headerHeight? number
+---@field resizableColumns? boolean     # default true
 
----Scrollable (virtualized) table with header, columns and sorting. `"change"`,
----`"activate"`, `"sort"` (`ev.column`, `ev.desc`) and `"rowmove"`.
+---Scrollable (virtualized) table with header, columns, sorting, and resizable columns.
+---Events: `"change"`, `"activate"`, `"sort"` (`ev.column`, `ev.desc`), `"rowmove"`,
+---and `"columnresize"` (`ev.column`, `ev.width`, `ev.index`).
 ---@class GUI.Table : GUI.RowView
 ---@field new fun(props?: GUI.TableProps): GUI.Table
 ---@field columns GUI.TableColumn[]
 ---@field rows table[]
+---@field resizableColumns boolean
 local Table = RowView:extend()
 Table.styleName = "table"
 Table.defaultW, Table.defaultH = 300, 160
@@ -37,6 +40,7 @@ function Table:create(props)
     local el = RowView.create(self, props)
     el.columns = el.columns or {}
     el.rows = el.rows or {}
+    el.resizableColumns = props == nil or props.resizableColumns == nil or not not props.resizableColumns
     el.sortColumn, el.sortDesc = nil, false
     el._order, el._index = {}, {}
     el:_reorder()
@@ -264,6 +268,119 @@ function Table:drawRow(r, i, x, y, w, h, fg)
         r:popClip()
         cx = cx + cwid
     end
+end
+
+local function setCursor(name)
+    if not (love and love.mouse and love.mouse.setCursor) then return end
+    pcall(function()
+        love.mouse.setCursor(name and love.mouse.getSystemCursor(name) or nil)
+    end)
+end
+
+--- Returns column index `i` if `lx` is within resize distance (4px) of the right boundary of column `i`.
+---@param lx number
+---@return integer|nil
+function Table:_dividerAt(lx)
+    if self.resizableColumns == false then return nil end
+    local widths = self:getColumnWidths()
+    local x = -self.scrollX
+    local threshold = 4
+    for i = 1, #self.columns do
+        x = x + widths[i]
+        local col = self.columns[i]
+        if col.resizable ~= false then
+            if math.abs(lx - x) <= threshold then
+                return i
+            end
+        end
+    end
+    return nil
+end
+
+--- Enables or disables column resizing.
+---@param resizable boolean
+---@return self
+function Table:setResizableColumns(resizable)
+    self.resizableColumns = resizable ~= false
+    if not self.resizableColumns and self._resizingCol then
+        self._resizingCol = nil
+        self:releaseMouse()
+        setCursor(nil)
+    end
+    return self
+end
+
+---@return boolean
+function Table:isResizableColumns()
+    return self.resizableColumns ~= false
+end
+
+function Table:handleEvent(ev)
+    local t = ev.type
+    if self.resizableColumns ~= false and self:isEnabled() then
+        if self._resizingCol then
+            if t == "mousemove" then
+                local dx = ev.x - self._resizeStartX
+                local ci = self._resizingCol
+                local col = self.columns[ci]
+                local minW = col.minWidth or 20
+                local newW = math.max(minW, math.floor(self._resizeStartWidth + dx))
+                if col.width ~= newW then
+                    col.width = newW
+                    self:refresh()
+                    self:emit("columnresize", { column = col, width = newW, index = ci })
+                end
+                setCursor("sizewe")
+                return
+            elseif t == "mouseup" and ev.button == 1 then
+                self._resizingCol = nil
+                self:releaseMouse()
+                if not (ev.ly >= 0 and ev.ly <= self:headerHeight() and self:_dividerAt(ev.lx)) then
+                    setCursor(nil)
+                end
+                return
+            end
+        end
+
+        if t == "mousedown" and ev.button == 1 and ev.target == self then
+            if ev.ly >= 0 and ev.ly <= self:headerHeight() then
+                local divCol = self:_dividerAt(ev.lx)
+                if divCol then
+                    self._resizingCol = divCol
+                    self._resizeStartX = ev.x
+                    local widths = self:getColumnWidths()
+                    self._resizeStartWidth = widths[divCol]
+                    self:captureMouse()
+                    setCursor("sizewe")
+                    return
+                end
+            end
+        elseif t == "mousemove" and not self._resizingCol and ev.target == self then
+            if ev.ly >= 0 and ev.ly <= self:headerHeight() and self:_dividerAt(ev.lx) then
+                setCursor("sizewe")
+                self._cursorSet = true
+            elseif self._cursorSet then
+                setCursor(nil)
+                self._cursorSet = false
+            end
+        elseif t == "mouseleave" then
+            if not self._resizingCol and self._cursorSet then
+                setCursor(nil)
+                self._cursorSet = false
+            end
+        end
+    end
+
+    return RowView.handleEvent(self, ev)
+end
+
+function Table:onDestroy()
+    if self._cursorSet or self._resizingCol then
+        setCursor(nil)
+        self._cursorSet = false
+        self._resizingCol = nil
+    end
+    if RowView.onDestroy then RowView.onDestroy(self) end
 end
 
 return Table

@@ -43,6 +43,17 @@ return {
         },
         panel = { bg = "@surface", borderWidth = "@borderWidth" },
         label = { bg = false },
+        badge = {
+            paddingH = 6,
+            paddingV = 2,
+            fontSize = 11,
+            default = { 0.5, 0.5, 0.5, 1 },
+            primary = "@accent",
+            success = { 0.2, 0.65, 0.3, 1 },
+            warning = { 0.85, 0.55, 0.1, 1 },
+            danger = { 0.85, 0.25, 0.25, 1 },
+            info = { 0.2, 0.5, 0.85, 1 },
+        },
         button = {
             bg = "@button",
             borderWidth = "@borderWidth",

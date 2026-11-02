@@ -68,29 +68,37 @@ function Manager:_layoutDock()
     end
 end
 
--- Keeps edge-docked windows and splitters below floating windows, and modals on top.
-function Manager:_orderDockLayer()
+-- Keeps edge-docked windows, splitters, normal floating windows, alwaysOnTop windows, and modals in correct order.
+function Manager:_orderLayers()
     local ch = self.children
     if #ch <= 1 then return end
-    local docked, splitters, floating = {}, {}, {}
+    local docked, splitters, normal, onTop = {}, {}, {}, {}
     for i = 1, #ch do
         local c = ch[i]
-        if c.isDockSplitter then
+        if c.isBackdrop then
+            -- handled by _raiseModals
+        elseif c.isDockSplitter then
             splitters[#splitters + 1] = c
         elseif c.isEdgeDocked and c:isEdgeDocked() then
             docked[#docked + 1] = c
+        elseif c.isWindow and c.alwaysOnTop then
+            onTop[#onTop + 1] = c
         else
-            floating[#floating + 1] = c
+            normal[#normal + 1] = c
         end
     end
     local idx = 0
     for i = 1, #docked do idx = idx + 1; ch[idx] = docked[i] end
     for i = 1, #splitters do idx = idx + 1; ch[idx] = splitters[i] end
-    for i = 1, #floating do idx = idx + 1; ch[idx] = floating[i] end
+    for i = 1, #normal do idx = idx + 1; ch[idx] = normal[i] end
+    for i = 1, #onTop do idx = idx + 1; ch[idx] = onTop[i] end
+    for i = idx + 1, #ch do ch[i] = nil end
     if #self.modals > 0 then
         self:_raiseModals()
     end
 end
+
+Manager._orderDockLayer = Manager._orderLayers
 
 function Manager:updateSelf()
     local p = self.parent
@@ -145,6 +153,7 @@ function Manager:createWindow(props)
     else
         self:activate(win)
     end
+    self:_orderLayers()
     return win
 end
 
@@ -240,16 +249,16 @@ function Manager:activate(win)
     local modal = self:getModal()
     if modal and win ~= modal then return false end -- with a modal open, only it can be activated
     if win:isEdgeDocked() then
-        self:_orderDockLayer()
+        self:_orderLayers()
     elseif win._dockNode and win._dockNode.floating then
         for _, w in ipairs(win._dockNode.windows) do
             if w ~= win and not w._destroyed then w:bringToFront() end
         end
         win:bringToFront()
-        if #self.modals > 0 then self:_raiseModals() end
+        self:_orderLayers()
     else
         win:bringToFront()
-        if #self.modals > 0 then self:_raiseModals() end
+        self:_orderLayers()
     end
     self:_setActive(win)
     return true

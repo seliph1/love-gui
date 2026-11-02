@@ -58,11 +58,46 @@ function NinePatch.new(image, margins, opts)
     assert(l >= 0 and t >= 0 and r >= 0 and b >= 0, "NinePatch: negative margins")
     assert(l + r <= rw and t + b <= rh, "NinePatch: margins larger than the image")
 
+    local imgWrapX, imgWrapY
+    if image and type(image.getWrap) == "function" then
+        pcall(function() imgWrapX, imgWrapY = image:getWrap() end)
+    end
+
+    local wrapX, wrapY
+    if opts.wrap then
+        if type(opts.wrap) == "table" then
+            wrapX = opts.wrap[1] or opts.wrap.x
+            wrapY = opts.wrap[2] or opts.wrap.y or wrapX
+        elseif type(opts.wrap) == "string" then
+            wrapX, wrapY = opts.wrap, opts.wrap
+        end
+    end
+    if not wrapX and imgWrapX and (imgWrapX == "repeat" or imgWrapX == "mirroredrepeat") then
+        wrapX = imgWrapX
+    end
+    if not wrapY and imgWrapY and (imgWrapY == "repeat" or imgWrapY == "mirroredrepeat") then
+        wrapY = imgWrapY
+    end
+    wrapX = opts.wrapX or wrapX or "repeat"
+    wrapY = opts.wrapY or wrapY or "repeat"
+
+    local tile = opts.tile
+    if tile == nil and (imgWrapX == "repeat" or imgWrapX == "mirroredrepeat") then
+        tile = true
+    end
+    local VALID_TILES = { [true] = true, ["all"] = true, ["repeat"] = true, ["mirroredrepeat"] = true }
+    assert(not tile or VALID_TILES[tile], "NinePatch: tile must be true, \"all\", \"repeat\" or \"mirroredrepeat\"")
+    if tile == "repeat" then
+        tile = true
+        wrapX, wrapY = "repeat", "repeat"
+    elseif tile == "mirroredrepeat" then
+        tile = true
+        wrapX, wrapY = "mirroredrepeat", "mirroredrepeat"
+    end
+
     -- Source columns/rows: [start, size]. Cells of size 0 are omitted.
     local cols = { { 0, l }, { l, rw - l - r }, { rw - r, r } }
     local rows = { { 0, t }, { t, rh - t - b }, { rh - b, b } }
-    local tile = opts.tile
-    assert(not tile or tile == true or tile == "all", "NinePatch: tile must be true or \"all\"")
     local center = opts.center
     assert(center == nil or center == true or center == false or center == "fixed" or center == "none",
         "NinePatch: center must be nil, true, false, \"fixed\" or \"none\"")
@@ -93,7 +128,29 @@ function NinePatch.new(image, margins, opts)
         image = image, gfx = gfx, cells = cells, tile = tile or nil, iw = iw, ih = ih,
         left = l, top = t, right = r, bottom = b,
         sourceWidth = rw, sourceHeight = rh,
+        wrapX = wrapX, wrapY = wrapY,
     }, NinePatch)
+end
+
+--- Returns the texture wrap modes for horizontal and vertical tiling.
+---@return string wrapX
+---@return string wrapY
+function NinePatch:getWrap()
+    return self.wrapX, self.wrapY
+end
+
+--- Sets the texture wrap modes ("repeat", "mirroredrepeat", "clamp", "clamptozero").
+---@param wrapX string
+---@param wrapY? string
+---@return self
+function NinePatch:setWrap(wrapX, wrapY)
+    self.wrapX = wrapX or "repeat"
+    self.wrapY = wrapY or self.wrapX
+    for _, cell in ipairs(self.cells) do
+        cell.tex = nil
+        cell.texQuad = nil
+    end
+    return self
 end
 
 --- Minimum size at which the margins do not yet shrink.
@@ -148,7 +205,7 @@ local function tileTexture(self, cell)
     local ok, canvas = pcall(function()
         local c = gfx.newCanvas(cell.sw, cell.sh)
         c:setFilter("nearest", "nearest")
-        c:setWrap("repeat", "repeat")
+        c:setWrap(self.wrapX or "repeat", self.wrapY or "repeat")
         gfx.push("all") -- keeps canvas, shader, scissor, blend mode and color of the frame being drawn
         local done, err = pcall(function()
             gfx.setCanvas(c)

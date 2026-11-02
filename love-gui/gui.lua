@@ -63,6 +63,7 @@ local layout = {
 ---@field Widget GUI.Widget
 ---@field Container GUI.Container
 ---@field Label GUI.Label
+---@field Badge GUI.Badge
 ---@field Separator GUI.Separator
 ---@field Button GUI.Button
 ---@field Checkbox GUI.Checkbox
@@ -138,6 +139,7 @@ local GUI = {
     Widget = require(base .. ".widgets.widget"),
     Container = require(base .. ".widgets.container"),
     Label = require(base .. ".widgets.label"),
+    Badge = require(base .. ".widgets.badge"),
     Separator = require(base .. ".widgets.separator"),
     Button = require(base .. ".widgets.button"),
     Checkbox = require(base .. ".widgets.checkbox"),

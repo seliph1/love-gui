@@ -280,6 +280,17 @@ function Showcase.build(gui)
             rd:on("change", function(ev) if ev.value then say("Size:" .. s) end end)
         end
         r:add(GUI.Radio.new(autoW({ text = "Huge (unavailable)", group = "size", enabled = false })))
+
+        c = card(p, "Badge", "Compact tags, status chips and count badges with presets and variants.")
+        r = row(c, 8)
+        r:add(GUI.Badge.new(autoW({ text = "Primary", kind = "primary" })))
+        r:add(GUI.Badge.new(autoW({ text = "Success", kind = "success", variant = "subtle", dot = true })))
+        r:add(GUI.Badge.new(autoW({ text = "Warning", kind = "warning", variant = "outline" })))
+        r:add(GUI.Badge.new(autoW({ text = "Danger", kind = "danger", icon = "cross" })))
+        r:add(GUI.Badge.new(autoW({ count = 99, maxCount = 50, kind = "info" })))
+        local closableBadge = r:add(GUI.Badge.new(autoW({ text = "Dismissible", closable = true, kind = "primary", variant = "subtle" })))
+        closableBadge:on("close", function() say("Badge closed") end)
+
         addPage(p, "Buttons and selection")
     end
 

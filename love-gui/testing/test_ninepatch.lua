@@ -218,4 +218,35 @@ T["tile (real): uma textura repetida desenha o mesmo que repetir à mão e resta
     A.eq(still, canvas, "target canvas restored")
 end
 
+T["modos de repetição de textura do love (repeat, mirroredrepeat, clamp)"] = function()
+    local g = fakeGfx()
+    local img = fakeImage(30, 30)
+    img.getWrap = function() return "mirroredrepeat", "repeat" end
+
+    -- Inherits wrap from image when not provided
+    local np1 = NinePatch.new(img, 4, { graphics = g })
+    local wx, wy = np1:getWrap()
+    A.eq(wx, "mirroredrepeat")
+    A.eq(wy, "repeat")
+    A.truthy(np1.tile, "tile ativado automaticamente se a imagem tiver wrap de repetição")
+
+    -- Explicit opts.wrap string
+    local np2 = NinePatch.new(img, 4, { graphics = g, wrap = "mirroredrepeat" })
+    wx, wy = np2:getWrap()
+    A.eq(wx, "mirroredrepeat")
+    A.eq(wy, "mirroredrepeat")
+
+    -- Explicit opts.tile = "mirroredrepeat"
+    local np3 = NinePatch.new(fakeImage(30, 30), 4, { graphics = g, tile = "mirroredrepeat" })
+    wx, wy = np3:getWrap()
+    A.eq(wx, "mirroredrepeat")
+    A.truthy(np3.tile)
+
+    -- setWrap dynamically
+    np3:setWrap("repeat", "clamp")
+    wx, wy = np3:getWrap()
+    A.eq(wx, "repeat")
+    A.eq(wy, "clamp")
+end
+
 return T

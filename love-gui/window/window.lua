@@ -42,6 +42,7 @@ local Controls = require(prefix .. ".controls")
 ---@field maximizable? boolean       # default true
 ---@field modal? boolean             # only in `createWindow`
 ---@field dockable? boolean          # default true when manager docking is enabled
+---@field alwaysOnTop? boolean       # window stays above normal floating windows
 ---@field dock? GUI.DockSide         # initial dock side ("left"|"right"|"top"|"bottom"|"center"|"tab")
 ---@field dockTarget? GUI.Window|GUI.DockNode
 ---@field dockRatio? number
@@ -59,6 +60,7 @@ local Controls = require(prefix .. ".controls")
 ---@field state GUI.WindowState
 ---@field active boolean
 ---@field dockable boolean
+---@field alwaysOnTop boolean
 ---@field _dockNode GUI.DockNode|nil
 ---@field titlebar GUI.Widget
 ---@field content GUI.Container       # `win:add(child)` adds here
@@ -66,6 +68,7 @@ local Controls = require(prefix .. ".controls")
 ---@field maxButton GUI.Button
 ---@field closeButton GUI.Button
 local Window = Widget:extend()
+Window.isWindow = true
 Window.styleName = "window"
 Window.defaultW, Window.defaultH = 300, 200
 
@@ -77,6 +80,7 @@ function Window:create(props)
     el.clipChildren = true
     el.focusScope = true -- Tab/Shift+Tab cycle inside the window
     el.active = false
+    el.alwaysOnTop = not not (props and props.alwaysOnTop)
     el.state = "normal"
     for _, k in ipairs({ "resizable", "closable", "minimizable", "maximizable", "dockable" }) do
         if el[k] == nil then el[k] = true end
@@ -181,6 +185,25 @@ function Window:setModal(on)
     if not m then return false end
     if on then return m:showModal(self) end
     return m:hideModal(self)
+end
+
+--- Configures whether this window stays always on top of normal floating windows.
+---@param on boolean
+---@return self
+function Window:setAlwaysOnTop(on)
+    self.alwaysOnTop = not not on
+    local m = self:getManager()
+    if m and m._orderLayers then
+        m:_orderLayers()
+        if self.active then m:activate(self) end
+    end
+    return self
+end
+
+--- Returns true if the window is always on top.
+---@return boolean
+function Window:isAlwaysOnTop()
+    return not not self.alwaysOnTop
 end
 
 --- Returns true if the window belongs to any dock node (either edge-docked or in a floating tab group).

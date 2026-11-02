@@ -70,4 +70,34 @@ T["attach chains the previous callbacks and detach restores them"] = function()
     A.eq(target.textinput, nil)
 end
 
+T["escala global (setScale / getScale): coordenadas de mouse, resize e renderização"] = function()
+    local gui = GUI.new({ width = 400, height = 300, scale = 2 })
+    A.eq(gui:getScale(), 2)
+    A.eq(gui.root.w, 200)
+    A.eq(gui.root.h, 150)
+
+    local btn = gui:add(GUI.Button.new({ x = 10, y = 10, w = 80, h = 30 }))
+    local clicked = false
+    btn:on("click", function() clicked = true end)
+
+    -- Mouse at screen coordinates (40, 40) is logical (20, 20), inside the button
+    gui:mousemoved(40, 40, 0, 0)
+    A.eq(gui.input.hovered, btn)
+    gui:mousepressed(40, 40, 1)
+    gui:mousereleased(40, 40, 1)
+    A.truthy(clicked, "clique na coordenada escalada ativou o botão")
+
+    -- Resize screen to 800x600 -> root becomes 400x300
+    gui:resize(800, 600)
+    A.eq(gui.root.w, 400)
+    A.eq(gui.root.h, 300)
+
+    -- setScale(1)
+    gui:setScale(1)
+    A.eq(gui:getScale(), 1)
+    gui:resize(800, 600)
+    A.eq(gui.root.w, 800)
+    A.eq(gui.root.h, 600)
+end
+
 return T

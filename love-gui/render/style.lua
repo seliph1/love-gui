@@ -183,11 +183,12 @@ function Style.paint(el, r, prop, x, y, w, h, info)
     if type(fn) ~= "function" then return false end
     local st = paintState
     local ctx = el.ctx or el:getContext()
-    st.disabled = not el:isEnabled()
-    st.pressed = not not el.pressed
+    local enabled = el:isEnabled()
+    st.disabled = not enabled
+    st.pressed = enabled and not not el.pressed
     st.checked = not not el.checked
-    st.focused = not not (ctx and ctx.focus.focused == el)
-    st.hover = not not (ctx and ctx.input.hovered == el)
+    st.focused = enabled and not not (ctx and ctx.focus.focused == el)
+    st.hover = enabled and not not (ctx and ctx.input.hovered == el)
     fn(el, r, x, y, w, h, st, info)
     return true
 end
@@ -211,11 +212,12 @@ function Style.drawBackground(el, r, x, y, w, h)
         local fn = resolveWith(el, theme, states, nstates, "paint")
         if type(fn) == "function" then
             local st = paintState
-            st.disabled = nstates > 0 and states[1] == "disabled"
-            st.pressed = not not el.pressed
+            local enabled = el:isEnabled()
+            st.disabled = not enabled
+            st.pressed = enabled and not not el.pressed
             st.checked = not not el.checked
-            st.focused = not not (ctx and ctx.focus.focused == el)
-            st.hover = not not (ctx and ctx.input.hovered == el)
+            st.focused = enabled and not not (ctx and ctx.focus.focused == el)
+            st.hover = enabled and not not (ctx and ctx.input.hovered == el)
             fn(el, r, x, y, w, h, st)
             return
         end

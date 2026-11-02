@@ -550,4 +550,39 @@ T["window: setLayout organiza os filhos do conteúdo"] = function()
     A.eq(a.y, b.y)
 end
 
+T["window: alwaysOnTop mantém a janela acima de janelas normais"] = function()
+    local ctx = newCtx()
+    local wNormal1 = ctx:createWindow({ title = "Normal 1", x = 10, y = 10, w = 150, h = 100 })
+    local wTop = ctx:createWindow({ title = "Always On Top", x = 30, y = 30, w = 150, h = 100, alwaysOnTop = true })
+    local wNormal2 = ctx:createWindow({ title = "Normal 2", x = 50, y = 50, w = 150, h = 100 })
+
+    A.truthy(wTop:isAlwaysOnTop())
+    A.falsy(wNormal1:isAlwaysOnTop())
+    A.falsy(wNormal2:isAlwaysOnTop())
+
+    local mgr = ctx:getWindowManager()
+    local idxTop = mgr:indexOf(wTop)
+    local idxN1 = mgr:indexOf(wNormal1)
+    local idxN2 = mgr:indexOf(wNormal2)
+    A.truthy(idxTop > idxN1, "wTop acima de wNormal1")
+    A.truthy(idxTop > idxN2, "wTop acima de wNormal2 mesmo sendo criada depois")
+
+    -- Activating wNormal1 brings it to the top of normal windows, but still below wTop
+    press(ctx, 25, 25)
+    release(ctx, 25, 25)
+    A.eq(mgr:getActive(), wNormal1)
+    idxTop = mgr:indexOf(wTop)
+    idxN1 = mgr:indexOf(wNormal1)
+    idxN2 = mgr:indexOf(wNormal2)
+    A.truthy(idxN1 > idxN2, "wNormal1 subiu acima de wNormal2")
+    A.truthy(idxTop > idxN1, "wTop continua acima de wNormal1")
+
+    -- Switching alwaysOnTop dynamically
+    wNormal1:setAlwaysOnTop(true)
+    A.truthy(wNormal1:isAlwaysOnTop())
+    idxTop = mgr:indexOf(wTop)
+    idxN1 = mgr:indexOf(wNormal1)
+    A.truthy(idxN1 > idxTop, "wNormal1 agora no topo é maior que wTop")
+end
+
 return T

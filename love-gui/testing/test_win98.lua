@@ -321,4 +321,18 @@ T["win98: barra de progresso vertical desenha blocos empilhados de baixo para ci
     A.eq(blocks[2], 40)
 end
 
+T["win98: botão desativado não altera aparência no hover"] = function()
+    local ctx = H.newCtx({ theme = "win98" })
+    local b = ctx:add(GUI.Button.new({ x = 10, y = 10, w = 80, h = 24, text = "Disabled", enabled = false }))
+    local disabledFg = Style.resolve(b, "fg")
+    A.eq(disabledFg, ctx.theme:color("textDisabled"))
+    -- Hover cursor over the button
+    ctx:mousemoved(20, 20, 0, 0)
+    A.eq(ctx.input.hovered, b)
+    local states = Style.states(b, ctx)
+    A.eq(states[1], "disabled", "disabled continua no topo dos estados")
+    local hoveredFg = Style.resolve(b, "fg")
+    A.eq(hoveredFg, disabledFg, "fg continua textDisabled mesmo com hover")
+end
+
 return T

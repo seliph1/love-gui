@@ -64,7 +64,7 @@ return {
             paint = P.button, borderWidth = 2, padding = 8,
             pressedOffset = 1,
             focusPaint = P.focus(4),
-            hover = { fg = "@text" },
+            disabled = { fg = "@textDisabled" },
         },
 
         input = { paint = P.field, borderWidth = 2, padding = 4, focused = { borderColor = "@border" } },

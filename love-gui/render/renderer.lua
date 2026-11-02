@@ -27,6 +27,7 @@ local Icons = require(prefix .. ".icons")
 ---@field meshes table|nil            # gradient cache (start color -> end color -> mesh)
 ---@field saved table|nil
 ---@field iconCache table            # icon textures and quads (render/icons.lua)
+---@field scale number                # global drawing scale (default 1)
 ---@field maskCache table|nil         # images of `Renderer:mask` (rows -> Image)
 ---@field maskFlat table|nil          # fallback rows of `Renderer:mask` without images
 ---@field maskPalette table|nil
@@ -44,6 +45,7 @@ function Renderer.new(opts)
     return setmetatable({
         gfx = gfx,
         text = Text.new(gfx),
+        scale = opts.scale or 1,
         -- clip stack (parallel arrays, no allocation per push)
         cx = {}, cy = {}, cw = {}, ch = {}, n = 0, baseN = 0,
         _savedState = {},
@@ -51,6 +53,11 @@ function Renderer.new(opts)
         iconCache = {}, -- textures and quads of render/icons.lua
         alpha = 1, -- accumulated opacity (Element.opacity), multiplies the alpha of every color
     }, Renderer)
+end
+
+function Renderer:setScale(s)
+    self.scale = (type(s) == "number" and s > 0) and s or 1
+    return self
 end
 
 ---------------------------------------------------------------------------
@@ -67,8 +74,17 @@ function Renderer:begin()
     self.saved = s
     self.n, self.baseN = 0, 0
     self.alpha = 1
+    local scale = self.scale or 1
+    if scale ~= 1 and gfx.push and gfx.scale then
+        gfx.push()
+        gfx.scale(scale, scale)
+        self._scaled = true
+    else
+        self._scaled = false
+    end
     if s.sx then
-        self.cx[1], self.cy[1], self.cw[1], self.ch[1] = s.sx, s.sy, s.sw, s.sh
+        local is = 1 / scale
+        self.cx[1], self.cy[1], self.cw[1], self.ch[1] = s.sx * is, s.sy * is, s.sw * is, s.sh * is
         self.n, self.baseN = 1, 1
     end
 end
@@ -76,6 +92,10 @@ end
 function Renderer:finish()
     local s, gfx = self.saved, self.gfx
     if not s then return end
+    if self._scaled and gfx.pop then
+        gfx.pop()
+        self._scaled = false
+    end
     gfx.setScissor(s.sx, s.sy, s.sw, s.sh) -- no arguments (nil) disables the scissor
     gfx.setColor(s.r, s.g, s.b, s.a)
     gfx.setLineWidth(s.lineWidth)
@@ -118,7 +138,12 @@ function Renderer:pushClip(x, y, w, h)
     n = n + 1
     self.n = n
     self.cx[n], self.cy[n], self.cw[n], self.ch[n] = x, y, w, h
-    self.gfx.setScissor(x, y, w, h)
+    local s = self.scale or 1
+    if s == 1 then
+        self.gfx.setScissor(x, y, w, h)
+    else
+        self.gfx.setScissor(math.floor(x * s), math.floor(y * s), math.ceil(w * s), math.ceil(h * s))
+    end
     return not empty
 end
 
@@ -128,7 +153,13 @@ function Renderer:popClip()
     n = n - 1
     self.n = n
     if n > 0 then
-        self.gfx.setScissor(self.cx[n], self.cy[n], self.cw[n], self.ch[n])
+        local s = self.scale or 1
+        local x, y, w, h = self.cx[n], self.cy[n], self.cw[n], self.ch[n]
+        if s == 1 then
+            self.gfx.setScissor(x, y, w, h)
+        else
+            self.gfx.setScissor(math.floor(x * s), math.floor(y * s), math.ceil(w * s), math.ceil(h * s))
+        end
     else
         self.gfx.setScissor()
     end
