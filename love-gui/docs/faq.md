@@ -91,9 +91,9 @@ In themes with sprites, an explicit `bg` beats the skin and the button is drawn 
 color across the whole app, create a derived theme (`extends`); use `style = { bg = ... }` when you really want a
 flat background on that widget.
 
-**The `sproutlands` (or `cs2d`) theme does not show up.**
-Those packages depend on art that is not distributed with the library. Without the files on disk, the theme disappears
-from `Theme.list()`; `GUI.Theme.find("sproutlands")` explains which files are missing.
+**The `cs2d` theme does not show up.**
+That package depends on art that is not distributed with the library. Without the files on disk, the theme disappears
+from `Theme.list()`; `GUI.Theme.find("cs2d")` explains which files are missing.
 
 **How do I create a dark theme with another accent?**
 `GUI.registerTheme("mine", { extends = "dark", colors = { accent = { 0.9, 0.4, 0.1 } } })`. See chapter 12 of the tutorial.

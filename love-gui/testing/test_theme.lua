@@ -11,7 +11,7 @@ local function newGui(theme)
     return GUI.new({ width = 200, height = 200, theme = theme })
 end
 
--- Packages with art outside the repository (cs2d, sproutlands) only exist if the files are here.
+-- Packages with art outside the repository (cs2d) only exist if the files are here.
 local function packAvailable(name)
     local ok, th = pcall(Theme.find, name)
     return ok and th ~= nil
@@ -402,26 +402,6 @@ T["cs2d: pacote carrega, skins com máscara e arquivos existem"] = function()
     end)
     Theme.loadImage = orig
     if not ok then error(err, 0) end
-end
-
-T["sproutlands: pacote carrega, skins válidas e arquivos existem"] = function()
-    if not packAvailable("sproutlands") then return end -- art outside the repository
-    local th = Theme.find("sproutlands")
-    A.eq(th.styles.button.skin, "button")
-    A.truthy(th.styles.label, "herdou os estilos do classic")
-    local count = 0
-    for skinName, skin in pairs(th.skins) do
-        for state, spec in pairs(skin) do
-            A.truthy(spec.image:find("^love%-gui/themes/sproutlands/"), "caminho do pacote: " .. spec.image)
-            A.truthy(love.filesystem.getInfo(spec.image), "arquivo existe: " .. spec.image)
-            -- NinePatch validates margins and region against the real image
-            local states = { state ~= "normal" and state or nil }
-            A.truthy(th:getSkin(skinName, states), skinName .. "." .. state)
-            count = count + 1
-        end
-    end
-    A.truthy(count > 10, "skins suficientes")
-    A.truthy(love.filesystem.getInfo(th.styles.default.fontPath), "fonte existe")
 end
 
 T["template: sheet is versioned, every layout cell is a valid skin inside the image"] = function()

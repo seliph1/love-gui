@@ -69,13 +69,13 @@ function H.countCalls(g, name)
     return n
 end
 
--- Names from `base` plus the packages with art outside the repository (cs2d, sproutlands) that are
+-- Names from `base` plus the packages with art outside the repository (cs2d) that are
 -- installed on this computer: without the files, those themes do not show up in `Theme.list()`.
 function H.themesWithPacks(base)
     local names = { unpack(base) }
     local listed = {}
     for _, n in ipairs(GUI.Theme.list()) do listed[n] = true end
-    for _, pack in ipairs({ "cs2d", "sproutlands" }) do
+    for _, pack in ipairs({ "cs2d" }) do
         if listed[pack] then names[#names + 1] = pack end
     end
     return names

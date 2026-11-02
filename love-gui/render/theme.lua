@@ -222,7 +222,7 @@ function Theme:token(name)
     local v = self.colors[name] --[[@as GUI.Color|number|nil]]
     if v == nil then v = self.metrics[name] end
     -- `heading` (headings color) falls back to `accent` when the theme does not define it; themes where the
-    -- accent is too light for text (sproutlands) define their own.
+    -- accent is too light for text define their own.
     if v == nil and name == "heading" then v = self.colors.accent end
     return v
 end

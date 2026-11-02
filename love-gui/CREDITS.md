@@ -37,10 +37,5 @@ Anyone distributing an application with this library and these icons must keep t
   press kit frees "free to use" material only for content about CS2D). **License not confirmed**: that is why the
   whole `themes/cs2d/` package (BMPs, `theme.lua`, font) and `examples/cs2d1024px.png` stay outside the
   repository (`.gitignore`) and were removed from the history. Obtain written permission before redistributing.
-- **Sprout Lands UI Pack (Free Basic Pack)** (Cup Nooble), `themes/sproutlands/` — art of the
-  `sproutlands` theme. The pack's license: it may be modified, but it **may not be redistributed or
-  resold, even modified, and it is only valid for non-commercial projects**. That is why the files
-  stay outside the repository (`.gitignore`); only `theme.lua` is versioned. Author:
-  <https://cupnooble.itch.io/>.
 - **Jersey 10** (The Soft Type Project), `assets/fonts/Jersey10-Regular.ttf` — license
-  [SIL Open Font License 1.1](assets/fonts/Jersey10-OFL.txt). Font of the `sproutlands` theme.
+  [SIL Open Font License 1.1](assets/fonts/Jersey10-OFL.txt). Pixel font included in `assets/fonts/`.

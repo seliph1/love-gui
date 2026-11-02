@@ -140,14 +140,14 @@ Run it with `love my-app.love`. To create executables, see LÖVE's distribution 
 
 You can **leave out of the package** whatever you do not use: `love-gui/testing/` (tests and benchmark),
 `love-gui/examples/`, `love-gui/docs/` and the theme packages your app does not use (`win98/`,
-`sproutlands/`, `cs2d/`). Keep `themes/classic.lua`, the base of the other themes. A removed theme simply
+`moon/`, `cs2d/`). Keep `themes/classic.lua`, the base of the other themes. A removed theme simply
 stops showing up in `GUI.Theme.list()`.
 
 ## License and credits
 
 The code is MIT (`LICENSE`). The fonts, icons and `third-party/` files have their own credits and
-licenses, listed in `CREDITS.md`. Keep that file when distributing. The `sproutlands` theme package uses art
-that **is not redistributed with the library** (the author's license); without the files, the theme simply
+licenses, listed in `CREDITS.md`. Keep that file when distributing. Packages like `cs2d` use art
+that **is not redistributed with the library**; without the files, the theme simply
 does not show up in the list.
 
 ## Version

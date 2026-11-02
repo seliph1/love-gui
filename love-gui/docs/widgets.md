@@ -118,7 +118,7 @@ The tutorial has a complete, working example (chapter 13, `examples/tutorial/cus
 ## Known limitations
 
 - Tooltip is a child of the root: if the root has a layout engine that repositions children, the tooltip is affected too.
-- In the themes with sprites (`sproutlands`), only some parts have a skin; the others use the style's `bg`/border (see [themes.md](themes.md)).
+- In themes with sprites, only some parts may have a skin; the others use the style's `bg`/border (see [themes.md](themes.md)).
 - Visual focus: border color (`focused`) and, after keyboard use, an outline (`focusColor`). See `docs/keyboard.md`.
 
 ## Windows

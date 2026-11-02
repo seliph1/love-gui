@@ -47,8 +47,7 @@ First version (`GUI._VERSION = "0.0.1"`). The public API may still change.
 - Core: context, element tree, life cycle (input → update → animations → layout → draw), events with
   propagation, keyboard focus and mouse capture.
 - Rendering: renderer with nested clipping, text with a font cache, 9-patch, painters.
-- Themes: `classic`, `dark`, `light`, `win98` (code only) and packages with sprites `sproutlands` and `cs2d` (the art is not distributed and `cs2d` is not even versioned: the theme only
-  shows up in `Theme.list()` if the files are on disk; manifest with `requires`).
+- Themes: `classic`, `dark`, `light`, `win98` (code only) and packages with sprites (packages with external art like `cs2d` only show up in `Theme.list()` if the files are on disk; manifest with `requires`).
 - Layouts: absolute, Flex (with `wrap`), Grid and anchors; box model (border, padding, margin);
   `overflow` with scrolling and a spatial index for many children.
 - Widgets: Container, Label, Separator, Button, Checkbox, Radio, Toggle, Image (with shaders),
@@ -72,14 +71,12 @@ First version (`GUI._VERSION = "0.0.1"`). The public API may still change.
 - Documentation without phase labels; `docs/widgets.md` and `docs/architecture.md` updated (MenuBar, closable
   tabs, icons, themes with sprites, real pending items).
 - The benchmark's output labels and scenario names are in English.
-- Theme color `heading` (the gallery's headings), falling back to `accent`; `sproutlands` defines a dark green and adjusts the `graph` style (font 14, white header).
+- Theme color `heading` (the gallery's headings), falling back to `accent`.
 - Theme `win98`: the MS Sans Serif font (proprietary) was replaced by Roboto.
 - The test runner pins `love.keyboard.isDown` to `false`, so that Shift/Ctrl held down
   during the suite do not change the result of the Tab and shortcut tests.
 
 ### Fixed
-- Theme `sproutlands`: the font path was hard-coded to the folder name `love-gui`; now it is derived
-  from the theme's location and works with the folder renamed (`require("libs.ui")`).
 - Column Flex: items stretched horizontally (such as `Label` with `wrap`) were measured with the old width on the first pass and got extra height until the next relayout; now `apply` and `measure` measure with the final width.
 - An explicit `bg` in `el.style` now beats the theme's skin and painter for the element's background
   (before, in themes with sprites, the theme's panel covered the chosen color, e.g. on the gallery's

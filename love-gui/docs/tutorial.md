@@ -906,8 +906,7 @@ end
 ### Themes
 
 `gui:setTheme("light")` switches the theme of the whole interface without changing the widgets' code. Built-in
-themes: `classic`, `dark`, `light` and `win98`; `sproutlands` shows up if the art files are
-installed. `GUI.Theme.list()` returns the available ones (it is what the picker above uses).
+themes: `classic`, `dark`, `light`, `win98` and `moon`. `GUI.Theme.list()` returns the available ones (it is what the picker above uses).
 
 To create your own theme, derive from another and swap only what you want:
 
@@ -1189,7 +1188,7 @@ goes on. Shortcuts do not steal keys from a text field that handles them (like
 | The `x`/`y` animation "snaps back" by itself | An automatic layout overwrites the position; animate inside an `"absolute"` container or animate `opacity`/colors. |
 | `change` fires when I only update the value | Pass `true` at the end: `setValue(v, true)`. |
 | "unknown example" error | `love . tutorial <name>` only accepts the names in `examples/tutorial/init.lua`. |
-| A theme does not show up in the list | Packages with art (`sproutlands`) only show up if the files are on disk; check `GUI.Theme.list()`. |
+| A theme does not show up in the list | Packages with external art (like `cs2d`) only show up if the files are on disk; check `GUI.Theme.list()`. |
 
 ## 19. Editor autocomplete
 
