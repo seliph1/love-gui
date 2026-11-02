@@ -19,6 +19,8 @@ local function getDSL()
     return _dsl
 end
 
+local DEFAULT_FOCUS_COLOR = { 0.4, 0.6, 1, 1 }
+
 ---Properties accepted by `Element.new` / `Class.new` (copied onto the object).
 ---Widgets extend this class with their own (`GUI.ButtonProps`, ...).
 ---@class GUI.ElementProps
@@ -787,7 +789,7 @@ function Element:drawFocusRing(r, x, y)
         return
     end
     if self.w < 6 or self.h < 6 then return end
-    local color = self:getStyle("focusColor", { 0.4, 0.6, 1, 1 })
+    local color = self:getStyle("focusColor", DEFAULT_FOCUS_COLOR)
     r:border(x + 2, y + 2, self.w - 4, self.h - 4, color, 1, 0)
 end
 

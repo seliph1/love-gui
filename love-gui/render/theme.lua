@@ -214,6 +214,7 @@ end
 
 local NONE = {}       -- sentinel for nil in _baseCache
 local tokenNames = {} -- cache: "@token" -> "token"
+local TOKEN_PREFIX_BYTE = string.byte("@")
 
 --- Value of a token (without the "@"): color or metric. nil if it does not exist.
 ---@param name string
@@ -238,7 +239,7 @@ function Theme:metric(name) return self.metrics[name] end
 ---@param v any
 ---@return any
 function Theme:resolveValue(v)
-    if type(v) == "string" and v:byte(1) == 64 then -- "@"
+    if type(v) == "string" and v:byte(1) == TOKEN_PREFIX_BYTE then
         local name = tokenNames[v]
         if not name then
             name = v:sub(2)

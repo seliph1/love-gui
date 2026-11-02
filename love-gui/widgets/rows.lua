@@ -23,6 +23,8 @@ local Scrollbar = require(prefix .. ".scrollbar")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
+local DEFAULT_ACCENT = { 0.25, 0.46, 0.85, 1 }
+
 ---Properties of List/Tree/Table.
 ---@class GUI.RowViewProps : GUI.ElementProps
 ---@field multiple? boolean            # multiple selection (Ctrl toggles, Shift range)
@@ -317,7 +319,7 @@ function RowView:drawDropIndicator(r, drag)
     local iy = gy + hh + (lineI - 1) * rh - self.scroll
     local minY, maxY = gy + hh, gy + hh + self:getViewHeight() - 2
     iy = math.max(minY, math.min(maxY, iy))
-    local accent = self:getStyle("focusColor", { 0.25, 0.46, 0.85, 1 })
+    local accent = self:getStyle("focusColor", DEFAULT_ACCENT)
     r:rect(gx + bw, math.floor(iy) - 1, cw - 2 * bw, 2, accent)
 end
 

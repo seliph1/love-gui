@@ -121,11 +121,12 @@ local function split(total, a, c)
 end
 
 local DX, DW, DY, DH = {}, {}, {}, {}
+local HASH_MULTIPLIER = 4096 -- assumes sub-quad dimension fits within 4096 px
 
 -- Quad of the cell cut to pw x ph source pixels (the last repetition of a tiled cell); cached by size.
 local function partialQuad(self, cell, pw, ph)
     if pw == cell.sw and ph == cell.sh then return cell.quad end
-    local key = pw * 4096 + ph
+    local key = pw * HASH_MULTIPLIER + ph
     local quad = cell.partial[key]
     if not quad then
         quad = self.gfx.newQuad(cell.qx, cell.qy, pw, ph, self.iw, self.ih)

@@ -7,6 +7,7 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local base = prefix:gsub("%.core$", "")
 local Element = require(prefix .. ".element")
 local JSON = require(prefix .. ".json")
+local loadChunk = loadstring or load
 
 ---@class GUI.BuildOptions
 ---@field context? GUI.Context                     # target GUI context (for windows, shortcuts, root attachment)
@@ -1311,7 +1312,7 @@ function DSL.readSpec(path, opts)
     if ext == "json" or ext == "jsonc" or (not ext and content:match("^%s*[{[]")) then
         return JSON.decode(content), resolved
     else
-        local fn, loadErr = loadstring(content, "@" .. resolved)
+        local fn, loadErr = loadChunk(content, "@" .. resolved)
         if not fn then error("DSL.load: syntax error in '" .. resolved .. "': " .. tostring(loadErr), 2) end
         if opts and opts.env and setfenv then
             local env = setmetatable({}, {

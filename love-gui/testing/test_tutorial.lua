@@ -5,6 +5,7 @@ local GUI = require("love-gui")
 local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
 local Tutorial = require("love-gui.examples.tutorial")
+local loadstring = loadstring or load
 
 local T = {}
 

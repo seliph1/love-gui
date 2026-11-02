@@ -339,6 +339,10 @@ function Revert:drawSelf(r, x, y)
     r:mask(math.floor(x + (self.w - #UNDO[1]) / 2), math.floor(y + (self.h - #UNDO) / 2), UNDO, color)
 end
 
+local SWATCH_LIGHT = { 0.8, 0.8, 0.8, 1 }
+local SWATCH_DARK = { 0.55, 0.55, 0.55, 1 }
+local SWATCH_TRANSPARENT = { 0, 0, 0, 0 }
+
 local Swatch = Widget:extend()
 Swatch.styleName = "inspector"
 
@@ -348,11 +352,11 @@ function Swatch:drawSelf(r, x, y)
     local cell = 5
     for cy = 0, math.ceil(h / cell) - 1 do
         for cx = 0, math.ceil(w / cell) - 1 do
-            local shade = (cx + cy) % 2 == 0 and 0.8 or 0.55
-            r:rect(x + cx * cell, y + cy * cell, math.min(cell, w - cx * cell), math.min(cell, h - cy * cell), { shade, shade, shade, 1 })
+            local color = (cx + cy) % 2 == 0 and SWATCH_LIGHT or SWATCH_DARK
+            r:rect(x + cx * cell, y + cy * cell, math.min(cell, w - cx * cell), math.min(cell, h - cy * cell), color)
         end
     end
-    r:rect(x, y, w, h, self.color or { 0, 0, 0, 0 })
+    r:rect(x, y, w, h, self.color or SWATCH_TRANSPARENT)
     r:border(x, y, w, h, self:getStyle("borderColor"), 1)
 end
 

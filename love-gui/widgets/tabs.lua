@@ -23,6 +23,9 @@ local Widget = require(prefix .. ".widget")
 local Container = require(prefix .. ".container")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+
+local DEFAULT_ACCENT = { 0.25, 0.46, 0.85, 1 }
+local DEFAULT_CLOSE_HOVER = { 1, 1, 1, 0.18 }
 local Glyphs = require(base .. ".render.glyphs")
 local Icons = require(base .. ".render.icons")
 
@@ -401,7 +404,7 @@ function Tabs:drawDropIndicator(r, drag)
         local rc = rects[#rects]
         ix = gx + rc.x + rc.w
     end
-    local accent = self:getStyle("focusColor", { 0.25, 0.46, 0.85, 1 })
+    local accent = self:getStyle("focusColor", DEFAULT_ACCENT)
     r:rect(math.floor(ix) - 1, gy + 1, 3, hh - 2, accent)
 end
 
@@ -543,7 +546,7 @@ function Tabs:drawSelf(r, x, y)
             if cx and csize then
                 local cy = y + (hh - csize) / 2 + 1
                 if i == hoverClose and self.tabs[i].enabled then
-                    r:rect(x + cx, cy, csize, csize, self:getStyle("closeHoverBg", { 1, 1, 1, 0.18 }), 2)
+                    r:rect(x + cx, cy, csize, csize, self:getStyle("closeHoverBg", DEFAULT_CLOSE_HOVER), 2)
                 end
                 Glyphs.draw(r, "close_small", x + cx, cy, csize, csize, color)
             end

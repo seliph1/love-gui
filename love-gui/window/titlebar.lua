@@ -15,6 +15,15 @@ Titlebar.styleName = "titlebar"
 local TEAROFF_THRESHOLD = 14 -- vertical distance in px to tear a tab off into a floating window
 local UNDOCK_THRESHOLD = 6   -- drag distance in px to undock a single edge-docked window
 
+local DEFAULT_ACCENT = { 0.25, 0.46, 0.85, 1 }
+local DEFAULT_FG = { 0.92, 0.94, 0.96, 1 }
+local DEFAULT_BORDER = { 0.3, 0.32, 0.36, 1 }
+local TAB_ACTIVE_BG = { 1, 1, 1, 0.08 }
+local TAB_HOVER_BG = { 1, 1, 1, 0.04 }
+local TAB_INACTIVE_BG = { 0, 0, 0, 0.16 }
+local CLOSE_HOVER_BG = { 0.85, 0.25, 0.25, 0.75 }
+local fallbackMuted = { 0, 0, 0, 0.85 }
+
 function Titlebar:_rightLimit()
     local right = self.w
     for _, c in ipairs(self.children) do
@@ -245,10 +254,14 @@ function Titlebar:drawSelf(r, x, y)
         local node = win._dockNode
         local ctx = self:getContext()
         local theme = ctx and ctx.theme
-        local accent = (theme and theme:color("accent")) or { 0.25, 0.46, 0.85, 1 }
-        local fg = self:getStyle("fg") or { 0.92, 0.94, 0.96, 1 }
-        local fgMuted = (theme and theme:color("textMuted")) or { fg[1] * 0.72, fg[2] * 0.72, fg[3] * 0.72, 0.85 }
-        local border = (theme and theme:color("border")) or { 0.3, 0.32, 0.36, 1 }
+        local accent = (theme and theme:color("accent")) or DEFAULT_ACCENT
+        local fg = self:getStyle("fg") or DEFAULT_FG
+        local fgMuted = theme and theme:color("textMuted")
+        if not fgMuted then
+            fallbackMuted[1], fallbackMuted[2], fallbackMuted[3] = fg[1] * 0.72, fg[2] * 0.72, fg[3] * 0.72
+            fgMuted = fallbackMuted
+        end
+        local border = (theme and theme:color("border")) or DEFAULT_BORDER
         local font = Style.font(self, r)
         local right = self:_rightLimit()
 
@@ -259,12 +272,12 @@ function Titlebar:drawSelf(r, x, y)
             local isAct = (s.index == node.active)
             local isHover = (self._hoverTab == s.index)
             if isAct then
-                r:rect(tx, y + 1, tw, self.h - 1, { 1, 1, 1, 0.08 })
+                r:rect(tx, y + 1, tw, self.h - 1, TAB_ACTIVE_BG)
                 r:rect(tx, y, tw, 2, accent)
             elseif isHover then
-                r:rect(tx, y + 2, tw, self.h - 2, { 1, 1, 1, 0.04 })
+                r:rect(tx, y + 2, tw, self.h - 2, TAB_HOVER_BG)
             else
-                r:rect(tx, y + 2, tw, self.h - 2, { 0, 0, 0, 0.16 })
+                r:rect(tx, y + 2, tw, self.h - 2, TAB_INACTIVE_BG)
             end
             r:rect(tx + tw - 1, y + 3, 1, math.max(0, self.h - 6), border)
 
@@ -276,7 +289,7 @@ function Titlebar:drawSelf(r, x, y)
                 local cx = x + s.closeX
                 local cy = y + math.floor((self.h - 12) * 0.5)
                 if self._hoverClose == s.index then
-                    r:rect(cx, cy, 12, 12, { 0.85, 0.25, 0.25, 0.75 }, 2)
+                    r:rect(cx, cy, 12, 12, CLOSE_HOVER_BG, 2)
                 end
                 r:printIn("×", cx, y, 12, self.h, "center", isAct and fg or fgMuted, font)
             end

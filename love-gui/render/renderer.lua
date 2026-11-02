@@ -46,6 +46,7 @@ function Renderer.new(opts)
         text = Text.new(gfx),
         -- clip stack (parallel arrays, no allocation per push)
         cx = {}, cy = {}, cw = {}, ch = {}, n = 0, baseN = 0,
+        _savedState = {},
         saved = nil,
         iconCache = {}, -- textures and quads of render/icons.lua
         alpha = 1, -- accumulated opacity (Element.opacity), multiplies the alpha of every color
@@ -58,7 +59,7 @@ end
 
 function Renderer:begin()
     local gfx = self.gfx
-    local s = {}
+    local s = self._savedState
     s.r, s.g, s.b, s.a = gfx.getColor()
     s.lineWidth = gfx.getLineWidth()
     s.font = gfx.getFont()

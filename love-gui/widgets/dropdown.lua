@@ -101,7 +101,10 @@ function Dropdown:measureSelf()
         if is > 0 then tw = tw + is + (tw > 0 and self:getStyle("iconGap", 4) or 0) end
         w, h = math.max(w, tw), math.max(h, th, is)
     end
-    if h == 0 then _, h = self:measureText("Mg") end
+    if h == 0 then
+        local _tw
+        _tw, h = self:measureText("Mg")
+    end
     return w + 2 * pad + self:getStyle("arrowWidth", 20), h + pad
 end
 

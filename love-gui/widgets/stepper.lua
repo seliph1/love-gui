@@ -8,6 +8,7 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+local scratchLine = { 0, 0, 0, 0 }
 
 ---A step of the `Stepper`: just the label or a table.
 ---@alias GUI.StepperStep string|{ text: string, error?: boolean }
@@ -136,7 +137,8 @@ function Stepper:drawSelf(r, x, y)
         local x0 = x + colW * (i - 0.5) + d / 2 + gap
         local x1 = x + colW * (i + 0.5) - d / 2 - gap
         if x1 > x0 then
-            r:line({ x0, cy, x1, cy }, i < self.current and self:getStyle("fill") or self:getStyle("bg"), lineW)
+            scratchLine[1], scratchLine[2], scratchLine[3], scratchLine[4] = x0, cy, x1, cy
+            r:line(scratchLine, i < self.current and self:getStyle("fill") or self:getStyle("bg"), lineW)
         end
     end
 
