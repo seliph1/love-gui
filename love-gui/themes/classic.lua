@@ -46,7 +46,7 @@ return {
         badge = {
             paddingH = 6,
             paddingV = 2,
-            fontSize = 11,
+            fontSize = 12,
             default = { 0.5, 0.5, 0.5, 1 },
             primary = "@accent",
             success = { 0.2, 0.65, 0.3, 1 },
