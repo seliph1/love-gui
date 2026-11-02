@@ -18,6 +18,7 @@ Index of all the documentation. If it is your first time, follow the **Learn** t
 | [layouts.md](layouts.md) | Flex, Grid, anchors, box model, scrolling (`overflow`) |
 | [events.md](events.md) | Registering events, propagation, each widget's events |
 | [themes.md](themes.md) | Themes, styles, precedence, painters, 9-patch and packages with sprites |
+| [ninepatch.md](ninepatch.md) | 9-patch reference, margins, cell layout and tiling guide |
 | [keyboard.md](keyboard.md) | Focus, Tab, shortcuts and keyboard navigation |
 | [animation.md](animation.md) | Animations and transitions |
 | [syntax.md](syntax.md) | `CodeEditor` syntax highlighting and creating lexers |

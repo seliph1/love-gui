@@ -158,8 +158,8 @@ local rows = {
         use = "Scrollbar (vertical). One image per part, no states. The bar is 16 px wide.",
         note = "The track repeats along its length (tile) and the thumb stretches (margins top/bottom only). Thumb min length is its two margins. The arrow buttons are 16 x 16.",
         cells = join(
-            states("scrollVTrack", { "normal" }, 16, 16, { 0, 4, 0, 4 }, { tone = "dark", tile = "all" }),
-            states("scrollVThumb", { "normal" }, 16, 16, { 0, 5, 0, 5 }, { tone = "button" }),
+            states("scrollVTrack", { "normal" }, 16, 16, 0, { tone = "dark"}),
+            states("scrollVThumb", { "normal" }, 16, 16, 2, { tone = "button" }),
             states("scrollVDec", { "normal" }, 16, 16, 0, { glyph = "up", tone = "button" }),
             states("scrollVInc", { "normal" }, 16, 16, 0, { glyph = "down", tone = "button" })
         ),
@@ -169,8 +169,8 @@ local rows = {
         use = "Scrollbar (horizontal). Same as the vertical one, rotated.",
         note = "The track repeats along its length (tile) and the thumb stretches (margins left/right only).",
         cells = join(
-            states("scrollHTrack", { "normal" }, 16, 16, { 4, 0, 4, 0 }, { tone = "dark", tile = "all" }),
-            states("scrollHThumb", { "normal" }, 16, 16, { 5, 0, 5, 0 }, { tone = "button" }),
+            states("scrollHTrack", { "normal" }, 16, 16, 0, { tone = "dark"}),
+            states("scrollHThumb", { "normal" }, 16, 16, 2, { tone = "button" }),
             states("scrollHDec", { "normal" }, 16, 16, 0, { glyph = "left", tone = "button" }),
             states("scrollHInc", { "normal" }, 16, 16, 0, { glyph = "right", tone = "button" })
         ),

@@ -40,9 +40,10 @@ end
 --- opts.region = {x, y, w, h}: sub-rectangle of the image (default: the whole image).
 --- opts.graphics: replacement for love.graphics (for tests).
 --- opts.tile: true repeats the center, "all" also the edges (default: stretch everything).
+--- opts.center: "fixed" keeps the center at 1:1 scale (centered, not stretched or tiled); false/"none" omits the center.
 ---@param image love.Image
 ---@param margins number|number[]|GUI.InsetsTable  # image pixels
----@param opts? { region?: GUI.Rect, graphics?: table, tile?: boolean|string }
+---@param opts? { region?: GUI.Rect, graphics?: table, tile?: boolean|string, center?: boolean|string }
 ---@return GUI.NinePatch
 function NinePatch.new(image, margins, opts)
     opts = opts or {}
@@ -62,20 +63,28 @@ function NinePatch.new(image, margins, opts)
     local rows = { { 0, t }, { t, rh - t - b }, { rh - b, b } }
     local tile = opts.tile
     assert(not tile or tile == true or tile == "all", "NinePatch: tile must be true or \"all\"")
+    local center = opts.center
+    assert(center == nil or center == true or center == false or center == "fixed" or center == "none",
+        "NinePatch: center must be nil, true, false, \"fixed\" or \"none\"")
     local cells = {}
     for ri = 1, 3 do
         for ci = 1, 3 do
             local c, rr = cols[ci], rows[ri]
             if c[2] > 0 and rr[2] > 0 then
-                local qx, qy = rx + c[1], ry + rr[1]
-                cells[#cells + 1] = {
-                    ci = ci, ri = ri, sw = c[2], sh = rr[2],
-                    quad = gfx.newQuad(qx, qy, c[2], rr[2], iw, ih),
-                    -- repeat along an axis the cell would otherwise stretch on
-                    tileX = tile and ci == 2 and (ri == 2 or tile == "all") or false,
-                    tileY = tile and ri == 2 and (ci == 2 or tile == "all") or false,
-                    qx = qx, qy = qy, partial = {}, -- cut-off repetitions, by size (bounded by the cell size)
-                }
+                local isCenter = (ci == 2 and ri == 2)
+                if not (isCenter and (center == false or center == "none")) then
+                    local qx, qy = rx + c[1], ry + rr[1]
+                    local fixed = isCenter and center == "fixed"
+                    cells[#cells + 1] = {
+                        ci = ci, ri = ri, sw = c[2], sh = rr[2],
+                        quad = gfx.newQuad(qx, qy, c[2], rr[2], iw, ih),
+                        -- repeat along an axis the cell would otherwise stretch on
+                        tileX = not fixed and (tile and ci == 2 and (ri == 2 or tile == "all")) or false,
+                        tileY = not fixed and (tile and ri == 2 and (ci == 2 or tile == "all")) or false,
+                        fixed = fixed,
+                        qx = qx, qy = qy, partial = {}, -- cut-off repetitions, by size (bounded by the cell size)
+                    }
+                end
             end
         end
     end
@@ -215,7 +224,16 @@ function NinePatch:draw(x, y, w, h, gfx)
     for _, cell in ipairs(self.cells) do
         local cw, ch = dw[cell.ci], dh[cell.ri]
         if cw > 0 and ch > 0 then
-            if cell.tileX or cell.tileY then
+            if cell.fixed then
+                local sx = cw < cell.sw and (cw / cell.sw) or 1
+                local sy = ch < cell.sh and (ch / cell.sh) or 1
+                local scale = math.min(sx, sy)
+                local drawW = cell.sw * scale
+                local drawH = cell.sh * scale
+                local cx = dx[cell.ci] + math.floor((cw - drawW) / 2)
+                local cy = dy[cell.ri] + math.floor((ch - drawH) / 2)
+                gfx.draw(image, cell.quad, cx, cy, 0, scale, scale)
+            elseif cell.tileX or cell.tileY then
                 drawTiled(self, gfx, cell, dx[cell.ci], dy[cell.ri], cw, ch)
             else
                 gfx.draw(image, cell.quad, dx[cell.ci], dy[cell.ri], 0, cw / cell.sw, ch / cell.sh)

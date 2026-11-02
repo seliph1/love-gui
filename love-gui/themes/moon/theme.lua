@@ -8,7 +8,7 @@
 -- To start a new style from this one, copy the folder, rename `name`, and regenerate (README.md).
 local pkg = (...):gsub("%.theme$", "")        -- e.g.: "love-gui.themes.template"
 local root = pkg:gsub("%.", "/")              -- e.g.: "love-gui/themes/template"
-local LIB = root:gsub("/themes/template$", "") -- e.g.: "love-gui" (the folder may have another name)
+local LIB = root:gsub("/themes/moon$", "") -- e.g.: "love-gui" (the folder may have another name)
 local SHEET = root .. "/sheet.png"
 local layout = require(pkg .. ".layout")
 
@@ -20,32 +20,32 @@ for _, c in ipairs(layout.cells) do
         skin = {}
         skins[c.skin] = skin
     end
-    skin[c.state] = { image = SHEET, region = { c.x, c.y, c.w, c.h }, margins = c.m, tile = c.tile }
+    skin[c.state] = { image = SHEET, region = { c.x, c.y, c.w, c.h }, margins = c.m, tile = c.tile, center = c.center }
 end
 
 return {
-    name = "template",
+    name = "moon",
     requires = { SHEET },
     extends = "classic",
 
     -- Colors only apply to what has no sprite (text, selections, the widgets listed as "not skinned" in
     -- SPEC.md). Replace them with the palette of the finished art.
     colors = {
-        window = { 0.78, 0.78, 0.78 },
-        surface = { 0.78, 0.78, 0.78 },
-        surfaceAlt = { 1, 1, 1 },
-        text = { 0.1, 0.1, 0.1 },
-        textDim = { 0.3, 0.3, 0.3 },
-        textDisabled = { 0.5, 0.5, 0.5 },
-        border = { 0.2, 0.2, 0.2 },
-        borderDim = { 0.4, 0.4, 0.4 },
-        accent = { 0.0, 0.55, 0 },
-        accentText = { 0, 0.3, 0 },
-        focus = { 0.0, 0.55, 0.0 },
-        selection = { 0.0, 0.55, 0.0 },
-        button = { 0.0, 0.8, 0.0 },
-        buttonHover = { 0.0, 0.88, 0.0 },
-        buttonPressed = { 0.0, 0.65, 0.0 },
+        window = { 0.97, 0.94, 0.44 },
+        surface = { 0.97, 0.94, 0.44 },
+        surfaceAlt = { 0.78, 0.91, 0.66 },
+        text = { 0.22, 0.16, 0.06 },
+        textDim = { 0.44, 0.31, 0.16 },
+        textDisabled = { 0.63, 0.59, 0.51 },
+        border = { 0.65, 0.59, 0.18 },
+        borderDim = { 0.82, 0.75, 0.35 },
+        accent = { 0.19, 0.56, 0.19 },
+        accentText = { 0.97, 0.97, 0.85 },
+        focus = { 0.97, 0.69, 0.19 },
+        selection = { 0.31, 0.69, 0.28 },
+        button = { 0.97, 0.94, 0.44 },
+        buttonHover = { 1.0, 0.97, 0.56 },
+        buttonPressed = { 0.88, 0.82, 0.38 },
     },
 
     metrics = { fontSize = 16, padding = 8, spacing = 6, titlebarHeight = 24 },

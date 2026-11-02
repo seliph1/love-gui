@@ -69,6 +69,8 @@ There is no inheritance through the element tree yet (a child does not inherit t
 
 ## 9-patch (`render/ninepatch.lua`)
 
+See also the full guide in [ninepatch.md](ninepatch.md).
+
 ```lua
 local np = GUI.NinePatch.new(image, { 4, 4, 4, 4 })      -- left, top, right, bottom (image px); or a number
 local np = GUI.NinePatch.new(atlas, 3, { region = { 32, 0, 32, 32 } })

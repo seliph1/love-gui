@@ -20,7 +20,7 @@ for _, c in ipairs(layout.cells) do
         skin = {}
         skins[c.skin] = skin
     end
-    skin[c.state] = { image = SHEET, region = { c.x, c.y, c.w, c.h }, margins = c.m, tile = c.tile }
+    skin[c.state] = { image = SHEET, region = { c.x, c.y, c.w, c.h }, margins = c.m, tile = c.tile, center = c.center }
 end
 
 return {
