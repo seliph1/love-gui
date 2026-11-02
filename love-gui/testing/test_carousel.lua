@@ -216,6 +216,27 @@ T["carousel: autoplay pausa com o mouse em cima e com pause()"] = function()
     A.eq(el:getIndex(), 2)
 end
 
+T["carousel: autoplay pausa quando invisivel ou dentro de container invisivel"] = function()
+    local ctx, el = setup({ autoplay = true, interval = 1, duration = 0 })
+    ctx:mousemoved(390, 290, 0, 0)
+    el:setVisible(false)
+    for _ = 1, 5 do ctx:update(1.05) end
+    A.eq(el:getIndex(), 1, "nao avanca quando el.visible == false")
+    el:setVisible(true)
+    ctx:update(1.05)
+    A.eq(el:getIndex(), 2, "avanca ao voltar a ser visivel")
+
+    local parent = ctx:add(GUI.Container.new({ x = 0, y = 0, w = 400, h = 300, visible = false }))
+    local child = parent:add(GUI.Carousel.new({ x = 10, y = 10, w = 300, h = 200, autoplay = true, interval = 1, duration = 0 }))
+    for _ = 1, 3 do child:addSlide(GUI.Container.new({ transparent = true })) end
+    ctx:update(0)
+    for _ = 1, 5 do ctx:update(1.05) end
+    A.eq(child:getIndex(), 1, "nao avanca quando o ancestral esta invisivel")
+    parent:setVisible(true)
+    ctx:update(1.05)
+    A.eq(child:getIndex(), 2, "avanca apos o ancestral ficar visivel")
+end
+
 T["carousel: interação manual reinicia o contador do autoplay"] = function()
     local ctx, el = setup({ autoplay = true, interval = 1, duration = 0 })
     ctx:mousemoved(390, 290, 0, 0)

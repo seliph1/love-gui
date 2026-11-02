@@ -175,6 +175,7 @@ end
 
 function Carousel:updateSelf(dt)
     self._clock = self._clock + dt
+    if not self:isShown() then return end
     if not self.autoplay or self._paused or self.dragging or self._press then return end
     local n = #self.slides
     if n < 2 or self._tween then return end
