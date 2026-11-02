@@ -25,7 +25,7 @@ function love.load(args)
     -- `love . editor` / `love . picker` / `love . shader` / `love . builder` open the example apps (examples/apps/);
     -- `love . tutorial <name>` opens a tutorial example (examples/tutorial/); with no argument, the gallery
     -- of widgets (love-gui/examples/showcase.lua).
-    gui = GUI.new({ theme = "template" })
+    gui = GUI.new({ theme = "dark" })
     -- Hooks update/draw/resize and the input callbacks into love.*; F12 toggles the debug overlay.
     gui:attach({ debugKey = "f12", clear = true, onResize = function(w, h) if app then app:resize(w, h) end end })
     local which = (args or {})[1]

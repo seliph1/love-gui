@@ -281,15 +281,120 @@ function Showcase.build(gui)
         end
         r:add(GUI.Radio.new(autoW({ text = "Huge (unavailable)", group = "size", enabled = false })))
 
-        c = card(p, "Badge", "Compact tags, status chips and count badges with presets and variants.")
-        r = row(c, 8)
-        r:add(GUI.Badge.new(autoW({ text = "Primary", kind = "primary" })))
-        r:add(GUI.Badge.new(autoW({ text = "Success", kind = "success", variant = "subtle", dot = true })))
-        r:add(GUI.Badge.new(autoW({ text = "Warning", kind = "warning", variant = "outline" })))
-        r:add(GUI.Badge.new(autoW({ text = "Danger", kind = "danger", icon = "cross" })))
-        r:add(GUI.Badge.new(autoW({ count = 99, maxCount = 50, kind = "info" })))
-        local closableBadge = r:add(GUI.Badge.new(autoW({ text = "Dismissible", closable = true, kind = "primary", variant = "subtle" })))
-        closableBadge:on("close", function() say("Badge closed") end)
+        c = card(p, "Badge", "Compact tags, status chips and count badges with presets, variants and dismissal.")
+
+        -- Presets and variants showcase
+        local r1 = row(c, 8)
+        r1:add(GUI.Badge.new(autoW({ text = "Primary", kind = "primary" })))
+        r1:add(GUI.Badge.new(autoW({ text = "Success", kind = "success", variant = "subtle", dot = true })))
+        r1:add(GUI.Badge.new(autoW({ text = "Warning", kind = "warning", variant = "outline" })))
+        r1:add(GUI.Badge.new(autoW({ text = "Danger", kind = "danger", icon = "cross" })))
+        r1:add(GUI.Badge.new(autoW({ text = "Tag (pill=false)", pill = false, kind = "info" })))
+
+        -- Interactive notification counter badge
+        local rCount = row(c, 8)
+        rCount:add(GUI.Label.new(autoW({ text = "Notification count:" })))
+        local notifBadge = rCount:add(GUI.Badge.new(autoW({ count = 5, maxCount = 99, kind = "danger" })))
+        local btnAdd1 = rCount:add(GUI.Button.new(autoW({ text = "+1" })))
+        local btnAdd10 = rCount:add(GUI.Button.new(autoW({ text = "+10" })))
+        local btnReset = rCount:add(GUI.Button.new(autoW({ text = "Reset" })))
+        btnAdd1:on("action", function()
+            local n = (notifBadge.count or 0) + 1
+            notifBadge:setCount(n)
+            say("Badge count: " .. n)
+        end)
+        btnAdd10:on("action", function()
+            local n = (notifBadge.count or 0) + 10
+            notifBadge:setCount(n)
+            say("Badge count: " .. n)
+        end)
+        btnReset:on("action", function()
+            notifBadge:setCount(0)
+            say("Badge count reset")
+        end)
+
+        c:add(GUI.Separator.new())
+        c:add(GUI.Label.new({ text = "Interactive Spawner (spawn badges in real time, click '×' to dismiss):", layoutProps = AUTO, style = { fg = "@textDisabled" } }))
+
+        -- Tag Container (dynamic badges, wraps lines)
+        local tagBox = GUI.Container.new({ transparent = true, layoutProps = AUTO })
+        tagBox:setLayout("flex", { direction = "row", wrap = true, gap = 6, crossGap = 6 })
+        c:add(tagBox)
+
+        local pool = {
+            { text = "Quest Completed", kind = "success", dot = true },
+            { text = "Critical Hit!", kind = "danger", icon = "cross" },
+            { text = "New Message", kind = "primary", variant = "subtle" },
+            { text = "Server Online", kind = "success", variant = "subtle", dot = true },
+            { text = "High Ping", kind = "warning", variant = "outline" },
+            { text = "Level Up!", kind = "primary" },
+            { text = "XP +250", kind = "info", variant = "subtle" },
+            { text = "Low Mana", kind = "warning" },
+            { text = "Rare Item", kind = "secondary", variant = "outline" },
+            { text = "Achievement", kind = "primary", variant = "outline" },
+            { text = "50% Discount", kind = "danger", variant = "subtle" },
+            { text = "VIP", kind = "warning", dot = true },
+        }
+
+        local kinds = { "primary", "secondary", "success", "warning", "danger", "info" }
+        local variants = { "filled", "subtle", "outline" }
+
+        local function spawnBadge(props)
+            props.closable = true
+            props.layoutProps = { width = "auto", height = "auto" }
+            local b = GUI.Badge.new(props)
+            b:on("close", function()
+                say("Dismissed badge: " .. (b.text or "badge"))
+            end)
+            b:on("action", function()
+                say("Clicked badge: " .. (b.text or "badge"))
+            end)
+            tagBox:add(b)
+            return b
+        end
+
+        -- Seed initial badges
+        spawnBadge({ text = "LÖVE 12", kind = "primary" })
+        spawnBadge({ text = "Interactive", kind = "success", dot = true })
+        spawnBadge({ text = "v0.0.1", kind = "info", variant = "subtle" })
+        spawnBadge({ text = "Dismissible", kind = "warning", variant = "outline" })
+
+        -- Controls row
+        local rControls = row(c, 8)
+        local tagInput = rControls:add(GUI.TextInput.new({ placeholder = "Custom badge text...", layoutProps = { width = 180, height = "auto" } }))
+        local btnAddTag = rControls:add(GUI.Button.new(autoW({ text = "Add" })))
+        local btnSpawn = rControls:add(GUI.Button.new(autoW({ text = "Spawn Random" , icon= "dice"})))
+        local btnClear = rControls:add(GUI.Button.new(autoW({ text = "Clear All" })))
+
+        local function addCustomTag()
+            local txt = tagInput:getText():match("^%s*(.-)%s*$")
+            if txt and txt ~= "" then
+                local k = kinds[math.random(#kinds)]
+                local v = variants[math.random(#variants)]
+                spawnBadge({ text = txt, kind = k, variant = v })
+                tagInput:setText("")
+                say("Spawned custom badge: " .. txt)
+            end
+        end
+
+        tagInput:on("submit", addCustomTag)
+        btnAddTag:on("action", addCustomTag)
+
+        btnSpawn:on("action", function()
+            local template = pool[math.random(#pool)]
+            local copy = {}
+            for k, val in pairs(template) do copy[k] = val end
+            spawnBadge(copy)
+            say("Spawned badge: " .. template.text)
+        end)
+
+        btnClear:on("action", function()
+            local count = #tagBox.children
+            while #tagBox.children > 0 do
+                tagBox.children[#tagBox.children]:destroy()
+            end
+            say("Cleared " .. count .. " badges")
+        end)
 
         addPage(p, "Buttons and selection")
     end
