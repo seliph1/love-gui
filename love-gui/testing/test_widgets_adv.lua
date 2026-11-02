@@ -449,6 +449,16 @@ T["table: redimensionar coluna arrastando a divisória"] = function()
     ctx:mousereleased(140, 10, 1, false, 1)
     A.falsy(tbl._resizingCol)
 
+    local reorderCalled = 0
+    local origReorder = tbl._reorder
+    tbl._reorder = function(self) reorderCalled = reorderCalled + 1; return origReorder(self) end
+    ctx:mousemoved(140, 10, 0, 0)
+    ctx:mousepressed(140, 10, 1, false, 1)
+    ctx:mousemoved(160, 10, 20, 0)
+    A.eq(tbl.columns[1].width, 160)
+    A.eq(reorderCalled, 0, "redimensionar coluna nao deve reordenar as linhas")
+    ctx:mousereleased(160, 10, 1, false, 1)
+
     click(ctx, 50, 10)
     A.eq(tbl.sortColumn, tbl.columns[1], "clicar no miolo do cabeçalho ordena")
 

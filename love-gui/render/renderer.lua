@@ -26,6 +26,7 @@ local Icons = require(prefix .. ".icons")
 ---@field baseN integer
 ---@field meshes table|nil            # gradient cache (start color -> end color -> mesh)
 ---@field saved table|nil
+---@field _savedState table
 ---@field iconCache table            # icon textures and quads (render/icons.lua)
 ---@field scale number                # global drawing scale (default 1)
 ---@field maskCache table|nil         # images of `Renderer:mask` (rows -> Image)
@@ -37,7 +38,7 @@ local Renderer = {}
 Renderer.__index = Renderer
 
 --- opts.graphics: replacement for love.graphics (for tests).
----@param opts? { graphics?: table }
+---@param opts? { graphics?: table, scale?: number }
 ---@return GUI.Renderer
 function Renderer.new(opts)
     opts = opts or {}

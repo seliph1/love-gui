@@ -43,7 +43,7 @@ end
 --- opts.center: "fixed" keeps the center at 1:1 scale (centered, not stretched or tiled); false/"none" omits the center.
 ---@param image love.Image
 ---@param margins number|number[]|GUI.InsetsTable  # image pixels
----@param opts? { region?: GUI.Rect, graphics?: table, tile?: boolean|string, center?: boolean|string }
+---@param opts? { region?: GUI.Rect, graphics?: table, tile?: boolean|string, center?: boolean|string, wrap?: string|table, wrapX?: string, wrapY?: string }
 ---@return GUI.NinePatch
 function NinePatch.new(image, margins, opts)
     opts = opts or {}

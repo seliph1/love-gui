@@ -95,7 +95,7 @@ return {
         toolbar = { skin = "toolbar" },
         statusbar = { skin = "statusbar" },
 
-        window = { skin = "window", padding = 6, borderWidth = 6 },
+        window = { skin = "window", padding = 0, borderWidth = 0 },
         titlebar = { skin = "titlebar", bg = false, fg = "@text", height = "@titlebarHeight", padding = 8,
             checked = { bg = false, fg = "@text" } },
         titlebarButton = {

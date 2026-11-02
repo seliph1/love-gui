@@ -43,6 +43,7 @@ function Table:create(props)
     el.resizableColumns = props == nil or props.resizableColumns == nil or not not props.resizableColumns
     el.sortColumn, el.sortDesc = nil, false
     el._order, el._index = {}, {}
+    el._cachedColWidths = nil
     el:_reorder()
     return el
 end
@@ -73,6 +74,7 @@ function Table:_reorder()
 end
 
 function Table:refresh()
+    self._cachedColWidths = nil
     self:_reorder()
     RowView.refresh(self)
 end
@@ -183,6 +185,9 @@ Table.getHeaderHeight = Table.headerHeight
 ---@return number[]
 function Table:getColumnWidths()
     local cw = self:getContentWidth()
+    if self._cachedColWidths and self._cachedColWidthsW == cw then
+        return self._cachedColWidths
+    end
     local widths, fixed, flex = {}, 0, 0
     for i, c in ipairs(self.columns) do
         if c.width then widths[i] = c.width; fixed = fixed + c.width else flex = flex + 1 end
@@ -191,6 +196,8 @@ function Table:getColumnWidths()
     for i, c in ipairs(self.columns) do
         if not c.width then widths[i] = math.max(share, c.minWidth or 40) end
     end
+    self._cachedColWidths = widths
+    self._cachedColWidthsW = cw
     return widths
 end
 
@@ -327,7 +334,8 @@ function Table:handleEvent(ev)
                 local newW = math.max(minW, math.floor(self._resizeStartWidth + dx))
                 if col.width ~= newW then
                     col.width = newW
-                    self:refresh()
+                    self._cachedColWidths = nil
+                    self:_syncScroll()
                     self:emit("columnresize", { column = col, width = newW, index = ci })
                 end
                 setCursor("sizewe")

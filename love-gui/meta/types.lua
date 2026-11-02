@@ -126,6 +126,7 @@
 ---@field width? number                  # px; without a width it shares the remaining space
 ---@field align? GUI.Align
 ---@field sortable? boolean
+---@field resizable? boolean             # default true; false disables resizing this column
 ---@field minWidth? number               # default 40 (only columns without `width`)
 ---@field format? fun(value: any, row: table): string
 ---@field headerIcon? string             # icon next to the header title

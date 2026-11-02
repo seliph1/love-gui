@@ -19,6 +19,7 @@ local REPEAT_DELAY, REPEAT_INTERVAL = 0.4, 0.05
 ---@field value? number                # deslocamento (0..total-page)
 ---@field step? number                 # wheel/button step (default 20)
 ---@field buttons? boolean             # arrow buttons (default true)
+---@field line? boolean                # minimal line indicator mode (no buttons, tracks, or thumb skins; non-interactive)
 
 ---Scroll bar. `"change"` event (`ev.value`).
 ---@class GUI.Scrollbar : GUI.Widget
@@ -29,6 +30,7 @@ local REPEAT_DELAY, REPEAT_INTERVAL = 0.4, 0.05
 ---@field value number
 ---@field step number
 ---@field buttons boolean
+---@field line? boolean
 local Scrollbar = Widget:extend()
 Scrollbar.styleName = "scrollbar"
 
@@ -37,7 +39,12 @@ function Scrollbar:create(props)
     if el.vertical == nil then el.vertical = true end
     el.total, el.page = el.total or 0, el.page or 0
     el.step = el.step or 20
-    if el.buttons == nil then el.buttons = true end
+    if el.line then
+        el.buttons = false
+        el.hittable = false
+    elseif el.buttons == nil then
+        el.buttons = true
+    end
     el.value = 0
     el:setValue(props and props.value or 0, true)
     return el
@@ -116,6 +123,7 @@ function Scrollbar:_release()
 end
 
 function Scrollbar:handleEvent(ev)
+    if self.line or not self.hittable then return end
     local t = ev.type
     local pos = self.vertical and ev.ly or ev.lx
     if t == "mousedown" and ev.button == 1 then
@@ -192,6 +200,21 @@ end
 Scrollbar.drawArrow = drawArrow -- reused by other widgets (e.g. SpinBox)
 
 function Scrollbar:drawSelf(r, x, y)
+    if self.line then
+        if not self:isScrollable() then return end
+        local tp, tl = self:_thumb()
+        local color = self:getStyle("scrollbarLineColor")
+            or (self.parent and self.parent:getStyle("scrollbarLineColor"))
+            or self:getStyle("accent")
+            or self:getStyle("fg")
+        local radius = self:getStyle("radius", 0)
+        if self.vertical then
+            r:rect(x, y + tp, self.w, tl, color, radius)
+        else
+            r:rect(x + tp, y, tl, self.h, color, radius)
+        end
+        return
+    end
     local radius = self:getStyle("radius", 0)
     local parts = self:_parts()
     if not drawPart(self, r, parts, "track", x, y, self.w, self.h) then

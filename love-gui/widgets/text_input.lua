@@ -69,15 +69,20 @@ function TextInput:create(props)
     if el.focusRing == nil then el.focusRing = false end -- the cursor already indicates focus
     el._lastText = el.field:getText()
     if el.scrollbars ~= false then
-        local function bar(vertical, set)
-            local sb = Scrollbar.new({ vertical = vertical, buttons = el.scrollbarButtons and true or false })
+        local isLine = not (self.multiline or el.multiline)
+        local function bar(vertical, set, line)
+            local sb = Scrollbar.new({
+                vertical = vertical,
+                buttons = (not line and el.scrollbarButtons) and true or false,
+                line = line,
+            })
             sb.visible = false
             sb:on("change", function(ev) set(el.field, ev.value) end)
             el:add(sb)
             return sb
         end
-        el.hbar = bar(false, el.field.setScrollX)
-        el.vbar = bar(true, el.field.setScrollY)
+        el.hbar = bar(false, el.field.setScrollX, isLine)
+        el.vbar = bar(true, el.field.setScrollY, false)
     end
     return el
 end
@@ -328,7 +333,12 @@ function TextInput:_sync()
         vbar:setValue(field:getScrollY(), true)
     end
     if showH then
-        hbar:_setBounds(bw, h - size - bw, math.max(0, w - 2 * bw - (showV and size or 0)), size)
+        local lineMode = hbar.line
+        local hSize = lineMode and self:getStyle("scrollbarLineHeight", 2) or size
+        local hX = lineMode and (pad + left) or bw
+        local hY = lineMode and (h - hSize - bw) or (h - size - bw)
+        local hW = lineMode and math.max(0, cw) or math.max(0, w - 2 * bw - (showV and size or 0))
+        hbar:_setBounds(hX, hY, hW, hSize)
         hbar.step = font:getHeight() * 2
         hbar:setRange(tw, cw)
         hbar:setValue(field:getScrollX(), true)
