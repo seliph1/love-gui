@@ -53,7 +53,7 @@ return {
     skins = skins,
 
     styles = {
-        default = { fontPath = root .. "/fonts/ark-pixel-10px-monospaced-latin.otf", fontSize=14},
+        default = { fontPath = LIB .. "/assets/fonts/ark-pixel-10px-monospaced-latin.otf", fontSize=14},
         panel = { skin = "panel" },
 
         button = { skin = "button", padding = 10, pressedOffset = 1 },

@@ -121,9 +121,9 @@ A versatile custom drawing surface and viewport with coordinate translation, pan
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `onDraw` | `fun(self, r, w, h)` | `nil` | Drawing callback function. Receives the `Renderer` and container dimensions. |
+| `onDraw` | `fun(self, r, w, h)` | `nil` | Drawing callback function. Receives the `Renderer` and widget dimensions. Draws in world coordinates (see below). |
 | `onUpdate` | `fun(self, dt)` | `nil` | Per-frame update hook. |
-| `useCanvas` | `boolean` | `false` | When `true`, caches drawing into an internal `love.graphics.Canvas` and only re-renders on `redraw()`. |
+| `useCanvas` | `boolean` | `false` | When `true`, caches drawing into an internal `love.graphics.Canvas` and only re-renders on `redraw()`, `setPan`, `setZoom`, `resetView` or a size change. |
 | `clearColor` | `table` | `nil` | Background clear color `{ r, g, b, a }`. |
 | `checkerboard` | `boolean` | `false` | Draws a pixel transparency checkerboard grid behind content. |
 | `checkerSize` | `number` | `8` | Size of checker squares in pixels. |
@@ -137,6 +137,12 @@ A versatile custom drawing surface and viewport with coordinate translation, pan
 | `panX`, `panY` | `number` | `0, 0` | Viewport translation offset in pixels. |
 | `panButton` | `integer` | `3` | Mouse button used for dragging viewport (3 = middle mouse button). |
 | `dragPan` | `boolean` | `true` | Enables click-and-drag panning. Holding Space + Left Click also pans. |
+
+### Drawing Coordinates
+
+Inside `onDraw`, `(0, 0)` is the world origin: the widget's top-left corner in the default view. Pan and zoom move that origin, so the same drawing code works in every view and with or without `useCanvas`.
+
+`r:pushClip`, `r:getClip` and `r:isVisible` do not follow pan and zoom. Without `useCanvas` they use screen coordinates, which `worldToGlobal` provides at zoom 1. With `useCanvas` they are relative to the widget, ignoring pan and zoom.
 
 ### Methods
 

@@ -3,6 +3,18 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows
 [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `Renderer:renderTo(canvas, fn)`: draws into a canvas isolated from the clip and opacity of the current frame.
+
+### Fixed
+- `GUI.Canvas`: `onDraw` now always draws relative to the widget. It used to draw relative to the screen while pan was 0 and zoom was 1, so the content was usually invisible.
+- `GUI.Canvas`: `useCanvas` no longer cuts the content with the widget's clip, tints it with the last color, or applies alpha and opacity twice, and it now follows the global UI scale.
+- `GUI.Canvas`: fractional sizes no longer recreate the cached canvas on every frame.
+- `GUI.Canvas`: `focusable = false` is now respected.
+- `GUI.Canvas`: `drawSelf` now always pairs `pushClip` with `popClip`.
+
 ## [1.0.2] - 2026-11-03
 
 ### Added

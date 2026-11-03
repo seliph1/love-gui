@@ -95,6 +95,7 @@ The `renderer` parameter provides:
 - `renderer:icon(name, x, y, size, color)`
 - `renderer:printIn(font, text, x, y, w, h, alignX, alignY, color)`
 - `renderer:pushClip(x, y, w, h)` / `renderer:popClip()`
+- `renderer:renderTo(canvas, fn)`: runs `fn` drawing into `canvas`, isolated from the clip and opacity of the frame
 
 ---
 

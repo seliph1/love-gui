@@ -5,6 +5,9 @@
 -- checkerColor2, clip, zoomable, zoom, minZoom, maxZoom, zoomStep, pannable, panX, panY, panButton, dragPan.
 -- Methods: toWorld, worldToLocal, globalToWorld, worldToGlobal, setZoom, zoomAt, setPan, centerOn, resetView, redraw.
 -- Events: "canvasdown", "canvasup", "canvasmove", "canvaswheel", "canvaszoom", "canvaspan".
+--
+-- onDraw draws in world coordinates: (0, 0) is the widget's top-left corner in the default view and follows
+-- pan and zoom. Renderer clips are not transformed: see docs/api/widgets-advanced.md.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
@@ -68,7 +71,7 @@ local DEFAULT_CHECK2 = { 0.92, 0.92, 0.95, 1 }
 
 function Canvas:create(props)
     local el = Widget.create(self, props)
-    el.focusable = el.focusable ~= nil and el.focusable or true
+    el.focusable = not props or props.focusable ~= false -- Element.new already defaults it to false
     el.clip = el.clip == nil or el.clip
     el.zoomable = not not el.zoomable
     el.zoom = el.zoom or 1
@@ -314,73 +317,79 @@ function Canvas:drawContent(r, w, h)
     end
 end
 
+-- Runs onDraw with pan and zoom on top of the current transform: (0, 0) is the world origin, which is
+-- the widget's top-left corner (originX, originY) in the default view.
+local function drawWorld(self, r, originX, originY)
+    local gfx = r.gfx
+    if not gfx.push then return self:drawContent(r, self.w, self.h) end -- graphics replacement without transforms
+    gfx.push()
+    gfx.translate(originX + self.panX, originY + self.panY)
+    gfx.scale(self.zoom, self.zoom)
+    self:drawContent(r, self.w, self.h)
+    gfx.pop()
+end
+
+local function releaseCache(self)
+    if self._canvas and self._canvas.release then self._canvas:release() end
+    self._canvas = nil
+end
+
+-- Cached mode: redraws the offscreen canvas only when dirty and composites it at (x, y).
+local function drawCached(self, r, x, y)
+    local gfx = r.gfx
+    local scale = r.scale or 1
+    -- Canvases have whole pixels: comparing against a fractional size would recreate this one every frame.
+    local pixelW, pixelH = math.ceil(self.w * scale), math.ceil(self.h * scale)
+    if not self._canvas or self._canvasW ~= pixelW or self._canvasH ~= pixelH then
+        releaseCache(self)
+        self._canvas = gfx.newCanvas(pixelW, pixelH)
+        self._canvasW, self._canvasH = pixelW, pixelH
+        self._dirty = true
+    end
+
+    if self._dirty then
+        self._dirty = false -- before drawing, so onDraw can request another redraw
+        r:renderTo(self._canvas, function() drawWorld(self, r, 0, 0) end)
+    end
+
+    local alpha = r.alpha
+    local mode, alphaMode = gfx.getBlendMode()
+    gfx.setBlendMode("alpha", "premultiplied")
+    gfx.setColor(alpha, alpha, alpha, alpha)
+    -- Whole screen pixels keep the texels sharp; 1 / scale undoes the transform set by Renderer:begin.
+    local drawX = math.floor(x * scale + 0.5) / scale
+    local drawY = math.floor(y * scale + 0.5) / scale
+    gfx.draw(self._canvas, drawX, drawY, 0, 1 / scale, 1 / scale)
+    gfx.setBlendMode(mode, alphaMode)
+end
+
 function Canvas:drawSelf(r, x, y)
     local w, h = self.w, self.h
     if w <= 0 or h <= 0 then return end
 
     Style.drawBackground(self, r, x, y)
 
-    local clipped = false
-    if self.clip then
-        clipped = r:pushClip(x, y, w, h)
-        if not clipped then return end
-    end
-
-    if self.checkerboard then
-        drawCheckerboard(r, x, y, w, h, self.checkerSize, self.checkerColor1, self.checkerColor2)
-    end
-
-    if self.clearColor then
-        r:rect(x, y, w, h, self.clearColor)
-    end
-
-    local gfx = love and love.graphics
-    if self.useCanvas and gfx and gfx.newCanvas then
-        if not self._canvas or self._canvas:getWidth() ~= w or self._canvas:getHeight() ~= h then
-            self._canvas = gfx.newCanvas(w, h)
-            self._dirty = true
+    local visible = not self.clip or r:pushClip(x, y, w, h)
+    if visible then
+        if self.checkerboard then
+            drawCheckerboard(r, x, y, w, h, self.checkerSize, self.checkerColor1, self.checkerColor2)
+        end
+        if self.clearColor then
+            r:rect(x, y, w, h, self.clearColor)
         end
 
-        if self._dirty then
-            gfx.push("all")
-            gfx.setCanvas(self._canvas)
-            gfx.clear(0, 0, 0, 0)
-            if self.clearColor then
-                gfx.clear(self.clearColor[1], self.clearColor[2], self.clearColor[3], self.clearColor[4] or 1)
-            end
-            gfx.push()
-            gfx.translate(self.panX, self.panY)
-            gfx.scale(self.zoom, self.zoom)
-            self:drawContent(r, w, h)
-            gfx.pop()
-            gfx.pop()
-            self._dirty = false
-        end
-
-        gfx.draw(self._canvas, x, y)
-    else
-        local hasTransform = (self.panX ~= 0 or self.panY ~= 0 or self.zoom ~= 1)
-        if gfx and hasTransform then
-            gfx.push()
-            gfx.translate(x + self.panX, y + self.panY)
-            gfx.scale(self.zoom, self.zoom)
-            self:drawContent(r, w, h)
-            gfx.pop()
+        if self.useCanvas and r.gfx.newCanvas then
+            drawCached(self, r, x, y)
         else
-            self:drawContent(r, w, h)
+            r:resetState() -- onDraw must not inherit the color left by the background
+            drawWorld(self, r, x, y)
         end
     end
-
-    if clipped then
-        r:popClip()
-    end
+    if self.clip then r:popClip() end -- also required when the clip is empty
 end
 
 function Canvas:onDestroy()
-    if self._canvas and self._canvas.release then
-        self._canvas:release()
-        self._canvas = nil
-    end
+    releaseCache(self)
 end
 
 return Canvas

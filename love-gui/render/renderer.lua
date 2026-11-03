@@ -190,6 +190,36 @@ function Renderer:isVisible(x, y, w, h)
     return x < px + self.cw[n] and x + w > px and y < py + self.ch[n] and y + h > py
 end
 
+--- Runs `draw` with `target` as the render target, cleared and isolated from the frame in progress:
+--- empty clip stack, no scissor or shader, full opacity, default blending and only the renderer scale
+--- as the transform. Clips pushed inside `draw` are relative to the target. Everything is restored
+--- afterwards. The result has premultiplied alpha: draw it with the "premultiplied" alpha mode.
+---@param target love.Canvas
+---@param draw fun()
+function Renderer:renderTo(target, draw)
+    local gfx = self.gfx
+    local cx, cy, cw, ch = self.cx, self.cy, self.cw, self.ch
+    local n, baseN, alpha = self.n, self.baseN, self.alpha
+    self.cx, self.cy, self.cw, self.ch = {}, {}, {}, {}
+    self.n, self.baseN, self.alpha = 0, 0, 1
+
+    gfx.push("all")
+    gfx.setCanvas(target)
+    gfx.origin()
+    gfx.setScissor()
+    gfx.setShader()
+    gfx.setBlendMode("alpha")
+    gfx.clear(0, 0, 0, 0)
+    local scale = self.scale or 1
+    if scale ~= 1 then gfx.scale(scale, scale) end
+    self:resetState()
+    draw()
+    gfx.pop()
+
+    self.cx, self.cy, self.cw, self.ch = cx, cy, cw, ch
+    self.n, self.baseN, self.alpha = n, baseN, alpha
+end
+
 ---------------------------------------------------------------------------
 -- Primitives. `color` = { r, g, b [, a] }; nil keeps the current color.
 ---------------------------------------------------------------------------

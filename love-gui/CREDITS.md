@@ -22,6 +22,9 @@ Anyone distributing an application with this library and these icons must keep t
   SIL Open Font License 1.1. Font of the `CodeEditor`.
 - **Liberation Sans** (Red Hat), `themes/cs2d/fonts/liberationsans.ttf` — license
   SIL Open Font License 1.1 (version 2.x). Font of the `cs2d` theme; the whole package stays outside the repository (see below).
+- **Ark Pixel Font** 2026.08.11 (TakWolf), `assets/fonts/ark-pixel-10px-monospaced-latin.otf` — license
+  [SIL Open Font License 1.1](assets/fonts/ark-pixel-OFL.txt). Font of the `moon` and `template` themes.
+  Source: <https://github.com/TakWolf/ark-pixel-font>.
 
 ## Third-party code (`third-party/`)
 
@@ -37,5 +40,3 @@ Anyone distributing an application with this library and these icons must keep t
   press kit frees "free to use" material only for content about CS2D). **License not confirmed**: that is why the
   whole `themes/cs2d/` package (BMPs, `theme.lua`, font)  stay outside the
   repository (`.gitignore`) and were removed from the history. Obtain written permission before redistributing.
-- **Jersey 10** (The Soft Type Project), `assets/fonts/Jersey10-Regular.ttf` — license
-  [SIL Open Font License 1.1](assets/fonts/Jersey10-OFL.txt). Pixel font included in `assets/fonts/`.
