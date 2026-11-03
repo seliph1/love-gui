@@ -2,7 +2,7 @@
 
 A GUI library for LÖVE2D (Lua/LuaJIT): draggable and resizable windows, more than 30 widgets (buttons, text fields, lists, tables, trees, tabs, menus, a code editor…), Flex/Grid/anchor layouts, themes, animations, gamepad spatial navigation, and touch/mobile support with inertial scroll and gestures, with no external dependencies.
 
-Status: **1.0.0**, stable production release. All features are fully implemented, benchmarked, and covered by automated test suites (`love . --test`). Guidelines for AI agents working in this repository are available in `AGENTS.md` at the repository root; historical logs are archived in `archive/AGENTS.md`.
+Status: **1.0.1**, stable production release. All features are fully implemented, benchmarked, and covered by automated test suites (`love . --test`). Guidelines for AI agents working in this repository are available in `AGENTS.md` at the repository root; historical logs are archived in `archive/AGENTS.md`.
 
 **Where to start:** [getting started](docs/getting_started.md) → [tutorial](docs/tutorial.md) (11 ready programs) → [documentation index](docs/README.md).
 
@@ -114,7 +114,7 @@ end
 
 ## API reference
 
-A summary of the public API (version `1.0.0`). Each widget's fields are annotated in LuaCATS (`GUI.<Widget>Props`, see `docs/editor.md`) and the details are in `docs/widgets.md`. Common conventions:
+A summary of the public API (version `1.0.1`). Each widget's fields are annotated in LuaCATS (`GUI.<Widget>Props`, see `docs/editor.md`) and the details are in `docs/widgets.md`. Common conventions:
 
 - Constructors: `GUI.Widget.new({ ...props })` or, equivalently, `GUI.Widget({ ...props })`, with a table of properties. `x, y` are local to the parent and `w, h` is the outer box (border included).
 - Setters (`setText`, `setValue`, ...) invalidate the layout when they need to. Value ones accept `silent = true` so as not to fire the event.
@@ -228,7 +228,7 @@ Main properties (besides `Element`'s), methods and events of each widget.
 
 ### Windows
 
-`gui:createWindow(props)` returns a `GUI.Window`. Properties: `title`, `icon`, `x y w h`, `minW minH maxW maxH`, `resizable`, `closable`, `minimizable`, `maximizable`, `modal`, `alwaysOnTop`. Use `win:add(widget)` (goes to the content area) and `win:setLayout(...)`.
+`gui:createWindow(props)` returns a `GUI.Window`. Properties: `title`, `icon`, `x y w h`, `minW minH maxW maxH`, `resizable`, `closable`, `minimizable`, `maximizable`, `modal`, `alwaysOnTop`, `workspace`, `allWorkspaces`. Use `win:add(widget)` (goes to the content area) and `win:setLayout(...)`.
 
 | Method | Description |
 |---|---|
@@ -236,6 +236,9 @@ Main properties (besides `Element`'s), methods and events of each widget.
 | `setState("normal" \| "maximized" \| "minimized")`, `maximize()`, `minimize()`, `restore()`, `toggleMaximize()`, `toggleMinimize()` | State |
 | `setModal(on)`, `isModal()` | Modal (a veil that blocks the windows behind) |
 | `setAlwaysOnTop(on)`, `isAlwaysOnTop()` | Always on top of normal floating windows |
+| `setWorkspace(ws)`, `getWorkspace()` | Sets or gets the window's workspace ID |
+| `setAllWorkspaces(on)`, `isAllWorkspaces()` | Appears across all workspaces regardless of active workspace |
+| `isInCurrentWorkspace()` | Returns `true` if the window is active in the current global workspace |
 | `close()` | Closes; the `close` event is cancelable with `ev:preventDefault()` |
 
 Window events: `close`, `statechange` (`ev.state`), `outsideclick` (modal). The `WindowManager` (`gui:getWindowManager()`) fires `activate` and `deactivate` and offers `showModal`, `hideModal` and `getModal`.

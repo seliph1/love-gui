@@ -1462,6 +1462,73 @@ function Showcase.build(gui)
             w2:dock("tab", w1)
             say("Spawned tabbed window group")
         end)
+
+        c = card(p, "Workspaces (Virtual Desktops)",
+            "Windows check their workspace ID against the global workspace. Inactive workspace windows do not draw or update. Windows with allWorkspaces = true appear and update across all workspaces.")
+        local wsInfoRow = row(c, 8)
+        local wsStatus = wsInfoRow:add(GUI.Label.new({ text = "Active workspace: " .. tostring(gui:getWorkspace()), layoutProps = AUTO }))
+
+        local wsBtnRow = row(c, 8)
+        for _, id in ipairs({ 1, 2, 3 }) do
+            local btn = wsBtnRow:add(GUI.Button.new(autoW({ text = "Workspace " .. id, icon = "application_double" })))
+            btn:on("action", function()
+                gui:setWorkspace(id)
+                wsStatus:setText("Active workspace: " .. tostring(id))
+                say("Switched to Workspace " .. id)
+            end)
+        end
+
+        local spawnRow = row(c, 8)
+        local spawnBtn = spawnRow:add(GUI.Button.new(autoW({ text = "Spawn Workspace Demo Windows", icon = "application_cascade" })))
+        spawnBtn:on("action", function()
+            -- Window 1 (Workspace 1)
+            local w1 = gui:createWindow({
+                title = "Workspace 1: Editor", icon = "page_white_code",
+                workspace = 1, x = 200, y = 100, w = 310, h = 180,
+            })
+            w1.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
+            w1:add(GUI.Label.new({ text = "Workspace: 1", icon = "information", layoutProps = AUTO }))
+            w1:add(GUI.Label.new({ text = "Only draws and updates in Workspace 1.", wrap = true, layoutProps = AUTO }))
+            local tick1 = 0
+            local lbl1 = w1:add(GUI.Label.new({ text = "Ticks: 0", layoutProps = AUTO }))
+            function lbl1:updateSelf()
+                tick1 = tick1 + 1
+                self:setText("Ticks: " .. tick1 .. " (updates in WS 1)")
+            end
+
+            -- Window 2 (Workspace 2)
+            local w2 = gui:createWindow({
+                title = "Workspace 2: Game Scene", icon = "application",
+                workspace = 2, x = 240, y = 140, w = 310, h = 180,
+            })
+            w2.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
+            w2:add(GUI.Label.new({ text = "Workspace: 2", icon = "information", layoutProps = AUTO }))
+            w2:add(GUI.Label.new({ text = "Only draws and updates in Workspace 2.", wrap = true, layoutProps = AUTO }))
+            local tick2 = 0
+            local lbl2 = w2:add(GUI.Label.new({ text = "Ticks: 0", layoutProps = AUTO }))
+            function lbl2:updateSelf()
+                tick2 = tick2 + 1
+                self:setText("Ticks: " .. tick2 .. " (updates in WS 2)")
+            end
+
+            -- Window 3 (All Workspaces / Pinned)
+            local wAll = gui:createWindow({
+                title = "Pinned: System Monitor", icon = "note_pin",
+                allWorkspaces = true, x = 280, y = 180, w = 310, h = 180,
+            })
+            wAll.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
+            wAll:add(GUI.Label.new({ text = "allWorkspaces = true", icon = "accept_button", layoutProps = AUTO }))
+            wAll:add(GUI.Label.new({ text = "Visible and updating across ALL workspaces!", wrap = true, layoutProps = AUTO }))
+            local tickAll = 0
+            local lblAll = wAll:add(GUI.Label.new({ text = "Ticks: 0", layoutProps = AUTO }))
+            function lblAll:updateSelf()
+                tickAll = tickAll + 1
+                self:setText("Ticks: " .. tickAll .. " (updates in all workspaces)")
+            end
+
+            say("Spawned Workspace Demo (WS 1, WS 2 & All Workspaces)")
+        end)
+
         addPage(p, "Windows")
     end
 

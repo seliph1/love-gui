@@ -22,12 +22,55 @@ Manager.isWindowManager = true
 function Manager:create(props)
     local el = Widget.create(self, props)
     el.hittable = false
+    el.workspace = props and props.workspace or nil
     el.modals = {} -- stack of { win, backdrop, prevFocus }; the last one is the active modal
     el.docking = el.docking or false
     el.dockRoot = Dock.Node.new({ kind = "empty", manager = el })
     el._draggingWindow = nil
     el._dockZone = nil
     return el
+end
+
+--- Returns the active workspace ID.
+---@return any
+function Manager:getWorkspace()
+    if self.workspace ~= nil then
+        return self.workspace
+    end
+    local ctx = self:getContext()
+    if ctx and ctx.workspace ~= nil then
+        return ctx.workspace
+    end
+    local G = package.loaded[base .. ".gui"] or package.loaded[base]
+    if G and G.getWorkspace then return G.getWorkspace() end
+    return (G and G.workspace) or 1
+end
+
+--- Sets the active workspace ID.
+---@param id any
+---@return self
+function Manager:setWorkspace(id)
+    if self.workspace == id then return self end
+    self.workspace = id
+    local ctx = self:getContext()
+    if ctx then ctx.workspace = id end
+
+    local act = self:getActive()
+    if act and act.isInCurrentWorkspace and not act:isInCurrentWorkspace() then
+        self:_setActive(nil)
+        local nxt = self:getModal() or self:getTopWindow()
+        if nxt then
+            self:activate(nxt)
+        end
+    end
+
+    if ctx then
+        ctx.needsLayout = true
+        if ctx.focus and ctx.focus.focused and not ctx.focus.focused:isShown() then
+            ctx.focus:clear()
+        end
+    end
+    return self
 end
 
 --- Enables or disables interactive window docking on this manager.
@@ -110,7 +153,8 @@ function Manager:updateSelf()
         self:_layoutDock()
     end
     for _, m in ipairs(self.modals) do
-        m.backdrop.visible = m.win.visible -- hiding the modal window hides the veil
+        local wsActive = not m.win.isInCurrentWorkspace or m.win:isInCurrentWorkspace()
+        m.backdrop.visible = m.win.visible and wsActive -- hiding the modal window hides the veil
     end
 end
 
@@ -141,7 +185,15 @@ function Manager:createWindow(props)
     if props and (props.dockable or dockSide) then
         self:setDocking(true)
     end
-    local win = Window.new(props)
+    local winProps = props
+    if props and props.workspace == nil then
+        winProps = {}
+        for k, v in pairs(props) do winProps[k] = v end
+        winProps.workspace = self:getWorkspace()
+    elseif not props then
+        winProps = { workspace = self:getWorkspace() }
+    end
+    local win = Window.new(winProps)
     self:add(win)
     if dockSide then
         self:dock(win, dockSide, dockTarget, dockRatio)
@@ -178,6 +230,7 @@ end
 ---@return boolean
 function Manager:showModal(win)
     if win.parent ~= self or win._destroyed or win.modalEntry then return false end
+    if win.isInCurrentWorkspace and not win:isInCurrentWorkspace() then return false end
     if win:isDocked() then self:undock(win) end
     local backdrop = Backdrop.new({ window = win, w = self.w, h = self.h })
     local ctx = self:getContext()
@@ -246,6 +299,7 @@ end
 ---@param win GUI.Window
 function Manager:activate(win)
     if win.parent ~= self or win._destroyed or not win.visible then return false end
+    if win.isInCurrentWorkspace and not win:isInCurrentWorkspace() then return false end
     local modal = self:getModal()
     if modal and win ~= modal then return false end -- with a modal open, only it can be activated
     if win:isEdgeDocked() then
@@ -272,11 +326,14 @@ function Manager:getTopWindow(except)
     for i = #ch, 1, -1 do
         local c = ch[i]
         if c ~= except and c.visible and not c.isBackdrop and not c.isDockSplitter then
-            return c --[[@as GUI.Window]]
+            if not (c.isInCurrentWorkspace and not c:isInCurrentWorkspace()) then
+                return c --[[@as GUI.Window]]
+            end
         end
     end
     return nil
 end
+
 
 -- Called by Window:onDestroy: detaches from any dock node and passes activation to the frontmost remaining window.
 function Manager:_windowGone(win)

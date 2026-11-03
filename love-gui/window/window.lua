@@ -43,6 +43,8 @@ local Controls = require(prefix .. ".controls")
 ---@field modal? boolean             # only in `createWindow`
 ---@field dockable? boolean          # default true when manager docking is enabled
 ---@field alwaysOnTop? boolean       # window stays above normal floating windows
+---@field workspace? any             # workspace ID (default: current global workspace or 1)
+---@field allWorkspaces? boolean     # if true, window appears in all workspaces regardless
 ---@field dock? GUI.DockSide         # initial dock side ("left"|"right"|"top"|"bottom"|"center"|"tab")
 ---@field dockTarget? GUI.Window|GUI.DockNode
 ---@field dockRatio? number
@@ -61,6 +63,8 @@ local Controls = require(prefix .. ".controls")
 ---@field active boolean
 ---@field dockable boolean
 ---@field alwaysOnTop boolean
+---@field workspace any
+---@field allWorkspaces boolean
 ---@field _dockNode GUI.DockNode|nil
 ---@field titlebar GUI.Widget
 ---@field content GUI.Container       # `win:add(child)` adds here
@@ -74,6 +78,14 @@ Window.defaultW, Window.defaultH = 300, 200
 
 local MIN_VISIBLE = 40 -- minimum width of the title bar that stays inside the manager's area
 
+local _GUI
+local function getGUI()
+    if not _GUI then
+        _GUI = package.loaded[base .. ".gui"] or package.loaded[base]
+    end
+    return _GUI
+end
+
 function Window:create(props)
     local el = Widget.create(self, props)
     el.title = el.title ~= nil and tostring(el.title) or ""
@@ -81,6 +93,13 @@ function Window:create(props)
     el.focusScope = true -- Tab/Shift+Tab cycle inside the window
     el.active = false
     el.alwaysOnTop = not not (props and props.alwaysOnTop)
+    el.allWorkspaces = not not (props and (props.allWorkspaces or props.all_workspaces or props.sticky))
+    if props and props.workspace ~= nil then
+        el.workspace = props.workspace
+    else
+        local G = getGUI()
+        el.workspace = (G and G.getWorkspace and G.getWorkspace()) or (G and G.workspace) or 1
+    end
     el.state = "normal"
     for _, k in ipairs({ "resizable", "closable", "minimizable", "maximizable", "dockable" }) do
         if el[k] == nil then el[k] = true end
@@ -166,8 +185,65 @@ function Window:isActive()
     return self.active
 end
 
+--- Sets whether this window appears in all workspaces regardless.
+---@param all boolean
+---@return self
+function Window:setAllWorkspaces(all)
+    self.allWorkspaces = not not all
+    return self
+end
+
+--- Returns true if this window appears across all workspaces.
+---@return boolean
+function Window:isAllWorkspaces()
+    return not not (self.allWorkspaces or self.all_workspaces or self.sticky or self.workspace == "all" or self.workspace == "*")
+end
+
+--- Sets the workspace ID for this window.
+---@param ws any
+---@return self
+function Window:setWorkspace(ws)
+    self.workspace = ws
+    return self
+end
+
+--- Returns the workspace ID for this window.
+---@return any
+function Window:getWorkspace()
+    return self.workspace
+end
+
+--- Returns the active global workspace ID.
+---@return any
+function Window:getGlobalWorkspace()
+    local m = self:getManager()
+    if m and m.getWorkspace then
+        return m:getWorkspace()
+    end
+    local ctx = self:getContext()
+    if ctx and ctx.getWorkspace then
+        return ctx:getWorkspace()
+    end
+    local G = getGUI()
+    if G and G.getWorkspace then
+        return G.getWorkspace()
+    end
+    return (G and G.workspace) or 1
+end
+
+--- Checks whether this window belongs to the active global workspace or is visible in all workspaces.
+---@return boolean
+function Window:isInCurrentWorkspace()
+    if self:isAllWorkspaces() then
+        return true
+    end
+    local current = self:getGlobalWorkspace()
+    return self.workspace == current
+end
+
 --- Makes this window the active one and brings it to the front.
 function Window:activate()
+    if not self:isInCurrentWorkspace() then return end
     local m = self:getManager()
     if m then m:activate(self) end
 end
@@ -497,11 +573,27 @@ function Window:layoutSelf()
     gr.e:_setBounds(w - g, c, g, mh)
 end
 
+function Window:update(dt)
+    if not self:isInCurrentWorkspace() then
+        return
+    end
+    Element.update(self, dt)
+end
+
+function Window:draw(r, ox, oy)
+    if not self:isInCurrentWorkspace() then
+        return
+    end
+    Element.draw(self, r, ox, oy)
+end
+
 function Window:drawSelf(r, x, y)
+    if not self:isInCurrentWorkspace() then return end
     Style.drawBackground(self, r, x, y)
 end
 
 function Window:handleEvent(ev)
+    if not self:isInCurrentWorkspace() then return end
     if ev.type == "mousedown" then self:activate() end
 end
 

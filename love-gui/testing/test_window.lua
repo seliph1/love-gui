@@ -585,4 +585,128 @@ T["window: alwaysOnTop mantém a janela acima de janelas normais"] = function()
     A.truthy(idxN1 > idxTop, "wNormal1 agora no topo é maior que wTop")
 end
 
+T["window: workspace inicial e herança do estado global"] = function()
+    local ctx = newCtx()
+    A.eq(ctx:getWorkspace(), 1)
+    local w1 = ctx:createWindow({ title = "W1", x = 10, y = 10, w = 150, h = 100 })
+    A.eq(w1:getWorkspace(), 1)
+    A.truthy(w1:isInCurrentWorkspace())
+
+    local w2 = ctx:createWindow({ title = "W2", x = 20, y = 20, w = 150, h = 100, workspace = 2 })
+    A.eq(w2:getWorkspace(), 2)
+    A.falsy(w2:isInCurrentWorkspace())
+
+    ctx:setWorkspace(2)
+    A.eq(ctx:getWorkspace(), 2)
+    A.falsy(w1:isInCurrentWorkspace())
+    A.truthy(w2:isInCurrentWorkspace())
+
+    local w3 = ctx:createWindow({ title = "W3", x = 30, y = 30, w = 150, h = 100 })
+    A.eq(w3:getWorkspace(), 2)
+    A.truthy(w3:isInCurrentWorkspace())
+end
+
+T["window: janela de outro workspace não desenha e não atualiza"] = function()
+    local ctx = newCtx()
+    local wA = ctx:createWindow({ title = "WA", x = 10, y = 10, w = 150, h = 100, workspace = 1 })
+    local wB = ctx:createWindow({ title = "WB", x = 60, y = 40, w = 150, h = 100, workspace = 2 })
+
+    local countA, countB = 0, 0
+    local drawA, drawB = 0, 0
+
+    local childA = GUI.Widget.new()
+    function childA:updateSelf() countA = countA + 1 end
+    function childA:drawSelf() drawA = drawA + 1 end
+    wA:add(childA)
+
+    local childB = GUI.Widget.new()
+    function childB:updateSelf() countB = countB + 1 end
+    function childB:drawSelf() drawB = drawB + 1 end
+    wB:add(childB)
+
+    -- In workspace 1: only WA should update and draw
+    ctx:update(0.016)
+    ctx:draw()
+
+    A.truthy(countA > 0, "childA deve atualizar no workspace 1")
+    A.eq(countB, 0, "childB NÃO deve atualizar no workspace 1")
+    A.truthy(drawA > 0, "childA deve desenhar no workspace 1")
+    A.eq(drawB, 0, "childB NÃO deve desenhar no workspace 1")
+
+    -- Switch to workspace 2: only WB should update and draw
+    local prevCountA = countA
+    local prevDrawA = drawA
+    ctx:setWorkspace(2)
+
+    ctx:update(0.016)
+    ctx:draw()
+
+    A.eq(countA, prevCountA, "childA NÃO deve atualizar no workspace 2")
+    A.truthy(countB > 0, "childB deve atualizar no workspace 2")
+    A.eq(drawA, prevDrawA, "childA NÃO deve desenhar no workspace 2")
+    A.truthy(drawB > 0, "childB deve desenhar no workspace 2")
+end
+
+T["window: propriedade allWorkspaces aparece em todos os workspaces independente"] = function()
+    local ctx = newCtx()
+    local wPinned = ctx:createWindow({
+        title = "Pinned", x = 10, y = 10, w = 150, h = 100,
+        allWorkspaces = true,
+    })
+    A.truthy(wPinned:isAllWorkspaces())
+    A.truthy(wPinned.allWorkspaces)
+
+    local updates = 0
+    local draws = 0
+    local c = GUI.Widget.new()
+    function c:updateSelf() updates = updates + 1 end
+    function c:drawSelf() draws = draws + 1 end
+    wPinned:add(c)
+
+    -- Test across workspaces 1, 2, "editor", and 99
+    local wsList = { 1, 2, "editor", 99 }
+    for _, ws in ipairs(wsList) do
+        ctx:setWorkspace(ws)
+        A.truthy(wPinned:isInCurrentWorkspace(), "deve estar presente no workspace " .. tostring(ws))
+        local uBefore = updates
+        local dBefore = draws
+        ctx:update(0.016)
+        ctx:draw()
+        A.truthy(updates > uBefore, "deve atualizar no workspace " .. tostring(ws))
+        A.truthy(draws > dBefore, "deve desenhar no workspace " .. tostring(ws))
+    end
+
+    -- Disabling allWorkspaces makes it bound to its assigned workspace
+    wPinned:setAllWorkspaces(false)
+    A.falsy(wPinned:isAllWorkspaces())
+    wPinned:setWorkspace(2)
+
+    ctx:setWorkspace(1)
+    A.falsy(wPinned:isInCurrentWorkspace())
+
+    ctx:setWorkspace(2)
+    A.truthy(wPinned:isInCurrentWorkspace())
+end
+
+T["window: ativação e hitTest respeitam workspaces"] = function()
+    local ctx = newCtx()
+    local wA = ctx:createWindow({ title = "A", x = 10, y = 10, w = 150, h = 100, workspace = 1 })
+    local wB = ctx:createWindow({ title = "B", x = 10, y = 10, w = 150, h = 100, workspace = 2 })
+    local mgr = ctx:getWindowManager()
+
+    -- Workspace 1: WA is active; WB is not in workspace and cannot be hit
+    ctx:setWorkspace(1)
+    ctx:update(0)
+    A.eq(mgr:getActive(), wA)
+    A.falsy(mgr:activate(wB)) -- cannot activate window of inactive workspace
+    A.eq(ctx:hitTest(20, 20), wA.titlebar)
+
+    -- Switch to Workspace 2: WB is active; WA cannot be hit
+    ctx:setWorkspace(2)
+    ctx:update(0)
+    A.eq(mgr:getActive(), wB)
+    A.falsy(mgr:activate(wA))
+    A.eq(ctx:hitTest(20, 20), wB.titlebar)
+end
+
 return T

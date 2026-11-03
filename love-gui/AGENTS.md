@@ -71,9 +71,12 @@ local win = gui:createWindow({
     closable = true,      -- default true
     alwaysOnTop = false,  -- keeps window above normal floating windows
     dockable = true,      -- enables drag-and-drop docking
+    workspace = 1,        -- workspace ID (default: current workspace or 1)
+    allWorkspaces = false, -- true makes the window appear across all workspaces
 })
 ```
 
+- **Workspaces:** Switch active workspace with `gui:setWorkspace(id)` or `gui:getWorkspace()`. Windows check their `workspace` ID against the global workspace; windows not belonging to the active workspace do not draw or update. Set `allWorkspaces = true` (or `win:setAllWorkspaces(true)`) to make a window visible in all workspaces.
 - **Modal Windows:** Set `modal = true` in props or call `gui:getWindowManager():showModal(win)`. A modal blocks interaction with windows behind it until closed.
 - **Pre-built Dialogs (`GUI.Dialog`):**
   ```lua

@@ -312,6 +312,7 @@ function Element:isShown()
     local el = self
     while true do
         if not el.visible then return false end
+        if el.isWindow and el.isInCurrentWorkspace and not el:isInCurrentWorkspace() then return false end
         if not el.parent then return el.ctx ~= nil end
         el = el.parent
     end

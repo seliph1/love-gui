@@ -23,6 +23,7 @@ local Stats = require(base .. ".render.stats")
 ---@field renderer? GUI.Renderer
 ---@field scale? number                   # global UI scale factor (default 1)
 ---@field docking? boolean|table          # enables window docking on the WindowManager
+---@field workspace? any                  # initial active workspace ID (default 1)
 
 ---GUI instance: owner of the tree root and of the input → update → layout → draw cycle.
 ---@class GUI.Context
@@ -38,6 +39,7 @@ local Stats = require(base .. ".render.stats")
 ---@field animator GUI.Animator
 ---@field needsLayout boolean
 ---@field scale number
+---@field workspace any                   # active workspace ID
 ---@field windowManager GUI.WindowManager|nil
 ---@field debugOptions table|nil
 ---@field _toasts GUI.Toast[]|nil
@@ -60,6 +62,7 @@ function Context.new(opts)
     ---@class GUI.Context
     local self = setmetatable({
         scale = scale,
+        workspace = (opts and opts.workspace ~= nil) and opts.workspace or 1,
         needsLayout = true,
         theme = Theme.resolve(opts.theme or "dark"), -- name, definition or Theme
         renderer = opts.renderer, -- created on demand on the first draw
@@ -335,11 +338,32 @@ function Context:getWindowManager()
     if not m then
         m = require(base .. ".window.manager").new({
             name = "windows", w = self.root.w, h = self.root.h,
+            workspace = self.workspace,
         })
         self.root:add(m)
         self.windowManager = m
     end
     return m
+end
+
+--- Returns the active workspace ID.
+---@return any
+function Context:getWorkspace()
+    if self.windowManager and self.windowManager.workspace ~= nil then
+        return self.windowManager:getWorkspace()
+    end
+    return self.workspace ~= nil and self.workspace or 1
+end
+
+--- Sets the active workspace ID.
+---@param id any
+---@return self
+function Context:setWorkspace(id)
+    self.workspace = id
+    if self.windowManager then
+        self.windowManager:setWorkspace(id)
+    end
+    return self
 end
 
 --- Enables or configures window docking on the context's WindowManager.

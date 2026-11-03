@@ -589,10 +589,12 @@ local function findTargetWindow(manager, dragWin, lx, ly)
     for i = #ch, 1, -1 do
         local c = ch[i]
         if c ~= dragWin and c.visible and not c.isBackdrop and not c.isDockSplitter and c.titlebar then
-            ---@cast c GUI.Window
-            if c.dockable ~= false and not c:isModal() and (not dragNode or c._dockNode ~= dragNode) then
-                if lx >= c.x and ly >= c.y and lx < c.x + c.w and ly < c.y + c.h then
-                    return c
+            if not (c.isInCurrentWorkspace and not c:isInCurrentWorkspace()) then
+                ---@cast c GUI.Window
+                if c.dockable ~= false and not c:isModal() and (not dragNode or c._dockNode ~= dragNode) then
+                    if lx >= c.x and ly >= c.y and lx < c.x + c.w and ly < c.y + c.h then
+                        return c
+                    end
                 end
             end
         end

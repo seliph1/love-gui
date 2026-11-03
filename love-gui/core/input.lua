@@ -36,6 +36,7 @@ end
 -- ox, oy: global origin of the parent. Top children (end of the list) have priority.
 local function hit(el, px, py, ox, oy)
     if not el.visible then return nil end
+    if el.isWindow and el.isInCurrentWorkspace and not el:isInCurrentWorkspace() then return nil end
     local ex, ey = ox + el.x, oy + el.y
     local inside = px >= ex and py >= ey and px < ex + el.w and py < ey + el.h
     if el.clipChildren then

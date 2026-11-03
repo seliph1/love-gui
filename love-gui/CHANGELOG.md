@@ -3,6 +3,16 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows
 [SemVer](https://semver.org/).
 
+## [1.0.1] - 2026-11-02
+
+### Added
+- Window Workspace System (`love-gui/window/window.lua`, `love-gui/window/manager.lua`, `love-gui/core/context.lua`):
+  - Global workspace state on `GUI` (`GUI.workspace`, `GUI.getWorkspace()`, `GUI.setWorkspace(id)`), `Context` (`ctx:getWorkspace()`, `ctx:setWorkspace(id)`), and `WindowManager` (`mgr:getWorkspace()`, `mgr:setWorkspace(id)`).
+  - Windows check their workspace ID (`win.workspace` / `win:getWorkspace()`) against the active global workspace.
+  - Windows that do not belong to the active global workspace do not draw anything on screen and do not update (`win:update` and `win:draw` skip execution).
+  - Window property `allWorkspaces = true` (or `win:setAllWorkspaces(true)` / `win:isAllWorkspaces()`) to make a window appear in all workspaces unconditionally.
+  - Hit testing, modal backdrops, and window activation automatically respect active workspaces.
+
 ## [1.0.0] - 2026-11-02
 
 Production release (`GUI._VERSION = "1.0.0"`). All planned features, extensive widget suite, docking system,
