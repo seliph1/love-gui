@@ -163,7 +163,7 @@ local function fontFor(st, size, fontNameOrPath)
     local key = tostring(size) .. ":" .. tostring(path or "")
     local f = st.fonts[key]
     if not f then
-        f = st.r:getFont(size, path)
+        f = st.r:getFont(size, path, st.fallbacks)
         st.fonts[key] = f
         st.finfo[f] = { size = size, path = path }
     end
@@ -681,6 +681,7 @@ function RichText:_build(r, w)
         lineSpacing = self.lineSpacing or 1.25,
         bodyPath = self:getStyle("fontPath"),
         monoPath = self:getStyle("monoFontPath") or self:getStyle("fontPath"),
+        fallbacks = self:getStyle("fontFallbacks") or self:getStyle("fallbackFonts"),
         fg = fg,
         linkColor = linkColor,
         codeBg = self:getStyle("codeBg") or withAlpha(fg, 0.12),

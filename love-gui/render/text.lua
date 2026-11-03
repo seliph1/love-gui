@@ -3,24 +3,97 @@
 --- which receives the font via field:setFont(font).
 ---Shared font cache.
 ---@class GUI.TextCache
----@field cache table<string, love.Font>
+---@field cache table<any, love.Font>
 ---@field gfx table
+---@field fallbacks (string|love.Font)[]|nil
 local Text = {}
 Text.__index = Text
 
+local unpack = table.unpack or unpack
+
+--- Normalizes fallback arguments into a list of strings or Font objects.
+--- Returns nil (use default fallbacks) or a table of fallbacks (empty table means no fallbacks).
+---@param ... any
+---@return (string|love.Font)[]|nil
+function Text.normalizeFallbacks(...)
+    local n = select("#", ...)
+    if n == 0 then return nil end
+    local first = ...
+    if n == 1 then
+        if first == false then return {} end
+        if first == nil then return nil end
+        if type(first) == "table" and first[1] ~= nil then
+            local list = {}
+            for i = 1, #first do
+                if first[i] then list[#list + 1] = first[i] end
+            end
+            return list
+        end
+        return { first }
+    end
+    local list = {}
+    for i = 1, n do
+        local arg = select(i, ...)
+        if arg then list[#list + 1] = arg end
+    end
+    return list
+end
+
 --- gfx: table with newFont (love.graphics by default).
 ---@param gfx? table  # default love.graphics
+---@param defaultFallbacks? any
 ---@return GUI.TextCache
-function Text.new(gfx)
-    return setmetatable({ gfx = gfx or love.graphics, cache = {} }, Text)
+function Text.new(gfx, defaultFallbacks)
+    local fb = defaultFallbacks ~= nil and Text.normalizeFallbacks(defaultFallbacks) or nil
+    return setmetatable({ gfx = gfx or love.graphics, cache = {}, fallbacks = fb }, Text)
+end
+
+--- Sets default font fallbacks for this cache.
+---@param ... any
+---@return self
+function Text:setFallbacks(...)
+    self.fallbacks = Text.normalizeFallbacks(...)
+    self:clear()
+    return self
+end
+
+--- Returns default font fallbacks for this cache.
+---@return (string|love.Font)[]|nil
+function Text:getFallbacks()
+    return self.fallbacks
 end
 
 --- Font of size `size` (and file `path`, optional). Reuses instances.
+--- Supports optional `fallbacks` (file path, Font object, or table/varargs of them; `false` disables fallbacks).
 ---@param size number
 ---@param path? string
+---@param fallbacks? string|love.Font|(string|love.Font)[]|false
 ---@return love.Font
-function Text:getFont(size, path)
-    local key = path and (path .. "@" .. size) or size
+function Text:getFont(size, path, fallbacks)
+    local fbList
+    if fallbacks ~= nil then
+        fbList = Text.normalizeFallbacks(fallbacks)
+    else
+        fbList = self.fallbacks
+        if fbList == nil then
+            local G = package.loaded["love-gui"] or package.loaded["love-gui.gui"]
+            if G and G.getFontFallbacks then
+                fbList = G.getFontFallbacks()
+            end
+        end
+    end
+
+    local baseKey = path and (path .. "@" .. size) or size
+    local key = baseKey
+    if fbList and #fbList > 0 then
+        local parts = {}
+        for i = 1, #fbList do
+            local item = fbList[i]
+            parts[i] = type(item) == "string" and item or tostring(item)
+        end
+        key = baseKey .. "::fb:" .. table.concat(parts, "|")
+    end
+
     local font = self.cache[key]
     if not font then
         if path then
@@ -28,6 +101,26 @@ function Text:getFont(size, path)
         else
             font = self.gfx.newFont(size)
         end
+
+        if fbList and #fbList > 0 and font and font.setFallbacks then
+            local fbFonts = {}
+            for i = 1, #fbList do
+                local item = fbList[i]
+                local fbFont
+                if type(item) == "string" then
+                    fbFont = self:getFont(size, item, false)
+                else
+                    fbFont = item
+                end
+                if fbFont then
+                    fbFonts[#fbFonts + 1] = fbFont
+                end
+            end
+            if #fbFonts > 0 then
+                pcall(font.setFallbacks, font, unpack(fbFonts))
+            end
+        end
+
         self.cache[key] = font
     end
     return font

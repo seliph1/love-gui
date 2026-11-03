@@ -813,11 +813,7 @@ function Element:update(dt)
         for k = 1, n do
             local child = children[list[k]]
             if child then
-                if #child.children == 0 then
-                    if child.updateSelf then child:updateSelf(dt) end
-                else
-                    child:update(dt)
-                end
+                child:update(dt)
             end
             if self._layoutDirty then break end
         end
@@ -827,11 +823,7 @@ function Element:update(dt)
     local i = 1
     while i <= #children do
         local child = children[i]
-        if #child.children == 0 then
-            if child.updateSelf then child:updateSelf(dt) end
-        else
-            child:update(dt)
-        end
+        child:update(dt)
         if children[i] == child then i = i + 1 end
     end
 end

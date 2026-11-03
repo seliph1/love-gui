@@ -283,7 +283,7 @@ function Style.drawBorder(el, r, x, y, w, h)
     end
 end
 
---- Font of the element (style `fontSize`/`fontPath`) from the renderer's cache.
+--- Font of the element (style `fontSize`/`fontPath`/`fontFallbacks`) from the renderer's cache.
 ---@param el GUI.Element
 ---@param r GUI.Renderer
 ---@return love.Font
@@ -291,8 +291,13 @@ function Style.font(el, r)
     local ctx = el.ctx or el:getContext()
     local theme = ctx and ctx.theme
     local states, nstates = scratchStates(el, ctx)
-    return r:getFont(resolveWith(el, theme, states, nstates, "fontSize", 14),
-        resolveWith(el, theme, states, nstates, "fontPath"))
+    local size = resolveWith(el, theme, states, nstates, "fontSize", 14)
+    local path = resolveWith(el, theme, states, nstates, "fontPath")
+    local fallbacks = resolveWith(el, theme, states, nstates, "fontFallbacks")
+    if fallbacks == nil then
+        fallbacks = resolveWith(el, theme, states, nstates, "fallbackFonts")
+    end
+    return r:getFont(size, path, fallbacks)
 end
 
 Style.STATES = STATES

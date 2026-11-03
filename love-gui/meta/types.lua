@@ -75,6 +75,8 @@
 ---@field padding? number
 ---@field fontSize? number
 ---@field fontPath? string
+---@field fontFallbacks? string|love.Font|(string|love.Font)[]|false
+---@field fallbackFonts? string|love.Font|(string|love.Font)[]|false
 ---@field hover? GUI.StyleTable
 ---@field pressed? GUI.StyleTable
 ---@field checked? GUI.StyleTable

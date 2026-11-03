@@ -34,6 +34,7 @@ local function fakeGfx()
             getWidth = function(self, s) return #s * self.size end,
             getHeight = function(self) return self.size end,
             getLineHeight = function() return 1 end,
+            setFallbacks = function(self, ...) self.fallbacks = { ... } end,
             getWrap = function(self, s, limit)
                 local per = math.max(1, math.floor(limit / self.size))
                 local lines = {}
@@ -347,6 +348,127 @@ T["text: plain strings are laid out once and reused (real love.graphics)"] = fun
     A.eq(r.textBatchCount, 3, "another wrap limit is another layout")
     r:print({ { 1, 0, 0 }, "colored" }, 1, 1, nil, font)
     A.eq(r.textBatchCount, 3, "colored text tables are not cached")
+end
+
+T["font fallback: Text.normalizeFallbacks normaliza argumentos"] = function()
+    local Text = require("love-gui.render.text")
+    A.falsy(Text.normalizeFallbacks(nil))
+    A.eq(#Text.normalizeFallbacks(false), 0)
+    local one = Text.normalizeFallbacks("font.ttf")
+    A.eq(#one, 1); A.eq(one[1], "font.ttf")
+    local two = Text.normalizeFallbacks("a.ttf", "b.ttf")
+    A.eq(#two, 2); A.eq(two[1], "a.ttf"); A.eq(two[2], "b.ttf")
+    local tbl = Text.normalizeFallbacks({ "x.ttf", "y.ttf" })
+    A.eq(#tbl, 2); A.eq(tbl[1], "x.ttf"); A.eq(tbl[2], "y.ttf")
+end
+
+T["font fallback: cache e fallback com fakeGfx"] = function()
+    local g = fakeGfx()
+    local r = Renderer.new({ graphics = g })
+    local f1 = r:getFont(12, nil, "cjk.ttf")
+    A.truthy(f1.fallbacks)
+    A.eq(#f1.fallbacks, 1)
+    A.eq(f1.fallbacks[1].size, 12)
+    -- Reusa instancia com mesmos fallbacks
+    local f2 = r:getFont(12, nil, "cjk.ttf")
+    A.eq(f1, f2)
+    -- Fonte sem fallback difere de fonte com fallback
+    local fNone = r:getFont(12)
+    A.truthy(f1 ~= fNone)
+    -- Fallback font em si e reaproveitada na mesma resolucao
+    local f3 = r:getFont(12, "other.ttf", "cjk.ttf")
+    A.eq(f3.fallbacks[1], f1.fallbacks[1])
+end
+
+T["font fallback: default fallbacks em Renderer e Text"] = function()
+    local g = fakeGfx()
+    local r = Renderer.new({ graphics = g, fontFallbacks = { "fallback.ttf" } })
+    A.eq(#r:getFontFallbacks(), 1)
+    local f = r:getFont(14)
+    A.truthy(f.fallbacks)
+    A.eq(#f.fallbacks, 1)
+    -- Desativar explicitamente com false
+    local fNoFb = r:getFont(14, nil, false)
+    A.falsy(fNoFb.fallbacks)
+    -- Alterar fallbacks em tempo de execucao
+    r:setFontFallbacks("new_fb.ttf")
+    local fNew = r:getFont(14)
+    A.truthy(fNew.fallbacks)
+end
+
+T["font fallback: GUI global e Context fallbacks"] = function()
+    local prev = GUI.getFontFallbacks()
+    GUI.setFontFallbacks("global_fb.ttf")
+    A.eq(#GUI.getFontFallbacks(), 1)
+    local ctx = GUI.new({ width = 100, height = 100 })
+    A.eq(#ctx:getFontFallbacks(), 1)
+    ctx:setFontFallbacks("ctx_fb.ttf")
+    A.eq(ctx:getFontFallbacks()[1], "ctx_fb.ttf")
+    -- Context com fallbacks explicitos ignora global
+    local ctx2 = GUI.new({ width = 100, height = 100, fontFallbacks = "explicit.ttf" })
+    A.eq(ctx2:getFontFallbacks()[1], "explicit.ttf")
+    GUI.setFontFallbacks(prev)
+end
+
+T["font fallback: real LOVE com fontes embutidas"] = function()
+    local robotoPath = "love-gui/assets/fonts/Roboto-Regular.ttf"
+    local monoPath = "love-gui/assets/fonts/NotoSansMono-Regular.ttf"
+    local r = Renderer.new()
+    local font = r:getFont(14, robotoPath, monoPath)
+    A.truthy(font)
+    A.truthy(font:getWidth("Hello World") > 0)
+end
+
+T["font fallback: real LOVE NotoSansCJK-Regular.ttc com Roboto e fonte padrao"] = function()
+    local cjkPath = "love-gui/assets/fonts/NotoSansCJK-Regular.ttc"
+    if not (love.filesystem and love.filesystem.getInfo and love.filesystem.getInfo(cjkPath)) then return end
+    local r = Renderer.new()
+    local defaultWithout = r:getFont(14, nil, false)
+    local defaultWith = r:getFont(14, nil, cjkPath)
+    A.falsy(defaultWithout:hasGlyphs("你好世界"))
+    A.truthy(defaultWith:hasGlyphs("你好世界"))
+    A.truthy(defaultWith:getWidth("你好世界") > 0)
+
+    local robotoPath = "love-gui/assets/fonts/Roboto-Regular.ttf"
+    local robotoWith = r:getFont(16, robotoPath, cjkPath)
+    local robotoWithout = r:getFont(16, robotoPath, false)
+    A.falsy(robotoWithout:hasGlyphs("日本語"))
+    A.truthy(robotoWith:hasGlyphs("日本語"))
+    A.truthy(robotoWith:getWidth("日本語") > 0)
+end
+
+T["font fallback: widget Label e TextInput respeitam fontFallbacks no style"] = function()
+    local cjkPath = "love-gui/assets/fonts/NotoSansCJK-Regular.ttc"
+    local fb = (love.filesystem and love.filesystem.getInfo and love.filesystem.getInfo(cjkPath)) and cjkPath or "love-gui/assets/fonts/NotoSansMono-Regular.ttf"
+    local ctx = GUI.new({ width = 400, height = 300, fontFallbacks = fb })
+    local lbl = ctx:add(GUI.Label.new({ text = "Hello Test", x = 10, y = 10 }))
+    local w, h = lbl:measureText("Hello Test")
+    A.truthy(w > 0, "deve medir texto via contexto com fallback")
+
+    local input = ctx:add(GUI.TextInput.new({ text = "Hello", x = 10, y = 50, w = 150, h = 30 }))
+    local font = input:getFont()
+    A.truthy(font:hasGlyphs("Hello"))
+end
+
+T["font fallback: Markdown e RichText com fontFallbacks no style"] = function()
+    local cjkPath = "love-gui/assets/fonts/NotoSansCJK-Regular.ttc"
+    local fb = (love.filesystem and love.filesystem.getInfo and love.filesystem.getInfo(cjkPath)) and cjkPath or "love-gui/assets/fonts/NotoSansMono-Regular.ttf"
+    local ctx = GUI.new({ width = 400, height = 300, theme = "dark" })
+    local md = ctx:add(GUI.Markdown.new({
+        text = "# Title\nThis is **bold** text.",
+        style = { fontFallbacks = { fb } },
+        x = 0, y = 0, w = 300, h = 200,
+    }))
+    ctx:update(0)
+    A.truthy(md._contentH > 0)
+
+    local rt = ctx:add(GUI.RichText.new({
+        text = "[b]Bold[/b] [color=#ff0000]red[/color]",
+        style = { fontFallbacks = { fb } },
+        x = 0, y = 0, w = 300, h = 200,
+    }))
+    ctx:update(0)
+    A.truthy(rt._contentH > 0)
 end
 
 return T

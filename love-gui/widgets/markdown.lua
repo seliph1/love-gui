@@ -133,7 +133,7 @@ local function fontFor(st, size, mono)
     local f = st.fonts[key]
     if not f then
         local path = mono and st.monoPath or st.bodyPath
-        f = st.r:getFont(size, path)
+        f = st.r:getFont(size, path, st.fallbacks)
         st.fonts[key] = f
         st.finfo[f] = { size = size, path = path }
     end
@@ -668,6 +668,7 @@ function Markdown:_build(r, w)
         size = self:getStyle("fontSize", 14),
         bodyPath = self:getStyle("fontPath"),
         monoPath = self:getStyle("monoFontPath") or self:getStyle("fontPath"),
+        fallbacks = self:getStyle("fontFallbacks") or self:getStyle("fallbackFonts"),
         fg = fg, linkColor = linkColor,
         codeBg = self:getStyle("codeBg") or withAlpha(fg, 0.1),
         quoteBar = self:getStyle("quoteBar") or withAlpha(fg, 0.35),

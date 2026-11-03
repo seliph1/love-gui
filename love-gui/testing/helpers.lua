@@ -31,6 +31,7 @@ function H.fakeGfx()
             getWidth = function(_, s) return #s * 10 end,
             getHeight = function() return 10 end,
             getLineHeight = function() return 1 end,
+            setFallbacks = function(self, ...) self.fallbacks = { ... } end,
             getWrap = function(_, s, limit)
                 local per = math.max(1, math.floor(limit / 10))
                 local lines = {}

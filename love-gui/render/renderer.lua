@@ -38,14 +38,14 @@ local Renderer = {}
 Renderer.__index = Renderer
 
 --- opts.graphics: replacement for love.graphics (for tests).
----@param opts? { graphics?: table, scale?: number }
+---@param opts? { graphics?: table, scale?: number, fontFallbacks?: any, fallbacks?: any }
 ---@return GUI.Renderer
 function Renderer.new(opts)
     opts = opts or {}
     local gfx = opts.graphics or love.graphics
     return setmetatable({
         gfx = gfx,
-        text = Text.new(gfx),
+        text = Text.new(gfx, opts.fontFallbacks or opts.fallbacks),
         scale = opts.scale or 1,
         -- clip stack (parallel arrays, no allocation per push)
         cx = {}, cy = {}, cw = {}, ch = {}, n = 0, baseN = 0,
@@ -405,9 +405,24 @@ end
 
 ---@param size number
 ---@param path? string
+---@param fallbacks? string|love.Font|(string|love.Font)[]|false
 ---@return love.Font
-function Renderer:getFont(size, path)
-    return self.text:getFont(size, path)
+function Renderer:getFont(size, path, fallbacks)
+    return self.text:getFont(size, path, fallbacks)
+end
+
+--- Sets default font fallbacks for this renderer's text cache.
+---@param ... any
+---@return self
+function Renderer:setFontFallbacks(...)
+    self.text:setFallbacks(...)
+    return self
+end
+
+--- Returns default font fallbacks for this renderer's text cache.
+---@return (string|love.Font)[]|nil
+function Renderer:getFontFallbacks()
+    return self.text:getFallbacks()
 end
 
 -- Text is always drawn at integer pixels: fractional positions blur the font.

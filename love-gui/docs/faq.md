@@ -81,6 +81,14 @@ Yes: in the style (`style = { fontPath = "fonts/mine.ttf", fontSize = 16 }`) or 
 Fonts are shared in a cache: never create a font per frame. Include the accents in the font if your
 text uses them.
 
+**Does love-gui support font fallbacks (e.g. CJK, Japanese, Chinese, symbols)?**
+Yes! LÖVE supports font fallbacks via `Font:setFallbacks`. You can configure fallbacks:
+- Globally: `GUI.setFontFallbacks("path/to/cjk.ttc")`
+- Per context: `GUI.new({ fontFallbacks = { "path/to/cjk.ttc" } })` or `gui:setFontFallbacks(...)`
+- Per renderer: `r:setFontFallbacks(...)` or `r:getFont(14, nil, { "path/to/cjk.ttc" })`
+- Per widget/style: `style = { fontFallbacks = { "path/to/cjk.ttc" } }`
+Fallback fonts are loaded at the matching font size, shared in the cache, and applied transparently to text measuring, layouts, and rendering.
+
 ## Themes and styles
 
 **How do I switch the theme?**

@@ -25,6 +25,7 @@ local DSL = require(base .. ".core.dsl")
 local JSON = require(base .. ".core.json")
 local Theme = require(base .. ".render.theme")
 local Style = require(base .. ".render.style")
+local Text = require(base .. ".render.text")
 local NinePatch = require(base .. ".render.ninepatch")
 local Animation = require(base .. ".render.animation")
 local Icons = require(base .. ".render.icons")
@@ -117,6 +118,7 @@ local layout = {
 ---@field Navigation table
 ---@field Theme GUI.Theme
 ---@field Style table
+---@field Text table
 ---@field NinePatch GUI.NinePatch
 ---@field Animation GUI.Animation
 ---@field Icons GUI.Icons
@@ -125,6 +127,9 @@ local layout = {
 ---@field workspace any
 ---@field getWorkspace fun(): any
 ---@field setWorkspace fun(id: any)
+---@field fontFallbacks? (string|love.Font)[]|nil
+---@field setFontFallbacks fun(...)
+---@field getFontFallbacks fun(): (string|love.Font)[]|nil
 local GUI = {
     layout = layout,
     _VERSION = "1.0.1",
@@ -200,6 +205,7 @@ local GUI = {
     Navigation = require(base .. ".accessibility.navigation"),
     Theme = Theme,
     Style = Style,
+    Text = Text,
     NinePatch = NinePatch,
     Animation = Animation, -- Animation.easings
     Icons = Icons,
@@ -219,6 +225,21 @@ end
 ---@param id any
 function GUI.setWorkspace(id)
     GUI.workspace = id
+end
+
+-- Global default font fallbacks
+GUI.fontFallbacks = nil
+
+--- Sets global default font fallbacks.
+---@param ... any
+function GUI.setFontFallbacks(...)
+    GUI.fontFallbacks = Text.normalizeFallbacks(...)
+end
+
+--- Returns global default font fallbacks.
+---@return (string|love.Font)[]|nil
+function GUI.getFontFallbacks()
+    return GUI.fontFallbacks
 end
 
 -- Registers a theme by name for use in GUI.new({ theme = name }) / gui:setTheme(name).

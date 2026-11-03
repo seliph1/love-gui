@@ -6,6 +6,7 @@ local Input = require(prefix .. ".input")
 local DragDrop = require(prefix .. ".dnd")
 local base = prefix:gsub("%.core$", "")
 local Renderer = require(base .. ".render.renderer")
+local Text = require(base .. ".render.text")
 local Theme = require(base .. ".render.theme")
 local Animation = require(base .. ".render.animation")
 local Keyboard = require(base .. ".accessibility.keyboard")
@@ -24,12 +25,17 @@ local Stats = require(base .. ".render.stats")
 ---@field scale? number                   # global UI scale factor (default 1)
 ---@field docking? boolean|table          # enables window docking on the WindowManager
 ---@field workspace? any                  # initial active workspace ID (default 1)
+---@field fontFallbacks? string|love.Font|(string|love.Font)[]|false
+---@field fallbacks? string|love.Font|(string|love.Font)[]|false
+---@field defaultFont? string|love.Font
+---@field fontPath? string
 
 ---GUI instance: owner of the tree root and of the input → update → layout → draw cycle.
 ---@class GUI.Context
 ---@field root GUI.Element                # tree root (does not receive the mouse)
 ---@field theme GUI.Theme
 ---@field renderer GUI.Renderer|nil       # criado sob demanda (use `getRenderer`)
+---@field fontFallbacks? (string|love.Font)[]|nil
 ---@field focus GUI.Focus
 ---@field input GUI.Input
 ---@field dnd GUI.DragDrop
@@ -59,15 +65,32 @@ function Context.new(opts)
     if w and scale ~= 1 then w = w / scale end
     if h and scale ~= 1 then h = h / scale end
 
+    local fb = opts and (opts.fontFallbacks ~= nil and opts.fontFallbacks or opts.fallbacks)
+    if fb == nil then
+        local G = package.loaded["love-gui"] or package.loaded["love-gui.gui"]
+        if G and G.getFontFallbacks then
+            fb = G.getFontFallbacks()
+        end
+    end
+    if fb ~= nil then
+        fb = Text.normalizeFallbacks(fb)
+    end
+
     ---@class GUI.Context
     local self = setmetatable({
         scale = scale,
         workspace = (opts and opts.workspace ~= nil) and opts.workspace or 1,
+        fontFallbacks = fb,
         needsLayout = true,
         theme = Theme.resolve(opts.theme or "dark"), -- name, definition or Theme
         renderer = opts.renderer, -- created on demand on the first draw
     }, Context)
-    if self.renderer then self.renderer.scale = scale end
+    if self.renderer then
+        self.renderer.scale = scale
+        if fb and not self.renderer:getFontFallbacks() then
+            self.renderer:setFontFallbacks(fb)
+        end
+    end
     self.root = Element.new({ name = "root", w = w or 0, h = h or 0, hittable = false })
     self.root.ctx = self
     self.animator = Animation.new()
@@ -503,12 +526,36 @@ end
 function Context:getRenderer()
     local r = self.renderer
     if not r then
-        r = Renderer.new({ scale = self.scale })
+        r = Renderer.new({ scale = self.scale, fontFallbacks = self.fontFallbacks })
         self.renderer = r
     else
         r.scale = self.scale or 1
+        if self.fontFallbacks and not r:getFontFallbacks() then
+            r:setFontFallbacks(self.fontFallbacks)
+        end
     end
     return r
+end
+
+--- Sets default font fallbacks for this context.
+---@param ... any
+---@return self
+function Context:setFontFallbacks(...)
+    local fb = Text.normalizeFallbacks(...)
+    self.fontFallbacks = fb
+    if self.renderer then
+        self.renderer:setFontFallbacks(fb)
+    end
+    return self
+end
+
+--- Returns default font fallbacks for this context.
+---@return (string|love.Font)[]|nil
+function Context:getFontFallbacks()
+    if self.renderer then
+        return self.renderer:getFontFallbacks()
+    end
+    return self.fontFallbacks
 end
 
 function Context:draw()
