@@ -709,4 +709,40 @@ T["window: ativação e hitTest respeitam workspaces"] = function()
     A.eq(ctx:hitTest(20, 20), wB.titlebar)
 end
 
+T["element: elementos no root sem janela podem usar workspace"] = function()
+    local ctx = newCtx()
+    -- Element without workspace: global by default
+    local defaultElem = ctx:add(GUI.Button.new({ x = 0, y = 0, w = 50, h = 30 }))
+    -- Element explicit to workspace 1
+    local elem1 = ctx:add(GUI.Button.new({ x = 60, y = 0, w = 50, h = 30, workspace = 1 }))
+    -- Element explicit to workspace 2
+    local elem2 = ctx:add(GUI.Button.new({ x = 120, y = 0, w = 50, h = 30, workspace = 2 }))
+
+    local countDef, count1, count2 = 0, 0, 0
+    function defaultElem:updateSelf() countDef = countDef + 1 end
+    function elem1:updateSelf() count1 = count1 + 1 end
+    function elem2:updateSelf() count2 = count2 + 1 end
+
+    -- In Workspace 1: defaultElem and elem1 update and are hitable
+    ctx:setWorkspace(1)
+    ctx:update(0.016)
+    A.truthy(countDef > 0)
+    A.truthy(count1 > 0)
+    A.eq(count2, 0)
+    A.eq(ctx:hitTest(10, 10), defaultElem)
+    A.eq(ctx:hitTest(70, 10), elem1)
+    A.falsy(ctx:hitTest(130, 10))
+
+    -- In Workspace 2: defaultElem and elem2 update and are hitable
+    ctx:setWorkspace(2)
+    local prevCount1 = count1
+    ctx:update(0.016)
+    A.truthy(countDef > 1)
+    A.eq(count1, prevCount1)
+    A.truthy(count2 > 0)
+    A.eq(ctx:hitTest(10, 10), defaultElem)
+    A.falsy(ctx:hitTest(70, 10))
+    A.eq(ctx:hitTest(130, 10), elem2)
+end
+
 return T

@@ -54,6 +54,8 @@ local DEFAULT_FOCUS_COLOR = { 0.4, 0.6, 1, 1 }
 ---@field dragIcon? string
 ---@field dragPreview? GUI.Element|fun(r: GUI.Renderer, x: number, y: number, drag: GUI.DragState)
 ---@field dropTarget? boolean|string|string[]|fun(data: any, dragType: string, source: GUI.Element, target: GUI.Element, drag: GUI.DragState): boolean
+---@field workspace? any                  # workspace ID; nil means global/all workspaces for non-windows
+---@field allWorkspaces? boolean          # true makes the element visible in all workspaces regardless
 ---@field [string] any                    # subclass-specific properties
 
 ---Base element of the GUI tree. `x, y` are local to the parent; `w, h` is the outer box.
@@ -71,6 +73,8 @@ local DEFAULT_FOCUS_COLOR = { 0.4, 0.6, 1, 1 }
 ---@field focusable boolean
 ---@field hittable boolean
 ---@field clipChildren boolean
+---@field workspace any|nil
+---@field allWorkspaces boolean|nil
 ---@field name string|nil
 ---@field gx number|nil                   # global position recorded on the last `draw`
 ---@field gy number|nil
@@ -305,6 +309,60 @@ end
 -- Interaction state, events, focus and capture
 ---------------------------------------------------------------------------
 
+--- Sets the workspace ID for this element.
+---@param ws any
+---@return self
+function Element:setWorkspace(ws)
+    self.workspace = ws
+    return self
+end
+
+--- Returns the workspace ID for this element.
+---@return any
+function Element:getWorkspace()
+    return self.workspace
+end
+
+--- Sets whether this element appears across all workspaces.
+---@param all boolean
+---@return self
+function Element:setAllWorkspaces(all)
+    self.allWorkspaces = not not all
+    return self
+end
+
+--- Returns true if this element appears across all workspaces.
+---@return boolean
+function Element:isAllWorkspaces()
+    return not not (self.allWorkspaces or self.all_workspaces or self.sticky or self.workspace == "all" or self.workspace == "*")
+end
+
+--- Returns the active global workspace ID.
+---@return any
+function Element:getGlobalWorkspace()
+    local ctx = self:getContext()
+    if ctx and ctx.getWorkspace then
+        return ctx:getWorkspace()
+    end
+    local G = package.loaded["love-gui"] or package.loaded["love-gui.gui"]
+    if G and G.getWorkspace then return G.getWorkspace() end
+    return (G and G.workspace) or 1
+end
+
+--- Checks whether this element belongs to the active global workspace.
+--- If workspace is nil, the element is global (appears in all workspaces).
+---@return boolean
+function Element:isInCurrentWorkspace()
+    if self:isAllWorkspaces() then
+        return true
+    end
+    if self.workspace == nil then
+        return true
+    end
+    local current = self:getGlobalWorkspace()
+    return self.workspace == current
+end
+
 --- Visible (it and all its ancestors) and attached to a tree with a context.
 ---@return boolean
 function Element:isShown()
@@ -312,7 +370,7 @@ function Element:isShown()
     local el = self
     while true do
         if not el.visible then return false end
-        if el.isWindow and el.isInCurrentWorkspace and not el:isInCurrentWorkspace() then return false end
+        if el.isInCurrentWorkspace and not el:isInCurrentWorkspace() then return false end
         if not el.parent then return el.ctx ~= nil end
         el = el.parent
     end
@@ -746,6 +804,7 @@ end
 
 ---@param dt number
 function Element:update(dt)
+    if self.isInCurrentWorkspace and not self:isInCurrentWorkspace() then return end
     if self.updateSelf then self:updateSelf(dt) end
     local children = self.children
     local index = self.childIndex
@@ -802,6 +861,7 @@ end
 ---@param oy? number
 function Element:draw(r, ox, oy)
     if not self.visible then return end
+    if self.isInCurrentWorkspace and not self:isInCurrentWorkspace() then return end
     local gx, gy = (ox or 0) + self.x, (oy or 0) + self.y
     self.gx, self.gy = gx, gy
 
