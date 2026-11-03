@@ -1,54 +1,152 @@
-# love-gui documentation
+# love-gui Documentation Portal
 
-Index of all the documentation. If it is your first time, follow the **Learn** track.
+Welcome to the **love-gui** documentation wiki. `love-gui` is a high-performance, dependency-free GUI library designed specifically for **LÖVE 12.0** (Lua/LuaJIT), featuring draggable and resizable windows, IDE-style docking, 45+ widgets, Flex/Grid/Anchor layouts, customizable themes, gamepad spatial navigation, and mobile multi-touch support.
 
-## Learn
+---
 
-| Document | What for |
+## Where to Start?
+
+| Your Goal | Recommended Starting Point |
 |---|---|
-| [getting_started.md](getting_started.md) | Installing the library, a minimal project, running the examples and distributing |
-| [tutorial.md](tutorial.md) | Complete tutorial: from the counter to the notepad, with 11 ready programs in `examples/tutorial/` |
-| [faq.md](faq.md) | Frequently asked questions and solutions to common problems |
+| **First time using love-gui?** | Follow the [Getting Started Guide](guides/getting-started.md) to set up your project. |
+| **Want to learn by example?** | Check out the [Hands-On Tutorial](tutorial.md) with 11 complete, runnable programs. |
+| **Looking up a widget or method?** | Jump straight to the [API Reference Index](api/index.md) or the [Widget Matrix](#master-widget-matrix) below. |
+| **Designing complex UI layouts?** | Read the [Layout Engines Guide](guides/layouts.md) for Flexbox, Grid, and Anchors. |
+| **Building a desktop app / tool?** | Explore [Windows & Docking Guide](guides/windows-and-docking.md). |
+| **Styling and custom themes?** | See the [Theming & Styling Guide](guides/theming-and-styling.md). |
+| **Extending with your own widgets?** | Learn in the [Creating Custom Widgets Guide](guides/custom-widgets.md). |
 
-## Use the library
+---
 
-| Document | Content |
-|---|---|
-| [widgets.md](widgets.md) | Catalog of all the widgets, windows, icons, text and editing |
-| [layouts.md](layouts.md) | Flex, Grid, anchors, box model, scrolling (`overflow`) |
-| [events.md](events.md) | Registering events, propagation, each widget's events |
-| [themes.md](themes.md) | Themes, styles, precedence, painters, 9-patch and packages with sprites |
-| [ninepatch.md](ninepatch.md) | 9-patch reference, margins, cell layout and tiling guide |
-| [keyboard.md](keyboard.md) | Focus, Tab, shortcuts and keyboard navigation |
-| [animation.md](animation.md) | Animations and transitions |
-| [syntax.md](syntax.md) | `CodeEditor` syntax highlighting and creating lexers |
-| [editor.md](editor.md) | Autocomplete and types in VSCode (LuaCATS annotations) |
+## Documentation Structure
 
-The summarized reference of the public API (the `GUI` module, the context, `Element`, the widget table) is in
-the [library README](../README.md#api-reference).
+```
+love-gui/docs/
+├── README.md                          <- You are here (Wiki Portal & Master Index)
+├── tutorial.md                        <- 11 Step-by-step runnable example programs
+│
+├── guides/                            <- Topic Guides & Concepts
+│   ├── getting-started.md             <- Installation, minimal setup, love callbacks
+│   ├── architecture-lifecycle.md      <- Core architecture, Element tree, layout & draw phases
+│   ├── layouts.md                     <- Flex, Grid, Anchors, Absolute, auto sizing, scrolling
+│   ├── events-and-input.md            <- Mouse, keyboard, gamepad, touch gestures, bubbling
+│   ├── windows-and-docking.md         <- Windows, WindowManager, Docking system, Modal Dialogs
+│   ├── theming-and-styling.md         <- Themes, Style overrides, 9-Patch, Sprite Skins
+│   ├── declarative-ui.md              <- Declarative UI DSL, JSON layout loading, templates
+│   ├── keyboard-gamepad-touch.md      <- Focus navigation, shortcuts, Gamepad & Touch
+│   ├── custom-widgets.md              <- Subclassing Widget, custom painting, event handling
+│   └── testing-and-debug.md           <- Debug overlay (F12), inspector, unit tests, benchmarks
+│
+└── api/                               <- Fast-Lookup API Reference
+    ├── index.md                       <- Master API Reference Index
+    ├── core.md                        <- GUI module, Context, Element, DragDrop, Workspaces
+    ├── layouts.md                     <- Flex, Grid, Anchors, Absolute specifications & props
+    ├── widgets-basic.md               <- Label, Button, Badge, Separator, Image, ImageViewer, Tooltip, Toast
+    ├── widgets-inputs.md              <- TextInput, TextArea, SpinBox, Slider, Dial, Checkbox, Radio, Toggle, Stepper, ColorPicker
+    ├── widgets-containers.md          <- Container, RowView, Scrollbar, Accordion, Carousel, Tabs
+    ├── widgets-data.md                <- List, ListView, Tree, Table, Inspector, LogView, Breadcrumb
+    ├── widgets-menus.md               <- Menu, MenuBar, Dropdown, ComboBox, Toolbar, StatusBar
+    ├── widgets-advanced.md            <- CodeEditor, Syntax, Markdown, RichText, GraphEditor, Console, Dialog, FileDialog
+    └── window-docking.md              <- Window, WindowManager, Dock specifications
+```
 
-## Understand and contribute
+---
 
-| Document | Content |
-|---|---|
-| [architecture.md](architecture.md) | Numbered design decisions and pending items |
-| [testing.md](testing.md) | Running the suite, writing tests, debug mode |
-| [performance.md](performance.md) | Benchmark, reference results and optimizations |
-| [../CHANGELOG.md](../CHANGELOG.md) | Version history |
-| [../CREDITS.md](../CREDITS.md) | Third-party fonts, icons, libraries and art |
-| [../../archive/AGENTS.md](../../archive/AGENTS.md) | Archived project plan, work rules and progress log (in Portuguese) |
+## Master Widget Matrix
 
-## Runnable examples
+Use this matrix for instant lookup of any widget in the library:
 
-At the repository root:
+| Widget | Category | Primary Props | Key Events | API Link |
+|---|---|---|---|---|
+| `Label` | Basic | `text`, `align`, `wrap`, `markup`, `icon` | — | [API](api/widgets-basic.md#guilabel) |
+| `Button` | Basic | `text`, `icon`, `iconPosition`, `align` | `"action"` | [API](api/widgets-basic.md#guibutton) |
+| `Badge` | Basic | `text`, `count`, `maxCount`, `kind`, `variant` | `"action"`, `"close"` | [API](api/widgets-basic.md#guibadge) |
+| `Separator` | Basic | `vertical`, `thickness` | — | [API](api/widgets-basic.md#guiseparator) |
+| `Image` | Basic | `image`, `path`, `fit`, `align`, `shader` | — | [API](api/widgets-basic.md#guiimage) |
+| `ImageViewer` | Basic | `image`, `path`, `zoom`, `minZoom`, `maxZoom` | — | [API](api/widgets-basic.md#guiimageviewer) |
+| `Tooltip` | Basic | `text`, `delay` | — | [API](api/widgets-basic.md#guitooltip) |
+| `Toast` | Basic | `text`, `kind`, `duration`, `position` | `"dismiss"` | [API](api/widgets-basic.md#guitoast) |
+| `TextInput` | Input | `text`, `placeholder`, `password`, `filter` | `"change"`, `"submit"` | [API](api/widgets-inputs.md#guitextinput) |
+| `TextArea` | Input | `text`, `rows`, `wrap` | `"change"` | [API](api/widgets-inputs.md#guitextarea) |
+| `SpinBox` | Input | `value`, `min`, `max`, `step` | `"change"` | [API](api/widgets-inputs.md#guispinbox) |
+| `Slider` | Input | `value`, `min`, `max`, `step`, `orientation` | `"change"` | [API](api/widgets-inputs.md#guislider) |
+| `Dial` | Input | `value`, `min`, `max`, `sweep`, `showValue` | `"change"` | [API](api/widgets-inputs.md#guidial) |
+| `Checkbox` | Input | `text`, `checked`, `icon` | `"change"` | [API](api/widgets-inputs.md#guicheckbox) |
+| `Radio` | Input | `text`, `checked`, `group` | `"change"` | [API](api/widgets-inputs.md#guiradio) |
+| `Toggle` | Input | `text`, `checked` | `"change"` | [API](api/widgets-inputs.md#guitoggle) |
+| `Stepper` | Input | `steps`, `current`, `clickable` | `"change"` | [API](api/widgets-inputs.md#guistepper) |
+| `ColorPicker` | Input | `color`, `alpha`, `fields`, `palette` | `"change"` | [API](api/widgets-inputs.md#guicolorpicker) |
+| `Container` | Container | `clipChildren`, `overflow`, `overflowY` | — | [API](api/widgets-containers.md#guicontainer) |
+| `RowView` | Container | `items`, `rowHeight`, `renderRow` | — | [API](api/widgets-containers.md#guirowview) |
+| `Scrollbar` | Container | `orientation`, `value`, `min`, `max` | `"change"` | [API](api/widgets-containers.md#guiscrollbar) |
+| `Accordion` | Container | `multiple`, `collapsible`, `duration` | `"toggle"` | [API](api/widgets-containers.md#guiaccordion) |
+| `Carousel` | Container | `autoplay`, `interval`, `indicators` | `"change"` | [API](api/widgets-containers.md#guicarousel) |
+| `Tabs` | Container | `tabPosition`, `closable` | `"change"`, `"tabclose"` | [API](api/widgets-containers.md#guitabs) |
+| `List` | Data | `items`, `selectedIndex`, `multiSelect` | `"change"`, `"activate"` | [API](api/widgets-data.md#guilist) |
+| `ListView` | Data | `items`, `itemHeight`, `renderItem` | `"change"` | [API](api/widgets-data.md#guilistview) |
+| `Tree` | Data | `nodes`, `itemHeight` | `"change"`, `"nodetoggle"` | [API](api/widgets-data.md#guitree) |
+| `Table` | Data | `columns`, `rows`, `sortable`, `resizable` | `"change"`, `"sort"` | [API](api/widgets-data.md#guitable) |
+| `Inspector` | Data | `target`, `schema`, `searchable` | `"change"` | [API](api/widgets-data.md#guiinspector) |
+| `LogView` | Data | `maxLines`, `autoScroll` | — | [API](api/widgets-data.md#guilogview) |
+| `Breadcrumb` | Data | `items`, `separator` | `"select"` | [API](api/widgets-data.md#guibreadcrumb) |
+| `Menu` | Menu | `items` | `"action"` | [API](api/widgets-menus.md#guimenu) |
+| `MenuBar` | Menu | `items` | `"action"` | [API](api/widgets-menus.md#guimenubar) |
+| `Dropdown` | Menu | `options`, `selected`, `placeholder` | `"change"` | [API](api/widgets-menus.md#guidropdown) |
+| `ComboBox` | Menu | `options`, `text`, `filter` | `"change"`, `"select"` | [API](api/widgets-menus.md#guicombobox) |
+| `Toolbar` | Menu | `items`, `overflow` | `"action"`, `"change"` | [API](api/widgets-menus.md#guitoolbar) |
+| `StatusBar` | Menu | `segments` | `"action"` | [API](api/widgets-menus.md#guistatusbar) |
+| `CodeEditor` | Advanced | `language`, `showLineNumbers`, `autoIndent` | `"change"` | [API](api/widgets-advanced.md#guicodeeditor) |
+| `Markdown` | Advanced | `text`, `file` | — | [API](api/widgets-advanced.md#guimarkdown) |
+| `RichText` | Advanced | `text`, `wrap` | — | [API](api/widgets-advanced.md#guirichtext) |
+| `GraphEditor` | Advanced | `nodes`, `connections` | — | [API](api/widgets-advanced.md#guigrapheditor) |
+| `Console` | Advanced | `prompt`, `maxHistory` | — | [API](api/widgets-advanced.md#guiconsole) |
+| `Dialog` | Advanced | `title`, `message`, `buttons`, `modal` | `"result"` | [API](api/widgets-advanced.md#guidialog) |
+| `FileDialog` | Advanced | `mode`, `filters`, `directory` | `"select"` | [API](api/widgets-advanced.md#guifiledialog) |
+| `Window` | Window | `title`, `resizable`, `dockable`, `modal` | `"close"`, `"move"` | [API](api/window-docking.md#guiwindow) |
+| `Dock` | Window | Edge docking, splitters, tab grouping | — | [API](api/window-docking.md#guidock) |
+
+---
+
+## 30-Second Quickstart
+
+```lua
+local GUI = require("love-gui")
+local gui
+
+function love.load()
+    love.keyboard.setKeyRepeat(true)
+    gui = GUI.new({ theme = "dark" })
+    gui:attach({ clear = true, debugKey = "f12" })
+
+    local win = gui:createWindow({
+        title = "My App",
+        x = 50, y = 50, w = 320, h = 200
+    })
+    win:setLayout("flex", { direction = "column", gap = 8, padding = 12 })
+
+    win:add(GUI.Label.new({ text = "Welcome to love-gui!", layoutProps = { height = "auto" } }))
+    
+    local btn = win:add(GUI.Button.new({ text = "Click Me", h = 30 }))
+    btn:on("action", function()
+        GUI.Dialog.alert(gui, { title = "Alert", message = "Action triggered!" })
+    end)
+end
+```
+
+---
+
+## Running repository examples
+
+From the repository root:
 
 ```text
-love .                      gallery of all the widgets
-love . tutorial <name>      tutorial examples (examples/tutorial/)
-love . editor               text editor (examples/apps/text_editor.lua)
-love . picker               color picker (examples/apps/color_picker.lua)
-love . shader               node-based shader editor (examples/apps/shader_editor.lua)
-love . builder              visual UI builder (examples/apps/ui_builder.lua)
-love . --test               test suite
-love . --bench              benchmark
+love .                      # interactive widget showcase gallery
+love . tutorial <name>      # run tutorial app (e.g. counter, notepad, calculator)
+love . editor               # full-featured text editor application
+love . picker               # color picker application
+love . shader               # node-based visual shader editor
+love . builder              # visual UI layout builder with inspector
+love . --test               # run automated test suite
+love . --bench              # run layout and rendering benchmarks
 ```
+

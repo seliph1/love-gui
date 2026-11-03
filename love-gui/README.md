@@ -4,7 +4,7 @@ A GUI library for LÖVE2D (Lua/LuaJIT): draggable and resizable windows, more th
 
 Status: **1.0.1**, stable production release. All features are fully implemented, benchmarked, and covered by automated test suites (`love . --test`). Guidelines for AI agents working in this repository are available in `AGENTS.md` at the repository root; historical logs are archived in `archive/AGENTS.md`.
 
-**Where to start:** [getting started](docs/getting_started.md) → [tutorial](docs/tutorial.md) (11 ready programs) → [documentation index](docs/README.md).
+**Where to start:** [getting started](docs/guides/getting-started.md) → [tutorial](docs/tutorial.md) (11 ready programs) → [documentation portal](docs/README.md) → [API Reference](docs/api/index.md).
 
 ## Requirements
 
@@ -75,14 +75,14 @@ On Windows, use `lovec.exe` to see the tests' output in the terminal.
 - `gui.lua`, `init.lua` — entry point (`GUI.new`, exported widgets and layouts; `require("love-gui")`).
 - `core/` — `element.lua` (tree), `context.lua` (root and life cycle), `events.lua`, `input.lua`, `focus.lua`, `spatial.lua` (spatial index).
 - `render/` — `renderer.lua` (primitives, clipping, graphics state), `text.lua` (fonts and measurement), `theme.lua`/`style.lua` (themes and styles), `ninepatch.lua`, `animation.lua`, `icons.lua`, `debug.lua`, `stats.lua`, `markup.lua`.
-- `layout/` — engines `absolute`, `anchors`, `flex`, `grid` (`docs/layouts.md`).
-- `widgets/` — all the widgets (catalog in `docs/widgets.md`); `window/` — `WindowManager`, `Window`, title bar, buttons and grips.
-- `accessibility/` — shortcuts and Tab navigation (`docs/keyboard.md`); `syntax/` — `CodeEditor` lexers (`docs/syntax.md`).
-- `themes/` — `classic`, `dark`, `light`, `win98/`, `template/`, `moon/` (and optional packages with sprites; a local `cs2d/` stays out of git); see `CREDITS.md`.
+- `layout/` — engines `absolute`, `anchors`, `flex`, `grid` (`docs/guides/layouts.md`).
+- `widgets/` — all the widgets (catalog in `docs/api/index.md`); `window/` — `WindowManager`, `Window`, title bar, buttons and grips.
+- `accessibility/` — shortcuts, Tab navigation, gamepad and touch (`docs/guides/keyboard-gamepad-touch.md`).
+- `themes/` — `classic`, `dark`, `light`, `win98/`, `template/`, `moon/` (and optional packages with sprites; a local `cs2d/` stays out of git); see `CREDITS.md` and `docs/guides/theming-and-styling.md`.
 - `assets/` — fonts and icons (`fatcow`, `food`); `third-party/` — `input.lua` (InputField) and `bump.lua`; `meta/` — types for the editor.
 - `examples/` — `showcase.lua` (gallery), `tutorial/` (the tutorial's 11 programs) and `apps/` (text editor, color picker, shader editor, UI builder).
 - `testing/` — runner, assertions, `benchmark.lua` and the suites (list in `testing/init.lua`).
-- `docs/` — documentation (index in [docs/README.md](docs/README.md)): `getting_started`, `tutorial`, `faq`, `widgets`, `layouts`, `events`, `themes`, `keyboard`, `animation`, `syntax`, `editor`, `architecture`, `testing`, `performance`.
+- `docs/` — documentation wiki (portal in [docs/README.md](docs/README.md)): [Guides](docs/guides/getting-started.md), [Tutorial](docs/tutorial.md), [API Reference](docs/api/index.md).
 
 ## Input and events
 
@@ -95,7 +95,7 @@ b:on("keydown", function(ev) if ev.key == "return" then ev:stopPropagation() end
 gui:add(b)
 ```
 
-Events: `mousedown mouseup mousemove click contextmenu wheel mouseenter mouseleave keydown keyup textinput focus blur`. Element properties: `enabled`, `focusable`, `hittable`, `clipChildren`, `contextMenu`. Mouse capture: `el:captureMouse()` / `el:releaseMouse()`. Details in `docs/architecture.md`.
+Events: `mousedown mouseup mousemove click contextmenu wheel mouseenter mouseleave keydown keyup textinput focus blur`. Element properties: `enabled`, `focusable`, `hittable`, `clipChildren`, `contextMenu`. Mouse capture: `el:captureMouse()` / `el:releaseMouse()`. Details in `docs/guides/events-and-input.md`.
 
 ## Drawing
 
@@ -110,15 +110,15 @@ function Panel:drawSelf(r, x, y)
 end
 ```
 
-`clipChildren = true` clips the children to the element's bounds (nested). The GUI draws in global coordinates and does not use `love.graphics.translate/scale/rotate`. See `docs/architecture.md` (decisions 16–21) and `third-party/` (InputField and bump).
+`clipChildren = true` clips the children to the element's bounds (nested). The GUI draws in global coordinates and does not use `love.graphics.translate/scale/rotate`. See `docs/guides/architecture-lifecycle.md` and `third-party/` (InputField and bump).
 
 ## API reference
 
-A summary of the public API (version `1.0.1`). Each widget's fields are annotated in LuaCATS (`GUI.<Widget>Props`, see `docs/editor.md`) and the details are in `docs/widgets.md`. Common conventions:
+A summary of the public API (version `1.0.1`). Full documentation is available in the [API Reference](docs/api/index.md). Common conventions:
 
 - Constructors: `GUI.Widget.new({ ...props })` or, equivalently, `GUI.Widget({ ...props })`, with a table of properties. `x, y` are local to the parent and `w, h` is the outer box (border included).
 - Setters (`setText`, `setValue`, ...) invalidate the layout when they need to. Value ones accept `silent = true` so as not to fire the event.
-- Changes fire semantic events (`change`, `action`, `select`, ...), registered with `el:on(type, fn)` (`docs/events.md`).
+- Changes fire semantic events (`change`, `action`, `select`, ...), registered with `el:on(type, fn)` (`docs/guides/events-and-input.md`).
 
 ### The `GUI` module
 
@@ -250,7 +250,7 @@ local id = gui.keyboard:bind("ctrl+s", function(ev) save() end, { scope = win, r
 gui.keyboard:unbind(id)
 ```
 
-Tab and Shift+Tab walk through the elements with `focusable` (tree order, circular, bounded by `focusScope`). `tabStop = false` takes an element out of the order. See `docs/keyboard.md`.
+Tab and Shift+Tab walk through the elements with `focusable` (tree order, circular, bounded by `focusScope`). `tabStop = false` takes an element out of the order. See `docs/guides/keyboard-gamepad-touch.md`.
 
 ### Animations
 
@@ -258,11 +258,11 @@ Tab and Shift+Tab walk through the elements with `focusable` (tree order, circul
 el:animate({ x = 300, opacity = 0.5 }, { duration = 0.3, easing = "cubicOut", delay = 0, onComplete = fn })
 ```
 
-Easings: `linear`, `quadIn`, `quadOut`, `quadInOut`, `cubicOut`, `backOut`. Animations of destroyed elements are cancelled. See `docs/animation.md`.
+Easings: `linear`, `quadIn`, `quadOut`, `quadInOut`, `cubicOut`, `backOut`. Animations of destroyed elements are cancelled.
 
 ### Themes and styles
 
-`GUI.new({ theme = ... })`, `gui:setTheme(name)`, `GUI.registerTheme(name, def)`, `GUI.Theme.list()`. Theme colors and metrics are referenced by `"@token"` in styles (`bg = "@surface"`). Explicit `el.style` properties beat the theme style's (`el.styleName`). See `docs/themes.md`.
+`GUI.new({ theme = ... })`, `gui:setTheme(name)`, `GUI.registerTheme(name, def)`, `GUI.Theme.list()`. Theme colors and metrics are referenced by `"@token"` in styles (`bg = "@surface"`). Explicit `el.style` properties beat the theme style's (`el.styleName`). See `docs/guides/theming-and-styling.md`.
 
 ### Custom widgets
 
@@ -275,7 +275,7 @@ end
 local m = Meter:create({ w = 120, h = 12, value = 0.5 })
 ```
 
-Build subclasses with `Class:create(props)`: `Element.new` always creates a plain `Element`. The hooks are listed under "Element".
+Build subclasses with `Class:create(props)`: `Element.new` always creates a plain `Element`. The hooks are listed under "Element". See `docs/guides/custom-widgets.md`.
 
 ## Themes and windows
 
@@ -286,7 +286,7 @@ local win = gui:createWindow({ title = "Editor", x = 40, y = 40, w = 320, h = 22
 win:on("close", function(ev) --[[ ev:preventDefault() cancels ]] end)
 ```
 
-`GUI.Theme.list()` returns the available themes (packages with art only show up if the files are on disk). Details in [docs/themes.md](docs/themes.md) and [docs/widgets.md](docs/widgets.md#windows). In the gallery (`love .`), the picker in the top bar switches the theme.
+`GUI.Theme.list()` returns the available themes (packages with art only show up if the files are on disk). Details in [docs/guides/theming-and-styling.md](docs/guides/theming-and-styling.md) and [docs/guides/windows-and-docking.md](docs/guides/windows-and-docking.md). In the gallery (`love .`), the picker in the top bar switches the theme.
 
 ## License
 
