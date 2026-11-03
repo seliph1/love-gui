@@ -124,7 +124,7 @@ local layout = {
 ---@field registerTheme fun(name: string, def: GUI.ThemeDefinition|GUI.Theme)
 local GUI = {
     layout = layout,
-    _VERSION = "0.0.1",
+    _VERSION = "1.0.0",
     Element = Element,
     DragDrop = DragDrop,
     DSL = DSL,

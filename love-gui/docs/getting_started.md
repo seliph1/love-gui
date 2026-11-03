@@ -152,8 +152,7 @@ does not show up in the list.
 
 ## Version
 
-`GUI._VERSION` reports the version (`0.0.1`). The project follows SemVer, but while it is `0.x` the public
-API may change between versions: check `CHANGELOG.md` when updating.
+`GUI._VERSION` reports the version (`1.0.0`). The project follows SemVer: check `CHANGELOG.md` when updating.
 
 ## Next steps
 

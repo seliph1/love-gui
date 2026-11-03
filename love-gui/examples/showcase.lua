@@ -356,7 +356,7 @@ function Showcase.build(gui)
         -- Seed initial badges
         spawnBadge({ text = "LÖVE 12", kind = "primary" })
         spawnBadge({ text = "Interactive", kind = "success", dot = true })
-        spawnBadge({ text = "v0.0.1", kind = "info", variant = "subtle" })
+        spawnBadge({ text = "v1.0.0", kind = "info", variant = "subtle" })
         spawnBadge({ text = "Dismissible", kind = "warning", variant = "outline" })
 
         -- Controls row
