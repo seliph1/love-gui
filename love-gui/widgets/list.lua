@@ -8,19 +8,28 @@ local prefix = (...):match("^(.*)%.[^.]+$")
 local RowView = require(prefix .. ".rows")
 local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
+local Icons = require(base .. ".render.icons")
 
 ---Properties of `GUI.List.new`.
 ---@class GUI.ListProps : GUI.RowViewProps
 ---@field items? (string|table)[]       # strings or `{ text = "...", enabled = false, ... }`
 ---@field getText? fun(item: any): any
+---@field getIcon? fun(item: any): string|nil
 ---@field renderItem? fun(r: GUI.Renderer, item: any, i: integer, x: number, y: number, w: number, h: number, fg: GUI.Color)
+---@field onIconClick? fun(self: GUI.List, item: any, i: integer, ev: table): boolean?
+---@field onItemIconClick? fun(self: GUI.List, item: any, i: integer, ev: table): boolean?
+---@field selectOnIconClick? boolean
 
 ---Scrollable (virtualized) list with single or multiple selection.
 ---@class GUI.List : GUI.RowView
 ---@field new fun(props?: GUI.ListProps): GUI.List
 ---@field items (string|table)[]
 ---@field getText fun(item: any): any|nil
+---@field getIcon fun(item: any): string|nil|nil
 ---@field renderItem fun(r: GUI.Renderer, item: any, i: integer, x: number, y: number, w: number, h: number, fg: GUI.Color)|nil
+---@field onIconClick? fun(self: GUI.List, item: any, i: integer, ev: table): boolean?
+---@field onItemIconClick? fun(self: GUI.List, item: any, i: integer, ev: table): boolean?
+---@field selectOnIconClick? boolean
 local List = RowView:extend()
 List.styleName = "list"
 List.defaultW, List.defaultH = 150, 120
@@ -28,6 +37,7 @@ List.defaultW, List.defaultH = 150, 120
 function List:create(props)
     local el = RowView.create(self, props)
     el.items = el.items or {}
+    if el.reorderable == nil then el.reorderable = true end
     return el
 end
 
@@ -123,6 +133,86 @@ end
 function List:rowDragData(i)
     local item = self.items[i]
     return item, self:getItemText(item), self:getItemIcon(item)
+end
+
+--- Returns the local bounding box `(x, y, w, h)` of the icon for row `i`, or nil if row has no icon.
+---@param i integer
+---@return number|nil x
+---@return number|nil y
+---@return number|nil w
+---@return number|nil h
+function List:getItemIconBounds(i)
+    local item = self.items[i]
+    if not item then return nil end
+    local icon = self:getItemIcon(item)
+    if not icon then return nil end
+    local is = Icons.size(icon)
+    if is == 0 then is = self:getStyle("iconSize", 16) end
+    local pad = self:getStyle("padding", 6)
+    local hh = self:headerHeight()
+    local rh = self:getRowHeight()
+    local x = pad - self.scrollX
+    local y = hh + (i - 1) * rh - self.scroll + (rh - is) / 2
+    return x, y, is, is
+end
+
+--- Checks whether local coordinates `(lx, ly)` hit row `i`'s icon.
+---@param i integer
+---@param lx number
+---@param ly number
+---@return boolean
+function List:isIconHit(i, lx, ly)
+    local ix, iy, iw, ih = self:getItemIconBounds(i)
+    if not ix then return false end
+    local m = 2
+    return lx >= ix - m and lx <= ix + iw + m and ly >= iy - m and ly <= iy + ih + m
+end
+
+function List:onRowMouseDown(i, ev)
+    if self:isIconHit(i, ev.lx, ev.ly) then
+        local item = self.items[i]
+        local icon = self:getItemIcon(item)
+        local evData = {
+            target = self,
+            item = item,
+            index = i,
+            icon = icon,
+            button = ev.button,
+            lx = ev.lx,
+            ly = ev.ly,
+            x = ev.x,
+            y = ev.y,
+        }
+        local handled = false
+        local resItem, resList
+        if type(item) == "table" and type(item.onIconClick) == "function" then
+            resItem = item.onIconClick(item, i, self, evData)
+            handled = true
+        elseif type(item) == "table" and type(item.onClickIcon) == "function" then
+            resItem = item.onClickIcon(item, i, self, evData)
+            handled = true
+        end
+        if type(self.onIconClick) == "function" then
+            resList = self:onIconClick(item, i, evData)
+            handled = true
+        elseif type(self.onItemIconClick) == "function" then
+            resList = self:onItemIconClick(item, i, evData)
+            handled = true
+        end
+        local iconEv = self:emit("iconclick", evData)
+        local hasListeners = self._listeners and self._listeners.iconclick and #self._listeners.iconclick > 0
+        if iconEv.defaultPrevented or handled or hasListeners then
+            local ctx = self:getContext()
+            if ctx and ctx.dnd and ctx.dnd.pending and ctx.dnd.pending.source == self then
+                ctx.dnd.pending = nil
+            end
+            if resItem == false or resList == false or self.selectOnIconClick == true then
+                return false
+            end
+            return true
+        end
+    end
+    return false
 end
 
 function List:drawRow(r, i, x, y, w, h, fg)

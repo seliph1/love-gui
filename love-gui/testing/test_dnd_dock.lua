@@ -293,6 +293,95 @@ T["dnd: reordenação de linhas em Table"] = function()
     A.eq(tbl.rows[3].name, "Bruno")
 end
 
+T["dnd: reordenação de nós em Tree"] = function()
+    local ctx = newCtx()
+    local tree = GUI.Tree.new({
+        x = 10, y = 10, w = 200, h = 180,
+        nodes = {
+            { text = "Root 1", children = { { text = "Child 1.1" }, { text = "Child 1.2" } } },
+            { text = "Root 2" },
+            { text = "Root 3" },
+        },
+    })
+    ctx:add(tree)
+    ctx:update(0)
+
+    -- Por padrão Root 1 não está expandido, então linhas visíveis:
+    -- 1: Root 1, 2: Root 2, 3: Root 3
+    A.eq(tree:rowCount(), 3)
+
+    local rh = tree:getRowHeight()
+    -- Reordena Root 3 para antes de Root 1 (arrasta linha 3 para o topo da linha 1)
+    press(ctx, 50, 10 + math.floor(rh * 2.5))
+    move(ctx, 50, 10 + math.floor(rh * 0.1))
+    ctx:draw()
+    release(ctx, 50, 10 + math.floor(rh * 0.1))
+
+    A.eq(tree.nodes[1].text, "Root 3")
+    A.eq(tree.nodes[2].text, "Root 1")
+    A.eq(tree.nodes[3].text, "Root 2")
+
+    -- Expande Root 1
+    tree:expand(tree.nodes[2])
+    A.eq(tree:rowCount(), 5)
+    -- Linhas visíveis:
+    -- 1: Root 3
+    -- 2: Root 1
+    -- 3: Child 1.1
+    -- 4: Child 1.2
+    -- 5: Root 2
+
+    -- Arrasta Child 1.2 (linha 4) para antes de Child 1.1 (linha 3, topo)
+    press(ctx, 50, 10 + math.floor(rh * 3.5))
+    move(ctx, 50, 10 + math.floor(rh * 2.1))
+    ctx:draw()
+    release(ctx, 50, 10 + math.floor(rh * 2.1))
+
+    A.eq(tree.nodes[2].children[1].text, "Child 1.2")
+    A.eq(tree.nodes[2].children[2].text, "Child 1.1")
+
+    -- Move Root 2 (linha 5) para dentro de Root 3 (linha 1, meio da linha)
+    press(ctx, 50, 10 + math.floor(rh * 4.5))
+    move(ctx, 50, 10 + math.floor(rh * 0.5))
+    ctx:draw()
+    release(ctx, 50, 10 + math.floor(rh * 0.5))
+
+    A.eq(#tree.nodes, 2)
+    A.truthy(tree.nodes[1].expanded)
+    A.eq(tree.nodes[1].children[1].text, "Root 2")
+
+    -- Não permite soltar Root 1 em um de seus próprios descendentes
+    -- Root 1 é agora linha 3, Child 1.2 é linha 4
+    local child12 = tree.nodes[2].children[1]
+    local childCountBefore = child12.children and #child12.children or 0
+    press(ctx, 50, 10 + math.floor(rh * 2.5)) -- Root 1
+    move(ctx, 50, 10 + math.floor(rh * 3.5)) -- Child 1.2 (meio)
+    A.falsy(ctx.dnd.active.validTarget, "não deve aceitar drop em descendente")
+    release(ctx, 50, 10 + math.floor(rh * 3.5))
+    A.eq(child12.children and #child12.children or 0, childCountBefore)
+end
+
+T["dnd: reordenação em List respeita reorderable = false"] = function()
+    local ctx = newCtx()
+    local list = GUI.List.new({
+        x = 10, y = 10, w = 150, h = 100,
+        reorderable = false,
+        items = { "A", "B", "C" },
+    })
+    ctx:add(list)
+    ctx:update(0)
+
+    local rh = list:getRowHeight()
+    press(ctx, 30, 10 + math.floor(rh * 0.5))
+    move(ctx, 30, 10 + math.floor(rh * 2.5))
+    A.falsy(ctx.dnd:isActive(), "com reorderable=false não deve iniciar drag")
+    release(ctx, 30, 10 + math.floor(rh * 2.5))
+
+    A.eq(list.items[1], "A")
+    A.eq(list.items[2], "B")
+    A.eq(list.items[3], "C")
+end
+
 ---------------------------------------------------------------------------
 -- 2. love.filedropped & love.directorydropped integration
 ---------------------------------------------------------------------------

@@ -195,7 +195,7 @@ function FileDialog.show(gui, opts)
     local up = pathRow:add(Button.new({ text = "Up", layoutProps = { width = 64 } }))
     local pathInput = pathRow:add(TextInput.new({ layoutProps = { grow = 1 } }))
 
-    local list = win:add(List.new({ layoutProps = { grow = 1 } }))
+    local list = win:add(List.new({ layoutProps = { grow = 1 }, reorderable = false }))
     local message = win:add(Label.new({ text = "", layoutProps = AUTO, style = { fg = "@textDisabled" } }))
 
     local nameInput

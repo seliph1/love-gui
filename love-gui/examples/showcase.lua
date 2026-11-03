@@ -658,15 +658,16 @@ function Showcase.build(gui)
     do
         local p = page("Lists and data", "Fixed-height row widgets with virtualization: only the visible rows are drawn.")
 
-        local c = card(p, "List", "Multiple selection (Ctrl/Shift/Ctrl+A) with 100 thousand items. Double-click or Enter activates.")
+        local c = card(p, "List", "Multiple selection (Ctrl/Shift/Ctrl+A); drag items to reorder. Double-click or Enter activates.")
         local items = {}
         for i = 1, 100000 do items[i] = "Item " .. i end
         items[3] = { text = "Item 3 (disabled)", enabled = false }
         local list = c:add(GUI.List.new({ items = items, multiple = true, layoutProps = { height = 150 } }))
         list:on("change", function(ev) say(#ev.indices .. " items selected") end)
         list:on("activate", function(ev) say("Activated:" .. tostring(list:getItem(ev.index))) end)
+        list:on("rowmove", function(ev) say("List item moved: " .. ev.from .. " → " .. ev.to) end)
 
-        c = card(p, "Tree", "Right/left arrows expand and collapse; selection is per node.")
+        c = card(p, "Tree", "Right/left arrows expand/collapse; drag to reorder or nest nodes; selection is per node.")
         local tree = c:add(GUI.Tree.new({ layoutProps = { height = 160 }, nodes = {
             { text = "love-gui", expanded = true, children = {
                 { text = "core", expanded = true, children = { { text = "element.lua" }, { text = "input.lua" } } },
@@ -676,6 +677,7 @@ function Showcase.build(gui)
             { text = "main.lua" },
         } }))
         tree:on("change", function() local n = tree:getSelectedNode(); if n then say("Node:" .. n.text) end end)
+        tree:on("nodemove", function(ev) say("Tree moved: " .. tostring(ev.node.text) .. " (row " .. tostring(ev.from) .. " → " .. tostring(ev.to) .. ")") end)
 
         c = card(p, "Table", "Click the header to sort (50 thousand rows).")
         local rows, cities = {}, { "Rio", "Lima", "Oslo", "Kyoto" }
@@ -1131,16 +1133,22 @@ function Showcase.build(gui)
         tabs:addTab("Locked", nil, nil, "lock")
         tabs:setTabEnabled(4, false)
 
-        c = card(p, "List, Tree and Table", "List: item.icon or getIcon; Tree: node.icon; Table: col.icon(row) and headerIcon.")
+        c = card(p, "List, Tree and Table", "List: item.icon or getIcon (click icons for callbacks); Tree: node.icon; Table: col.icon(row) and headerIcon.")
         r = row(c, 12)
         r.layoutProps = { height = 170 }
-        r:add(GUI.List.new({ layoutProps = { width = 130, height = 160 }, items = {
+        local iconList = r:add(GUI.List.new({ layoutProps = { width = 130, height = 160 }, items = {
             { text = "Documents", icon = "folder" }, { text = "Images", icon = "picture" },
             { text = "Music", icon = "music" }, { text = "Videos", icon = "film" }, { text = "No icon" } } }))
-        r:add(GUI.Tree.new({ layoutProps = { width = 170, height = 160 }, nodes = {
+        iconList:on("iconclick", function(ev)
+            say("Clicked list icon '" .. tostring(ev.icon) .. "' on item " .. tostring(ev.index) .. " (" .. tostring(ev.item.text) .. ")")
+        end)
+        local iconTree = r:add(GUI.Tree.new({ layoutProps = { width = 170, height = 160 }, nodes = {
             { text = "project", icon = "folder", expanded = true, children = {
                 { text = "main.lua", icon = "page_white_code" }, { text = "leia-me.txt", icon = "page_white_text" },
                 { text = "assets", icon = "folder", children = { { text = "logo.png", icon = "picture" } } } } } } }))
+        iconTree:on("iconclick", function(ev)
+            say("Clicked tree icon '" .. tostring(ev.icon) .. "' on node '" .. tostring(ev.node.text) .. "'")
+        end)
         r:add(GUI.Table.new({ layoutProps = { width = 260, height = 160 },
             columns = {
                 { title = "Item", key = "name", width = 140, headerIcon = "tag",

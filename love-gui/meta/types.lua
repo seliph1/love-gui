@@ -37,7 +37,7 @@
 ---| "dragstart" | "dragmove" | "dragenter" | "dragover" | "dragleave" | "drop" | "dragend"
 ---| "action" | "change" | "submit" | "activate" | "toggle" | "select" | "close" | "sort"
 ---| "scroll" | "statechange" | "outsideclick" | "dismiss" | "deactivate"
----| "tabmove" | "rowmove" | "dock" | "undock" | "dockchange"
+---| "tabmove" | "rowmove" | "nodemove" | "iconclick" | "dock" | "undock" | "dockchange"
 ---| string
 
 ---@alias GUI.ContextMenuSpec GUI.MenuItem[]|GUI.Menu|false|fun(el: GUI.Element, x: number, y: number): (GUI.MenuItem[]|GUI.Menu|nil)

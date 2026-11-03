@@ -224,6 +224,63 @@ T["list: desativada ignora mouse e teclado"] = function()
     A.eq(list:getSelectedIndex(), nil)
 end
 
+T["list: clique no ícone dispara callbacks e evento iconclick"] = function()
+    local ctx = newCtx()
+    local clickedItem, clickedList, clickedEvent = nil, nil, nil
+    local items = {
+        {
+            text = "Doc",
+            icon = "folder",
+            onIconClick = function(item, i, list, ev)
+                clickedItem = { item = item, index = i }
+            end,
+        },
+        { text = "Sem icone" },
+        { text = "Foto", icon = "picture" },
+    }
+    local list = ctx:add(GUI.List.new({
+        x = 0, y = 0, w = 200, h = 100,
+        items = items,
+        onIconClick = function(self, item, i, ev)
+            clickedList = { item = item, index = i }
+        end,
+    }))
+    list:on("iconclick", function(ev)
+        clickedEvent = ev
+    end)
+    ctx:update(0)
+
+    -- Item 1 tem ícone "folder"
+    local ix, iy, iw, ih = list:getItemIconBounds(1)
+    A.truthy(ix ~= nil and iw > 0)
+    A.truthy(list:isIconHit(1, ix + 2, iy + 2))
+    A.falsy(list:isIconHit(1, ix + iw + 20, iy + 2))
+
+    -- Clica exatamente no ícone do item 1
+    click(ctx, ix + 4, iy + 4)
+    A.truthy(clickedItem ~= nil and clickedItem.index == 1)
+    A.truthy(clickedList ~= nil and clickedList.index == 1)
+    A.truthy(clickedEvent ~= nil and clickedEvent.index == 1 and clickedEvent.icon == "folder")
+    A.eq(list:getSelectedIndex(), nil, "clique no ícone tratado não deve selecionar o item por padrão")
+
+    -- Clica no texto do item 1 (fora do ícone): deve selecionar
+    click(ctx, ix + iw + 30, iy + 4)
+    A.eq(list:getSelectedIndex(), 1, "clique no texto seleciona a linha")
+
+    -- Clica no ícone do item 3 (que só tem handler na lista e no evento)
+    local ix3, iy3 = list:getItemIconBounds(3)
+    click(ctx, ix3 + 4, iy3 + 4)
+    A.truthy(clickedList ~= nil and clickedList.index == 3)
+    A.truthy(clickedEvent ~= nil and clickedEvent.index == 3 and clickedEvent.icon == "picture")
+    -- A seleção não mudou para 3 porque o ícone foi tratado
+    A.eq(list:getSelectedIndex(), 1)
+
+    -- Teste selectOnIconClick = true
+    list.selectOnIconClick = true
+    click(ctx, ix3 + 4, iy3 + 4)
+    A.eq(list:getSelectedIndex(), 3, "com selectOnIconClick=true, a linha também é selecionada")
+end
+
 -- ListView ------------------------------------------------------------------
 
 T["listview: rola widgets arbitrários e o hit-test acompanha"] = function()
@@ -336,6 +393,89 @@ T["tree: desenha só as linhas visíveis"] = function()
     ctx:draw()
     A.truthy(H.countCalls(g, "printf") <= 20)
     A.truthy(tree.scrollbar.visible)
+end
+
+T["tree: clique no ícone do nó dispara callbacks e evento iconclick"] = function()
+    local ctx = newCtx()
+    local nodeClicked, treeClicked, eventClicked = nil, nil, nil
+    local nodeA = {
+        text = "Pasta",
+        icon = "folder",
+        onIconClick = function(n, i, t, ev)
+            nodeClicked = n
+        end,
+    }
+    local nodeB = { text = "Arquivo", icon = "file" }
+    local tree = ctx:add(GUI.Tree.new({
+        x = 0, y = 0, w = 200, h = 100,
+        nodes = { nodeA, nodeB },
+        onIconClick = function(self, n, i, ev)
+            treeClicked = n
+        end,
+    }))
+    tree:on("iconclick", function(ev)
+        eventClicked = ev
+    end)
+    ctx:update(0)
+
+    local ix, iy, iw, ih = tree:getNodeIconBounds(1)
+    A.truthy(ix ~= nil and iw > 0)
+    A.truthy(tree:isIconHit(1, ix + 2, iy + 2))
+
+    -- Clica no ícone do nó A
+    click(ctx, ix + 4, iy + 4)
+    A.eq(nodeClicked, nodeA)
+    A.eq(treeClicked, nodeA)
+    A.truthy(eventClicked ~= nil and eventClicked.icon == "folder")
+    A.eq(tree:getSelectedIndex(), nil, "clique no ícone não seleciona por padrão")
+
+    -- Clica no texto do nó A: deve selecionar
+    click(ctx, ix + iw + 30, iy + 4)
+    A.eq(tree:getSelectedNode(), nodeA)
+end
+
+T["tree: moveNode e moveRow programáticos reordenam e disparam eventos"] = function()
+    local ctx = newCtx()
+    local child1 = { text = "C1" }
+    local child2 = { text = "C2" }
+    local parent1 = { text = "P1", expanded = true, children = { child1, child2 } }
+    local parent2 = { text = "P2" }
+    local tree = ctx:add(GUI.Tree.new({
+        x = 0, y = 0, w = 200, h = 100,
+        nodes = { parent1, parent2 },
+    }))
+    ctx:update(0)
+
+    local nodeMoveEv, rowMoveEv = nil, nil
+    tree:on("nodemove", function(ev) nodeMoveEv = ev end)
+    tree:on("rowmove", function(ev) rowMoveEv = ev end)
+
+    -- Move child2 para o início dos filhos de parent1
+    local ok = tree:moveNode(child2, parent1, 1)
+    A.truthy(ok)
+    A.eq(parent1.children[1], child2)
+    A.eq(parent1.children[2], child1)
+    A.truthy(nodeMoveEv ~= nil and nodeMoveEv.node == child2)
+    A.truthy(rowMoveEv ~= nil and rowMoveEv.node == child2)
+
+    -- Move child1 para dentro de parent2
+    ok = tree:moveNode(child1, parent2, 1)
+    A.truthy(ok)
+    A.truthy(parent2.expanded)
+    A.eq(parent2.children[1], child1)
+    A.eq(#parent1.children, 1)
+
+    -- moveRow
+    -- Visible rows agora:
+    -- 1: P1
+    -- 2: C2
+    -- 3: P2
+    -- 4: C1
+    A.eq(tree:rowCount(), 4)
+    ok = tree:moveRow(1, 3) -- P1 vai após P2
+    A.truthy(ok)
+    A.eq(tree.nodes[1], parent2)
+    A.eq(tree.nodes[2], parent1)
 end
 
 -- Table ---------------------------------------------------------------------

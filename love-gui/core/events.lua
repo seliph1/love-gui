@@ -76,6 +76,8 @@ local Events = {}
 ---@field file? love.DroppedFile|table|string # `filedrop` (`love.filedropped`)
 ---@field path? string                   # `filedrop` / `directorydrop`
 ---@field side? GUI.DockSide             # `dock` of Window
+---@field icon? string                   # "iconclick" of List/Tree
+---@field parent? table                  # "nodemove" of Tree
 local Event = {}
 Event.__index = Event
 
