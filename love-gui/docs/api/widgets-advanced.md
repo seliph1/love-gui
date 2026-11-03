@@ -5,6 +5,7 @@ This document covers high-level specialized widgets:
 - [`GUI.Syntax`](#guisyntax) — Syntax lexers and tokenizer registration
 - [`GUI.Markdown`](#guimarkdown) — Document viewer rendering GitHub Flavored Markdown
 - [`GUI.RichText`](#guirichtext) — Formatted text block with BBCode tags
+- [`GUI.Canvas`](#guicanvas) — Free-form drawing area with pan, zoom, and coordinate transforms
 - [`GUI.GraphEditor`](#guigrapheditor) — Node graph editor with bezier connection cables
 - [`GUI.Console`](#guiconsole) — In-game developer console with command evaluation
 - [`GUI.Dialog`](#guidialog) — Modal message dialogs (`alert`, `confirm`, `prompt`, `show`)
@@ -109,6 +110,73 @@ Formatted text block rendering text styled with BBCode formatting tags: `[b]bold
 |---|---|---|---|
 | `text` | `string` | `""` | BBCode formatted text. |
 | `wrap` | `boolean` | `true` | Wraps text at element boundary. |
+
+---
+
+## `GUI.Canvas`
+
+A versatile custom drawing surface and viewport with coordinate translation, pan, zoom, transparency checkerboard, and mouse/touch event forwarding.
+
+### Constructor Props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `onDraw` | `fun(self, r, w, h)` | `nil` | Drawing callback function. Receives the `Renderer` and container dimensions. |
+| `onUpdate` | `fun(self, dt)` | `nil` | Per-frame update hook. |
+| `useCanvas` | `boolean` | `false` | When `true`, caches drawing into an internal `love.graphics.Canvas` and only re-renders on `redraw()`. |
+| `clearColor` | `table` | `nil` | Background clear color `{ r, g, b, a }`. |
+| `checkerboard` | `boolean` | `false` | Draws a pixel transparency checkerboard grid behind content. |
+| `checkerSize` | `number` | `8` | Size of checker squares in pixels. |
+| `clip` | `boolean` | `true` | Scissor clips drawing to the widget bounds. |
+| `zoomable` | `boolean` | `false` | Enables mouse wheel zoom and `+` / `-` keys. |
+| `zoom` | `number` | `1.0` | Initial zoom magnification scale. |
+| `minZoom` | `number` | `0.1` | Minimum allowed zoom level. |
+| `maxZoom` | `number` | `10.0` | Maximum allowed zoom level. |
+| `zoomStep` | `number` | `1.15` | Zoom multiplier factor per mouse wheel tick. |
+| `pannable` | `boolean` | `false` | Enables viewport translation/panning. |
+| `panX`, `panY` | `number` | `0, 0` | Viewport translation offset in pixels. |
+| `panButton` | `integer` | `3` | Mouse button used for dragging viewport (3 = middle mouse button). |
+| `dragPan` | `boolean` | `true` | Enables click-and-drag panning. Holding Space + Left Click also pans. |
+
+### Methods
+
+| Method | Signature | Description |
+|---|---|---|
+| `toWorld(lx, ly)` | `(lx, ly) -> wx, wy` | Converts widget local coordinates to canvas world coordinates. |
+| `worldToLocal(wx, wy)` | `(wx, wy) -> lx, ly` | Converts canvas world coordinates to widget local coordinates. |
+| `globalToWorld(gx, gy)` | `(gx, gy) -> wx, wy` | Converts global window screen coordinates to canvas world coordinates. |
+| `worldToGlobal(wx, wy)` | `(wx, wy) -> gx, gy` | Converts canvas world coordinates to global window screen coordinates. |
+| `setZoom(zoom, ax?, ay?)` | `(zoom, ax?, ay?)` | Sets zoom level, optionally anchored at a local point. |
+| `zoomAt(factor, ax?, ay?)` | `(factor, ax?, ay?)` | Multiplies zoom by a factor anchored at `(ax, ay)`. |
+| `setPan(panX, panY)` | `(panX, panY)` | Sets pan translation offset. |
+| `centerOn(wx, wy)` | `(wx, wy)` | Centers viewport on world coordinates `(wx, wy)`. |
+| `resetView()` | `()` | Resets zoom to 1.0 and pan to (0, 0). |
+| `redraw()` | `()` | Marks cached canvas dirty for redrawing when `useCanvas = true`. |
+
+### Events Emitted
+
+| Event | Payload | Description |
+|---|---|---|
+| `"canvasdown"` | `{ lx, ly, wx, wy, button, istouch }` | Mouse button pressed over canvas. |
+| `"canvasup"` | `{ lx, ly, wx, wy, button, istouch }` | Mouse button released. |
+| `"canvasmove"` | `{ lx, ly, wx, wy, dx, dy, istouch }` | Mouse moved over canvas. |
+| `"canvaswheel"` | `{ dx, dy, zoom, wx, wy }` | Mouse wheel scrolled. |
+| `"canvaszoom"` | `{ zoom, panX, panY }` | Zoom level changed. |
+| `"canvaspan"` | `{ panX, panY }` | Pan offset changed. |
+
+### Example
+
+```lua
+local canvas = GUI.Canvas.new({
+    w = 400, h = 300,
+    checkerboard = true,
+    zoomable = true,
+    pannable = true,
+    onDraw = function(self, r, w, h)
+        r:rect(10, 10, 100, 100, { 0.2, 0.6, 1, 1 })
+    end
+})
+```
 
 ---
 

@@ -332,6 +332,10 @@ end
 function Gamepad:gamepadaxis(joystick, axis, value)
     if not self.enabled then return false end
 
+    local target = targetElement(self.ctx)
+    local ev = Events.emit("gamepadaxis", target, { axis = axis, value = value, joystick = joystick })
+    if ev.stopped or ev.defaultPrevented then return true end
+
     if axis == "leftx" then
         self._axisX = value
     elseif axis == "lefty" then

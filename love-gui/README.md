@@ -195,6 +195,7 @@ Main properties (besides `Element`'s), methods and events of each widget.
 | `Badge` | `text`, `count`, `maxCount`, `kind`, `variant`, `dot`, `pill`, `closable`, `icon` | `setText`, `setCount`, `setKind`, `setVariant` | `close`, `action` |
 | `Separator` | `vertical`, `thickness` | — | — |
 | `Button` | `text`, `align`, `icon`, `iconPosition`, `iconSize` | `setText`, `setIcon` | `action` |
+| `ImageButton` | `image`, `quad`, `images`, `quads`, `tints`, `tint`, `toggle`, `checked`, `text`, `textPosition`, `transparent`, `padding` | `setImage`, `setQuad`, `setChecked(v, silent)`, `toggleState`, `setText` | `action` (`ev.checked`), `change` (`ev.value`) |
 | `Checkbox`, `Radio`, `Toggle` | `text`, `icon`, `checked`; `Radio`: `group` | `setChecked(v, silent)`, `toggle`, `setText`, `setIcon` | `change` (`ev.value`) |
 | `Slider` | `value`, `min`, `max`, `step` | `setValue(v, silent)`, `getFraction` | `change` |
 | `ProgressBar` | `value`, `min`, `max`, `lerp` | `setValue`, `setLerp`, `getFraction` | — |
@@ -211,6 +212,7 @@ Main properties (besides `Element`'s), methods and events of each widget.
 | `ListView` | `gap`, `padding` (scrollable container of any widgets) | `add` (inherited) | `scroll` |
 | `Tabs` | `tabHeight`, `closable` | `addTab(title, content, index?, icon?)`, `removeTab`, `select`, `getSelected`, `getContent`, `setTitle`, `setTabIcon`, `setTabEnabled`, `closeTab` | `change`, `tabclose` |
 | `Menu` | `items` (`{ text, shortcut, action, separator, enabled, checked, items }`), `minWidth`, `maxHeight` | `GUI.Menu.show(gui, items, x, y)`, `close` | `select`, `close` |
+| `RadialMenu` | `items`, `innerRadius`, `outerRadius`, `startAngle`, `sweep`, `sliceGap`, `centerText`, `centerAction`, `closeOnSelect` | `GUI.RadialMenu.show(gui, items, x, y, props)`, `popup(gui, x, y)`, `close`, `selectItem(i)`, `getSlice(i)` | `select`, `change`, `close` |
 | `MenuBar` | `menus` | `setMenus`, `openByMnemonic(key)`, `isOpen`, `close` | `open`, `close` |
 | `Accordion` | `multiple`, `collapsible`, `duration`, `gap` | `addSection(title, content, opts?)`, `setOpen(i, open, animated?)`, `toggle`, `expandAll`, `collapseAll`, `removeSection` | `toggle` |
 | `Toolbar` | `items`, `overflow`, `itemHeight` | `addItem`, `removeItem`, `setItems`, `getItem`, `setChecked`, `setItemEnabled` | `action`, `change` |
@@ -220,6 +222,7 @@ Main properties (besides `Element`'s), methods and events of each widget.
 | `Carousel` | `autoplay`, `interval`, `loop`, `pauseOnHover`, `indicators`, `arrows` | `select(i, animated?)`, `next`, `prev`, `pause` | `change` |
 | `LogView` | `maxLines`, `autoScroll`, `showTime` | — | `log` |
 | `Console` | like `LogView`, plus `prompt`, `maxHistory`, `echo` | `register(name, fn, help)`, `GUI.Console.window(gui, props)` | `command` |
+| `Canvas` | `onDraw`, `onUpdate`, `useCanvas`, `clearColor`, `checkerboard`, `zoomable`, `pannable`, `zoom`, `panX`, `panY` | `toWorld`, `worldToLocal`, `globalToWorld`, `worldToGlobal`, `setZoom`, `setPan`, `centerOn`, `resetView`, `redraw` | `canvasdown`, `canvasup`, `canvasmove`, `canvaswheel`, `canvaszoom`, `canvaspan` |
 | `GraphEditor` | `gridSize`, `snap`, `minZoom`, `maxZoom`, `allowCycles`, `readOnly`, `types`, `compatible` | nodes and links as data (`docs/widgets.md`) | `connect`, `disconnect`, `select`, `nodeadd`, `nodemove`, `noderemove`, `linkrelease` |
 | `GUI.Dialog.confirm / alert / prompt / show(gui, opts)` | `title`, `message`, `confirmText`, `cancelText`, `danger`, `validate`, `buttons`, `onConfirm`, `onCancel`, `onSubmit`, `onResult` | returns the dialog's `Window` | `result` (on the window) |
 | `GUI.FileDialog.show(gui, opts)` | `mode` (`open`, `save`, `directory`), `title`, `dir`, `name`, `filters`, `fs`, `confirmOverwrite`, `showHidden`, `onSelect(path)`, `onCancel()` | returns the dialog's `Window` | — |

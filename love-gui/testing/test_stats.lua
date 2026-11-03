@@ -22,6 +22,7 @@ T["stats: sem janela fechada os valores ficam em zero"] = function()
 end
 
 T["stats: alocação soma só aumentos de memória"] = function()
+    collectgarbage("collect")
     local s = Stats.new({ interval = 0.1 })
     local keep = {}
     for i = 1, 2000 do keep[i] = { i } end -- allocates a lot between two ticks

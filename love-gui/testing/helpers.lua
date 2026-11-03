@@ -23,6 +23,8 @@ function H.fakeGfx()
     function g.rectangle(...) log("rectangle", ...) end
     function g.line(...) log("line", ...) end
     function g.circle(...) log("circle", ...) end
+    function g.polygon(...) log("polygon", ...) end
+    function g.arc(...) log("arc", ...) end
     function g.print(...) log("print", ...) end
     function g.printf(...) log("printf", ...) end
     function g.draw(...) log("draw", ...) end
@@ -30,6 +32,7 @@ function H.fakeGfx()
         return {
             getWidth = function(_, s) return #s * 10 end,
             getHeight = function() return 10 end,
+            getBaseline = function() return 8 end,
             getLineHeight = function() return 1 end,
             setFallbacks = function(self, ...) self.fallbacks = { ... } end,
             getWrap = function(_, s, limit)

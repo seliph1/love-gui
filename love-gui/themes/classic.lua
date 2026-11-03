@@ -62,6 +62,28 @@ return {
             focused = { borderColor = "@focus" },
             disabled = { bg = "@button" },
         },
+        imagebutton = {
+            extends = "button",
+            padding = 4,
+            checked = { bg = "@accent" },
+        },
+        canvas = {
+            bg = "@surface",
+            borderWidth = "@borderWidth",
+            borderColor = "@border",
+            focused = { borderColor = "@focus" },
+        },
+        radialmenu = {
+            bg = "@surface",
+            slice = "@button",
+            sliceHover = "@buttonHover",
+            sliceActive = "@accent",
+            border = "@border",
+            centerBg = "@surfaceAlt",
+            text = "@text",
+            textHover = "@text",
+            textActive = "@accentText",
+        },
         input = {
             bg = "@surfaceAlt",
             borderWidth = "@borderWidth",

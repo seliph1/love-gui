@@ -256,6 +256,24 @@ function Showcase.build(gui)
         local tip = r:add(GUI.Button.new(autoW({ text = "With tooltip" })))
         GUI.Tooltip.attach(tip, "Hover over the button")
 
+        c = card(p, "ImageButton", "Buttons displaying Image/Quad with state support, toggle behavior, labels and tints.")
+        r = row(c, 14)
+        local potRed = Samples.potion("red")
+        local sword = Samples.sword()
+        local shield = Samples.shield()
+        local potBlue = Samples.potion("blue")
+
+        local ib1 = r:add(GUI.ImageButton.new(autoW({ image = potRed, text = "Potion", padding = 6 })))
+        ib1:on("action", function() say("ImageButton: Potion consumed") end)
+
+        local ib2 = r:add(GUI.ImageButton.new(autoW({ image = sword, text = "Sword (Tool)", toggle = true, checked = true, padding = 6 })))
+        ib2:on("change", function(ev) say("ImageButton: Sword " .. (ev.value and "equipped" or "unequipped")) end)
+
+        local ib3 = r:add(GUI.ImageButton.new(autoW({ image = shield, text = "Shield (HUD)", transparent = true, padding = 6, tints = { hover = { 0.4, 0.8, 1, 1 } } })))
+        ib3:on("action", function() say("ImageButton: Shield clicked") end)
+
+        r:add(GUI.ImageButton.new(autoW({ image = potBlue, text = "Empty", enabled = false, padding = 6 })))
+
         c = card(p, "Checkbox and Toggle", "\"change\" event with ev.value.")
         r = row(c, 16)
         local cb = r:add(GUI.Checkbox.new(autoW({ text = "Checked", checked = true })))
@@ -719,6 +737,22 @@ function Showcase.build(gui)
         mb:on("action", function() local bx, by = mb:getGlobalPosition(); openMenu(bx, by + mb.h) end)
         c:on("contextmenu", function(ev) openMenu(ev.x, ev.y) end)
 
+        c = card(p, "RadialMenu (Pie Menu)", "Circular pie menu for quick selection with mouse, keyboard (arrows / 1..N) or gamepad stick.")
+        local function openRadial(x, y)
+            GUI.RadialMenu.show(gui, {
+                { id = "sword", text = "Sword", icon = "food:Apple", action = function(it) say("Radial: " .. it.text) end },
+                { id = "shield", text = "Shield", icon = "food:Fish", action = function(it) say("Radial: " .. it.text) end },
+                { id = "potion", text = "Potion", icon = "food:Bread", action = function(it) say("Radial: " .. it.text) end },
+                { id = "bow", text = "Bow", icon = "food:Mushroom", action = function(it) say("Radial: " .. it.text) end },
+                { id = "magic", text = "Magic", icon = "food:Egg", action = function(it) say("Radial: " .. it.text) end },
+            }, x, y, { centerText = "Item" })
+        end
+        local rb = c:add(GUI.Button.new(autoW({ text = "Open Radial Menu", icon = "food:Apple" })))
+        rb:on("action", function()
+            local bx, by = rb:getGlobalPosition()
+            openRadial(bx + rb.w / 2, by + rb.h / 2)
+        end)
+
         c = card(p, "Toast", "Temporary notifications; they disappear on their own or on click, and pause under the cursor.")
         local r = row(c)
         for _, kind in ipairs({ "info", "success", "warning", "error" }) do
@@ -1073,6 +1107,24 @@ function Showcase.build(gui)
         sample(r, "cover + pixelate", { image = test, fit = "cover", shader = pix, uniforms = { amount = 0.9 } }, 110, 80)
         sample(r, "tint + sepia", { image = base, fit = "contain", tint = { 1, 0.9, 0.8 }, shader = Shaders.get("sepia"),
             uniforms = { amount = 1 } }, 80, 80)
+
+        c = card(p, "Canvas (Drawing Surface)", "Interactive drawing viewport with pan (drag middle/space), zoom (wheel) and checkerboard.")
+        local canvasBox = c:add(GUI.Container.new({ layoutProps = { height = 140 } }))
+        canvasBox:setLayout("anchors", {})
+        local cnv = canvasBox:add(GUI.Canvas.new({
+            layoutProps = { anchors = { left = 0, right = 0, top = 0, bottom = 0 } },
+            checkerboard = true,
+            checkerSize = 10,
+            zoomable = true,
+            pannable = true,
+            onDraw = function(self, r, w, h)
+                r:rect(20, 20, 70, 70, { 0.25, 0.46, 0.85, 0.85 }, 6)
+                r:circle(150, 55, 30, { 0.95, 0.35, 0.35, 0.85 })
+                r:line({ 20, 110, 60, 95, 100, 125, 140, 100, 180, 120 }, { 0.35, 0.8, 0.45, 1 }, 3)
+                r:print("Canvas: Scroll to zoom, middle click to pan", 24, 25, { 1, 1, 1, 1 })
+            end
+        }))
+        cnv:on("canvaszoom", function(ev) say(("Canvas zoom: %.2fx"):format(ev.zoom)) end)
         addPage(p, "Images")
     end
 
@@ -1724,13 +1776,33 @@ function Showcase.build(gui)
 
     -- Navigation -----------------------------------------------------------------------------
     nav:setItems(names)
-    local function show(i)
-        for k, pg in ipairs(pages) do pg.visible = (k == i) end
+    local pageMap = {}
+    for i, name in ipairs(names) do pageMap[name] = pages[i] end
+
+    local function showPage(targetPage)
+        for _, pg in ipairs(pages) do pg.visible = (pg == targetPage) end
         stage:invalidateLayout()
     end
-    nav:on("change", function(ev) if ev.indices[1] then show(ev.indices[1]); say(names[ev.indices[1]]) end end)
+
+    nav:on("rowmove", function(ev)
+        local moved = table.remove(pages, ev.from)
+        table.insert(pages, ev.to, moved)
+    end)
+
+    nav:on("change", function(ev)
+        local i = ev.indices and ev.indices[1]
+        if i then
+            local item = nav:getItem(i)
+            local name = type(item) == "table" and item.text or tostring(item or "")
+            local p = pageMap[name] or pages[i]
+            if p then
+                showPage(p)
+                say(name)
+            end
+        end
+    end)
     nav:select(1)
-    show(1)
+    showPage(pages[1])
 
     -- Status bar -----------------------------------------------------------------------------
     status = GUI.StatusBar.new({ layoutProps = { height = 24 }, segments = {

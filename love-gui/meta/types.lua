@@ -38,6 +38,7 @@
 ---| "action" | "change" | "submit" | "activate" | "toggle" | "select" | "close" | "sort"
 ---| "scroll" | "statechange" | "outsideclick" | "dismiss" | "deactivate"
 ---| "tabmove" | "rowmove" | "nodemove" | "iconclick" | "dock" | "undock" | "dockchange"
+---| "canvasdown" | "canvasup" | "canvasmove" | "canvaswheel" | "canvaszoom" | "canvaspan"
 ---| string
 
 ---@alias GUI.ContextMenuSpec GUI.MenuItem[]|GUI.Menu|false|fun(el: GUI.Element, x: number, y: number): (GUI.MenuItem[]|GUI.Menu|nil)

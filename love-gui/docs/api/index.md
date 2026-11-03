@@ -32,6 +32,7 @@ Each entry documents:
 - [Basic Widgets Reference](widgets-basic.md)
   - [`GUI.Label`](widgets-basic.md#guilabel) — Text label with alignment, wrap, icons, and inline markup
   - [`GUI.Button`](widgets-basic.md#guibutton) — Push button with icons, alignment, and action events
+  - [`GUI.ImageButton`](widgets-basic.md#guiimagebutton) — Button with image/sprite quads, toggle states, and tints
   - [`GUI.Badge`](widgets-basic.md#guibadge) — Status pill, numerical counter, and notification tags
   - [`GUI.Separator`](widgets-basic.md#guiseparator) — Horizontal or vertical divider line
   - [`GUI.Image`](widgets-basic.md#guiimage) — Texture rendering with scaling modes, quads, and custom shaders
@@ -74,6 +75,7 @@ Each entry documents:
 ### 7. Menus & Toolbars
 - [Menus Reference](widgets-menus.md)
   - [`GUI.Menu`](widgets-menus.md#guimenu) — Popup context menu with submenus, shortcuts, checks, and icons
+  - [`GUI.RadialMenu`](widgets-menus.md#guiradialmenu) — Circular pie menu for rapid mouse, gamepad, and keyboard selection
   - [`GUI.MenuBar`](widgets-menus.md#guimenubar) — Top application menu bar with keyboard Alt activation
   - [`GUI.Dropdown`](widgets-menus.md#guidropdown) — Popdown selection menu for picking from a list of options
   - [`GUI.ComboBox`](widgets-menus.md#guicombobox) — Editable text input with autocomplete dropdown list
@@ -86,6 +88,7 @@ Each entry documents:
   - [`GUI.Syntax`](widgets-advanced.md#guisyntax) — Syntax lexers (Lua, JSON, etc.) and custom lexer registration
   - [`GUI.Markdown`](widgets-advanced.md#guimarkdown) — Document viewer rendering GitHub Flavored Markdown
   - [`GUI.RichText`](widgets-advanced.md#guirichtext) — Rich styled text container with inline BBCode tags
+  - [`GUI.Canvas`](widgets-advanced.md#guicanvas) — Free-form drawing area with pan, zoom, and coordinate transforms
   - [`GUI.GraphEditor`](widgets-advanced.md#guigrapheditor) — Node graph editor with draggable nodes, pins, and bezier links
   - [`GUI.Console`](widgets-advanced.md#guiconsole) — In-game developer console with history, commands, and output
   - [`GUI.Dialog`](widgets-advanced.md#guidialog) — Modal dialogs (`alert`, `confirm`, `prompt`, `custom`)

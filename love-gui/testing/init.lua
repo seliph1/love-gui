@@ -46,4 +46,7 @@ return {
     "love-gui.testing.test_dnd_dock",
     "love-gui.testing.test_dsl",
     "love-gui.testing.test_rich_text",
+    "love-gui.testing.test_image_button",
+    "love-gui.testing.test_canvas",
+    "love-gui.testing.test_radial_menu",
 }

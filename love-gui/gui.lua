@@ -67,6 +67,7 @@ local layout = {
 ---@field Badge GUI.Badge
 ---@field Separator GUI.Separator
 ---@field Button GUI.Button
+---@field ImageButton GUI.ImageButton
 ---@field Checkbox GUI.Checkbox
 ---@field Radio GUI.Radio
 ---@field Toggle GUI.Toggle
@@ -95,6 +96,7 @@ local layout = {
 ---@field Tree GUI.Tree
 ---@field Table GUI.Table
 ---@field Menu GUI.Menu
+---@field RadialMenu GUI.RadialMenu
 ---@field Dropdown GUI.Dropdown
 ---@field ComboBox GUI.ComboBox
 ---@field MenuBar GUI.MenuBar
@@ -109,6 +111,7 @@ local layout = {
 ---@field RichText GUI.RichText
 ---@field BBCode table
 ---@field Console GUI.Console
+---@field Canvas GUI.Canvas
 ---@field Window GUI.Window
 ---@field WindowManager GUI.WindowManager
 ---@field Dock table
@@ -150,6 +153,7 @@ local GUI = {
     Badge = require(base .. ".widgets.badge"),
     Separator = require(base .. ".widgets.separator"),
     Button = require(base .. ".widgets.button"),
+    ImageButton = require(base .. ".widgets.image_button"),
     Checkbox = require(base .. ".widgets.checkbox"),
     Radio = require(base .. ".widgets.radio"),
     Toggle = require(base .. ".widgets.toggle"),
@@ -180,6 +184,7 @@ local GUI = {
     Tree = require(base .. ".widgets.tree"),
     Table = require(base .. ".widgets.table"),
     Menu = require(base .. ".widgets.menu"),
+    RadialMenu = require(base .. ".widgets.radial_menu"),
     Dropdown = require(base .. ".widgets.dropdown"),
     ComboBox = require(base .. ".widgets.combobox"),
     MenuBar = require(base .. ".widgets.menubar"),
@@ -194,6 +199,7 @@ local GUI = {
     RichText = require(base .. ".widgets.rich_text"),
     BBCode = require(base .. ".render.bbcode"),
     Console = require(base .. ".widgets.console"),
+    Canvas = require(base .. ".widgets.canvas"),
     -- Windows: gui:createWindow({ title = "Editor", x = 40, y = 40, w = 300, h = 200 }).
     Window = require(base .. ".window.window"),
     WindowManager = require(base .. ".window.manager"),

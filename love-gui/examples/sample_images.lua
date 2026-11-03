@@ -51,4 +51,153 @@ function M.atlas()
     return love.graphics.newImage(d)
 end
 
+-- 16x16 RPG potion bottle with glass shine, cork and glowing liquid (nearest filter).
+function M.potion(theme)
+    local themeColors = {
+        red   = { fill = { 0.95, 0.25, 0.35, 1 }, hi = { 1.0, 0.65, 0.72, 1 }, dark = { 0.55, 0.1, 0.16, 1 } },
+        blue  = { fill = { 0.25, 0.58, 0.98, 1 }, hi = { 0.65, 0.88, 1.0, 1 },  dark = { 0.12, 0.24, 0.62, 1 } },
+        green = { fill = { 0.25, 0.84, 0.45, 1 }, hi = { 0.68, 1.0, 0.76, 1 },  dark = { 0.08, 0.44, 0.18, 1 } },
+        gold  = { fill = { 0.98, 0.78, 0.22, 1 }, hi = { 1.0, 0.96, 0.65, 1 },  dark = { 0.58, 0.40, 0.08, 1 } },
+    }
+    local col = themeColors[theme or "red"] or themeColors.red
+    local palette = {
+        ["#"] = { 0.12, 0.12, 0.16, 1 },
+        ["c"] = { 0.75, 0.50, 0.28, 1 },
+        ["C"] = { 0.55, 0.34, 0.18, 1 },
+        ["g"] = { 0.75, 0.88, 0.95, 0.85 },
+        ["h"] = col.hi,
+        ["l"] = col.fill,
+        ["d"] = col.dark,
+        ["w"] = { 1.0, 1.0, 1.0, 0.95 },
+    }
+    local rows = {
+        "......####......",
+        "......#cc#......",
+        "......#CC#......",
+        ".....##gg##.....",
+        "....#gggggg#....",
+        "...#gwwhhhll#...",
+        "..#gwwhhllllll#.",
+        "..#gwllllllllld#",
+        ".#gwlllllllllld#",
+        ".#gwlllllllllld#",
+        ".#gwlllllllllld#",
+        ".#ggwllllllllld#",
+        "..#gglllllllld#.",
+        "..#ddddddddddd#.",
+        "...###########..",
+        "................",
+    }
+    local d = love.image.newImageData(16, 16)
+    for y = 0, 15 do
+        local line = rows[y + 1]
+        for x = 0, 15 do
+            local ch = line:sub(x + 1, x + 1)
+            local c = palette[ch]
+            if c then
+                d:setPixel(x, y, c[1], c[2], c[3], c[4] or 1)
+            else
+                d:setPixel(x, y, 0, 0, 0, 0)
+            end
+        end
+    end
+    local img = love.graphics.newImage(d)
+    img:setFilter("nearest", "nearest")
+    return img
+end
+
+-- 16x16 steel sword with golden crossguard and pommel jewel.
+function M.sword()
+    local palette = {
+        ["#"] = { 0.12, 0.12, 0.16, 1 },
+        ["b"] = { 0.85, 0.90, 0.98, 1 },
+        ["B"] = { 0.58, 0.68, 0.80, 1 },
+        ["s"] = { 0.36, 0.44, 0.55, 1 },
+        ["g"] = { 0.96, 0.78, 0.22, 1 },
+        ["G"] = { 0.66, 0.46, 0.12, 1 },
+        ["r"] = { 0.68, 0.22, 0.18, 1 },
+        ["R"] = { 0.96, 0.35, 0.28, 1 },
+    }
+    local rows = {
+        "..............#b",
+        ".............#bb",
+        "............#bbB",
+        "...........#bbB#",
+        "..........#bbB#.",
+        ".........#bbB#..",
+        "........#bbB#...",
+        ".......#bbB#....",
+        "......#bbB#.....",
+        "..##.##bB#......",
+        ".#gg#ggB#.......",
+        ".#gGggG#........",
+        "..#Grg#.........",
+        "...#r#..........",
+        "...#R#..........",
+        "....#...........",
+    }
+    local d = love.image.newImageData(16, 16)
+    for y = 0, 15 do
+        local line = rows[y + 1]
+        for x = 0, 15 do
+            local ch = line:sub(x + 1, x + 1)
+            local c = palette[ch]
+            if c then
+                d:setPixel(x, y, c[1], c[2], c[3], c[4] or 1)
+            else
+                d:setPixel(x, y, 0, 0, 0, 0)
+            end
+        end
+    end
+    local img = love.graphics.newImage(d)
+    img:setFilter("nearest", "nearest")
+    return img
+end
+
+-- 16x16 knight crest shield.
+function M.shield()
+    local palette = {
+        ["#"] = { 0.12, 0.12, 0.16, 1 },
+        ["g"] = { 0.96, 0.80, 0.25, 1 },
+        ["G"] = { 0.68, 0.50, 0.12, 1 },
+        ["b"] = { 0.28, 0.55, 0.92, 1 },
+        ["B"] = { 0.16, 0.32, 0.62, 1 },
+        ["w"] = { 1.0, 1.0, 1.0, 0.95 },
+    }
+    local rows = {
+        "..############..",
+        ".#gggggggggggg#.",
+        "#gggggggggggggg#",
+        "#ggbbbbwwbbbbgG#",
+        "#ggbbbwwwwbbbgG#",
+        "#ggbbbbwwbbbbgG#",
+        "#ggbwwwwwwwwbgG#",
+        "#ggbbbbwwbbbbgG#",
+        "#ggbbbbwwbbbbgG#",
+        ".#ggbbbwwbbbgG#.",
+        "..#ggbbwwbbgG#..",
+        "...#ggbwwbgG#...",
+        "....#ggwwgG#....",
+        ".....#gggg#.....",
+        "......#gg#......",
+        ".......##.......",
+    }
+    local d = love.image.newImageData(16, 16)
+    for y = 0, 15 do
+        local line = rows[y + 1]
+        for x = 0, 15 do
+            local ch = line:sub(x + 1, x + 1)
+            local c = palette[ch]
+            if c then
+                d:setPixel(x, y, c[1], c[2], c[3], c[4] or 1)
+            else
+                d:setPixel(x, y, 0, 0, 0, 0)
+            end
+        end
+    end
+    local img = love.graphics.newImage(d)
+    img:setFilter("nearest", "nearest")
+    return img
+end
+
 return M

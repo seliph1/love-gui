@@ -404,4 +404,42 @@ T["builder: inspector actions duplicate and delete the selection"] = function()
     A.eq(#UIBuilder.findNode(b.getDoc(), "btn_row").children, before + 1)
 end
 
+T["showcase: reordenar lista de navegação mantém página correta"] = function()
+    local ctx = H.newCtx({ width = 1000, height = 700 })
+    local app = require("love-gui.examples.showcase").build(ctx)
+    ctx:update(0)
+
+    local nav
+    for _, child in ipairs(app.children) do
+        if child.children then
+            for _, c in ipairs(child.children) do
+                if c.styleName == "list" then
+                    nav = c
+                    break
+                end
+            end
+        end
+    end
+    A.truthy(nav, "lista de navegação encontrada")
+
+    local total = #nav.items
+    local lastName = nav.items[total]
+    nav:moveRow(total, 1)
+
+    nav:select(1)
+    ctx:update(0)
+
+    local stage = nav.parent.children[2]
+    local visibleCount = 0
+    local visiblePageTitle
+    for _, pg in ipairs(stage.children) do
+        if pg.visible then
+            visibleCount = visibleCount + 1
+            visiblePageTitle = pg.children[1] and pg.children[1].text
+        end
+    end
+    A.eq(visibleCount, 1)
+    A.eq(visiblePageTitle, lastName)
+end
+
 return T

@@ -258,6 +258,42 @@ function Renderer:circle(cx, cy, radius, color, lineWidth)
     end
 end
 
+--- Filled polygon through vertices `{ x1, y1, x2, y2, ... }`; with `lineWidth`, outline only.
+---@param points number[]
+---@param color? GUI.Color
+---@param lineWidth? number
+function Renderer:polygon(points, color, lineWidth)
+    if #points < 6 then return end
+    local gfx = self.gfx
+    setColor(gfx, color, self.alpha)
+    if lineWidth then
+        gfx.setLineWidth(lineWidth)
+        gfx.polygon("line", points)
+    else
+        gfx.polygon("fill", points)
+    end
+end
+
+--- Filled arc (pie or open); with `lineWidth`, outline only.
+---@param cx number
+---@param cy number
+---@param radius number
+---@param a1 number
+---@param a2 number
+---@param color? GUI.Color
+---@param lineWidth? number
+---@param arctype? "pie"|"open"|"closed"
+function Renderer:arc(cx, cy, radius, a1, a2, color, lineWidth, arctype)
+    local gfx = self.gfx
+    setColor(gfx, color, self.alpha)
+    if lineWidth then
+        gfx.setLineWidth(lineWidth)
+        gfx.arc("line", arctype or "open", cx, cy, radius, a1, a2)
+    else
+        gfx.arc("fill", arctype or "pie", cx, cy, radius, a1, a2)
+    end
+end
+
 ---------------------------------------------------------------------------
 -- Pixel art, gradients and dashed outlines (neutral primitives, used by the themes)
 ---------------------------------------------------------------------------
@@ -547,6 +583,32 @@ function Renderer:image(img, x, y, w, h, color, shader)
         gfx.draw(img, x, y, 0, w / img:getWidth(), h / img:getHeight())
     else
         gfx.draw(img, x, y)
+    end
+    if shader then gfx.setShader(prev) end
+end
+
+--- Image with Quad scaled to (w, h); without w/h it uses the Quad's viewport size.
+---@param img love.Image|love.Texture
+---@param quad love.Quad
+---@param x number
+---@param y number
+---@param w? number
+---@param h? number
+---@param color? GUI.Color
+---@param shader? love.Shader
+function Renderer:drawQuad(img, quad, x, y, w, h, color, shader)
+    local gfx = self.gfx
+    local prev
+    if shader then
+        prev = gfx.getShader()
+        gfx.setShader(shader)
+    end
+    setColor(gfx, color, self.alpha)
+    local _, _, qw, qh = quad:getViewport()
+    if w and h then
+        gfx.draw(img, quad, x, y, 0, w / qw, h / qh)
+    else
+        gfx.draw(img, quad, x, y)
     end
     if shader then gfx.setShader(prev) end
 end

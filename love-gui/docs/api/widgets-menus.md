@@ -2,6 +2,7 @@
 
 This document covers contextual menus, menu bars, selection dropdowns, toolbars, and status indicators:
 - [`GUI.Menu`](#guimenu) — Popup context menu with submenus, checks, and icons
+- [`GUI.RadialMenu`](#guiradialmenu) — Circular pie menu for rapid mouse, gamepad, and keyboard selection
 - [`GUI.MenuBar`](#guimenubar) — Top application menu bar with keyboard Alt activation
 - [`GUI.Dropdown`](#guidropdown) — Popdown selection menu
 - [`GUI.ComboBox`](#guicombobox) — Editable text input combined with dropdown list
@@ -56,6 +57,57 @@ local menu = GUI.Menu.new({
 myElement:on("contextmenu", function(ev)
     menu:popup(ev.x, ev.y)
 end)
+```
+
+---
+
+## `GUI.RadialMenu`
+
+Circular pie menu divided into sectors for quick selection with mouse, keyboard (arrows or numbers 1..N), or gamepad analog sticks.
+
+### Constructor Props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `items` | `table[]` | `{}` | Array of item tables: `{ id, text, icon, iconSize, color, enabled, action }`. |
+| `innerRadius` | `number` | `36` | Radius of the center hub hole in pixels. |
+| `outerRadius` | `number` | `115` | Outer radius of the wheel in pixels. |
+| `startAngle` | `number` | `-90` | Starting angle in degrees (-90 = 12 o'clock, top). |
+| `sweep` | `number` | `360` | Total angle covered in degrees. |
+| `sliceGap` | `number` | `2` | Angular gap between slices in degrees. |
+| `deadzone` | `number` | `innerRadius` | Distance from center below which no slice is selected. |
+| `centerText` | `string` | `nil` | Label for center hub. If `nil`, shows the hovered item's text. |
+| `centerIcon` | `string` | `nil` | Icon name for center hub. |
+| `centerAction` | `function` | `nil` | Callback when clicking the center hub. |
+| `closeOnSelect` | `boolean` | `true` | When `true`, automatically closes upon selection. |
+
+### Methods
+
+| Method | Signature | Description |
+|---|---|---|
+| `popup(gui, x, y)` | `(gui: GUI.Context, x: number, y: number)` | Opens centered at screen coordinates `(x, y)` with a modal backdrop. |
+| `close()` | `()` | Closes the menu and removes modal backdrop. |
+| `selectItem(index)` | `(index: integer)` | Activates the specified item and closes. |
+| `highlightItem(index)` | `(index: integer\|nil)` | Highlights a slice. |
+| `GUI.RadialMenu.show(...)` | `(gui, items, x, y, props)` | Static helper that creates and pops up immediately. |
+
+### Events Emitted
+
+| Event | Payload | Description |
+|---|---|---|
+| `"select"` | `{ item: table, index: integer }` | Fired when an item is selected. |
+| `"change"` | `{ item: table\|nil, index: integer\|nil }` | Fired when the hovered slice changes. |
+| `"close"` | `{ index: integer\|nil }` | Fired when the menu closes. |
+
+### Example
+
+```lua
+GUI.RadialMenu.show(gui, {
+    { id = "sword", text = "Sword", icon = "food:Apple", action = function(it) print("Equipped:", it.text) end },
+    { id = "shield", text = "Shield", icon = "food:Fish" },
+    { id = "potion", text = "Potion", icon = "food:Bread" },
+    { id = "bow", text = "Bow", icon = "food:Mushroom" },
+}, 400, 300)
 ```
 
 ---

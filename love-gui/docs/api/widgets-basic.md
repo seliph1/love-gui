@@ -3,6 +3,7 @@
 This document covers basic visual, informational, and simple interactive widgets:
 - [`GUI.Label`](#guilabel) — Static and styled text display
 - [`GUI.Button`](#guibutton) — Push button with icons and action events
+- [`GUI.ImageButton`](#guiimagebutton) — Button with image/sprite quads, toggle states, and tints
 - [`GUI.Badge`](#guibadge) — Status pill, numerical tag, or chip
 - [`GUI.Separator`](#guiseparator) — Visual dividing line
 - [`GUI.Image`](#guiimage) — Texture rendering with shader and fit options
@@ -90,6 +91,57 @@ local saveBtn = GUI.Button.new({
 })
 saveBtn:on("action", function()
     print("Saving project...")
+end)
+```
+
+---
+
+## `GUI.ImageButton`
+
+Specialized button displaying a `love.graphics.Image` or `love.graphics.Quad` with per-state visuals, toggle/tool capability, state tints, and optional labels.
+
+### Constructor Props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `image` | `love.Image\|string` | `nil` | Base image or file path. |
+| `quad` | `love.Quad` | `nil` | Base Quad for texture atlas spritesheets. |
+| `images` | `table` | `nil` | State images: `{ normal, hover, pressed, disabled, checked }`. |
+| `quads` | `table` | `nil` | State quads: `{ normal, hover, pressed, disabled, checked }`. |
+| `tints` | `table` | `nil` | State tints: `{ normal, hover, pressed, disabled, checked }`. |
+| `tint` | `table` | `{1, 1, 1, 1}` | Base tint color. |
+| `filter` | `string` | `nil` | Image filter: `"linear"` or `"nearest"`. |
+| `fit` | `string` | `"contain"` | Image fitting mode: `"none"`, `"contain"`, `"cover"`, `"stretch"`. |
+| `align` | `string` | `"center"` | Alignment: `"center"`, `"start"`, `"end"`. |
+| `toggle` | `boolean` | `false` | When `true`, clicking toggles `checked` state (tool button mode). |
+| `checked` | `boolean` | `false` | Initial active/checked state for toggle buttons. |
+| `text` | `string` | `""` | Optional text label. |
+| `textPosition` | `string` | `"bottom"` | Label position: `"bottom"`, `"right"`, `"top"`, `"left"`. |
+| `iconGap` | `number` | `4` | Spacing between image and text in pixels. |
+| `transparent` | `boolean` | `false` | When `true`, does not draw default button background/border. |
+| `padding` | `number` | `4` | Inner padding in pixels. |
+
+### Events Emitted
+
+| Event | Payload | Description |
+|---|---|---|
+| `"action"` | `{ checked: boolean }` | Fired when activated via click, Enter, or Space. |
+| `"change"` | `{ value: boolean }` | Fired when toggle state changes (`toggle = true`). |
+
+### Example
+
+```lua
+-- Toggle tool button with sprite
+local brushBtn = GUI.ImageButton.new({
+    image = brushImage,
+    toggle = true,
+    checked = true,
+    text = "Brush",
+    textPosition = "bottom",
+    padding = 6
+})
+brushBtn:on("change", function(ev)
+    print("Brush active:", ev.value)
 end)
 ```
 
