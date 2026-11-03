@@ -113,7 +113,7 @@ local floatingTool = gui:createWindow({
 
 ## 4. Virtual Workspaces
 
-Workspaces allow partitioning windows across virtual screens (e.g. "Scene Editor", "Script Editor", "Debug Console"):
+States ("workspaces") allow partitioning windows across virtual screens (e.g. "Scene Editor", "Script Editor", "Debug Console"). The same `workspace` tag also works on plain elements: see [The Workspace System](architecture-lifecycle.md#the-workspace-system).
 
 ```lua
 -- Tag windows with workspace IDs:
@@ -132,5 +132,5 @@ gui:setWorkspace("code")   -- Hides tilemap, displays script view
 gui:setWorkspace("editor") -- Hides script view, displays tilemap
 ```
 
-Windows with `workspace = nil` appear across all workspaces.
+`ctx:createWindow` tags a window with the state active at creation. Use `allWorkspaces = true` for a window that must appear in every state.
 

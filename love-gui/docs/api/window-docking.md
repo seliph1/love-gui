@@ -30,7 +30,8 @@ A desktop window container with title bar, close/minimize/maximize buttons, resi
 | `alwaysOnTop` | `boolean` | `false` | Keeps window pinned above all regular windows. |
 | `icon` | `string` | `nil` | Icon name displayed before the title. |
 | `iconSize` | `number` | `16` | Icon dimension in pixels. |
-| `workspace` | `any` | `nil` | Workspace ID filter (defaults to current global workspace). |
+| `workspace` | `any` | active state | State ID the window belongs to. `ctx:createWindow` defaults it to the active state; `nil` makes it appear in every state. |
+| `allWorkspaces` | `boolean` | `false` | `true` keeps the window in every state. |
 
 ### Methods
 
@@ -83,7 +84,7 @@ Internal system that tracks and coordinates all windows on a context. Accessible
 1. **Stacking & Focus**: Clicking any part of a window brings it to front and activates its focus state.
 2. **Snapping**: Windows snap cleanly to screen borders and neighboring window edges when dragged nearby.
 3. **Modal Backdrops**: Automatically renders a dimmed backdrop for modal dialogs and blocks input to windows below.
-4. **Workspaces**: Partitions windows into isolated virtual desktops. Windows tagged with a `workspace` ID only render and interact when that workspace is currently active.
+4. **States (workspaces)**: Windows tagged with a `workspace` ID only render, update and interact while that state is active. The same tag works on any element: see [The Workspace System](../guides/architecture-lifecycle.md#the-workspace-system).
 
 ---
 

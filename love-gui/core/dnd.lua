@@ -150,8 +150,10 @@ function DragDrop:prepare(hitEl, x, y)
                 if type(el.draggable) == "function" then
                     local spec = el:draggable(x, y)
                     if spec then
+                        local dragData = el.dragData
+                        if dragData == nil then dragData = spec end
                         local opts = type(spec) == "table" and spec or {
-                            data = el.dragData ~= nil and el.dragData or spec,
+                            data = dragData,
                             type = el.dragType,
                             label = el.dragLabel or el.text,
                             icon = el.dragIcon or el.icon,
@@ -197,7 +199,10 @@ function DragDrop:begin(source, opts, x, y)
     y = y or self.ctx.input.my or 0
 
     local data = opts.data
-    if data == nil then data = source.dragData ~= nil and source.dragData or source end
+    if data == nil then
+        data = source.dragData
+        if data == nil then data = source end
+    end
     local dtype = opts.type or opts.dragType or source.dragType or "default"
     local label = opts.label or opts.text or source.dragLabel
     if label == nil then

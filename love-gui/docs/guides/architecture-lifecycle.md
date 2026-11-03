@@ -149,17 +149,18 @@ end
 
 ## The Workspace System
 
-`love-gui` features a native **virtual workspace system** (analogous to virtual desktops in macOS/Linux or spaces in productivity software):
+`love-gui` has a built-in **state system** (called "workspace" in the API): the context has one active state, and any element or window can be tied to a state ID. Use it for application screens ("menu", "game", "editor") or virtual desktops.
 
-- By default, all elements and windows belong to workspace `1`.
-- You can tag elements or windows with a specific workspace ID:
+- The active state is stored only in the context: `gui:setWorkspace(id)` / `gui:getWorkspace()` (default `1`).
+- Tag an element or a window with `workspace = id`. While another state is active, it and its children are not drawn, updated, hit-tested or focused:
   ```lua
-  local winA = gui:createWindow({ title = "Game Map Editor", workspace = "editor" })
-  local winB = gui:createWindow({ title = "Inventory", workspace = "game" })
+  local hud = gui:add(GUI.Container.new({ workspace = "game" }))
+  local menu = gui:add(GUI.Container.new({ workspace = "menu" }))
+  local inventory = gui:createWindow({ title = "Inventory", workspace = "game" })
+  gui:setWorkspace("menu") -- hides hud and inventory, shows menu
   ```
-- Switching the active workspace instantly switches the visible and interactive windows:
-  ```lua
-  gui:setWorkspace("editor") -- Hides winB, shows winA
-  ```
-- Elements with `workspace = nil` appear in all workspaces.
+- **Defaults:** an element with no `workspace` belongs to every state. `gui:createWindow` tags the window with the state that is active when it is created; use `allWorkspaces = true` for a window that must appear everywhere.
+- `allWorkspaces = true` (or `el:setAllWorkspaces(true)`) keeps an element or window in every state regardless of its tag. It only works at the top of a branch: a child inside a container of another state is hidden together with it.
+- Elements hidden by a state still take their slot in flex/grid layouts, unlike `visible = false`.
+- `nil` cannot be a state ID: `gui:setWorkspace(nil)` selects the default state.
 

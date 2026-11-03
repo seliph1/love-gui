@@ -575,7 +575,10 @@ function EDITORS.enum(self, row)
     row.set = function(v)
         for i, opt in ipairs(ed.options) do
             local ov = opt
-            if type(opt) == "table" then ov = opt.value ~= nil and opt.value or opt.text end
+            if type(opt) == "table" then
+                ov = opt.value
+                if ov == nil then ov = opt.text end
+            end
             if equal(ov, v) then ed:setSelected(i, true) return end
         end
         ed:setSelected(nil, true)

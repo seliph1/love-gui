@@ -54,8 +54,8 @@ local DEFAULT_FOCUS_COLOR = { 0.4, 0.6, 1, 1 }
 ---@field dragIcon? string
 ---@field dragPreview? GUI.Element|fun(r: GUI.Renderer, x: number, y: number, drag: GUI.DragState)
 ---@field dropTarget? boolean|string|string[]|fun(data: any, dragType: string, source: GUI.Element, target: GUI.Element, drag: GUI.DragState): boolean
----@field workspace? any                  # workspace ID; nil means global/all workspaces for non-windows
----@field allWorkspaces? boolean          # true makes the element visible in all workspaces regardless
+---@field workspace? any                  # state (workspace) ID the element belongs to; nil = every state
+---@field allWorkspaces? boolean          # true keeps the element in every state, whatever its `workspace`
 ---@field [string] any                    # subclass-specific properties
 
 ---Base element of the GUI tree. `x, y` are local to the parent; `w, h` is the outer box.
@@ -309,7 +309,15 @@ end
 -- Interaction state, events, focus and capture
 ---------------------------------------------------------------------------
 
---- Sets the workspace ID for this element.
+-- States ("workspaces"): `ctx:setWorkspace(id)` picks the active state. An element tagged with another
+-- state (`workspace = id`) is not drawn, updated, hit-tested or focused, and neither are its children.
+-- Without a tag (or with `allWorkspaces = true`) it belongs to every state. The active state lives only in
+-- the Context (`ctx:getWorkspace()`).
+
+--- State that a context starts in, and that an element outside any tree is compared against.
+Element.DEFAULT_WORKSPACE = 1
+
+--- Sets the state ID this element belongs to (nil: every state).
 ---@param ws any
 ---@return self
 function Element:setWorkspace(ws)
@@ -317,13 +325,13 @@ function Element:setWorkspace(ws)
     return self
 end
 
---- Returns the workspace ID for this element.
+--- Returns the state ID this element belongs to (nil: every state).
 ---@return any
 function Element:getWorkspace()
     return self.workspace
 end
 
---- Sets whether this element appears across all workspaces.
+--- Sets whether this element stays visible in every state.
 ---@param all boolean
 ---@return self
 function Element:setAllWorkspaces(all)
@@ -331,36 +339,27 @@ function Element:setAllWorkspaces(all)
     return self
 end
 
---- Returns true if this element appears across all workspaces.
+--- Returns true if this element stays visible in every state.
 ---@return boolean
 function Element:isAllWorkspaces()
-    return not not (self.allWorkspaces or self.all_workspaces or self.sticky or self.workspace == "all" or self.workspace == "*")
+    return self.allWorkspaces == true
 end
 
---- Returns the active global workspace ID.
+--- Returns the context's active state ID.
 ---@return any
 function Element:getGlobalWorkspace()
     local ctx = self:getContext()
-    if ctx and ctx.getWorkspace then
-        return ctx:getWorkspace()
-    end
-    local G = package.loaded["love-gui"] or package.loaded["love-gui.gui"]
-    if G and G.getWorkspace then return G.getWorkspace() end
-    return (G and G.workspace) or 1
+    if ctx then return ctx:getWorkspace() end
+    return Element.DEFAULT_WORKSPACE
 end
 
---- Checks whether this element belongs to the active global workspace.
---- If workspace is nil, the element is global (appears in all workspaces).
+--- Checks whether this element belongs to the active state.
 ---@return boolean
 function Element:isInCurrentWorkspace()
-    if self:isAllWorkspaces() then
+    if self.workspace == nil or self.allWorkspaces == true then
         return true
     end
-    if self.workspace == nil then
-        return true
-    end
-    local current = self:getGlobalWorkspace()
-    return self.workspace == current
+    return self.workspace == self:getGlobalWorkspace()
 end
 
 --- Visible (it and all its ancestors) and attached to a tree with a context.

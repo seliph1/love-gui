@@ -1545,7 +1545,7 @@ function Showcase.build(gui)
         end)
 
         c = card(p, "Workspaces (Virtual Desktops)",
-            "Windows check their workspace ID against the global workspace. Inactive workspace windows do not draw or update. Windows with allWorkspaces = true appear and update across all workspaces.")
+            "Windows and elements check their workspace ID against the context's active state. Those in another state do not draw or update. allWorkspaces = true appears and updates in every state.")
         local wsInfoRow = row(c, 8)
         local wsStatus = wsInfoRow:add(GUI.Label.new({ text = "Active workspace: " .. tostring(gui:getWorkspace()), layoutProps = AUTO }))
 

@@ -487,4 +487,38 @@ T["dsl: auto-measured VBox/HBox inside parent layout and Showcase DSL live rebui
     A.truthy(rebuiltBtn.w > 100 and rebuiltBtn.h > 15)
 end
 
+
+T["dsl: opção com value = false é lida e definida"] = function()
+    local gui = GUI.new({ width = 300, height = 200 })
+    local root, refs = GUI.build({
+        type = "Container", w = 300, h = 100, children = {
+            { type = "Dropdown", id = "drop", options = {
+                { text = "Off", value = false }, { text = "On", value = true } } },
+        },
+    })
+    gui.root:add(root)
+    local drop = refs.drop
+    GUI.DSL.setElementValue(drop, true)
+    A.eq(GUI.DSL.getElementValue(drop), true)
+    GUI.DSL.setElementValue(drop, false)
+    A.eq(drop.selected, 1)
+    A.eq(GUI.DSL.getElementValue(drop), false)
+end
+
+T["context: fontFallbacks = false desativa os fallbacks globais"] = function()
+    GUI.setFontFallbacks("global.ttf")
+    local ok, err = pcall(function()
+        local off = GUI.new({ width = 100, height = 100, fontFallbacks = false })
+        A.eq(#off.fontFallbacks, 0)
+        local inherited = GUI.new({ width = 100, height = 100 })
+        A.eq(inherited.fontFallbacks[1], "global.ttf")
+    end)
+    GUI.setFontFallbacks(nil)
+    if not ok then error(err, 0) end
+end
+
+T["library: o módulo raiz é achado sem depender do nome da pasta"] = function()
+    A.truthy(require("love-gui.core.library")() == GUI)
+end
+
 return T

@@ -239,9 +239,9 @@ Main properties (besides `Element`'s), methods and events of each widget.
 | `setState("normal" \| "maximized" \| "minimized")`, `maximize()`, `minimize()`, `restore()`, `toggleMaximize()`, `toggleMinimize()` | State |
 | `setModal(on)`, `isModal()` | Modal (a veil that blocks the windows behind) |
 | `setAlwaysOnTop(on)`, `isAlwaysOnTop()` | Always on top of normal floating windows |
-| `setWorkspace(ws)`, `getWorkspace()` | Sets or gets the window's workspace ID |
-| `setAllWorkspaces(on)`, `isAllWorkspaces()` | Appears across all workspaces regardless of active workspace |
-| `isInCurrentWorkspace()` | Returns `true` if the window is active in the current global workspace |
+| `setWorkspace(ws)`, `getWorkspace()` | Sets or gets the state ID the window belongs to (inherited from `Element`) |
+| `setAllWorkspaces(on)`, `isAllWorkspaces()` | Appears in every state regardless of the active one |
+| `isInCurrentWorkspace()` | Returns `true` if the window belongs to the active state |
 | `close()` | Closes; the `close` event is cancelable with `ev:preventDefault()` |
 
 Window events: `close`, `statechange` (`ev.state`), `outsideclick` (modal). The `WindowManager` (`gui:getWindowManager()`) fires `activate` and `deactivate` and offers `showModal`, `hideModal` and `getModal`.

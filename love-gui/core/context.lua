@@ -15,6 +15,7 @@ local Touch = require(prefix .. ".touch")
 local DSL = require(prefix .. ".dsl")
 local Debug = require(base .. ".render.debug")
 local Stats = require(base .. ".render.stats")
+local getLibrary = require(prefix .. ".library")
 
 ---Options for `GUI.new`.
 ---@class GUI.ContextOptions
@@ -24,7 +25,7 @@ local Stats = require(base .. ".render.stats")
 ---@field renderer? GUI.Renderer
 ---@field scale? number                   # global UI scale factor (default 1)
 ---@field docking? boolean|table          # enables window docking on the WindowManager
----@field workspace? any                  # initial active workspace ID (default 1)
+---@field workspace? any                  # initial active state ID (default `Element.DEFAULT_WORKSPACE`, 1)
 ---@field fontFallbacks? string|love.Font|(string|love.Font)[]|false
 ---@field fallbacks? string|love.Font|(string|love.Font)[]|false
 ---@field defaultFont? string|love.Font
@@ -45,7 +46,7 @@ local Stats = require(base .. ".render.stats")
 ---@field animator GUI.Animator
 ---@field needsLayout boolean
 ---@field scale number
----@field workspace any                   # active workspace ID
+---@field workspace any                   # active state ID (read it with `getWorkspace`, change it with `setWorkspace`)
 ---@field windowManager GUI.WindowManager|nil
 ---@field debugOptions table|nil
 ---@field _toasts GUI.Toast[]|nil
@@ -65,9 +66,10 @@ function Context.new(opts)
     if w and scale ~= 1 then w = w / scale end
     if h and scale ~= 1 then h = h / scale end
 
-    local fb = opts and (opts.fontFallbacks ~= nil and opts.fontFallbacks or opts.fallbacks)
+    local fb = opts.fontFallbacks
+    if fb == nil then fb = opts.fallbacks end -- `false` is a valid value: it disables the fallbacks
     if fb == nil then
-        local G = package.loaded["love-gui"] or package.loaded["love-gui.gui"]
+        local G = getLibrary()
         if G and G.getFontFallbacks then
             fb = G.getFontFallbacks()
         end
@@ -79,7 +81,7 @@ function Context.new(opts)
     ---@class GUI.Context
     local self = setmetatable({
         scale = scale,
-        workspace = (opts and opts.workspace ~= nil) and opts.workspace or 1,
+        workspace = opts.workspace == nil and Element.DEFAULT_WORKSPACE or opts.workspace,
         fontFallbacks = fb,
         needsLayout = true,
         theme = Theme.resolve(opts.theme or "dark"), -- name, definition or Theme
@@ -361,7 +363,6 @@ function Context:getWindowManager()
     if not m then
         m = require(base .. ".window.manager").new({
             name = "windows", w = self.root.w, h = self.root.h,
-            workspace = self.workspace,
         })
         self.root:add(m)
         self.windowManager = m
@@ -369,23 +370,24 @@ function Context:getWindowManager()
     return m
 end
 
---- Returns the active workspace ID.
+--- Returns the active state ID (the only place it is stored).
 ---@return any
 function Context:getWorkspace()
-    if self.windowManager and self.windowManager.workspace ~= nil then
-        return self.windowManager:getWorkspace()
-    end
-    return self.workspace ~= nil and self.workspace or 1
+    return self.workspace
 end
 
---- Sets the active workspace ID.
+--- Switches the active state: elements and windows tagged with another `workspace` stop being drawn,
+--- updated and hit-tested, and those tagged with this one (or with none) come back. `nil` means the default
+--- state (`Element.DEFAULT_WORKSPACE`). Focus, hover and the window manager's active window follow.
 ---@param id any
 ---@return self
 function Context:setWorkspace(id)
+    if id == nil then id = Element.DEFAULT_WORKSPACE end
+    if self.workspace == id then return self end
     self.workspace = id
-    if self.windowManager then
-        self.windowManager:setWorkspace(id)
-    end
+    if self.windowManager then self.windowManager:_onWorkspaceChanged() end
+    self.input:validate() -- drops focus, hover, capture and drags that ended up hidden
+    self.needsLayout = true
     return self
 end
 

@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Workspaces (states) now live only in the `Context`: `ctx:getWorkspace()` / `ctx:setWorkspace(id)`. `Window` no longer re-implements the logic: it inherits it from `Element`, so windows and plain elements behave the same way. `ctx:setWorkspace` also drops focus, hover and drags that end up hidden at once, with or without a window manager.
+- `Window.new` no longer tags the window with a default state; `ctx:createWindow` still does (the state active at creation).
+
+### Removed
+- `GUI.workspace`, `GUI.getWorkspace()` and `GUI.setWorkspace()`: a module-wide state that no context read. Use `gui:setWorkspace(id)`.
+- The aliases `sticky` and `all_workspaces`, and the reserved IDs `"all"` and `"*"`. Use `allWorkspaces = true`; every other value is now a valid state ID.
+
 ### Added
 - `Renderer:renderTo(canvas, fn)`: draws into a canvas isolated from the clip and opacity of the current frame.
 

@@ -745,4 +745,82 @@ T["element: elementos no root sem janela podem usar workspace"] = function()
     A.eq(ctx:hitTest(130, 10), elem2)
 end
 
+T["workspace: o estado ativo mora só no contexto"] = function()
+    local ctx = newCtx()
+    A.eq(GUI.workspace, nil)
+    A.eq(GUI.setWorkspace, nil)
+    ctx:setWorkspace("menu")
+    A.eq(ctx:getWorkspace(), "menu")
+    A.eq(ctx:getWindowManager():getWorkspace(), "menu")
+    ctx:getWindowManager():setWorkspace("game")
+    A.eq(ctx:getWorkspace(), "game")
+    ctx:setWorkspace(nil)
+    A.eq(ctx:getWorkspace(), 1)
+    A.eq(GUI.new({ workspace = false }):getWorkspace(), false)
+end
+
+T["workspace: janela e elemento comum seguem a mesma regra"] = function()
+    local ctx = newCtx()
+    local win = ctx:createWindow({ title = "W", w = 100, h = 80 })
+    local tagged = ctx:add(GUI.Button.new({ w = 40, h = 20, workspace = "other" }))
+    local loose = ctx:add(GUI.Button.new({ w = 40, h = 20 }))
+    A.eq(win:getWorkspace(), 1) -- windows get the state active at creation
+    A.eq(loose:getWorkspace(), nil) -- elements belong to every state
+    A.truthy(win:isInCurrentWorkspace())
+    A.falsy(tagged:isInCurrentWorkspace())
+    A.truthy(loose:isInCurrentWorkspace())
+    ctx:setWorkspace("other")
+    A.falsy(win:isInCurrentWorkspace())
+    A.truthy(tagged:isInCurrentWorkspace())
+    A.truthy(loose:isInCurrentWorkspace())
+    -- Window no longer overrides what Element already does
+    A.eq(rawget(GUI.Window, "isInCurrentWorkspace"), nil)
+    A.eq(rawget(GUI.Window, "isAllWorkspaces"), nil)
+end
+
+T["workspace: só allWorkspaces vale para todos os estados, sem apelidos nem IDs reservados"] = function()
+    local ctx = newCtx()
+    local everywhere = ctx:add(GUI.Button.new({ w = 40, h = 20, workspace = "a", allWorkspaces = true }))
+    local sticky = ctx:add(GUI.Button.new({ w = 40, h = 20, workspace = "a", sticky = true }))
+    local all = ctx:add(GUI.Button.new({ w = 40, h = 20, workspace = "all" }))
+    local star = ctx:add(GUI.Button.new({ w = 40, h = 20, workspace = "*" }))
+    ctx:setWorkspace("b")
+    A.truthy(everywhere:isInCurrentWorkspace())
+    A.falsy(sticky:isInCurrentWorkspace())
+    A.falsy(all:isInCurrentWorkspace())
+    A.falsy(star:isInCurrentWorkspace())
+    ctx:setWorkspace("all")
+    A.truthy(all:isInCurrentWorkspace())
+end
+
+T["workspace: trocar de estado limpa foco, hover e captura sem WindowManager"] = function()
+    local ctx = newCtx()
+    local a = ctx:add(GUI.Button.new({ x = 0, y = 0, w = 60, h = 30, workspace = 1 }))
+    local b = ctx:add(GUI.Button.new({ x = 100, y = 0, w = 60, h = 30, workspace = 2 }))
+    A.eq(ctx.windowManager, nil)
+    ctx:mousemoved(10, 10, 0, 0)
+    ctx.focus:set(a)
+    A.truthy(ctx.input.hovered == a)
+    A.truthy(ctx.focus.focused == a)
+    ctx:setWorkspace(2)
+    A.eq(ctx.focus.focused, nil) -- immediately, not on the next update
+    A.eq(ctx.input.hovered, nil)
+    A.truthy(ctx.needsLayout)
+    ctx:mousemoved(110, 10, 0, 0)
+    A.truthy(ctx.input.hovered == b)
+end
+
+T["workspace: a janela ativa muda de estado junto com o contexto"] = function()
+    local ctx = newCtx()
+    local wA = ctx:createWindow({ title = "A", x = 10, y = 10, w = 100, h = 80, workspace = 1 })
+    local wB = ctx:createWindow({ title = "B", x = 10, y = 10, w = 100, h = 80, workspace = 2 })
+    local mgr = ctx:getWindowManager()
+    A.truthy(mgr:getActive() == wA)
+    ctx:setWorkspace(2)
+    A.truthy(mgr:getActive() == wB)
+    mgr:setWorkspace(1)
+    A.eq(ctx:getWorkspace(), 1)
+    A.truthy(mgr:getActive() == wA)
+end
+
 return T

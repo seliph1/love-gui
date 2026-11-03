@@ -127,9 +127,6 @@ local layout = {
 ---@field Icons GUI.Icons
 ---@field Debug table
 ---@field registerTheme fun(name: string, def: GUI.ThemeDefinition|GUI.Theme)
----@field workspace any
----@field getWorkspace fun(): any
----@field setWorkspace fun(id: any)
 ---@field fontFallbacks? (string|love.Font)[]|nil
 ---@field setFontFallbacks fun(...)
 ---@field getFontFallbacks fun(): ((string|love.Font)[]|nil)
@@ -217,21 +214,6 @@ local GUI = {
     Icons = Icons,
     Debug = Debug, -- gui:setDebug(true); Debug.dump(gui)
 }
-
--- Global workspace state (default: 1)
-GUI.workspace = 1
-
---- Returns the default global workspace ID.
----@return any
-function GUI.getWorkspace()
-    return GUI.workspace
-end
-
---- Sets the default global workspace ID.
----@param id any
-function GUI.setWorkspace(id)
-    GUI.workspace = id
-end
 
 -- Global default font fallbacks
 GUI.fontFallbacks = nil

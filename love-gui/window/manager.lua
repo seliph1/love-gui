@@ -22,7 +22,6 @@ Manager.isWindowManager = true
 function Manager:create(props)
     local el = Widget.create(self, props)
     el.hittable = false
-    el.workspace = props and props.workspace or nil
     el.modals = {} -- stack of { win, backdrop, prevFocus }; the last one is the active modal
     el.docking = el.docking or false
     el.dockRoot = Dock.Node.new({ kind = "empty", manager = el })
@@ -31,46 +30,31 @@ function Manager:create(props)
     return el
 end
 
---- Returns the active workspace ID.
+--- Returns the context's active state ID. Unlike `Element:getWorkspace`, which is the manager's own tag.
 ---@return any
 function Manager:getWorkspace()
-    if self.workspace ~= nil then
-        return self.workspace
-    end
-    local ctx = self:getContext()
-    if ctx and ctx.workspace ~= nil then
-        return ctx.workspace
-    end
-    local G = package.loaded[base .. ".gui"] or package.loaded[base]
-    if G and G.getWorkspace then return G.getWorkspace() end
-    return (G and G.workspace) or 1
+    return self:getGlobalWorkspace()
 end
 
---- Sets the active workspace ID.
+--- Switches the context's active state (same as `ctx:setWorkspace`).
 ---@param id any
 ---@return self
 function Manager:setWorkspace(id)
-    if self.workspace == id then return self end
-    self.workspace = id
     local ctx = self:getContext()
-    if ctx then ctx.workspace = id end
+    if ctx then ctx:setWorkspace(id) end
+    return self
+end
 
+-- Called by the context after the active state changed: the active window cannot stay in another state.
+function Manager:_onWorkspaceChanged()
     local act = self:getActive()
-    if act and act.isInCurrentWorkspace and not act:isInCurrentWorkspace() then
+    if act and not act:isInCurrentWorkspace() then
         self:_setActive(nil)
         local nxt = self:getModal() or self:getTopWindow()
         if nxt then
             self:activate(nxt)
         end
     end
-
-    if ctx then
-        ctx.needsLayout = true
-        if ctx.focus and ctx.focus.focused and not ctx.focus.focused:isShown() then
-            ctx.focus:clear()
-        end
-    end
-    return self
 end
 
 --- Enables or disables interactive window docking on this manager.

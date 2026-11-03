@@ -431,7 +431,8 @@ function DSL.getElementValue(el)
         return el.checked == true
     elseif el.options ~= nil and el.setSelected ~= nil then -- Dropdown
         local v = el:getValue()
-        return v ~= nil and v or el.selected
+        if v == nil then return el.selected end
+        return v
     elseif el.options ~= nil and el.setText ~= nil then -- ComboBox
         return el:getValue()
     elseif el.getText ~= nil and el.setText ~= nil then -- TextInput, TextArea, CodeEditor
@@ -462,7 +463,8 @@ function DSL.setElementValue(el, val, silent)
         if type(val) == "boolean" then
             return el:setChecked(val, silent)
         else
-            local radioVal = el.value ~= nil and el.value or el.id or el.text
+            local radioVal = el.value
+            if radioVal == nil then radioVal = el.id or el.text end
             return el:setChecked(val == radioVal, silent)
         end
     elseif el.setChecked ~= nil then
@@ -472,7 +474,11 @@ function DSL.setElementValue(el, val, silent)
             return el:setSelected(val, silent)
         end
         for i, opt in ipairs(el.options) do
-            local ov = type(opt) == "table" and (opt.value ~= nil and opt.value or opt.text) or opt
+            local ov = opt
+            if type(opt) == "table" then
+                ov = opt.value
+                if ov == nil then ov = opt.text end
+            end
             local ot = type(opt) == "table" and opt.text or tostring(opt)
             if ov == val or ot == val then
                 return el:setSelected(i, silent)
@@ -548,7 +554,8 @@ local function setupBinding(el, bindSpec, state)
         local newVal
         if el.isRadio then
             if not el.checked then return end
-            newVal = el.value ~= nil and el.value or (el.id or el.text or true)
+            newVal = el.value
+            if newVal == nil then newVal = el.id or el.text or true end
         elseif ev and ev.value ~= nil then
             newVal = ev.value
         elseif ev and ev.text ~= nil then
@@ -572,7 +579,9 @@ function DSL.getValues(root)
         if not el or el._destroyed then return end
         local key = el.bind or el.id or el.name
         if el.isRadio and el.group and el.checked then
-            out[el.group] = el.value ~= nil and el.value or el.id or el.text or true
+            local groupVal = el.value
+            if groupVal == nil then groupVal = el.id or el.text or true end
+            out[el.group] = groupVal
         end
         if key and key ~= "root" and key ~= "windows" then
             -- Only include value-bearing widgets (or explicitly bound elements)

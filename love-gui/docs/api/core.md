@@ -19,8 +19,6 @@ The entry point returned by `local GUI = require("love-gui")`.
 | `fromJSON(jsonStr, opts)` | `(jsonStr: string, opts?: table) -> Element, table` | Parses a JSON layout string into an instantiated element hierarchy. |
 | `registerComponent(name, fn)` | `(name: string, fn: function\|table)` | Registers a custom component for use in declarative layouts. |
 | `unregisterComponent(name)` | `(name: string)` | Unregisters a custom component. |
-| `setWorkspace(id)` | `(id: any)` | Sets the global default workspace ID for new windows and elements. |
-| `getWorkspace()` | `() -> any` | Returns the active default workspace ID (default is `1`). |
 | `setFontFallbacks(...)` | `(...: string\|love.Font)` | Configures default global font fallbacks for missing glyphs (e.g., CJK, symbols). |
 | `getFontFallbacks()` | `() -> table` | Returns the current global font fallback list. |
 | `registerTheme(name, def)` | `(name: string, def: table)` | Registers a custom theme definition globally. |
@@ -58,8 +56,8 @@ The root context that manages lifecycle, rendering, input routing, and window ma
 | `createWindow(opts)` | `(opts: table) -> GUI.Window` | Creates and registers a new managed draggable window. |
 | `getWindows()` | `() -> table<GUI.Window>` | Returns the array of all managed windows in the window manager. |
 | `getActiveWindow()` | `() -> GUI.Window\|nil` | Returns the currently focused window, if any. |
-| `setWorkspace(id)` | `(id: any)` | Switches the active workspace, hiding windows belonging to other workspaces. |
-| `getWorkspace()` | `() -> any` | Returns the current active workspace ID. |
+| `setWorkspace(id)` | `(id: any)` | Switches the active state. Elements and windows tagged with another `workspace` stop being drawn, updated and hit-tested; focus and hover follow. `nil` means the default state (`1`). |
+| `getWorkspace()` | `() -> any` | Returns the active state ID (default `1`). |
 | `setTheme(name)` | `(name: string)` | Switches the current theme in real-time. |
 | `setDebug(enabled)` | `(enabled: boolean)` | Toggles the debug visualization overlay. |
 
@@ -110,7 +108,8 @@ local el = GUI.Element.new({
 | `clipChildren` | `boolean` | `false` | When `true`, scissors rendering to the element's bounding rectangle. |
 | `layoutProps` | `table` | `{}` | Directives consumed by the parent's layout engine (e.g. `grow`, `width = "auto"`, `gap`). |
 | `style` | `table` | `nil` | Per-instance style overrides applied on top of the theme's class styling. |
-| `workspace` | `any` | `nil` | Workspace ID filter. If set, only renders when the context's workspace matches. |
+| `workspace` | `any` | `nil` | State ID the element belongs to. When set, the element (and its children) is only drawn, updated and hit-tested while that state is active. `nil` means every state. |
+| `allWorkspaces` | `boolean` | `false` | `true` keeps the element in every state, whatever its `workspace`. |
 | `contextMenu` | `table\|function` | `nil` | Context menu spec or generator function invoked on right-click. |
 
 ### Hierarchy Methods

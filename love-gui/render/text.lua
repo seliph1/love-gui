@@ -6,6 +6,8 @@
 ---@field cache table<any, love.Font>
 ---@field gfx table
 ---@field fallbacks (string|love.Font)[]|nil
+local getLibrary = require(((...):gsub("render%.text$", "core.library")))
+
 local Text = {}
 Text.__index = Text
 
@@ -76,7 +78,7 @@ function Text:getFont(size, path, fallbacks)
     else
         fbList = self.fallbacks
         if fbList == nil then
-            local G = package.loaded["love-gui"] or package.loaded["love-gui.gui"]
+            local G = getLibrary()
             if G and G.getFontFallbacks then
                 fbList = G.getFontFallbacks()
             end
