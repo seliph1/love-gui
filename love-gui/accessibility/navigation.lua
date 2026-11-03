@@ -17,18 +17,28 @@ local function collect(el, list)
     for _, child in ipairs(el.children) do collect(child, list) end
 end
 
+local function collectDirectional(el, list)
+    if not el.visible then return end
+    if el.focusable and Focus.canFocus(el) then list[#list + 1] = el end
+    for _, child in ipairs(el.children) do collectDirectional(child, list) end
+end
+
 --- Root of the navigation scope for the current focus `from` (may be nil).
 ---@param ctx GUI.Context
 ---@param from GUI.Element|nil
 ---@return GUI.Element
 function Navigation.scope(ctx, from)
+    local wm = ctx.windowManager
+    local modal = wm and wm:getModal()
+    if modal and modal:isShown() then
+        return modal
+    end
     local el = from
     while el do
         if el.focusScope then return el end
         el = el.parent
     end
     if not from then
-        local wm = ctx.windowManager
         local win = wm and wm.active
         if win and win:isShown() then return win end
     end
@@ -94,7 +104,8 @@ function Navigation.moveDirection(ctx, dir)
     local focus = ctx.focus
     local current = focus.focused
     local scope = Navigation.scope(ctx, current)
-    local list = Navigation.order(scope)
+    local list = {}
+    collectDirectional(scope, list)
     local n = #list
     if n == 0 then return nil end
 
@@ -125,55 +136,63 @@ function Navigation.moveDirection(ctx, dir)
             local pri, sec = 0, 0
 
             if dir == "right" then
-                if midX > midX0 or x >= cx0 + cw0 - 1 then
+                local dx = midX - midX0
+                local dy = math.abs(midY - midY0)
+                local overlap = math.max(0, math.min(cy0 + ch0, y + h) - math.max(cy0, y))
+                if (dx > 0 or x >= cx0 + cw0 - 1) and (overlap > 0 or dy <= dx * 2.0) then
                     valid = true
                     pri = math.max(0, x - (cx0 + cw0))
-                    if x < cx0 + cw0 then pri = math.max(1, midX - midX0) end
-                    local overlap = math.max(0, math.min(cy0 + ch0, y + h) - math.max(cy0, y))
+                    if x < cx0 + cw0 then pri = math.max(1, dx) end
                     if overlap > 0 then
-                        sec = math.abs(midY - midY0) * 0.25
+                        sec = dy * 0.25
                     else
                         local gapY = y > (cy0 + ch0) and (y - (cy0 + ch0)) or (cy0 - (y + h))
-                        sec = gapY + math.abs(midY - midY0) * 0.5
+                        sec = gapY + dy * 0.5
                     end
                 end
             elseif dir == "left" then
-                if midX < midX0 or x + w <= cx0 + 1 then
+                local dx = midX0 - midX
+                local dy = math.abs(midY - midY0)
+                local overlap = math.max(0, math.min(cy0 + ch0, y + h) - math.max(cy0, y))
+                if (dx > 0 or x + w <= cx0 + 1) and (overlap > 0 or dy <= dx * 2.0) then
                     valid = true
                     pri = math.max(0, cx0 - (x + w))
-                    if x + w > cx0 then pri = math.max(1, midX0 - midX) end
-                    local overlap = math.max(0, math.min(cy0 + ch0, y + h) - math.max(cy0, y))
+                    if x + w > cx0 then pri = math.max(1, dx) end
                     if overlap > 0 then
-                        sec = math.abs(midY - midY0) * 0.25
+                        sec = dy * 0.25
                     else
                         local gapY = y > (cy0 + ch0) and (y - (cy0 + ch0)) or (cy0 - (y + h))
-                        sec = gapY + math.abs(midY - midY0) * 0.5
+                        sec = gapY + dy * 0.5
                     end
                 end
             elseif dir == "down" then
-                if midY > midY0 or y >= cy0 + ch0 - 1 then
+                local dy = midY - midY0
+                local dx = math.abs(midX - midX0)
+                local overlap = math.max(0, math.min(cx0 + cw0, x + w) - math.max(cx0, x))
+                if (dy > 0 or y >= cy0 + ch0 - 1) and (overlap > 0 or dx <= dy * 2.0) then
                     valid = true
                     pri = math.max(0, y - (cy0 + ch0))
-                    if y < cy0 + ch0 then pri = math.max(1, midY - midY0) end
-                    local overlap = math.max(0, math.min(cx0 + cw0, x + w) - math.max(cx0, x))
+                    if y < cy0 + ch0 then pri = math.max(1, dy) end
                     if overlap > 0 then
-                        sec = math.abs(midX - midX0) * 0.25
+                        sec = dx * 0.25
                     else
                         local gapX = x > (cx0 + cw0) and (x - (cx0 + cw0)) or (cx0 - (x + w))
-                        sec = gapX + math.abs(midX - midX0) * 0.5
+                        sec = gapX + dx * 0.5
                     end
                 end
             elseif dir == "up" then
-                if midY < midY0 or y + h <= cy0 + 1 then
+                local dy = midY0 - midY
+                local dx = math.abs(midX - midX0)
+                local overlap = math.max(0, math.min(cx0 + cw0, x + w) - math.max(cx0, x))
+                if (dy > 0 or y + h <= cy0 + 1) and (overlap > 0 or dx <= dy * 2.0) then
                     valid = true
                     pri = math.max(0, cy0 - (y + h))
-                    if y + h > cy0 then pri = math.max(1, midY0 - midY) end
-                    local overlap = math.max(0, math.min(cx0 + cw0, x + w) - math.max(cx0, x))
+                    if y + h > cy0 then pri = math.max(1, dy) end
                     if overlap > 0 then
-                        sec = math.abs(midX - midX0) * 0.25
+                        sec = dx * 0.25
                     else
                         local gapX = x > (cx0 + cw0) and (x - (cx0 + cw0)) or (cx0 - (x + w))
-                        sec = gapX + math.abs(midX - midX0) * 0.5
+                        sec = gapX + dx * 0.5
                     end
                 end
             end

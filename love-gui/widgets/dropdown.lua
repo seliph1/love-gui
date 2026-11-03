@@ -142,6 +142,16 @@ function Dropdown:close()
     if self.menu then self.menu:close() end
 end
 
+--- Action for keyboard / gamepad: toggles the dropdown menu open or closed.
+function Dropdown:activate()
+    if not self:isEnabled() then return end
+    if self:isOpen() then
+        self:close()
+    else
+        self:open()
+    end
+end
+
 function Dropdown:onDestroy()
     self:close()
 end
@@ -157,10 +167,10 @@ function Dropdown:_step(dir)
     local i = self.selected or (dir > 0 and 0 or n + 1)
     while true do
         i = i + dir
-        if i < 1 or i > n then return end
+        if i < 1 or i > n then return false end
         if optionEnabled(self.options[i]) then
             self:setSelected(i)
-            return
+            return true
         end
     end
 end
@@ -177,8 +187,10 @@ function Dropdown:handleEvent(ev)
             or (key == "down" and RowView.isDown("lalt", "ralt")) then
             self:open()
             ev:preventDefault()
-        elseif key == "down" then self:_step(1); ev:preventDefault()
-        elseif key == "up" then self:_step(-1); ev:preventDefault()
+        elseif key == "down" or (key == "right" and not self:isOpen()) then
+            if self:_step(1) then ev:preventDefault() end
+        elseif key == "up" or (key == "left" and not self:isOpen()) then
+            if self:_step(-1) then ev:preventDefault() end
         end
     end
 end

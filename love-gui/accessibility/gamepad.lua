@@ -16,6 +16,7 @@ local Events = require(base .. ".core.events")
 ---@field deadzone number
 ---@field repeatDelay number
 ---@field repeatInterval number
+---@field scrollSpeed number
 ---@field bindings table[]
 ---@field nextId integer
 local Gamepad = {}
@@ -30,6 +31,7 @@ function Gamepad.new(ctx)
         deadzone = 0.4,
         repeatDelay = 0.35,
         repeatInterval = 0.12,
+        scrollSpeed = 500,
         bindings = {},
         nextId = 0,
         _heldDir = nil,
@@ -37,6 +39,10 @@ function Gamepad.new(ctx)
         _isAxis = false,
         _axisX = 0,
         _axisY = 0,
+        _rightX = 0,
+        _rightY = 0,
+        _triggerL = 0,
+        _triggerR = 0,
     }, Gamepad)
 end
 
@@ -73,6 +79,48 @@ local function targetElement(ctx)
     return ctx.focus.focused or ctx.root
 end
 
+--- Dispatches directional navigation: first tries delegating to the focused element via keydown,
+--- and falls back to 2D spatial navigation.
+---@param dir "up"|"down"|"left"|"right"
+---@param isRepeat? boolean
+---@return boolean consumed
+function Gamepad:_moveDirection(dir, isRepeat)
+    local focused = self.ctx.focus.focused
+    if focused and focused:isEnabled() then
+        local ev = Events.emit("keydown", focused, { key = dir, isrepeat = isRepeat or false })
+        if ev.stopped or ev.defaultPrevented then
+            return true
+        end
+    end
+    return Navigation.moveDirection(self.ctx, dir) ~= nil
+end
+
+--- Scrolls the nearest scrollable ancestor of the focused/hovered element, or active window content.
+---@param dx number
+---@param dy number
+---@return boolean scrolled
+function Gamepad:_scroll(dx, dy)
+    local target = self.ctx.focus.focused or self.ctx.input.hovered or self.ctx.root
+    local p = target
+    while p do
+        if type(p.scrollBy) == "function" then
+            if p:scrollBy(dx, dy) then return true end
+        elseif p.setScroll and p.scrollbar and p.scrollbar.visible then
+            local old = p.scroll or 0
+            p:setScroll(old + dy)
+            if (p.scroll or 0) ~= old then return true end
+        end
+        p = p.parent
+    end
+
+    local wm = self.ctx.windowManager
+    local win = wm and (wm:getModal() or wm.active)
+    if win and win ~= target and win.content and type(win.content.scrollBy) == "function" then
+        if win.content:scrollBy(dx, dy) then return true end
+    end
+    return false
+end
+
 ---@param dt number
 function Gamepad:update(dt)
     if not self.enabled then return end
@@ -80,9 +128,38 @@ function Gamepad:update(dt)
     if self._heldDir then
         self._heldTimer = self._heldTimer + dt
         if self._heldTimer >= self.repeatDelay then
-            Navigation.moveDirection(self.ctx, self._heldDir)
+            self:_moveDirection(self._heldDir, true)
             self._heldTimer = self._heldTimer - self.repeatInterval
         end
+    end
+
+    -- Right analog stick & triggers scrolling
+    local rx, ry = self._rightX or 0, self._rightY or 0
+    local tl, tr = self._triggerL or 0, self._triggerR or 0
+    local dz = self.deadzone
+    local speed = self.scrollSpeed or 500
+
+    local scrollDx, scrollDy = 0, 0
+
+    if math.abs(rx) > dz then
+        local factor = (math.abs(rx) - dz) / (1 - dz) * (rx > 0 and 1 or -1)
+        scrollDx = scrollDx + factor * speed * dt
+    end
+    if math.abs(ry) > dz then
+        local factor = (math.abs(ry) - dz) / (1 - dz) * (ry > 0 and 1 or -1)
+        scrollDy = scrollDy + factor * speed * dt
+    end
+    if tr > dz then
+        local factor = (tr - dz) / (1 - dz)
+        scrollDy = scrollDy + factor * speed * dt
+    end
+    if tl > dz then
+        local factor = (tl - dz) / (1 - dz)
+        scrollDy = scrollDy - factor * speed * dt
+    end
+
+    if scrollDx ~= 0 or scrollDy ~= 0 then
+        self:_scroll(scrollDx, scrollDy)
     end
 end
 
@@ -126,7 +203,7 @@ function Gamepad:gamepadpressed(joystick, button)
         self._heldDir = dir
         self._heldTimer = 0
         self._isAxis = false
-        return Navigation.moveDirection(self.ctx, dir) ~= nil
+        return self:_moveDirection(dir, false)
     end
 
     -- Button A: action / trigger
@@ -139,18 +216,36 @@ function Gamepad:gamepadpressed(joystick, button)
             elseif type(focused.toggle) == "function" then
                 focused:toggle()
                 return true
-            else
-                local x, y = focused:getGlobalPosition()
-                Events.emit("click", focused, { button = 1, x = x + focused.w * 0.5, y = y + focused.h * 0.5 })
+            end
+            local retEv = Events.emit("keydown", focused, { key = "return" })
+            if retEv.stopped or retEv.defaultPrevented then
                 return true
             end
+            local x, y = focused:getGlobalPosition()
+            Events.emit("click", focused, { button = 1, x = x + focused.w * 0.5, y = y + focused.h * 0.5 })
+            return true
         end
         return false
     end
 
     -- Button B: back / close modal / cancel
     if button == "b" then
-        -- 1. Active modal window
+        -- 0. Cancel active drag & drop
+        if self.ctx.dnd and self.ctx.dnd:isActive() then
+            self.ctx.dnd:cancel()
+            return true
+        end
+
+        -- 1. Try emitting "keydown" with key = "escape" to the focused element
+        local focused = self.ctx.focus.focused
+        if focused and focused:isShown() then
+            local escEv = Events.emit("keydown", focused, { key = "escape" })
+            if escEv.stopped or escEv.defaultPrevented then
+                return true
+            end
+        end
+
+        -- 2. Active modal window
         local wm = self.ctx.windowManager
         if wm then
             local modal = wm:getModal()
@@ -158,7 +253,16 @@ function Gamepad:gamepadpressed(joystick, button)
                 modal:close()
                 return true
             end
-            -- 2. Active closable window
+        end
+
+        -- 3. Emit cancel on focused or root
+        local cancelEv = Events.emit("cancel", target, { button = button, joystick = joystick })
+        if cancelEv.stopped or cancelEv.defaultPrevented then
+            return true
+        end
+
+        -- 4. Active closable window (fallback)
+        if wm then
             local activeWin = wm.active
             if activeWin and activeWin:isShown() and activeWin.closable then
                 activeWin:close()
@@ -166,9 +270,33 @@ function Gamepad:gamepadpressed(joystick, button)
             end
         end
 
-        -- 3. Emit cancel on focused or root
-        local cancelEv = Events.emit("cancel", target, { button = button, joystick = joystick })
-        return cancelEv.stopped or cancelEv.defaultPrevented or false
+        return false
+    end
+
+    -- Shoulder bumpers (LB / RB): switch tabs if inside Tabs, or cycle focus (Shift+Tab / Tab)
+    if button == "leftshoulder" or button == "rightshoulder" then
+        local focused = self.ctx.focus.focused
+        local p = focused
+        local tabs = nil
+        while p do
+            if p.styleName == "tabs" and type(p.step) == "function" then
+                tabs = p
+                break
+            end
+            p = p.parent
+        end
+        if tabs then
+            if button == "leftshoulder" then
+                if tabs:step(-1) then return true end
+            else
+                if tabs:step(1) then return true end
+            end
+        else
+            local backwards = (button == "leftshoulder")
+            if Navigation.move(self.ctx, backwards) ~= nil then
+                return true
+            end
+        end
     end
 
     return false
@@ -208,6 +336,18 @@ function Gamepad:gamepadaxis(joystick, axis, value)
         self._axisX = value
     elseif axis == "lefty" then
         self._axisY = value
+    elseif axis == "rightx" then
+        self._rightX = value
+        return true
+    elseif axis == "righty" then
+        self._rightY = value
+        return true
+    elseif axis == "triggerleft" then
+        self._triggerL = value
+        return true
+    elseif axis == "triggerright" then
+        self._triggerR = value
+        return true
     else
         return false
     end
@@ -237,7 +377,7 @@ function Gamepad:gamepadaxis(joystick, axis, value)
         self._heldDir = dir
         self._heldTimer = 0
         self._isAxis = true
-        return Navigation.moveDirection(self.ctx, dir) ~= nil
+        return self:_moveDirection(dir, false)
     end
 
     return true

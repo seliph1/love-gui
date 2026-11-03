@@ -56,16 +56,18 @@ gui.keyboard:unbind(id)
 Code: `accessibility/gamepad.lua` and `accessibility/navigation.lua`.
 Forward `love.gamepadpressed`, `love.gamepadreleased` and `love.gamepadaxis` to `gui`, or use `gui:attach()`.
 
-- **D-Pad & Analog Sticks:** `dpup`, `dpdown`, `dpleft`, `dpright` and left analog stick navigate focus spatially across 2D screen positions.
+- **D-Pad & Analog Sticks:** Navigates focus spatially across 2D screen positions using a projection cone that prevents perpendicular jumps. When focused on composite/interactive widgets (`Slider`, `List`, `Table`, `Tree`, `Tabs`, `Spinbox`, `Dropdown`, `Menu`), directional input first controls the widget internally (adjusts slider, switches tabs, navigates rows, moves menu highlight) and seamlessly escapes to adjacent elements at boundaries. Elements with `tabStop = false` remain reachable via spatial navigation.
+- **Bumpers (LB / RB):** `leftshoulder` and `rightshoulder` switch tabs if inside a `Tabs` widget, or cycle focus sequentially (equivalent to `Shift+Tab` and `Tab`).
+- **Right Stick & Triggers:** `rightx`/`righty` and `triggerleft`/`triggerright` smoothly scroll the nearest scrollable container (`Container`, `ListView`, `List`). Configurable via `gui.gamepad.scrollSpeed` (default 500 px/s).
 - **Auto-scroll:** Navigating to an element inside a scrollable container automatically scrolls it into view (`scrollIntoView`).
-- **Button A:** Triggers action on the focused element (clicks buttons, toggles checkboxes/radios/toggles).
-- **Button B:** Back / cancel / closes active modal dialogs and closable windows.
+- **Button A:** Triggers action on the focused element (clicks buttons, toggles checkboxes/radios/toggles/accordions, opens dropdowns/comboboxes, activates list/table rows, selects highlighted menu items).
+- **Button B:** Back / cancel / closes open menus and dropdown popups first, then active modal dialogs, and finally closable windows.
 - **Shortcuts:** `gui.gamepad:bind("y", callback, { scope = el })`.
 - **Analog Deadzone & Repeat:** Configurable via `gui.gamepad.deadzone` (default 0.4), `gui.gamepad.repeatDelay` (default 0.35s) and `gui.gamepad.repeatInterval` (default 0.12s).
 
 ## Built-in keyboard navigation of the widgets
 
-Buttons/checkables: Enter/Space. Slider: arrows/Home/End. List/Tree/Table: arrows, Home/End, PageUp/Down,
+Buttons/checkables: Enter/Space/kpenter. Slider: arrows/Home/End (horizontal sliders use ←/→; vertical use ↑/↓). List/Tree/Table: arrows, Home/End, PageUp/Down,
 Ctrl/Shift. Tabs: arrows/Home/End. Dropdown: arrows, Enter, Alt+Down. ComboBox: Down opens the list (then
 the Menu's keys). Menu: arrows, Enter, Esc, ←/→ in submenus.
 

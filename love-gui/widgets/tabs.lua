@@ -226,6 +226,39 @@ function Tabs:select(i)
     return true
 end
 
+--- Selects the next enabled tab (or previous, if `delta < 0`).
+---@param delta? integer  # default 1
+---@param wrap? boolean   # default true
+---@return boolean changed
+function Tabs:step(delta, wrap)
+    delta = delta or 1
+    local n = #self.tabs
+    if n == 0 then return false end
+    local sel = self.selected or (delta > 0 and 0 or n + 1)
+    local dir = delta > 0 and 1 or -1
+    local count = math.abs(delta)
+    local cur = sel
+    for _ = 1, count do
+        local found = false
+        for k = 1, n do
+            local nextIdx = cur + k * dir
+            if wrap ~= false then
+                nextIdx = (nextIdx - 1) % n + 1
+            end
+            if nextIdx >= 1 and nextIdx <= n and self.tabs[nextIdx].enabled then
+                cur = nextIdx
+                found = true
+                break
+            end
+        end
+        if not found then break end
+    end
+    if cur ~= self.selected and cur >= 1 and cur <= n then
+        return self:select(cur)
+    end
+    return false
+end
+
 -- Local rectangles (x, w) of each tab in the header, already shifted by scrolling. The second
 -- return describes the visible window: `over` (the tabs do not fit), `btn` (width of each
 -- arrow button), `viewW`, `max` (maximum scroll) and `scroll` (current scroll, clamped to [0, max]).
@@ -458,16 +491,18 @@ function Tabs:handleEvent(ev)
         local function go(from, dir)
             local i = from
             while i >= 1 and i <= n do
-                if self.tabs[i].enabled then self:select(i) return end
+                if self.tabs[i].enabled then self:select(i) return true end
                 i = i + dir
             end
+            return false
         end
-        if key == "left" then go(sel - 1, -1)
-        elseif key == "right" then go(sel + 1, 1)
-        elseif key == "home" then go(1, 1)
-        elseif key == "end" then go(n, -1)
+        local handled = false
+        if key == "left" then handled = go(sel - 1, -1)
+        elseif key == "right" then handled = go(sel + 1, 1)
+        elseif key == "home" then handled = go(1, 1)
+        elseif key == "end" then handled = go(n, -1)
         else return end
-        ev:preventDefault()
+        if handled then ev:preventDefault() end
     end
 end
 

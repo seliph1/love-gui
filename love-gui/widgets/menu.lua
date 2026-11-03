@@ -290,6 +290,16 @@ function Menu:_choose(menu, i)
     self:emit("select", { item = item, index = i })
 end
 
+--- Action for keyboard / gamepad: triggers the currently highlighted menu item.
+function Menu:activate()
+    local cur = self:_deepest()
+    if cur and cur.highlight then
+        self:_choose(cur, cur.highlight)
+        return true
+    end
+    return false
+end
+
 function Menu:handleEvent(ev)
     if self.parentMenu or not self.isOpen then return end -- only the open root handles events
     local t = ev.type

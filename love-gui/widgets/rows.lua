@@ -415,6 +415,7 @@ end
 
 ---@param i integer|nil
 function RowView:activate(i)
+    i = i or self:getSelectedIndex()
     if i and self:rowEnabled(i) then self:emit("activate", { index = i }) end
 end
 
@@ -440,9 +441,10 @@ function RowView:_firstEnabled(from, dir)
 end
 
 -- Moves the selection by `delta` rows (or to the absolute index if `absolute`).
+-- Returns true if selection changed or was initialized, false if at boundary.
 function RowView:_navigate(delta, absolute)
     local n = self:rowCount()
-    if n == 0 then return end
+    if n == 0 then return false end
     local cur = self:getSelectedIndex()
     local target
     if absolute then target = delta
@@ -451,10 +453,16 @@ function RowView:_navigate(delta, absolute)
     target = math.min(math.max(target, 1), n)
     local dir = (absolute and (delta == 1 and 1 or -1)) or (delta >= 0 and 1 or -1)
     local i = self:_firstEnabled(target, dir) or self:_firstEnabled(target, -dir)
-    if i then
+    if i and i ~= cur then
         self:select(i, shiftDown() and "range" or nil)
         self:ensureVisible(i)
+        return true
+    elseif i and not cur then
+        self:select(i, shiftDown() and "range" or nil)
+        self:ensureVisible(i)
+        return true
     end
+    return false
 end
 
 function RowView:handleEvent(ev)
@@ -493,8 +501,8 @@ function RowView:handleEvent(ev)
         local handled = true
         if self.onKey and self:onKey(ev, self:getSelectedIndex()) then
             -- handled by the subclass
-        elseif key == "up" then self:_navigate(-1)
-        elseif key == "down" then self:_navigate(1)
+        elseif key == "up" then handled = (self:_navigate(-1) == true)
+        elseif key == "down" then handled = (self:_navigate(1) == true)
         elseif key == "pageup" then self:_navigate(-page)
         elseif key == "pagedown" then self:_navigate(page)
         elseif key == "home" then self:_navigate(1, true)

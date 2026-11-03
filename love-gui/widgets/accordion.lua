@@ -279,13 +279,19 @@ function Accordion:setOpen(i, open, animated)
     return apply(self, section, open, animated)
 end
 
----@param i integer
+---@param i? integer
 ---@param animated? boolean
 ---@return boolean changed
 function Accordion:toggle(i, animated)
+    i = i or self.cursor
     local section = self.sections[i]
     if not section then return false end
     return self:setOpen(i, not section.open, animated)
+end
+
+--- Action for keyboard / gamepad: toggles the cursor section open or closed.
+function Accordion:activate()
+    return self:toggle(self.cursor)
 end
 
 --- Opens all sections (only with `multiple`).

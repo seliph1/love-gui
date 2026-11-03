@@ -126,7 +126,7 @@ function Button:handleEvent(ev)
     elseif t == "click" and ev.button == 1 then
         self:activate()
     elseif t == "keydown" and ev.target == self and not ev.isrepeat
-        and (ev.key == "return" or ev.key == "space") then
+        and (ev.key == "return" or ev.key == "space" or ev.key == "kpenter") then
         self:activate()
         ev:preventDefault()
     elseif t == "blur" then

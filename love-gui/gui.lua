@@ -129,7 +129,7 @@ local layout = {
 ---@field setWorkspace fun(id: any)
 ---@field fontFallbacks? (string|love.Font)[]|nil
 ---@field setFontFallbacks fun(...)
----@field getFontFallbacks fun(): (string|love.Font)[]|nil
+---@field getFontFallbacks fun(): ((string|love.Font)[]|nil)
 local GUI = {
     layout = layout,
     _VERSION = "1.0.1",

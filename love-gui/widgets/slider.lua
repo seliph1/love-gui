@@ -152,9 +152,17 @@ function Slider:handleEvent(ev)
     elseif t == "keydown" and ev.target == self then
         local inc = self.step or (self.max - self.min) / 20
         local key, v = ev.key, nil
-        if key == "left" or key == "down" then v = self.value - inc
-        elseif key == "right" or key == "up" then v = self.value + inc
-        elseif key == "home" then v = self.min
+        local isVert = self:_isVertical()
+        if isVert then
+            if key == "down" then v = self.value - inc
+            elseif key == "up" then v = self.value + inc
+            end
+        else
+            if key == "left" then v = self.value - inc
+            elseif key == "right" then v = self.value + inc
+            end
+        end
+        if key == "home" then v = self.min
         elseif key == "end" then v = self.max end
         if v then self:setValue(v); ev:preventDefault() end
     end

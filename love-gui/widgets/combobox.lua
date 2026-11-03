@@ -117,6 +117,16 @@ function ComboBox:close()
     if self.menu then self.menu:close() end
 end
 
+--- Action for keyboard / gamepad: toggles the dropdown list open or closed.
+function ComboBox:activate()
+    if not self:isEnabled() or self.readOnly then return end
+    if self:isOpen() then
+        self:close()
+    else
+        self:open()
+    end
+end
+
 -- Chooses option `i`: changes the text ("change" if it changed) and notifies with "select".
 function ComboBox:_pick(i)
     local opt = self.options[i]
