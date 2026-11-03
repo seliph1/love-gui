@@ -14,23 +14,23 @@ local Style = require(base .. ".render.style")
 ---@class GUI.CanvasProps : GUI.ElementProps
 ---@field onDraw? fun(self: GUI.Canvas, r: GUI.Renderer, w: number, h: number)
 ---@field onUpdate? fun(self: GUI.Canvas, dt: number)
----@field useCanvas? boolean
----@field clearColor? GUI.Color
----@field checkerboard? boolean
----@field checkerSize? number
----@field checkerColor1? GUI.Color
----@field checkerColor2? GUI.Color
----@field clip? boolean
----@field zoomable? boolean
----@field zoom? number
----@field minZoom? number
----@field maxZoom? number
----@field zoomStep? number
----@field pannable? boolean
----@field panX? number
----@field panY? number
----@field panButton? integer
----@field dragPan? boolean
+---@field useCanvas? boolean              # when true, caches drawing to an offscreen LÖVE Canvas (default false)
+---@field clearColor? GUI.Color           # background clear color { r, g, b, a }
+---@field checkerboard? boolean           # draws transparency checkerboard grid (default false)
+---@field checkerSize? number             # size of checker squares in px (default 8)
+---@field checkerColor1? GUI.Color        # primary checker square color
+---@field checkerColor2? GUI.Color        # secondary checker square color
+---@field clip? boolean                   # clips drawing to widget bounds (default true)
+---@field zoomable? boolean               # enables mouse wheel zoom and +/- shortcuts (default false)
+---@field zoom? number                    # initial zoom scale factor (default 1)
+---@field minZoom? number                 # minimum allowed zoom level (default 0.1)
+---@field maxZoom? number                 # maximum allowed zoom level (default 10.0)
+---@field zoomStep? number                # zoom scale multiplier factor per wheel tick (default 1.15)
+---@field pannable? boolean               # enables viewport panning (default false)
+---@field panX? number                    # initial horizontal pan offset in px (default 0)
+---@field panY? number                    # initial vertical pan offset in px (default 0)
+---@field panButton? integer              # mouse button for dragging viewport (default 3 = middle click)
+---@field dragPan? boolean                # enables click-and-drag panning (default true)
 ---@field onMouseDown? fun(self: GUI.Canvas, lx: number, ly: number, button: integer, istouch: boolean, wx: number, wy: number): boolean?
 ---@field onMouseUp? fun(self: GUI.Canvas, lx: number, ly: number, button: integer, istouch: boolean, wx: number, wy: number): boolean?
 ---@field onMouseMove? fun(self: GUI.Canvas, lx: number, ly: number, dx: number, dy: number, istouch: boolean, wx: number, wy: number): boolean?
@@ -49,11 +49,11 @@ local Style = require(base .. ".render.style")
 ---@field checkerColor1 GUI.Color
 ---@field checkerColor2 GUI.Color
 ---@field clip boolean
----@field zoomable boolean
----@field zoom number
----@field minZoom number
----@field maxZoom number
----@field zoomStep number
+---@field zoomable boolean                # whether zoom by mouse wheel and keys is enabled
+---@field zoom number                     # current zoom scale factor (default 1)
+---@field minZoom number                  # minimum allowed zoom level
+---@field maxZoom number                  # maximum allowed zoom level
+---@field zoomStep number                 # zoom multiplier factor per wheel tick
 ---@field pannable boolean
 ---@field panX number
 ---@field panY number

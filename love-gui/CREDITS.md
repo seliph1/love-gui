@@ -35,7 +35,7 @@ Anyone distributing an application with this library and these icons must keep t
 - **CS2D** (Unreal Software), `themes/cs2d/gui_*.bmp` — interface images from CS2D, a freeware game
   copyrighted by Unreal Software. The official pages do not state a license for reusing these files (the
   press kit frees "free to use" material only for content about CS2D). **License not confirmed**: that is why the
-  whole `themes/cs2d/` package (BMPs, `theme.lua`, font) and `examples/cs2d1024px.png` stay outside the
+  whole `themes/cs2d/` package (BMPs, `theme.lua`, font)  stay outside the
   repository (`.gitignore`) and were removed from the history. Obtain written permission before redistributing.
 - **Jersey 10** (The Soft Type Project), `assets/fonts/Jersey10-Regular.ttf` — license
   [SIL Open Font License 1.1](assets/fonts/Jersey10-OFL.txt). Pixel font included in `assets/fonts/`.

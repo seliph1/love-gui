@@ -258,21 +258,35 @@ function Showcase.build(gui)
 
         c = card(p, "ImageButton", "Buttons displaying Image/Quad with state support, toggle behavior, labels and tints.")
         r = row(c, 14)
-        local potRed = Samples.potion("red")
-        local sword = Samples.sword()
-        local shield = Samples.shield()
-        local potBlue = Samples.potion("blue")
 
-        local ib1 = r:add(GUI.ImageButton.new(autoW({ image = potRed, text = "Potion", padding = 6 })))
-        ib1:on("action", function() say("ImageButton: Potion consumed") end)
+        local ok, logo = pcall(love.graphics.newImage, "love-gui/examples/love2dlogo.png")
+        local ib1 = r:add(GUI.ImageButton.new({
+            image = logo,
+            text = "LÖVE2D: Button",
+            padding = 6,
+            layoutProps = {width="auto", height=100}
+        }))
+        ib1:on("action", function() say("ImageButton: Clicked") end)
 
-        local ib2 = r:add(GUI.ImageButton.new(autoW({ image = sword, text = "Sword (Tool)", toggle = true, checked = true, padding = 6 })))
-        ib2:on("change", function(ev) say("ImageButton: Sword " .. (ev.value and "equipped" or "unequipped")) end)
+        local ib2 = r:add(GUI.ImageButton.new({
+            image = logo,
+            text = "LÖVE2D: Button with tint",
+            padding = 6,
+            layoutProps = {width="auto", height=100},
+            tints = {
+                normal = { 0.6, 0.6, 0.6, 1 },
+                hover = {1, 1, 1, 1}
+            },
 
-        local ib3 = r:add(GUI.ImageButton.new(autoW({ image = shield, text = "Shield (HUD)", transparent = true, padding = 6, tints = { hover = { 0.4, 0.8, 1, 1 } } })))
-        ib3:on("action", function() say("ImageButton: Shield clicked") end)
+        }))
+        ib2:on("action", function() say("ImageButton: Clicked") end)
 
-        r:add(GUI.ImageButton.new(autoW({ image = potBlue, text = "Empty", enabled = false, padding = 6 })))
+        r:add(GUI.ImageButton.new({ 
+            image = logo,
+            text = "LOVE2D: Disabled",
+            enabled = false, padding = 6,
+            layoutProps = {width="auto", height=100},
+        }))
 
         c = card(p, "Checkbox and Toggle", "\"change\" event with ev.value.")
         r = row(c, 16)
@@ -1004,7 +1018,7 @@ function Showcase.build(gui)
     do
         local p = page("Images", "Image widget: fit modes, alignment, atlas regions, filter and tint.")
         local test, atlas = Samples.test(), Samples.atlas()
-        local ok, logo = pcall(love.graphics.newImage, "love-gui/examples/cs2d1024px.png")
+        local ok, logo = pcall(love.graphics.newImage, "love-gui/examples/love2dlogo.png")
 
         -- Labeled column: the image inside a fixed box (the border shows the widget's limits).
         -- Returns the Image widget.

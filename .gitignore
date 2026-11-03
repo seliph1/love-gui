@@ -1,6 +1,5 @@
 # Third-party art without a redistribution license: stays on the local disk, outside the repository.
 # (see love-gui/CREDITS.md)
 love-gui/themes/cs2d/
-love-gui/examples/cs2d1024px.png
 *.lnk
 love-gui/themes/template/fonts/minecraft.ttf

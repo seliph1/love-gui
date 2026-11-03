@@ -3,6 +3,18 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows
 [SemVer](https://semver.org/).
 
+## [1.0.2] - 2026-11-03
+
+### Added
+- `GUI.Canvas`: Custom drawing area and viewport with pan, zoom, checkerboard background, and coordinate transforms (`toWorld`, `worldToLocal`, `globalToWorld`, `worldToGlobal`, `setZoom`, `zoomAt`, `setPan`, `centerOn`, `resetView`, `redraw`).
+- `GUI.RadialMenu`: Circular pie menu with slice highlighting, mouse/gamepad/keyboard control, sectors with gap/angles, and modal popup support.
+- `GUI.ImageButton`: Button displaying Image or Quad with per-state textures, tints, toggle behavior, and label layout.
+- Gamepad analog navigation improvements for diagonal stick angle resolution and radial slice selection.
+
+### Fixed
+- Fixed showcase sidebar list reordering to synchronize page order on `rowmove` events.
+- Fixed gamepad axis routing and stop-propagation in `RadialMenu`.
+
 ## [1.0.1] - 2026-11-02
 
 ### Added

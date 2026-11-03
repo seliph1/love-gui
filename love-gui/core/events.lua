@@ -78,6 +78,11 @@ local Events = {}
 ---@field side? GUI.DockSide             # `dock` of Window
 ---@field icon? string                   # "iconclick" of List/Tree
 ---@field parent? table                  # "nodemove" of Tree
+---@field zoom? number                   # "canvaszoom" of Canvas: current zoom scale factor
+---@field panX? number                   # "canvaspan" / "canvaszoom" of Canvas: horizontal pan offset
+---@field panY? number                   # "canvaspan" / "canvaszoom" of Canvas: vertical pan offset
+---@field wx? number                     # "canvasdown" / "canvasup" / "canvasmove" / "canvaswheel": world X coordinate
+---@field wy? number                     # "canvasdown" / "canvasup" / "canvasmove" / "canvaswheel": world Y coordinate
 local Event = {}
 Event.__index = Event
 

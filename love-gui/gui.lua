@@ -135,7 +135,7 @@ local layout = {
 ---@field getFontFallbacks fun(): ((string|love.Font)[]|nil)
 local GUI = {
     layout = layout,
-    _VERSION = "1.0.1",
+    _VERSION = "1.0.2",
     Element = Element,
     DragDrop = DragDrop,
     DSL = DSL,

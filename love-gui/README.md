@@ -2,7 +2,7 @@
 
 A GUI library for LÖVE2D (Lua/LuaJIT): draggable and resizable windows, more than 30 widgets (buttons, text fields, lists, tables, trees, tabs, menus, a code editor…), Flex/Grid/anchor layouts, themes, animations, gamepad spatial navigation, and touch/mobile support with inertial scroll and gestures, with no external dependencies.
 
-Status: **1.0.1**, stable production release. All features are fully implemented, benchmarked, and covered by automated test suites (`love . --test`). Guidelines for AI agents working in this repository are available in `AGENTS.md` at the repository root; historical logs are archived in `archive/AGENTS.md`.
+Status: **1.0.2**, stable production release. All features are fully implemented, benchmarked, and covered by automated test suites (`love . --test`). Guidelines for AI agents working in this repository are available in `AGENTS.md` at the repository root; historical logs are archived in `archive/AGENTS.md`.
 
 **Where to start:** [getting started](docs/guides/getting-started.md) → [tutorial](docs/tutorial.md) (11 ready programs) → [documentation portal](docs/README.md) → [API Reference](docs/api/index.md).
 
@@ -114,7 +114,7 @@ end
 
 ## API reference
 
-A summary of the public API (version `1.0.1`). Full documentation is available in the [API Reference](docs/api/index.md). Common conventions:
+A summary of the public API (version `1.0.2`). Full documentation is available in the [API Reference](docs/api/index.md). Common conventions:
 
 - Constructors: `GUI.Widget.new({ ...props })` or, equivalently, `GUI.Widget({ ...props })`, with a table of properties. `x, y` are local to the parent and `w, h` is the outer box (border included).
 - Setters (`setText`, `setValue`, ...) invalidate the layout when they need to. Value ones accept `silent = true` so as not to fire the event.
