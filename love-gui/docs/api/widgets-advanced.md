@@ -290,3 +290,21 @@ GUI.FileDialog.show(gui, {
 })
 ```
 
+### Looks: minimal and rich
+
+By default the dialog is minimal: a text-only list (folders end in `/`) and an `Up` button. Pass `rich = true`
+for a richer look; behavior, events and every other option are identical.
+
+```lua
+GUI.FileDialog.show(gui, { mode = "open", rich = true, filters = { { name = "All", patterns = { "*" } } } })
+```
+
+`rich = true` adds:
+
+- an icon per file type (folders, images, code, audio, archives, ...), via `GUI.FileDialog.iconFor(name, isDir)`;
+- file sizes on the right of each row, when the filesystem adapter reports `size` (the default `loveFs` does);
+- icon buttons with tooltips (up one folder, refresh) and icons on the Cancel/confirm buttons and the title bar;
+- a summary line ("3 folders, 5 files", "Empty folder", or the selected file's name and size).
+
+Helpers: `GUI.FileDialog.iconFor(name, isDir) -> iconName` and `GUI.FileDialog.formatSize(bytes) -> "1.5 KB"`.
+

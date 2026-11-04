@@ -18,7 +18,12 @@
 -- disables). In "directory" mode it confirms the selected folder, or the current folder if nothing is
 -- selected. Extra props: w, h (480×360), showHidden (files starting with "."; default false).
 --
--- Adapter (`fs`): `list(dir) -> { { name = "a.txt", isDir = false }, ... }` and
+-- Look: the default is the plain, minimal dialog (text-only list, "Up" button). `rich = true` switches
+-- to a richer one: icons per file type (see `FileDialog.iconFor`), icon buttons with tooltips, file
+-- sizes in the list (when the adapter reports `size`), a refresh button and an item-count / selection
+-- summary line. Behavior, events and options are identical in both looks.
+--
+-- Adapter (`fs`): `list(dir) -> { { name = "a.txt", isDir = false [, size = 123] }, ... }` and
 -- `exists(path) -> "file" | "directory" | nil`. The default `loveFs(root)` uses love.filesystem (only the
 -- data directory and the game folder); for system folders, write an adapter on top of
 -- nativefs/lfs. Paths are always strings with "/" and no leading "/"; "" is the root.
@@ -30,13 +35,19 @@ local TextInput = require(prefix .. ".text_input")
 local List = require(prefix .. ".list")
 local Dropdown = require(prefix .. ".dropdown")
 local Container = require(prefix .. ".container")
+local Style = require(base .. ".render.style")
 
 ---@class GUI.FileFilter
 ---@field name string
 ---@field patterns string[]
 
+---@class GUI.FileEntry
+---@field name string
+---@field isDir boolean
+---@field size? number                 # bytes (files only; optional)
+
 ---@class GUI.FileSystemAdapter
----@field list fun(dir: string): { name: string, isDir: boolean }[]
+---@field list fun(dir: string): GUI.FileEntry[]
 ---@field exists fun(path: string): "file"|"directory"|nil
 
 ---Options of `FileDialog.show`.
@@ -51,6 +62,7 @@ local Container = require(prefix .. ".container")
 ---@field onCancel? fun()
 ---@field confirmOverwrite? boolean
 ---@field showHidden? boolean
+---@field rich? boolean               # icons, sizes, icon buttons and a summary line (default false: minimal look)
 ---@field w? number
 ---@field h? number
 
@@ -121,11 +133,52 @@ function FileDialog.loveFs(root, impl)
         local fsys = impl or love.filesystem
         local out = {}
         for _, name in ipairs(fsys.getDirectoryItems(full(dir))) do
-            out[#out + 1] = { name = name, isDir = a.exists(FileDialog.join(dir, name)) == "directory" }
+            local info = fsys.getInfo(full(FileDialog.join(dir, name)))
+            local isDir = info ~= nil and info.type == "directory"
+            out[#out + 1] = { name = name, isDir = isDir, size = (not isDir and info) and info.size or nil }
         end
         return out
     end
     return a
+end
+
+-- Extension (lowercase, no dot) -> icon of the built-in "fatcow" set.
+local EXT_ICON = {}
+for icon, exts in pairs({
+    page_white_text = "txt md log cfg ini rtf",
+    page_white_code = "lua js ts json xml html css glsl frag vert py sh bat yml yaml toml",
+    page_white_c = "c h cpp hpp",
+    page_white_picture = "png jpg jpeg gif bmp tga dds webp svg ico",
+    music = "mp3 ogg wav flac mod xm it s3m",
+    film = "mp4 avi mkv webm ogv mov",
+    page_white_zip = "zip rar 7z tar gz love",
+    page_white_acrobat = "pdf",
+    page_white_gear = "exe dll so dylib",
+    font = "ttf otf fnt",
+    table = "csv tsv",
+    database = "db sqlite sql",
+}) do
+    for ext in exts:gmatch("%S+") do EXT_ICON[ext] = icon end
+end
+
+---Icon name (render/icons.lua) for a directory entry, by extension.
+---@param name string
+---@param isDir? boolean
+---@return string
+function FileDialog.iconFor(name, isDir)
+    if isDir then return "folder" end
+    return EXT_ICON[(name:match("%.([^./]+)$") or ""):lower()] or "page_white"
+end
+
+---Human-readable size: "512 B", "1.5 KB", "3.2 MB"...
+---@param bytes number
+---@return string
+function FileDialog.formatSize(bytes)
+    if bytes < 1024 then return ("%d B"):format(bytes) end
+    local units = { "KB", "MB", "GB", "TB" }
+    local v, i = bytes / 1024, 1
+    while v >= 1024 and i < #units do v, i = v / 1024, i + 1 end
+    return ("%.1f %s"):format(v, units[i])
 end
 
 ---Entries of `dir` filtered and sorted (folders first, case-insensitive).
@@ -134,7 +187,7 @@ end
 ---@param patterns? string[]
 ---@param showHidden? boolean
 ---@param foldersOnly? boolean
----@return { name: string, isDir: boolean }[]
+---@return GUI.FileEntry[]
 function FileDialog.entries(fs, dir, patterns, showHidden, foldersOnly)
     local out = {}
     for _, e in ipairs(fs.list(dir)) do
@@ -165,6 +218,9 @@ end
 local AUTO = { height = "auto" }
 local TITLES = { open = "Open", save = "Save as", directory = "Choose folder" }
 local CONFIRM = { open = "Open", save = "Save", directory = "Choose" }
+-- Rich look only.
+local TITLE_ICONS = { open = "folder", save = "diskette", directory = "folder_go" }
+local OK_ICONS = { open = "folder_go", save = "diskette", directory = "tick" }
 
 local function row(parent, height)
     local r = parent:add(Container.new({ transparent = true, layoutProps = { height = height or "auto" } }))
@@ -180,22 +236,47 @@ function FileDialog.show(gui, opts)
     local mode = opts.mode or "open"
     local fs = opts.fs or FileDialog.loveFs()
     local filters = opts.filters
+    local rich = opts.rich == true
     local w, h = opts.w or 480, opts.h or 360
     local cur = FileDialog.normalize(opts.dir or "")
+    ---@type GUI.FileEntry[]
     local entries = {}
     local done = false
 
     local win = gui:createWindow({ title = opts.title or TITLES[mode], w = w, h = h, modal = true,
         minW = 320, minH = 240, minimizable = false, maximizable = false,
+        icon = rich and TITLE_ICONS[mode] or nil,
         x = math.floor((gui.root.w - w) / 2), y = math.floor((gui.root.h - h) / 3) })
     win.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
 
     -- Current path
     local pathRow = row(win)
-    local up = pathRow:add(Button.new({ text = "Up", layoutProps = { width = 64 } }))
+    local up, refreshBtn
+    if rich then
+        up = pathRow:add(Button.new({ icon = "arrow_up", tooltip = "Up one folder", layoutProps = { width = 30 } }))
+        refreshBtn = pathRow:add(Button.new({ icon = "arrow_refresh", tooltip = "Refresh", layoutProps = { width = 30 } }))
+    else
+        up = pathRow:add(Button.new({ text = "Up", layoutProps = { width = 64 } }))
+    end
     local pathInput = pathRow:add(TextInput.new({ layoutProps = { grow = 1 } }))
 
-    local list = win:add(List.new({ layoutProps = { grow = 1 }, reorderable = false }))
+    local list = win:add(List.new({ layoutProps = { grow = 1 }, reorderable = false,
+        rowHeight = rich and 22 or nil }))
+    if rich then
+        -- Icon + name on the left, size (files) dimmed on the right.
+        list.renderItem = function(r, item, _, x, y, rw, rh, fg)
+            local pad = list:getStyle("padding", 6)
+            local font = Style.font(list, r)
+            local dim = { fg[1], fg[2], fg[3], (fg[4] or 1) * 0.6 }
+            local sizeW = 0
+            if item.size then
+                local label = FileDialog.formatSize(item.size)
+                sizeW = font:getWidth(label) + pad
+                r:printIn(label, x, y, rw - pad, rh, "right", dim, font)
+            end
+            r:iconText(item.icon, item.text, x + pad, y, rw - 2 * pad - sizeW, rh, "left", fg, font, nil, 6)
+        end
+    end
     local message = win:add(Label.new({ text = "", layoutProps = AUTO, style = { fg = "@textDisabled" } }))
 
     local nameInput
@@ -214,21 +295,41 @@ function FileDialog.show(gui, opts)
     else
         bottom:add(Label.new({ text = "", layoutProps = { grow = 1 } }))
     end
-    local cancel = bottom:add(Button.new({ text = "Cancel", layoutProps = { width = 90 } }))
-    local ok = bottom:add(Button.new({ text = CONFIRM[mode], layoutProps = { width = 90 } }))
+    local cancel = bottom:add(Button.new({ text = "Cancel", icon = rich and "cancel" or nil,
+        layoutProps = { width = rich and 100 or 90 } }))
+    local ok = bottom:add(Button.new({ text = CONFIRM[mode], icon = rich and OK_ICONS[mode] or nil,
+        layoutProps = { width = rich and 100 or 90 } }))
 
     local function currentFilter()
         return filters and filters[filterDD and filterDD:getSelected() or 1]
+    end
+
+    -- "3 folders, 5 files" (rich look only).
+    local function summary()
+        if #entries == 0 then return "Empty folder" end
+        local folders = 0
+        for _, e in ipairs(entries) do if e.isDir then folders = folders + 1 end end
+        local files = #entries - folders
+        local parts = {}
+        if folders > 0 then parts[#parts + 1] = folders .. (folders == 1 and " folder" or " folders") end
+        if files > 0 then parts[#parts + 1] = files .. (files == 1 and " file" or " files") end
+        return table.concat(parts, ", ")
     end
 
     local function refresh()
         entries = FileDialog.entries(fs, cur, currentFilter() and currentFilter().patterns,
             opts.showHidden, mode == "directory")
         local items = {}
-        for i, e in ipairs(entries) do items[i] = { text = e.isDir and (e.name .. "/") or e.name } end
+        for i, e in ipairs(entries) do
+            if rich then
+                items[i] = { text = e.name, icon = FileDialog.iconFor(e.name, e.isDir), size = e.size }
+            else
+                items[i] = { text = e.isDir and (e.name .. "/") or e.name }
+            end
+        end
         list:setItems(items)
         pathInput:setText("/" .. cur, true)
-        message:setText("")
+        message:setText(rich and summary() or "")
     end
 
     local function navigate(dir)
@@ -289,11 +390,15 @@ function FileDialog.show(gui, opts)
     end
 
     up:on("action", function() navigate(FileDialog.parent(cur)) end)
+    if refreshBtn then refreshBtn:on("action", refresh) end
     pathInput:on("submit", function() navigate(pathInput:getText()) end)
     if filterDD then filterDD:on("change", refresh) end
     list:on("change", function()
         local e = entries[list:getSelectedIndex() or 0]
         if e and nameInput and not e.isDir then nameInput:setText(e.name, true) end
+        if rich and e then
+            message:setText(e.size and (e.name .. "  —  " .. FileDialog.formatSize(e.size)) or e.name)
+        end
     end)
     list:on("activate", function(ev)
         local e = entries[ev.index]

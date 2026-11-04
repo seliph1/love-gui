@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - Shorter widget code (all optional, the long forms keep working): `on = { event = fn }` registers listeners from any constructor; `grow` / `shrink` / `alignSelf` and `w = "auto"` / `h = "auto"` are accepted as flat props (merged into `layoutProps` without mutating a shared table); `add(a, b, c)` and `add({ a, b, c })` append several children at once (also on `Window` and `Context`); `Label("text")`, `Button("text", onAction, props)`, `Checkbox` / `Radio` / `Toggle("text", checked, onChange, props)` positional constructors, also via `Class.new(...)`. Custom classes opt in with `Class.positional` / `Class.positionalEvent`.
 - `Renderer:renderTo(canvas, fn)`: draws into a canvas isolated from the clip and opacity of the current frame.
+- `GUI.FileDialog.show` option `rich = true`: file-type icons, file sizes, icon buttons with tooltips (up, refresh), icons on the title bar and buttons, and a summary line. The default look is unchanged. New helpers `FileDialog.iconFor(name, isDir)` and `FileDialog.formatSize(bytes)`; `loveFs` now reports `size` for files.
 
 ### Fixed
 - `GUI.Canvas`: `onDraw` now always draws relative to the widget. It used to draw relative to the screen while pan was 0 and zoom was 1, so the content was usually invisible.

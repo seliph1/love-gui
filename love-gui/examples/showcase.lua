@@ -1472,7 +1472,7 @@ function Showcase.build(gui)
             dlg:on("outsideclick", function() dlg:close() end)
         end)
 
-        c = card(p, "File dialog", "GUI.FileDialog.show: open, save (with filter and overwrite confirmation) and choose folder, over love.filesystem.")
+        c = card(p, "File dialog", "GUI.FileDialog.show: open, save (with filter and overwrite confirmation) and choose folder, over love.filesystem. The minimal look is the default; rich = true adds file-type icons, sizes and icon buttons.")
         local fr = c:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
         fr:setLayout("flex", { direction = "row", gap = 8 })
         local filters = { { name = "Text", patterns = { "*.txt", "*.md" } }, { name = "Lua", patterns = { "*.lua" } },
@@ -1490,6 +1490,8 @@ function Showcase.build(gui)
         fileBtn("Open...", "open")
         fileBtn("Save as...", "save", { name = "nota.txt" })
         fileBtn("Choose folder...", "directory")
+        fileBtn("Open (rich)...", "open", { rich = true })
+        fileBtn("Save as (rich)...", "save", { name = "nota.txt", rich = true })
 
         c = card(p, "Thousands of children", "5 thousand buttons in a scrollable container: drawing and mouse only for what is visible.")
         local mb2 = c:add(GUI.Button.new(autoW({ text = "Open window" })))

@@ -225,7 +225,7 @@ Main properties (besides `Element`'s), methods and events of each widget.
 | `Canvas` | `onDraw`, `onUpdate`, `useCanvas`, `clearColor`, `checkerboard`, `zoomable`, `pannable`, `zoom`, `panX`, `panY` | `toWorld`, `worldToLocal`, `globalToWorld`, `worldToGlobal`, `setZoom`, `setPan`, `centerOn`, `resetView`, `redraw` | `canvasdown`, `canvasup`, `canvasmove`, `canvaswheel`, `canvaszoom`, `canvaspan` |
 | `GraphEditor` | `gridSize`, `snap`, `minZoom`, `maxZoom`, `allowCycles`, `readOnly`, `types`, `compatible` | nodes and links as data (`docs/widgets.md`) | `connect`, `disconnect`, `select`, `nodeadd`, `nodemove`, `noderemove`, `linkrelease` |
 | `GUI.Dialog.confirm / alert / prompt / show(gui, opts)` | `title`, `message`, `confirmText`, `cancelText`, `danger`, `validate`, `buttons`, `onConfirm`, `onCancel`, `onSubmit`, `onResult` | returns the dialog's `Window` | `result` (on the window) |
-| `GUI.FileDialog.show(gui, opts)` | `mode` (`open`, `save`, `directory`), `title`, `dir`, `name`, `filters`, `fs`, `confirmOverwrite`, `showHidden`, `onSelect(path)`, `onCancel()` | returns the dialog's `Window` | — |
+| `GUI.FileDialog.show(gui, opts)` | `mode` (`open`, `save`, `directory`), `title`, `dir`, `name`, `filters`, `fs`, `confirmOverwrite`, `showHidden`, `rich` (icons, sizes, icon buttons; default `false`), `onSelect(path)`, `onCancel()` | returns the dialog's `Window` | — |
 
 `List`, `Tree` and `Table` inherit from `RowView` (fixed-height, virtualized rows) and share `select(i)`, `selectAll`, `clearSelection`, `getSelectedIndex`, `getSelectedIndices`, `setScroll`.
 

@@ -125,6 +125,68 @@ T["filedialog: salvar acrescenta extensão e confirma sobrescrita"] = function()
     A.eq(picked, "nota.txt")
 end
 
+T["filedialog: icons and size formatting"] = function()
+    A.eq(FD.iconFor("a", true), "folder")
+    A.eq(FD.iconFor("Foto.PNG"), "page_white_picture")
+    A.eq(FD.iconFor("main.lua"), "page_white_code")
+    A.eq(FD.iconFor("README"), "page_white")
+    A.eq(FD.iconFor("x.unknownext"), "page_white")
+    A.eq(FD.formatSize(512), "512 B")
+    A.eq(FD.formatSize(1536), "1.5 KB")
+    A.eq(FD.formatSize(3 * 1024 * 1024), "3.0 MB")
+    for _, n in ipairs({ "folder", "page_white_text", "page_white_code", "page_white_picture", "music", "film",
+        "page_white_zip", "page_white_acrobat", "page_white_gear", "font", "table", "database", "page_white_c",
+        "page_white", "arrow_up", "arrow_refresh", "cancel", "diskette", "folder_go", "tick" }) do
+        A.truthy(GUI.Icons.has(n), "missing icon: " .. n)
+    end
+    -- loveFs reports file sizes when the backend knows them
+    local impl = memfs({ ["d/a.bin"] = "" })
+    local getInfo = impl.getInfo
+    impl.getInfo = function(p) local i = getInfo(p); if i and i.type == "file" then i.size = 2048 end return i end
+    local e = FD.loveFs("", impl).list("d")[1]
+    A.eq(e.size, 2048); A.eq(e.isDir, false)
+end
+
+T["filedialog: rich look keeps the behavior"] = function()
+    local ctx = H.newCtx({ width = 800, height = 600 })
+    local fs = FD.loveFs("", memfs({ ["a/b.txt"] = "", ["a/c.md"] = "", ["z.txt"] = "" }))
+    local picked
+    local win = FD.show(ctx, { mode = "open", fs = fs, rich = true, onSelect = function(p) picked = p end })
+    ctx:update(0)
+    local p = parts(win)
+    A.eq(#p.list.items, 2)
+    A.eq(p.list.items[1].text, "a")                 -- no trailing "/" (the icon marks folders)
+    A.eq(p.list.items[1].icon, "folder")
+    A.eq(p.list.items[2].icon, "page_white_text")
+    p.list:emit("activate", { index = 1 })          -- enters a/
+    A.eq(p.inputs[1]:getText(), "/a")
+    p.list:select(1)
+    A.eq(p.inputs[2]:getText(), "b.txt")
+    p.btn("Open"):emit("action")
+    A.eq(picked, "a/b.txt")
+    A.truthy(win._destroyed)
+end
+
+T["filedialog: rich look draws and shows a summary"] = function()
+    local ctx, g = H.newCtx({ width = 800, height = 600 })
+    g.newImage = function(path) return { path = path, setFilter = function() end } end
+    g.newQuad = function(x, y, w, h) return { x, y, w, h } end
+    local impl = memfs({ ["a/b.txt"] = "", ["z.txt"] = "" })
+    local getInfo = impl.getInfo
+    impl.getInfo = function(p) local i = getInfo(p); if i and i.type == "file" then i.size = 1536 end return i end
+    local win = FD.show(ctx, { fs = FD.loveFs("", impl), rich = true })
+    ctx:update(0)
+    ctx:draw()
+    local labels = {}
+    local function walk(e) for _, c in ipairs(e.children) do if c.text and c.setText and not c.items then labels[#labels + 1] = c end walk(c) end end
+    walk(win)
+    local found
+    for _, l in ipairs(labels) do if l.text == "1 folder, 1 file" then found = l end end
+    A.truthy(found, "summary line")
+    parts(win).list:select(2)
+    A.eq(found.text, "z.txt  —  1.5 KB")
+end
+
 T["filedialog: modo pasta"] = function()
     local ctx = H.newCtx({ width = 800, height = 600 })
     local fs = FD.loveFs("", memfs({ ["a/b.txt"] = "", ["z.txt"] = "" }))
