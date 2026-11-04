@@ -17,7 +17,10 @@ local Icons = require(base .. ".render.icons")
 ---@field iconSize? number           # side in px (default: the atlas')
 
 ---Button. `"action"` event on click (left button) or with Enter/Space when focused.
+---Short form: `Button("Save", onSave)` or `Button("Save", onSave, { icon = "disk" })`.
 ---@class GUI.Button : GUI.Widget
+---@overload fun(props?: GUI.ButtonProps): GUI.Button
+---@overload fun(text: string, onAction?: GUI.Listener, props?: GUI.ButtonProps): GUI.Button
 ---@field new fun(props?: GUI.ButtonProps): GUI.Button
 ---@field text string
 ---@field align GUI.Align|nil
@@ -28,6 +31,8 @@ local Icons = require(base .. ".render.icons")
 ---@field glow number|nil             # 0..1, glow of the `glowSkin` style
 local Button = Widget:extend()
 Button.styleName = "button"
+Button.positional = { "text" }
+Button.positionalEvent = "action"
 
 function Button:create(props)
     local el = Widget.create(self, props)

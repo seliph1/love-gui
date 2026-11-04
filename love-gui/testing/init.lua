@@ -2,6 +2,7 @@
 -- List of suites run by `love . --test`.
 return {
     "love-gui.testing.test_element",
+    "love-gui.testing.test_sugar",
     "love-gui.testing.test_context",
     "love-gui.testing.test_input",
     "love-gui.testing.test_render",

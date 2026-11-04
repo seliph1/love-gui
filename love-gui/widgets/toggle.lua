@@ -6,6 +6,8 @@ local Style = require(base .. ".render.style")
 
 ---On/off switch. `"change"` event (`ev.value`).
 ---@class GUI.Toggle : GUI.Checkable
+---@overload fun(props?: GUI.CheckableProps): GUI.Toggle
+---@overload fun(text: string, checked?: boolean, onChange?: GUI.Listener, props?: GUI.CheckableProps): GUI.Toggle
 ---@field new fun(props?: GUI.CheckableProps): GUI.Toggle
 local Toggle = Checkable:extend()
 Toggle.styleName = "toggle"

@@ -109,20 +109,13 @@ Run from command line: `love . tutorial login`
 ```lua
 -- file: examples/tutorial/login.lua
 local GUI = require("love-gui")
+local Label, TextInput, Checkbox, Button = GUI.Label, GUI.TextInput, GUI.Checkbox, GUI.Button
 
 return function(gui)
-    local win = gui:createWindow({ title = "Sign in", x = 40, y = 40, w = 300, h = 270 })
-    win:setLayout("flex", { direction = "column", padding = 12, gap = 6 })
+    local win = gui:createWindow { title = "Sign in", x = 40, y = 40, w = 300, h = 270 }
+    win:flex { direction = "column", padding = 12, gap = 6 }
 
-    win:add(GUI.Label.new({ text = "Username", layoutProps = { height = "auto" } }))
-    local user = win:add(GUI.TextInput.new({ placeholder = "your name", h = 26 }))
-
-    win:add(GUI.Label.new({ text = "Password", layoutProps = { height = "auto" } }))
-    local pass = win:add(GUI.TextInput.new({ password = true, h = 26 }))
-
-    local remember = win:add(GUI.Checkbox.new({ text = "Remember me", layoutProps = { height = "auto" } }))
-    local enter = win:add(GUI.Button.new({ text = "Sign in", h = 30 }))
-    local status = win:add(GUI.Label.new({ text = "", wrap = true, layoutProps = { height = "auto" } }))
+    local user, pass, remember, status
 
     local function submit()
         if user:getText() == "" then
@@ -141,9 +134,18 @@ return function(gui)
         end
     end
 
-    enter:on("action", submit)
-    pass:on("submit", submit) -- Enter in the password field also submits
-    user:on("submit", function() pass:focus() end)
+    user = TextInput { placeholder = "your name", h = 26, on = { submit = function() pass:focus() end } }
+    pass = TextInput { password = true, h = 26, on = { submit = submit } } -- Enter also submits
+    remember = Checkbox("Remember me", { h = "auto" })
+    status = Label { wrap = true, h = "auto" }
+
+    win:add(
+        Label("Username", { h = "auto" }), user,
+        Label("Password", { h = "auto" }), pass,
+        remember,
+        Button("Sign in", submit, { h = 30 }),
+        status
+    )
 
     user:focus()
     return win

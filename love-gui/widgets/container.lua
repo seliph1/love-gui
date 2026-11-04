@@ -402,7 +402,9 @@ end
 ---@param child T
 ---@param index? integer
 ---@return T child
-function Container:add(child, index)
+function Container:add(child, index, ...)
+    ---@diagnostic disable-next-line: param-type-mismatch
+    if Element.isMultiAdd(child, index) then return self:addAll(child, index, ...) end
     Widget.add(self, child, index)
     local v, h = self._barV, self._barH
     if v and child ~= v and child ~= h then

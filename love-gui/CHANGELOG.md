@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The aliases `sticky` and `all_workspaces`, and the reserved IDs `"all"` and `"*"`. Use `allWorkspaces = true`; every other value is now a valid state ID.
 
 ### Added
+- Shorter widget code (all optional, the long forms keep working): `on = { event = fn }` registers listeners from any constructor; `grow` / `shrink` / `alignSelf` and `w = "auto"` / `h = "auto"` are accepted as flat props (merged into `layoutProps` without mutating a shared table); `add(a, b, c)` and `add({ a, b, c })` append several children at once (also on `Window` and `Context`); `Label("text")`, `Button("text", onAction, props)`, `Checkbox` / `Radio` / `Toggle("text", checked, onChange, props)` positional constructors, also via `Class.new(...)`. Custom classes opt in with `Class.positional` / `Class.positionalEvent`.
 - `Renderer:renderTo(canvas, fn)`: draws into a canvas isolated from the clip and opacity of the current frame.
 
 ### Fixed

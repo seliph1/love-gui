@@ -27,8 +27,8 @@ local DEFAULT_FOCUS_COLOR = { 0.4, 0.6, 1, 1 }
 ---@field id? string                      # identifier for declarative lookup (`getById`, `refs`)
 ---@field x? number
 ---@field y? number
----@field w? number
----@field h? number
+---@field w? number|"auto"               # "auto" = content size (same as layoutProps.width = "auto")
+---@field h? number|"auto"
 ---@field name? string                    # label for debugging
 ---@field visible? boolean                # default true
 ---@field enabled? boolean                # default true; disabled elements receive no events
@@ -42,6 +42,10 @@ local DEFAULT_FOCUS_COLOR = { 0.4, 0.6, 1, 1 }
 ---@field style? GUI.StyleTable           # explicit per-instance style (highest precedence)
 ---@field styleName? string               # theme style (the class defines the default)
 ---@field layoutProps? GUI.LayoutProps    # options for the parent's layout engine
+---@field grow? number                    # flat form of layoutProps.grow (merged into layoutProps by the constructor)
+---@field shrink? number                  # flat form of layoutProps.shrink
+---@field alignSelf? string               # flat form of layoutProps.alignSelf
+---@field on? table<string, GUI.Listener> # listeners registered by the constructor: `{ action = fn, change = fn }`
 ---@field layoutIgnore? boolean           # the parent's layout engine ignores this child
 ---@field focusScope? boolean             # Tab/Shift+Tab cycle inside this element
 ---@field tabStop? boolean                # false = out of the Tab order
@@ -118,14 +122,67 @@ function Element.new(props)
     return Element:create(props)
 end
 
--- Classes are callable: `GUI.Button({ text = "OK" })` is the same as `GUI.Button.new({ text = "OK" })`.
--- `extend` copies `__` keys, so every subclass inherits it.
-function Element.__call(class, props)
+-- Classes are callable: `GUI.Button({ text = "OK" })` is the same as `GUI.Button.new({ text = "OK" })`,
+-- and since Lua drops the parentheses around a lone table, `GUI.Button{ text = "OK" }` works too.
+--
+-- Positional form: a class that declares `positional = { "text", ... }` also accepts its leading props as
+-- plain arguments, e.g. `GUI.Label("Hello")` or `GUI.Button("Save", onSave, { icon = "disk" })`:
+--   * non-table, non-function arguments fill `positional` in order (nil skips a slot);
+--   * a function becomes the listener of the event named by `positionalEvent` (e.g. "action");
+--   * a table is merged as regular props (its `on` table is merged too).
+-- Later arguments win over earlier ones.
+-- `extend` copies `__` keys, so every subclass inherits `__call`; `positional`/`positionalEvent` are
+-- inherited through the class chain.
+local function positionalProps(class, ...)
+    local names, event = class.positional, class.positionalEvent
+    local props, slot = {}, 1
+    for i = 1, select("#", ...) do
+        local a = select(i, ...)
+        local t = type(a)
+        if t == "table" then
+            for k, v in pairs(a) do
+                if k == "on" and type(v) == "table" then
+                    props.on = props.on or {}
+                    for evType, fn in pairs(v) do props.on[evType] = fn end
+                else
+                    props[k] = v
+                end
+            end
+        elseif t == "function" then
+            if not event then
+                error("positional function argument: this class does not declare `positionalEvent`", 3)
+            end
+            props.on = props.on or {}
+            props.on[event] = a
+        elseif a == nil then
+            -- nil skips a prop slot (or stands in for an omitted listener)
+            if names and names[slot] then slot = slot + 1 end
+        else
+            local name = names and names[slot]
+            if not name then error("too many positional arguments for this class", 3) end
+            slot = slot + 1
+            if name == "text" and t == "number" then a = tostring(a) end
+            props[name] = a
+        end
+    end
+    return props
+end
+
+function Element.__call(class, a, ...)
     -- instances inherit `__call` through their metatable; only classes (`__index == self`) may construct
     if rawget(class, "__index") ~= class then error("attempt to call an element instance", 2) end
-    return class:create(props)
+    if select("#", ...) == 0 and (a == nil or type(a) == "table") then
+        return class:create(a) -- plain `Class(props)` / `Class()`
+    end
+    return class:create(positionalProps(class, a, ...))
 end
 setmetatable(Element, { __call = Element.__call })
+
+-- Constructor sugar (handled in `Element:create`, never copied onto the element):
+--   on = { action = fn, ... }          registers listeners
+--   grow / shrink / alignSelf          flat flex child options (merged into `layoutProps`)
+--   w = "auto" / h = "auto"            content size (same as layoutProps.width/height = "auto")
+local FLAT_LAYOUT_KEYS = { grow = true, shrink = true, alignSelf = true }
 
 --- Shared constructor: `Class:create(props)` works for any subclass.
 ---@generic T
@@ -150,16 +207,46 @@ function Element:create(props)
     -- Class default size (`defaultW/defaultH`) when `w`/`h` are not given.
     ---@type GUI.Element
     local class = self
-    if class.defaultW and not (props and props.w) then el.w = class.defaultW end
-    if class.defaultH and not (props and props.h) then el.h = class.defaultH end
+    local givenW, givenH = props and props.w, props and props.h
+    if givenW == "auto" then givenW = nil end
+    if givenH == "auto" then givenH = nil end
+    if class.defaultW and not givenW then el.w = class.defaultW end
+    if class.defaultH and not givenH then el.h = class.defaultH end
+    local handlers, flatLayout
     if props then
-        for k, v in pairs(props) do el[k] = v end
+        for k, v in pairs(props) do
+            if k == "on" and type(v) == "table" then
+                handlers = v
+            elseif FLAT_LAYOUT_KEYS[k] then
+                flatLayout = flatLayout or {}
+                flatLayout[k] = v
+            elseif (k == "w" or k == "h") and v == "auto" then
+                flatLayout = flatLayout or {}
+                flatLayout[k == "w" and "width" or "height"] = "auto"
+            else
+                el[k] = v
+            end
+        end
+    end
+    if flatLayout then
+        -- new table: `props.layoutProps` may be shared between elements; an explicit entry there wins
+        local merged = {}
+        for k, v in pairs(flatLayout) do merged[k] = v end
+        local given = props and props.layoutProps
+        if given then for k, v in pairs(given) do merged[k] = v end end
+        el.layoutProps = merged
     end
     -- Size not given on a widget that can measure itself: uses the content size.
-    el._autoW = not (props and props.w) and class.measureSelf ~= nil and class.defaultW == nil
-    el._autoH = not (props and props.h) and class.measureSelf ~= nil and class.defaultH == nil
+    el._autoW = not givenW and class.measureSelf ~= nil and class.defaultW == nil
+    el._autoH = not givenH and class.measureSelf ~= nil and class.defaultH == nil
     -- Requested size (not affected by layout); basis of the preferred size.
     el._prefW, el._prefH = el.w, el.h
+    if handlers then
+        for evType, fn in pairs(handlers) do
+            assert(type(fn) == "function", "constructor `on." .. tostring(evType) .. "` must be a function")
+            el:on(evType, fn)
+        end
+    end
     return el
 end
 
@@ -220,13 +307,47 @@ function Element:indexOf(child)
     return nil
 end
 
+local unpack = table.unpack or unpack
+
+--- True when `add` received several children (`add(a, b, c)`) or a plain array of them (`add({ a, b, c })`).
+--- Overrides of `add` call it first and delegate to `addAll`.
+---@param child any
+---@param index any
+---@return boolean
+function Element.isMultiAdd(child, index)
+    if type(index) == "table" then return true end
+    return type(child) == "table" and child.children == nil and getmetatable(child) == nil
+end
+
+--- Adds several children on top, in order: `parent:add(a, b, c)` or `parent:add({ a, b, c })`.
+--- Goes through `add`, so subclass overrides apply. Returns the children.
+---@generic T: GUI.Element
+---@param first T|T[]
+---@param ... T
+---@return T ...
+function Element:addAll(first, ...)
+    local list
+    ---@diagnostic disable-next-line: undefined-field
+    if type(first) == "table" and first.children == nil and getmetatable(first) == nil then
+        list = first
+    else
+        list = { first, ... }
+    end
+    for i = 1, #list do self:add(list[i]) end
+    return unpack(list, 1, #list)
+end
+
 --- Adds `child` on top (or at position `index`). If it already has another parent, it is moved.
 --- Usage errors (cycle, destroyed element, self-add) raise an error.
+--- Several children at once: `add(a, b, c)` or `add({ a, b, c })` (appended in order; returns all of them).
 ---@generic T: GUI.Element
 ---@param child T
 ---@param index? integer  # position (default: top)
+---@param ... GUI.Element  # more children (multi-add form)
 ---@return T child
-function Element:add(child, index)
+function Element:add(child, index, ...)
+    ---@diagnostic disable-next-line: param-type-mismatch
+    if Element.isMultiAdd(child, index) then return self:addAll(child, index, ...) end
     assert(type(child) == "table" and child.children, "add: child must be an Element")
     assert(not self._destroyed, "add: parent is destroyed")
     assert(not child._destroyed, "add: child is destroyed")

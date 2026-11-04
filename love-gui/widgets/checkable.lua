@@ -23,6 +23,9 @@ local DISABLED_ICON = { 1, 1, 1, 0.45 }
 ---@field iconSize number|nil
 ---@field checked boolean
 local Checkable = Widget:extend()
+-- Short form (Checkbox/Radio/Toggle): `Checkbox("Mute", true, onChange)` = text, checked, "change" listener.
+Checkable.positional = { "text", "checked" }
+Checkable.positionalEvent = "change"
 
 function Checkable:create(props)
     local el = Widget.create(self, props)

@@ -1,13 +1,13 @@
 --- Fonts (with a shared cache) and text measurement.
 --- The same cache must be used by widgets and by third-party/input.lua (InputField),
 --- which receives the font via field:setFont(font).
+local getLibrary = require(((...):gsub("render%.text$", "core.library")))
+
 ---Shared font cache.
 ---@class GUI.TextCache
 ---@field cache table<any, love.Font>
 ---@field gfx table
 ---@field fallbacks (string|love.Font)[]|nil
-local getLibrary = require(((...):gsub("render%.text$", "core.library")))
-
 local Text = {}
 Text.__index = Text
 

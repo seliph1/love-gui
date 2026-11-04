@@ -122,8 +122,8 @@ end
 ---@param child T
 ---@param index? integer
 ---@return T
-function Window:add(child, index)
-    return self.content:add(child, index)
+function Window:add(child, index, ...)
+    return self.content:add(child, index, ...)
 end
 
 ---Sets the content's layout engine (the window itself does not use an engine).

@@ -12,6 +12,8 @@ local Style = require(base .. ".render.style")
 
 ---Radio button. `"change"` event (`ev.value`) on each affected radio.
 ---@class GUI.Radio : GUI.Checkable
+---@overload fun(props?: GUI.RadioProps): GUI.Radio
+---@overload fun(text: string, checked?: boolean, onChange?: GUI.Listener, props?: GUI.RadioProps): GUI.Radio
 ---@field new fun(props?: GUI.RadioProps): GUI.Radio
 ---@field group string|nil
 local Radio = Checkable:extend()

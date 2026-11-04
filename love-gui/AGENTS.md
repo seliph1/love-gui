@@ -54,6 +54,30 @@ function love.touchreleased(...) gui:touchreleased(...) end
 
 > **Convenience helper:** Calling `gui:attach({ clear = true })` in `love.load` automatically hooks all the above LÖVE callbacks for you!
 
+### Writing less code (short forms)
+
+All of these are optional and mix freely with the long forms used in the rest of this guide:
+
+```lua
+local Label, Button, Checkbox, TextInput = GUI.Label, GUI.Button, GUI.Checkbox, GUI.TextInput
+
+local win = gui:createWindow { title = "Sign in", w = 300, h = 220 }  -- `Class{...}` == `Class.new({...})`
+win:flex { direction = "column", padding = 12, gap = 6 }              -- == win:setLayout("flex", {...}); returns win
+
+local pass = TextInput { password = true, h = 26, on = { submit = function() print("enter") end } }
+win:add(                                                              -- several children in one call
+    Label("Password", { h = "auto" }),     -- positional: text, props; h = "auto" == layoutProps.height = "auto"
+    pass,
+    Checkbox("Remember me", true, function(ev) print(ev.value) end),  -- text, checked, "change" listener
+    Button("Sign in", function() print("go") end, { grow = 1 })       -- text, "action" listener, props
+)
+```
+
+- `on = { event = fn }` registers listeners from the constructor (no more `local x = ...; x:on(...)`).
+- `grow`, `shrink`, `alignSelf` and `w`/`h = "auto"` go straight in the props instead of `layoutProps = { ... }`.
+- Positional forms exist for `Label`, `Button`, `Checkbox`, `Radio` and `Toggle`; everything else takes a props table.
+- Repeated patterns are best wrapped in small local helper functions in your app.
+
 ---
 
 ## 2. Windows, Dialogs & Docking System

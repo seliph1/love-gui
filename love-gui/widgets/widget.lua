@@ -24,12 +24,12 @@ local Widget = Element:extend()
 ---@return T
 function Widget:extend()
     local class = Element.extend(self)
-    class.new = function(props) return class:create(props) end
+    -- goes through `__call`, so `Class.new("text", fn)` accepts the same positional form as `Class("text", fn)`
+    class.new = function(...) return class(...) end
     return class
 end
----@param props? GUI.ElementProps
----@return GUI.Widget
-Widget.new = function(props) return Widget:create(props) end
+---@type fun(props?: GUI.ElementProps): GUI.Widget
+Widget.new = function(...) return Widget(...) end
 
 --- Style font of the widget, or nil if it is not in a tree (no renderer yet).
 ---@return love.Font|nil

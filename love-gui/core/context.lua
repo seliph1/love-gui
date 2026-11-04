@@ -352,8 +352,8 @@ end
 ---@param child T
 ---@param index? integer
 ---@return T
-function Context:add(child, index)
-    return self.root:add(child, index)
+function Context:add(child, index, ...)
+    return self.root:add(child, index, ...)
 end
 
 --- Window manager (created on first use, above the root's current children).

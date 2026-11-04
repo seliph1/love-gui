@@ -21,7 +21,10 @@ local Icons = require(base .. ".render.icons")
 ---@field iconSize? number
 
 ---Static text. Transparent to the mouse.
+---Short form: `Label("text")` or `Label("text", { wrap = true })`.
 ---@class GUI.Label : GUI.Widget
+---@overload fun(props?: GUI.LabelProps): GUI.Label
+---@overload fun(text: string, props?: GUI.LabelProps): GUI.Label
 ---@field new fun(props?: GUI.LabelProps): GUI.Label
 ---@field text string
 ---@field align GUI.Align|nil
@@ -31,6 +34,7 @@ local Icons = require(base .. ".render.icons")
 ---@field iconSize number|nil
 local Label = Widget:extend()
 Label.styleName = "label"
+Label.positional = { "text" }
 
 function Label:create(props)
     local el = Widget.create(self, props)

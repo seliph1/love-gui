@@ -95,6 +95,36 @@ local el = GUI.Element.new({
 })
 ```
 
+### Short Forms (less code)
+
+Every class is callable, and Lua lets you drop the parentheses around a lone table:
+
+```lua
+GUI.Button.new({ text = "Save" })   -- long form
+GUI.Button({ text = "Save" })       -- same
+GUI.Button { text = "Save" }        -- same, no parentheses
+```
+
+Constructor props that are not copied onto the element but interpreted by `Element:create`:
+
+| Prop | Meaning |
+|---|---|
+| `on = { action = fn, change = fn }` | Registers listeners (same as calling `el:on(event, fn)` for each). |
+| `grow`, `shrink`, `alignSelf` | Flat form of the flex child options. Merged into `layoutProps` (an explicit entry in `layoutProps` wins; the table you pass is never mutated). |
+| `w = "auto"`, `h = "auto"` | Content size; same as `layoutProps = { width = "auto" }` / `{ height = "auto" }`. |
+
+Classes that declare `positional` also take their leading props as plain arguments:
+
+```lua
+GUI.Label("Username", { h = "auto" })                  -- text, props
+GUI.Button("Save", onSave, { icon = "disk" })          -- text, "action" listener, props
+GUI.Checkbox("Mute", true, function(ev) print(ev.value) end) -- text, checked, "change" listener
+```
+
+`Label` takes `text`; `Button` takes `text` + an `"action"` listener; `Checkbox`, `Radio` and `Toggle` take `text`, `checked` + a `"change"` listener. Any trailing table is merged as regular props; `nil` skips a slot. A custom class opts in with `MyWidget.positional = { "text" }` and (optionally) `MyWidget.positionalEvent = "action"`.
+
+Layout shortcuts return `self`: `win:flex { direction = "column", gap = 6 }` is `win:setLayout("flex", { ... })` (also `:grid`, `:anchors`, `:absolute`).
+
 ### Core Properties
 
 | Property | Type | Default | Description |
@@ -117,6 +147,8 @@ local el = GUI.Element.new({
 | Method | Signature | Description |
 |---|---|---|
 | `add(child)` | `(child: GUI.Element) -> child` | Appends a child to this element and sets `child.parent = self`. |
+| `add(a, b, c)` / `add({ a, b, c })` | `(...GUI.Element) -> a, b, c` | Appends several children in order and returns all of them. Also works on `Window` and `Context`. |
+| `add(child, index)` | `(child: GUI.Element, index: integer) -> child` | Inserts the child at a position. |
 | `remove(child)` | `(child: GUI.Element) -> child` | Removes a child from this element. |
 | `destroy()` | `()` | Destroys the element, triggers `onDestroy` lifecycle hooks, and cleans up children. |
 | `getChildren()` | `() -> table<GUI.Element>` | Returns the array of child elements. |

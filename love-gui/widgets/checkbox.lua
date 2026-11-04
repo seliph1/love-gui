@@ -6,6 +6,8 @@ local Style = require(base .. ".render.style")
 
 ---Checkable box with text. `"change"` event (`ev.value`).
 ---@class GUI.Checkbox : GUI.Checkable
+---@overload fun(props?: GUI.CheckableProps): GUI.Checkbox
+---@overload fun(text: string, checked?: boolean, onChange?: GUI.Listener, props?: GUI.CheckableProps): GUI.Checkbox
 ---@field new fun(props?: GUI.CheckableProps): GUI.Checkbox
 local Checkbox = Checkable:extend()
 Checkbox.styleName = "checkbox"
