@@ -18,7 +18,7 @@
 -- Look: the controls are neutral, translucent white shapes meant to read over any game scene, so they ignore the theme
 -- (a theme's colors are made for panels and would make them unreadable). Change the look of one with
 -- `style = { key = color, ... }` (the keys are listed per widget). A control that is disabled is drawn faded.
--- Icons: `icon` (a name from `render/icons.lua`, e.g. "flat-icons-large:fire"), `iconSize` (px) and `iconColor` where
+-- Icons: `icon` (a name from `render/icons.lua`, e.g. "flat-x:fire"), `iconSize` (px) and `iconColor` where
 -- the widget documents them.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")

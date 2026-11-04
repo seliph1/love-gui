@@ -285,7 +285,7 @@ T["iconText: an icon taller than the block is scaled to fit it, smaller or expli
     local ctx, g = newCtx()
     local r = ctx.renderer
     local font = g.newFont()
-    r:iconText("flat-icons-large:fire", "Fire", 0, 0, 200, 20, "left", nil, font)      -- 96 px icon in a 20 px row
+    r:iconText("flat-x:fire", "Fire", 0, 0, 200, 20, "left", nil, font)      -- 96 px icon in a 20 px row
     local d = iconDraws(g)
     A.eq(#d, 1)
     A.truthy(math.abs(d[1][7] - 18 / 96) < 1e-6, "scaled to the row height minus 2")
@@ -303,14 +303,14 @@ T["iconText: an icon taller than the block is scaled to fit it, smaller or expli
     A.eq(iconDraws(g)[1][7], 1)
 
     g.calls = {}
-    r:iconText("flat-icons-large:fire", "Fire", 0, 0, 200, 20, "left", nil, font, 64) -- explicit size wins
+    r:iconText("flat-x:fire", "Fire", 0, 0, 200, 20, "left", nil, font, 64) -- explicit size wins
     A.truthy(math.abs(iconDraws(g)[1][7] - 64 / 96) < 1e-6)
 end
 
 T["list: a large icon is scaled to the row, and the click area matches what is drawn"] = function()
     local ctx, g = newCtx()
     local list = GUI.List.new({ x = 0, y = 0, w = 300, h = 120, items = {
-        { text = "Fire", icon = "flat-icons-large:fire" }, { text = "Folder", icon = "folder" } } })
+        { text = "Fire", icon = "flat-x:fire" }, { text = "Folder", icon = "folder" } } })
     ctx:add(list)
     ctx:update(0)
     ctx:draw()

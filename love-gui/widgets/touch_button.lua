@@ -1,6 +1,6 @@
 -- TouchButton: round on-screen action button for touch games (jump, fire, ability, ...), with an optional cooldown.
 --
--- Props: text, icon (a name from `render/icons.lua`, e.g. "flat-icons-large:fire"; wins over `text`), iconSize (px, default
+-- Props: text, icon (a name from `render/icons.lua`, e.g. "flat-x:fire"; wins over `text`), iconSize (px, default
 -- half the button), iconColor, size (side in px, default 64), cooldown (seconds; when > 0 every press starts it),
 -- showCooldownText (default true).
 -- Events: "press" ({ x, y }) when the finger lands, "release" ({ x, y, inside, cancelled }) when it lifts,

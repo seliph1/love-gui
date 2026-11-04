@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-11-04
+
 ### Changed
 - Workspaces (states) now live only in the `Context`: `ctx:getWorkspace()` / `ctx:setWorkspace(id)`. `Window` no longer re-implements the logic: it inherits it from `Element`, so windows and plain elements behave the same way. `ctx:setWorkspace` also drops focus, hover and drags that end up hidden at once, with or without a window manager.
 - `Window.new` no longer tags the window with a default state; `ctx:createWindow` still does (the state active at creation).
@@ -23,9 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Showcase: new "Touch controls" page with a small game stage driven by the joystick, look pad, face buttons, radial wheel and throttle slider, plus overlay options (floating stick, show/hide, opacity).
 - More touch controls: `GUI.DPad` (4 or 8 directions, slide the finger to change direction, `isDown`), `GUI.AimButton` (MOBA-style ability: drag to aim, lift to cast, a tap casts without aiming, cooldown starts on cast) and `GUI.SteeringWheel` (turns with the finger up to `maxAngle`, springs back, `value` -1..1). `GUI.Joystick` gained `follow = true`: a dynamic stick whose base is dragged along by a finger that goes past the radius.
 - Icons on the touch controls: `icon` / `iconSize` / `iconColor` on `TouchButton` (and so `AimButton`, `RadialButton` and the buttons of `ButtonCluster`), the `Joystick` knob, the `TouchSlider` thumb and the `SteeringWheel` hub; the `DPad` takes `icon` (turned to point along each key) or `icons = { up, right, down, left }` in place of its arrows. An unknown icon falls back to the text. The controls keep a neutral translucent look that ignores the theme (override with `style`), and a disabled control is drawn faded.
-- Icon packs `flat-icons-large` (96 px) and `flat-icons` (48 px): the Kenney "Mobile Controls" flat icons (CC0), 42 each (`fire`, `sword`, `crosshair`, `steering_wheel`, `button_a`, ...), credited in `CREDITS.md`. Icon sets can ask for linear filtering (`filter = "linear"` in the index or in `Icons.register`); the flat sets do, the old ones keep `nearest`.
+- Icon packs `flat-x` (96 px) and `flat` (48 px): the Kenney "Mobile Controls" flat icons (CC0), 42 each (`fire`, `sword`, `crosshair`, `steering_wheel`, `button_a`, ...), credited in `CREDITS.md`. Icon sets can ask for linear filtering (`filter = "linear"` in the index or in `Icons.register`); the flat sets do, the old ones keep `nearest`.
 - `Renderer:icon(ref, x, y, size, color, rotation)`: optional `rotation` (radians) turns the icon around its center.
-- Showcase: the Icons page browser now lists the flat sets (`flat-icons-large:`, `flat-icons:`), previews them on a dark panel (they are white), and has a gallery card with the 42 flat icons.
+- Showcase: the Icons page browser now lists the flat sets (`flat-x:`, `flat:`), previews them on a dark panel (they are white).
 - `GUI.RadialMenu:getSliceUnder(lx, ly, anyDistance)`: with `anyDistance` it also matches beyond the outer radius (selection by direction only).
 
 ### Fixed

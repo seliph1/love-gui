@@ -3,9 +3,9 @@
 --   Icons.size("accept_button")     -- side of the icon in the atlas (16)
 --   r:icon("accept_button", x, y [, size [, color]])   -- draws (Renderer)
 -- Reference: "name" searches the sets in `Icons.order`; "set:name" picks the set.
--- Built-in sets: "fatcow" (Farm-Fresh, CC BY 3.0 — see CREDITS.md), "food", and "flat-icons-large" / "flat-icons" (the
+-- Built-in sets: "fatcow" (Farm-Fresh, CC BY 3.0 — see CREDITS.md), "food", and "flat-x" / "flat" (the
 -- Kenney "Mobile Controls" flat icons, CC0, 96 / 48 px, for touch controls and game UI). A bare name searches the sets in
--- order, so a name that FatCow also has (e.g. "star") finds FatCow first: write "flat-icons-large:star" to pick the flat one.
+-- order, so a name that FatCow also has (e.g. "star") finds FatCow first: write "flat-x:star" to pick the flat one.
 -- `Icons.register(name, { index = table | "module", image = "path.png", filter = "linear" })` adds others;
 -- the index has the format of assets/icons/*.lua (`size`, `icons = { name = { x, y } }`); `filter` ("nearest" by default,
 -- "linear" for icons that are drawn at other sizes) can be given there or in the index.
@@ -24,14 +24,14 @@ local dir = base:gsub("%.", "/") .. "/assets/icons/"
 
 ---@class GUI.Icons
 ---@field order string[]               # search order for names without a set
-local Icons = { order = { "fatcow", "food", "flat-icons-large", "flat-icons" } }
+local Icons = { order = { "fatcow", "food", "flat-x", "flat" } }
 
 ---@type table<string, { index: table|string, image: string }>
 local registry = {
     fatcow = { index = base .. ".assets.icons.fatcow", image = dir .. "fatcow.png" },
     food = { index = base .. ".assets.icons.food", image = dir .. "food.png" },
-    ["flat-icons-large"] = { index = base .. ".assets.icons.flat-icons-large", image = dir .. "flat-icons-large.png" },
-    ["flat-icons"] = { index = base .. ".assets.icons.flat-icons", image = dir .. "flat-icons.png" },
+    ["flat-x"] = { index = base .. ".assets.icons.flat-x", image = dir .. "flat-x.png" },
+    ["flat"] = { index = base .. ".assets.icons.flat", image = dir .. "flat.png" },
 }
 ---@type table<string, GUI.IconSet>
 local loaded = {}

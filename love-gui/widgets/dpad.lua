@@ -11,7 +11,7 @@
 -- API: getDirection(), getVector() -> vx, vy, isDown(name): true while that direction is held; a diagonal counts for
 -- both of its parts ("upright" holds "up" and "right").
 -- Icons: `icon` replaces the arrow triangles with an icon (a name from `render/icons.lua`) that is turned to point along each
--- key, so use one that points to the right (e.g. "flat-icons-large:arrow_right"); `icons = { up = .., right = .., down = ..,
+-- key, so use one that points to the right (e.g. "flat-x:arrow_right"); `icons = { up = .., right = .., down = ..,
 -- left = .. }` picks an icon per key instead (they stay upright; a missing key keeps the arrow); `iconSize` (px, default
 -- 0.34 * the radius).
 -- Look: neutral translucent white, independent of the theme: a round plate with four chamfered keys around a hub, like a

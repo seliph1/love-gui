@@ -1,8 +1,8 @@
--- Index of flat-icons-large.png: the 'Mobile Controls' icon sheet by Kenney (www.kenney.nl), CC0 (see ../../CREDITS.md and License.txt).
+-- Index of flat-x.png: the 'Mobile Controls' icon sheet by Kenney (www.kenney.nl), CC0 (see ../../CREDITS.md and License.txt).
 -- White icons on transparent, 96 x 96 px each in a 98 px grid of 6 columns and 7 rows; tint them with the `color` of
 -- `Renderer:icon`. Smooth (linear) filtering, because they are meant to be drawn at other sizes.
 return {
-    image = "flat-icons-large.png",
+    image = "flat-x.png",
     size = 96,
     width = 588, height = 686,
     filter = "linear",

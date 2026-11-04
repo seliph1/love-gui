@@ -135,7 +135,7 @@ Round action button, optionally with a cooldown (ability buttons). A press outsi
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `text` | `string` | `nil` | Label (centered). |
-| `icon` | `string` | `nil` | Icon name, e.g. `"flat-icons-large:fire"` (wins over `text`). |
+| `icon` | `string` | `nil` | Icon name, e.g. `"flat-x:fire"` (wins over `text`). |
 | `iconSize` / `iconColor` | `number` / `color` | half the button / white | Size in px and tint of the icon. |
 | `size` | `number` | `64` | Side in px (or set `w`/`h`; the smaller side is the diameter). |
 | `cooldown` | `number` | `nil` | Seconds. When `> 0`, every press starts it. |
@@ -352,7 +352,7 @@ Directional cross with 4 or 8 directions, like the pad of a retro console. Press
 | `directions` | `4\|8` | `4` | With 8, the diagonals are directions too. |
 | `size` | `number` | `140` | Side in px (or set `w`/`h`; the smaller side is the diameter). |
 | `deadzone` | `number` | `0.2` | Neutral fraction of the radius around the center. |
-| `icon` | `string` | `nil` | Replaces the arrows with an icon that is turned to point along each key (use one that points right, e.g. `"flat-icons-large:arrow_right"`). |
+| `icon` | `string` | `nil` | Replaces the arrows with an icon that is turned to point along each key (use one that points right, e.g. `"flat-x:arrow_right"`). |
 | `icons` | `table` | `nil` | `{ up = .., right = .., down = .., left = .. }`: one icon per key instead (they stay upright; a missing key keeps its arrow). |
 | `iconSize` | `number` | `0.34 * radius` | Size of the icons in px. |
 
@@ -510,14 +510,14 @@ Every control that has a face can carry an icon from [`GUI.Icons`](core.md) by n
 | `TouchSlider` | `icon`, `iconSize`, `iconColor` | On the thumb. |
 | `SteeringWheel` | `icon`, `iconSize` (default `0.4 * radius`), `iconColor` | On the hub, upright. |
 
-The library ships the Kenney **Mobile Controls** flat icons (CC0) in two sizes, made for this: `flat-icons-large` (96 px, sharp when scaled) and `flat-icons` (48 px). Write the set in the name (`"flat-icons-large:fire"`): a bare name that FatCow also has (such as `star`) finds the FatCow icon first.
+The library ships the Kenney **Mobile Controls** flat icons (CC0) in two sizes, made for this: `flat-x` (96 px, sharp when scaled) and `flat` (48 px). Write the set in the name (`"flat-x:fire"`): a bare name that FatCow also has (such as `star`) finds the FatCow icon first.
 
 `wrench` `volume` `volume_off` `play` `pause` `microphone` `crosshair` `target` `skull` `sword` `shield` `fire` `star` `key` `lock` `gear` `search` `chat` `menu` `close` `check` `save` `dollar` `music` `music_off` `steering_wheel` `tap` `dash` `rotate` `redo` `arrow_right` `chevrons_up` `fullscreen` `fullscreen_exit` `dots_6` `dots_9` `button_a` `button_b` `button_x` `button_y` `button_l` `button_r`
 
 ```lua
-local fire = GUI.TouchButton.new({ icon = "flat-icons-large:fire", size = 72, cooldown = 4 })
-local pad = GUI.DPad.new({ icon = "flat-icons-large:arrow_right" })          -- turned for each key
-local stick = GUI.Joystick.new({ radius = 60, icon = "flat-icons-large:crosshair" })
+local fire = GUI.TouchButton.new({ icon = "flat-x:fire", size = 72, cooldown = 4 })
+local pad = GUI.DPad.new({ icon = "flat-x:arrow_right" })          -- turned for each key
+local stick = GUI.Joystick.new({ radius = 60, icon = "flat-x:crosshair" })
 ```
 
 ---

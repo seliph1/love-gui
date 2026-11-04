@@ -1236,7 +1236,7 @@ end
 
 T["cooldown: an icon stays, dimmed, under the countdown"] = function()
     local ctx, g = newIconCtx()
-    local b = GUI.TouchButton.new({ x = 0, y = 0, size = 80, icon = "flat-icons-large:fire", cooldown = 5 })
+    local b = GUI.TouchButton.new({ x = 0, y = 0, size = 80, icon = "flat-x:fire", cooldown = 5 })
     ctx:add(b)
     ctx:update(0)
     ctx:draw()
@@ -1259,7 +1259,7 @@ end
 
 T["icons: the flat packs are registered, complete and on a regular grid"] = function()
     local Icons = GUI.Icons
-    local large, small = Icons.getSet("flat-icons-large"), Icons.getSet("flat-icons")
+    local large, small = Icons.getSet("flat-x"), Icons.getSet("flat")
     A.truthy(large and small)
     A.eq(large.size, 96); A.eq(small.size, 48)
     A.eq(large.filter, "linear"); A.eq(small.filter, "linear")
@@ -1277,43 +1277,43 @@ T["icons: the flat packs are registered, complete and on a regular grid"] = func
         A.truthy(sp[1] + small.size <= small.width and sp[2] + small.size <= small.height, name .. " inside the small sheet")
     end
     A.eq(n, 42)
-    A.eq(Icons.size("flat-icons-large:fire"), 96)
-    A.eq(Icons.size("flat-icons:fire"), 48)
-    A.truthy(Icons.has("flat-icons-large:steering_wheel"))
-    A.falsy(Icons.has("flat-icons:nao_existe"))
+    A.eq(Icons.size("flat-x:fire"), 96)
+    A.eq(Icons.size("flat:fire"), 48)
+    A.truthy(Icons.has("flat-x:steering_wheel"))
+    A.falsy(Icons.has("flat:nao_existe"))
 
     -- the real sheets have the size the indexes say
-    local img = love.image.newImageData("love-gui/assets/icons/flat-icons-large.png")
+    local img = love.image.newImageData("love-gui/assets/icons/flat-x.png")
     A.eq(img:getWidth(), large.width); A.eq(img:getHeight(), large.height)
-    img = love.image.newImageData("love-gui/assets/icons/flat-icons.png")
+    img = love.image.newImageData("love-gui/assets/icons/flat.png")
     A.eq(img:getWidth(), small.width); A.eq(img:getHeight(), small.height)
 
     -- bare names: the flat sets come after FatCow and Food
-    A.eq(Icons.resolve("crosshair").name, "flat-icons-large", "a name only the flat set has")
+    A.eq(Icons.resolve("crosshair").name, "flat-x", "a name only the flat set has")
     A.eq(Icons.resolve("star").name, "fatcow", "a name FatCow also has finds FatCow first")
-    A.eq(Icons.resolve("flat-icons-large:star").name, "flat-icons-large")
+    A.eq(Icons.resolve("flat-x:star").name, "flat-x")
 end
 
 T["icons: the filter of a set is applied to its texture"] = function()
     local ctx, g = newIconCtx()
     local filters = {}
     function g.newImage(path) return { path = path, setFilter = function(_, a, b) filters[path] = a .. "/" .. b end } end
-    ctx.renderer:icon("flat-icons-large:play", 0, 0, 32)
+    ctx.renderer:icon("flat-x:play", 0, 0, 32)
     ctx.renderer:icon("accept_button", 0, 0)
-    A.eq(filters["love-gui/assets/icons/flat-icons-large.png"], "linear/linear")
+    A.eq(filters["love-gui/assets/icons/flat-x.png"], "linear/linear")
     A.eq(filters["love-gui/assets/icons/fatcow.png"], "nearest/nearest")
 end
 
 T["icons: Renderer:icon turns the icon around its center"] = function()
     local ctx, g = newIconCtx()
     local r = ctx.renderer
-    r:icon("flat-icons-large:play", 10, 20, 48)
+    r:icon("flat-x:play", 10, 20, 48)
     local c = iconDraws(g)[1]
     A.eq(c[4], 10); A.eq(c[5], 20); A.eq(c[6], 0)
     near(c[7], 0.5)
 
     g.calls = {}
-    r:icon("flat-icons-large:play", 10, 20, 48, nil, math.pi / 2)
+    r:icon("flat-x:play", 10, 20, 48, nil, math.pi / 2)
     c = iconDraws(g)[1]
     near(c[4], 10 + 24); near(c[5], 20 + 24)   -- drawn from the center...
     near(c[6], math.pi / 2)
@@ -1322,7 +1322,7 @@ end
 
 T["icons: a TouchButton draws its icon centered, scaled to iconSize, instead of the text"] = function()
     local ctx, g = newIconCtx()
-    local b = GUI.TouchButton.new({ x = 100, y = 50, size = 80, text = "A", icon = "flat-icons-large:fire", iconSize = 48 })
+    local b = GUI.TouchButton.new({ x = 100, y = 50, size = 80, text = "A", icon = "flat-x:fire", iconSize = 48 })
     ctx:add(b)
     ctx:update(0)
     ctx:draw()
@@ -1333,14 +1333,14 @@ T["icons: a TouchButton draws its icon centered, scaled to iconSize, instead of 
     A.eq(textCalls(g), 0, "the icon wins over the text")
 
     -- default size: half the button; an unknown icon falls back to the text
-    local b2 = GUI.TouchButton.new({ x = 300, y = 50, size = 80, text = "B", icon = "flat-icons-large:nao_existe" })
+    local b2 = GUI.TouchButton.new({ x = 300, y = 50, size = 80, text = "B", icon = "flat-x:nao_existe" })
     ctx:add(b2)
     ctx:update(0)
     g.calls = {}
     ctx:draw()
     A.eq(#iconDraws(g), 1, "only the first button has an icon")
     A.eq(textCalls(g), 1, "the unknown icon falls back to the text")
-    b2.icon = "flat-icons-large:play"
+    b2.icon = "flat-x:play"
     g.calls = {}
     ctx:draw()
     d = iconDraws(g)
@@ -1350,10 +1350,10 @@ end
 
 T["icons: AimButton, RadialButton and ButtonCluster buttons take icons too"] = function()
     local ctx, g = newIconCtx({ width = 800, height = 400 })
-    local aim = GUI.AimButton.new({ x = 0, y = 0, size = 60, icon = "flat-icons-large:crosshair" })
-    local wheel = GUI.RadialButton.new({ x = 100, y = 0, size = 60, icon = "flat-icons:star", items = { { text = "a" } } })
+    local aim = GUI.AimButton.new({ x = 0, y = 0, size = 60, icon = "flat-x:crosshair" })
+    local wheel = GUI.RadialButton.new({ x = 100, y = 0, size = 60, icon = "flat:star", items = { { text = "a" } } })
     local cl = GUI.ButtonCluster.new({ x = 200, y = 0, size = 160, buttons = {
-        { id = "a", icon = "flat-icons-large:sword" }, { id = "b", icon = "flat-icons-large:shield", iconSize = 20 } } })
+        { id = "a", icon = "flat-x:sword" }, { id = "b", icon = "flat-x:shield", iconSize = 20 } } })
     ctx:add(aim); ctx:add(wheel); ctx:add(cl)
     ctx:update(0)
     ctx:draw()
@@ -1365,9 +1365,9 @@ end
 
 T["icons: the joystick knob, the slider thumb and the wheel hub can carry an icon"] = function()
     local ctx, g = newIconCtx({ width = 800, height = 400 })
-    local js = GUI.Joystick.new({ x = 0, y = 0, radius = 50, icon = "flat-icons-large:crosshair" })
-    local sl = GUI.TouchSlider.new({ x = 150, y = 0, thickness = 40, length = 150, icon = "flat-icons-large:fire", iconSize = 24 })
-    local sw = GUI.SteeringWheel.new({ x = 250, y = 0, size = 100, icon = "flat-icons-large:steering_wheel" })
+    local js = GUI.Joystick.new({ x = 0, y = 0, radius = 50, icon = "flat-x:crosshair" })
+    local sl = GUI.TouchSlider.new({ x = 150, y = 0, thickness = 40, length = 150, icon = "flat-x:fire", iconSize = 24 })
+    local sw = GUI.SteeringWheel.new({ x = 250, y = 0, size = 100, icon = "flat-x:steering_wheel" })
     ctx:add(js); ctx:add(sl); ctx:add(sw)
     ctx:update(0)
     ctx:draw()
@@ -1391,7 +1391,7 @@ end
 
 T["icons: the DPad turns one icon along each key, or takes one icon per key"] = function()
     local ctx, g = newIconCtx({ width = 800, height = 400 })
-    local pad = GUI.DPad.new({ x = 0, y = 0, size = 140, icon = "flat-icons-large:arrow_right" })
+    local pad = GUI.DPad.new({ x = 0, y = 0, size = 140, icon = "flat-x:arrow_right" })
     ctx:add(pad)
     ctx:update(0)
     ctx:draw()
@@ -1401,7 +1401,7 @@ T["icons: the DPad turns one icon along each key, or takes one icon per key"] = 
     near(d[1][6], -math.pi / 2); near(d[2][6], math.pi / 2); near(d[3][6], math.pi); near(d[4][6], 0)
     A.eq(H.countCalls(g, "polygon"), 8, "no arrow triangles: just the four keys (fill and outline)")
 
-    local own = GUI.DPad.new({ x = 200, y = 0, size = 140, icons = { up = "flat-icons-large:chevrons_up", left = "flat-icons-large:fire" } })
+    local own = GUI.DPad.new({ x = 200, y = 0, size = 140, icons = { up = "flat-x:chevrons_up", left = "flat-x:fire" } })
     ctx:add(own)
     ctx:update(0)
     g.calls = {}

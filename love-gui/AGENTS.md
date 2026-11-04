@@ -528,11 +528,11 @@ myButton.style = {
 ```
 
 ### 7.3 Using Icons
-Over 4,000 icons from the FatCow and Pixel Food atlases are built-in, plus the Kenney flat icons (`flat-icons-large:` 96 px and `flat-icons:` 48 px, 42 icons each, made for touch controls and game UI: `fire`, `sword`, `crosshair`, `steering_wheel`, `button_a`, ...):
+Over 4,000 icons from the FatCow and Pixel Food atlases are built-in, plus the Kenney flat icons (`flat-x:` 96 px and `flat:` 48 px, 42 icons each, made for touch controls and game UI: `fire`, `sword`, `crosshair`, `steering_wheel`, `button_a`, ...):
 ```lua
 GUI.Button.new({ text = "Download", icon = "disk" })
 GUI.Button.new({ text = "Food Item", icon = "food:apple" })
-GUI.TouchButton.new({ icon = "flat-icons-large:fire" })   -- a bare name that FatCow also has finds FatCow first
+GUI.TouchButton.new({ icon = "flat-x:fire" })   -- a bare name that FatCow also has finds FatCow first
 ```
 Pass `icon = "<name>"` to buttons, tabs, tree nodes, list items, menus, and window title bars.
 

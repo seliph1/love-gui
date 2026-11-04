@@ -12,7 +12,7 @@ The entry point returned by `local GUI = require("love-gui")`.
 
 | Member | Signature / Type | Description |
 |---|---|---|
-| `_VERSION` | `string` | Version identifier (e.g. `"1.0.2"`). |
+| `_VERSION` | `string` | Version identifier (e.g. `"1.0.3"`). |
 | `new(opts)` | `(opts?: table) -> GUI.Context` | Creates a new GUI Context instance. `opts.theme` sets the theme name (`"dark"`, `"light"`, `"win98"`, `"moon"`). |
 | `build(spec, opts)` | `(spec: table\|string, opts?: table) -> Element, table` | Compiles a declarative DSL tree into instantiated elements and returns the root element plus a map of elements by their `id`. |
 | `loadLayout(path, opts)` | `(path: string, opts?: table) -> Element, table` | Loads a declarative layout file (Lua or JSON) from the virtual filesystem. |
