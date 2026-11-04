@@ -1,7 +1,7 @@
 -- List: scrollable (virtualized) list of items with single or multiple selection (`multiple = true`).
 -- Items: strings or tables `{ text = "...", enabled = false, ... }` (any other field is yours).
 -- Props: items, rowHeight, reorderable, draggableRows, getText(item) (text of an item),
--- getIcon(item) (icon; default: item.icon), renderItem(r, item, i, x, y, w, h, fg) (custom row drawing).
+-- getIcon(item) (icon; default: item.icon), getIconColor(item, fg) (icon tint; default: none, e.g. return fg for white flat icons), renderItem(r, item, i, x, y, w, h, fg) (custom row drawing).
 -- Uses RowView's events/selection ("change", "activate", "rowmove").
 -- Change the items with setItems/addItem/removeItem/moveItem (or call `refresh()` after changing `items`).
 local prefix = (...):match("^(.*)%.[^.]+$")
@@ -15,6 +15,7 @@ local Icons = require(base .. ".render.icons")
 ---@field items? (string|table)[]       # strings or `{ text = "...", enabled = false, ... }`
 ---@field getText? fun(item: any): any
 ---@field getIcon? fun(item: any): string|nil
+---@field getIconColor? fun(item: any, fg: GUI.Color): GUI.Color|nil
 ---@field renderItem? fun(r: GUI.Renderer, item: any, i: integer, x: number, y: number, w: number, h: number, fg: GUI.Color)
 ---@field onIconClick? fun(self: GUI.List, item: any, i: integer, ev: table): boolean?
 ---@field onItemIconClick? fun(self: GUI.List, item: any, i: integer, ev: table): boolean?
@@ -26,6 +27,7 @@ local Icons = require(base .. ".render.icons")
 ---@field items (string|table)[]
 ---@field getText fun(item: any): any|nil
 ---@field getIcon fun(item: any): string|nil|nil
+---@field getIconColor fun(item: any, fg: GUI.Color): GUI.Color|nil|nil
 ---@field renderItem fun(r: GUI.Renderer, item: any, i: integer, x: number, y: number, w: number, h: number, fg: GUI.Color)|nil
 ---@field onIconClick? fun(self: GUI.List, item: any, i: integer, ev: table): boolean?
 ---@field onItemIconClick? fun(self: GUI.List, item: any, i: integer, ev: table): boolean?
@@ -151,6 +153,7 @@ function List:getItemIconBounds(i)
     local pad = self:getStyle("padding", 6)
     local hh = self:headerHeight()
     local rh = self:getRowHeight()
+    if is > rh + 4 then is = math.max(rh - 2, 1) end -- the same fit as `Renderer:iconText`, so clicks hit what is drawn
     local x = pad - self.scrollX
     local y = hh + (i - 1) * rh - self.scroll + (rh - is) / 2
     return x, y, is, is
@@ -223,7 +226,7 @@ function List:drawRow(r, i, x, y, w, h, fg)
     end
     local pad = self:getStyle("padding", 6)
     r:iconText(self:getItemIcon(item), self:getItemText(item), x + pad, y, w - 2 * pad, h, "left", fg,
-        Style.font(self, r), nil, self:getStyle("iconGap", 4))
+        Style.font(self, r), nil, self:getStyle("iconGap", 4), self.getIconColor and self.getIconColor(item, fg) or nil)
 end
 
 return List

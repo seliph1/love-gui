@@ -12,7 +12,7 @@
 --   "lookend"   ({ x, y })           the finger lifted
 --   "tap"       ({ x, y })           a short press that barely moved
 -- API: isActive(), cancel().
--- Style keys (optional): area, touch.
+-- Look: neutral translucent white, independent of the theme. `style` keys (optional): area, touch.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local TouchControl = require(prefix .. ".touch_control")
 
@@ -111,10 +111,10 @@ end
 
 function TouchPad:drawSelf(r, x, y)
     if self.showArea then
-        r:rect(x, y, self.w, self.h, self:getStyle("area", AREA), self:getStyle("radius", 0))
+        r:rect(x, y, self.w, self.h, self:look("area", AREA), self:look("radius", 0))
     end
     if self.showTouch and self._ptr ~= nil then
-        r:circle(x + self._tx, y + self._ty, 28, self:getStyle("touch", TOUCH), 2)
+        r:circle(x + self._tx, y + self._ty, 28, self:look("touch", TOUCH), 2)
     end
 end
 

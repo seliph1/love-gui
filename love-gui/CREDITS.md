@@ -10,6 +10,11 @@
 - **Pixel Food** (Henry Software), `assets/icons/food.png` — license
   [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain; attribution is not
   required, but is owed as a courtesy). Source: <https://henrysoftware.itch.io/pixel-food>.
+- **Mobile Controls** flat icons (Kenney, <https://www.kenney.nl>), `assets/icons/flat-icons.png` (48 px) and
+  `assets/icons/flat-icons-large.png` (96 px) — license
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain; crediting "Kenney" or
+  "www.kenney.nl" is not required, but is owed as a courtesy). The pack's license text is in
+  `assets/icons/License.txt`; the indexes are `flat-icons.lua` and `flat-icons-large.lua`.
 
 Anyone distributing an application with this library and these icons must keep this attribution
 (software or website), including the link above.

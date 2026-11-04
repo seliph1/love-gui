@@ -10,17 +10,26 @@
 -- old direction, or nil). "change" fires every time the direction changes, including back to neutral.
 -- API: getDirection(), getVector() -> vx, vy, isDown(name): true while that direction is held; a diagonal counts for
 -- both of its parts ("upright" holds "up" and "right").
--- Style keys (optional): arm, armActive, arrow, arrowActive.
+-- Icons: `icon` replaces the arrow triangles with an icon (a name from `render/icons.lua`) that is turned to point along each
+-- key, so use one that points to the right (e.g. "flat-icons-large:arrow_right"); `icons = { up = .., right = .., down = ..,
+-- left = .. }` picks an icon per key instead (they stay upright; a missing key keeps the arrow); `iconSize` (px, default
+-- 0.34 * the radius).
+-- Look: neutral translucent white, independent of the theme: a round plate with four chamfered keys around a hub, like a
+-- console d-pad. The held keys light up (both parts of a diagonal) and a dot on the hub points where the thumb is.
+-- `style` keys (optional): plate, plateBorder, arm, armActive, armBorder, arrow, arrowActive, hub, thumb, outlineWidth.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local TouchControl = require(prefix .. ".touch_control")
 
 local sqrt, atan2, deg = math.sqrt, math.atan2 or math.atan, math.deg
 local floor = math.floor
 
--- Default colors and a scratch triangle (module-level: drawing allocates no tables).
-local ARM, ARM_ACTIVE = { 1, 1, 1, 0.2 }, { 1, 1, 1, 0.55 }
-local ARROW, ARROW_ACTIVE = { 1, 1, 1, 0.5 }, { 1, 1, 1, 0.95 }
+-- Default colors and scratch polygons (module-level: drawing allocates no tables).
+local PLATE, PLATE_BORDER = { 1, 1, 1, 0.08 }, { 1, 1, 1, 0.3 }
+local ARM, ARM_ACTIVE, ARM_BORDER = { 1, 1, 1, 0.2 }, { 0.3, 0.55, 1, 0.85 }, { 1, 1, 1, 0.38 }
+local ARROW, ARROW_ACTIVE = { 1, 1, 1, 0.55 }, { 1, 1, 1, 1 }
+local HUB, THUMB = { 1, 1, 1, 0.1 }, { 0.3, 0.55, 1, 1 }
 local TRI = { 0, 0, 0, 0, 0, 0 }
+local PIECE = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
 
 -- Sector -> name, vx, vy. Sector 0 is "right" and they go clockwise (the screen's y axis points down).
 local SECTORS4 = { [0] = { "right", 1, 0 }, { "down", 0, 1 }, { "left", -1, 0 }, { "up", 0, -1 } }
@@ -34,6 +43,9 @@ local SECTORS8 = {
 ---@field directions? 4|8     # default 4
 ---@field size? number        # side in px (default 140)
 ---@field deadzone? number    # 0..1 neutral fraction of the radius (default 0.2)
+---@field icon? string        # replaces the arrows; should point right, it is turned for each key
+---@field icons? table<"up"|"right"|"down"|"left", string>  # one icon per key instead
+---@field iconSize? number
 
 ---Directional pad. `"press"`, `"change"` and `"release"` events (`ev.dir`, `ev.vx`, `ev.vy`).
 ---@class GUI.DPad : GUI.TouchControl
@@ -133,8 +145,12 @@ function DPad:onPointerUp()
     self:emit("release", self:_fields())
 end
 
--- A triangle pointing along (ux, uy) centered at (cx, cy), `s` px from the center to the tip.
-local function arrow(r, cx, cy, ux, uy, s, color)
+-- The mark of a key: the icon of that key, the turned `icon`, or a triangle, pointing along (ux, uy) at (cx, cy).
+-- `s` is the triangle's reach (center to tip); icons are `iconSide` px.
+local function arrow(self, r, name, cx, cy, ux, uy, s, color, iconSide)
+    local own = self.icons and self.icons[name]
+    if own and self:drawIcon(r, own, cx, cy, iconSide, color) then return end
+    if self.icon and self:drawIcon(r, self.icon, cx, cy, iconSide, color, atan2(uy, ux)) then return end
     local px, py = -uy, ux -- perpendicular
     TRI[1], TRI[2] = cx + ux * s, cy + uy * s
     TRI[3], TRI[4] = cx - ux * s * 0.5 + px * s * 0.8, cy - uy * s * 0.5 + py * s * 0.8
@@ -142,28 +158,62 @@ local function arrow(r, cx, cy, ux, uy, s, color)
     r:polygon(TRI, color)
 end
 
+-- Vertex `i` of PIECE at `a` along (ux, uy) and `b` across it, from (cx, cy).
+local function put(i, cx, cy, ux, uy, a, b)
+    PIECE[i * 2 - 1] = cx + ux * a - uy * b
+    PIECE[i * 2] = cy + uy * a + ux * b
+end
+
+-- One key: a convex piece from `h` to `L` along (ux, uy), `h` wide to each side, with the outer corners chamfered by `c`.
+local function key(r, cx, cy, ux, uy, h, L, c, fill, border, bw)
+    put(1, cx, cy, ux, uy, h, -h)
+    put(2, cx, cy, ux, uy, L - c, -h)
+    put(3, cx, cy, ux, uy, L, -h + c)
+    put(4, cx, cy, ux, uy, L, h - c)
+    put(5, cx, cy, ux, uy, L - c, h)
+    put(6, cx, cy, ux, uy, h, h)
+    r:polygon(PIECE, fill)
+    r:polygon(PIECE, border, bw)
+end
+
 function DPad:drawSelf(r, x, y)
     local cx, cy = x + self.w / 2, y + self.h / 2
     local R = math.min(self.w, self.h) / 2
-    local t = R * 0.62          -- thickness of the arms
     local vx, vy = self.vx, self.vy
-    local arm, armOn = self:getStyle("arm", ARM), self:getStyle("armActive", ARM_ACTIVE)
-    local arr, arrOn = self:getStyle("arrow", ARROW), self:getStyle("arrowActive", ARROW_ACTIVE)
-    local rad = t * 0.3
+    local bw = self:look("outlineWidth", 2) * 0.6
 
-    -- four arms that do not overlap (overlapping translucent bars would show a darker middle)
-    r:rect(cx - t / 2, cy - t / 2, t, t, arm, rad)
+    -- plate
+    r:circle(cx, cy, R, self:look("plate", PLATE))
+    r:circle(cx, cy, R - 1, self:look("plateBorder", PLATE_BORDER), self:look("outlineWidth", 2))
+
+    -- four keys around the hub; they do not overlap, so translucent colors stay even
+    local h, L = R * 0.3, R * 0.86
+    local c = h * 0.5
+    local arm, armOn = self:look("arm", ARM), self:look("armActive", ARM_ACTIVE)
+    local border = self:look("armBorder", ARM_BORDER)
     local up, down, left, right = vy < 0, vy > 0, vx < 0, vx > 0
-    r:rect(cx - t / 2, cy - R, t, R - t / 2, up and armOn or arm, rad)
-    r:rect(cx - t / 2, cy + t / 2, t, R - t / 2, down and armOn or arm, rad)
-    r:rect(cx - R, cy - t / 2, R - t / 2, t, left and armOn or arm, rad)
-    r:rect(cx + t / 2, cy - t / 2, R - t / 2, t, right and armOn or arm, rad)
+    key(r, cx, cy, 0, -1, h, L, c, up and armOn or arm, border, bw)
+    key(r, cx, cy, 0, 1, h, L, c, down and armOn or arm, border, bw)
+    key(r, cx, cy, -1, 0, h, L, c, left and armOn or arm, border, bw)
+    key(r, cx, cy, 1, 0, h, L, c, right and armOn or arm, border, bw)
 
-    local a, s = R * 0.72, R * 0.17
-    arrow(r, cx, cy - a, 0, -1, s, up and arrOn or arr)
-    arrow(r, cx, cy + a, 0, 1, s, down and arrOn or arr)
-    arrow(r, cx - a, cy, -1, 0, s, left and arrOn or arr)
-    arrow(r, cx + a, cy, 1, 0, s, right and arrOn or arr)
+    -- hub: the middle square with a round dimple; a dot shows where the thumb is
+    r:rect(cx - h, cy - h, h * 2, h * 2, arm)
+    r:border(cx - h, cy - h, h * 2, h * 2, border, bw)
+    r:circle(cx, cy, h * 0.62, self:look("hub", HUB))
+    if vx ~= 0 or vy ~= 0 then
+        local n = (vx ~= 0 and vy ~= 0) and 0.7071 or 1
+        r:circle(cx + vx * n * h * 0.42, cy + vy * n * h * 0.42, h * 0.3, self:look("thumb", THUMB))
+    end
+
+    -- arrows in the middle of each key
+    local a, s = (h + L) / 2, R * 0.12
+    local arr, arrOn = self:look("arrow", ARROW), self:look("arrowActive", ARROW_ACTIVE)
+    local side = self.iconSize or R * 0.34
+    arrow(self, r, "up", cx, cy - a, 0, -1, s, up and arrOn or arr, side)
+    arrow(self, r, "down", cx, cy + a, 0, 1, s, down and arrOn or arr, side)
+    arrow(self, r, "left", cx - a, cy, -1, 0, s, left and arrOn or arr, side)
+    arrow(self, r, "right", cx + a, cy, 1, 0, s, right and arrOn or arr, side)
 end
 
 return DPad

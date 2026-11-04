@@ -14,8 +14,16 @@
 --   onPointerMove(id, lx, ly, gx, gy, dx, dy)      # dx, dy: movement since the previous event, in global px
 --   onPointerUp(id, lx, ly, gx, gy, cancelled)
 -- API: isActive(), getPointer(), cancel().
+--
+-- Look: the controls are neutral, translucent white shapes meant to read over any game scene, so they ignore the theme
+-- (a theme's colors are made for panels and would make them unreadable). Change the look of one with
+-- `style = { key = color, ... }` (the keys are listed per widget). A control that is disabled is drawn faded.
+-- Icons: `icon` (a name from `render/icons.lua`, e.g. "flat-icons-large:fire"), `iconSize` (px) and `iconColor` where
+-- the widget documents them.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
+local base = prefix:gsub("%.widgets$", "")
+local Icons = require(base .. ".render.icons")
 
 ---@class GUI.TouchControl : GUI.Widget
 ---@field new fun(props?: GUI.ElementProps): GUI.TouchControl
@@ -27,6 +35,52 @@ function TouchControl:create(props)
     el._ptr = nil
     el._lastGx, el._lastGy = 0, 0
     return el
+end
+
+-- Alpha multiplier of a disabled control.
+local DISABLED_ALPHA = 0.4
+
+--- Style value of the instance (`el.style[key]`) or `fallback`. Unlike `getStyle` it never consults the theme.
+--- A "@token" string in the instance style is still resolved with the theme's colors.
+---@param key string
+---@param fallback any
+---@return any
+function TouchControl:look(key, fallback)
+    local own = self.style
+    local v = own and own[key]
+    if v == nil then return fallback end
+    if type(v) == "string" then
+        local ctx = self.ctx or self:getContext()
+        local theme = ctx and ctx.theme
+        if theme then return theme:resolveValue(v) end
+    end
+    return v
+end
+
+--- Draws the icon `ref` centered at (cx, cy) with side `size`, tinted with `color` and turned by `rotation` radians.
+--- Returns false (and draws nothing) when the icon does not exist.
+---@param r GUI.Renderer
+---@param ref string|nil
+---@param cx number
+---@param cy number
+---@param size number
+---@param color? GUI.Color
+---@param rotation? number
+---@return boolean drawn
+function TouchControl:drawIcon(r, ref, cx, cy, size, color, rotation)
+    if not ref or Icons.size(ref) == 0 then return false end
+    return r:icon(ref, cx - size / 2, cy - size / 2, size, color, rotation)
+end
+
+function TouchControl:draw(r, ox, oy)
+    if r and not self:isEnabled() then
+        local a = r.alpha
+        r.alpha = a * DISABLED_ALPHA
+        Widget.draw(self, r, ox, oy)
+        r.alpha = a
+    else
+        Widget.draw(self, r, ox, oy)
+    end
 end
 
 --- Hook: a pointer went down inside the control. Return true to accept it.

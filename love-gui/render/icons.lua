@@ -3,9 +3,12 @@
 --   Icons.size("accept_button")     -- side of the icon in the atlas (16)
 --   r:icon("accept_button", x, y [, size [, color]])   -- draws (Renderer)
 -- Reference: "name" searches the sets in `Icons.order`; "set:name" picks the set.
--- Built-in sets: "fatcow" (Farm-Fresh, CC BY 3.0 — see CREDITS.md) and "food".
--- `Icons.register(name, { index = table | "module", image = "path.png" })` adds others;
--- the index has the format of assets/icons/*.lua (`size`, `icons = { name = { x, y } }`).
+-- Built-in sets: "fatcow" (Farm-Fresh, CC BY 3.0 — see CREDITS.md), "food", and "flat-icons-large" / "flat-icons" (the
+-- Kenney "Mobile Controls" flat icons, CC0, 96 / 48 px, for touch controls and game UI). A bare name searches the sets in
+-- order, so a name that FatCow also has (e.g. "star") finds FatCow first: write "flat-icons-large:star" to pick the flat one.
+-- `Icons.register(name, { index = table | "module", image = "path.png", filter = "linear" })` adds others;
+-- the index has the format of assets/icons/*.lua (`size`, `icons = { name = { x, y } }`); `filter` ("nearest" by default,
+-- "linear" for icons that are drawn at other sizes) can be given there or in the index.
 -- Texture and quads are cached per Renderer (`Renderer.iconCache`); the index is loaded on demand.
 local base = (...):gsub("%.render%.icons$", "")
 local dir = base:gsub("%.", "/") .. "/assets/icons/"
@@ -17,15 +20,18 @@ local dir = base:gsub("%.", "/") .. "/assets/icons/"
 ---@field width integer
 ---@field height integer
 ---@field icons table<string, integer[]>
+---@field filter "nearest"|"linear"    # texture filter (default "nearest")
 
 ---@class GUI.Icons
 ---@field order string[]               # search order for names without a set
-local Icons = { order = { "fatcow", "food" } }
+local Icons = { order = { "fatcow", "food", "flat-icons-large", "flat-icons" } }
 
 ---@type table<string, { index: table|string, image: string }>
 local registry = {
     fatcow = { index = base .. ".assets.icons.fatcow", image = dir .. "fatcow.png" },
     food = { index = base .. ".assets.icons.food", image = dir .. "food.png" },
+    ["flat-icons-large"] = { index = base .. ".assets.icons.flat-icons-large", image = dir .. "flat-icons-large.png" },
+    ["flat-icons"] = { index = base .. ".assets.icons.flat-icons", image = dir .. "flat-icons.png" },
 }
 ---@type table<string, GUI.IconSet>
 local loaded = {}
@@ -52,7 +58,7 @@ function Icons.getSet(name)
     local idx = def.index
     if type(idx) == "string" then idx = require(idx) end
     set = { name = name, image = def.image, size = idx.size, width = idx.width, height = idx.height,
-        icons = idx.icons }
+        icons = idx.icons, filter = def.filter or idx.filter or "nearest" }
     loaded[name] = set
     return set
 end
@@ -108,7 +114,7 @@ function Icons.drawable(cache, gfx, ref)
     local img = cache[set.name]
     if not img then
         img = gfx.newImage(set.image)
-        if img.setFilter then img:setFilter("nearest", "nearest") end
+        if img.setFilter then img:setFilter(set.filter, set.filter) end
         cache[set.name] = img
     end
     local quad = cache[key]

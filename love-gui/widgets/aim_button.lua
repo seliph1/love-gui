@@ -15,7 +15,8 @@
 --   "cancel"                                      the aim was cancelled (control disabled/hidden), nothing cast
 --   "release"                                     the finger lifted (after "cast" or "cancel")
 --   plus "blocked" and "ready" as in `TouchButton`.
--- Style keys (optional): aimRing, aimLine, aimDot (and the `TouchButton` ones).
+-- Look: like `TouchButton` (icon, iconSize, iconColor and its style keys work the same), plus the style keys
+-- aimRing, aimLine and aimDot.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local TouchButton = require(prefix .. ".touch_button")
 
@@ -113,11 +114,11 @@ end
 function AimButton:drawSelf(r, x, y)
     local cx, cy = x + self.w / 2, y + self.h / 2
     if self.pressed then
-        r:circle(cx, cy, self.aimRadius, self:getStyle("aimRing", RING), 2)
+        r:circle(cx, cy, self.aimRadius, self:look("aimRing", RING), self:look("outlineWidth", 2))
         if self.aiming or self._kx ~= 0 or self._ky ~= 0 then
             LINE[1], LINE[2], LINE[3], LINE[4] = cx, cy, cx + self._kx, cy + self._ky
-            r:line(LINE, self:getStyle("aimLine", LINE_C), 3)
-            r:circle(cx + self._kx, cy + self._ky, 9, self:getStyle("aimDot", DOT))
+            r:line(LINE, self:look("aimLine", LINE_C), 3)
+            r:circle(cx + self._kx, cy + self._ky, 9, self:look("aimDot", DOT))
         end
     end
     self:drawFace(r, cx, cy, min(self.w, self.h) / 2)

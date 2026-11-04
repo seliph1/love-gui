@@ -10,7 +10,9 @@
 -- State: value (-1 full left .. 1 full right), angle (degrees, positive = clockwise).
 -- Events: "press", "change" ({ value, angle }) and "release" ({ value, angle }).
 -- API: setAngle(deg, silent), setValue(v, silent), getValue(), getAngle().
--- Style keys (optional): rim, spoke, hub, mark.
+--   icon       optional icon on the hub (a name from `render/icons.lua`; it stays upright), iconSize (px, default 0.4 * the radius),
+--              iconColor.
+-- Look: neutral translucent white, independent of the theme. `style` keys (optional): rim, spoke, hub, mark.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local TouchControl = require(prefix .. ".touch_control")
 
@@ -21,6 +23,7 @@ local min, max = math.min, math.max
 -- Default colors and a scratch line (module-level: drawing allocates no tables).
 local RIM, SPOKE, HUB, MARK = { 1, 1, 1, 0.3 }, { 1, 1, 1, 0.3 }, { 1, 1, 1, 0.45 }, { 1, 0.55, 0.3, 0.95 }
 local LINE = { 0, 0, 0, 0 }
+local ICON = { 1, 1, 1, 0.95 }
 
 ---Properties of `GUI.SteeringWheel.new`.
 ---@class GUI.SteeringWheelProps : GUI.ElementProps
@@ -28,6 +31,9 @@ local LINE = { 0, 0, 0, 0 }
 ---@field maxAngle? number
 ---@field autoCenter? boolean
 ---@field returnSpeed? number
+---@field icon? string          # icon drawn on the hub
+---@field iconSize? number
+---@field iconColor? GUI.Color
 
 ---Steering wheel. `"press"`, `"change"` (`ev.value`, `ev.angle`) and `"release"` events.
 ---@class GUI.SteeringWheel : GUI.TouchControl
@@ -133,23 +139,24 @@ function SteeringWheel:drawSelf(r, x, y)
     local cx, cy = x + self.w / 2, y + self.h / 2
     local R = min(self.w, self.h) / 2
     local rimW = R * 0.12
-    local rim = self:getStyle("rim", RIM)
+    local rim = self:look("rim", RIM)
     local th = rad(self.angle)
 
     r:circle(cx, cy, R - rimW / 2, rim, rimW)
     -- three spokes (left, right, down) so the wheel reads as turning, and a mark at the top of the rim
-    local spoke = self:getStyle("spoke", SPOKE)
+    local spoke = self:look("spoke", SPOKE)
     for k = 0, 2 do
         local a = th + k * math.pi / 2 -- right, down, left
         LINE[1], LINE[2] = cx, cy
         LINE[3], LINE[4] = cx + cos(a) * (R - rimW), cy + sin(a) * (R - rimW)
         r:line(LINE, spoke, rimW * 0.9)
     end
-    r:circle(cx, cy, R * 0.22, self:getStyle("hub", HUB))
+    r:circle(cx, cy, R * 0.22, self:look("hub", HUB))
+    self:drawIcon(r, self.icon, cx, cy, self.iconSize or R * 0.4, self.iconColor or ICON)
     local top = th - math.pi / 2
     LINE[1], LINE[2] = cx + cos(top) * (R - rimW * 1.6), cy + sin(top) * (R - rimW * 1.6)
     LINE[3], LINE[4] = cx + cos(top) * R, cy + sin(top) * R
-    r:line(LINE, self:getStyle("mark", MARK), rimW * 0.8)
+    r:line(LINE, self:look("mark", MARK), rimW * 0.8)
 end
 
 return SteeringWheel

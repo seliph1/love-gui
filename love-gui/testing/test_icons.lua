@@ -281,4 +281,46 @@ T["accordion: ícone no cabeçalho da seção"] = function()
     A.eq(#drawn(ctx, g), 2)
 end
 
+T["iconText: an icon taller than the block is scaled to fit it, smaller or explicit ones are not touched"] = function()
+    local ctx, g = newCtx()
+    local r = ctx.renderer
+    local font = g.newFont()
+    r:iconText("flat-icons-large:fire", "Fire", 0, 0, 200, 20, "left", nil, font)      -- 96 px icon in a 20 px row
+    local d = iconDraws(g)
+    A.eq(#d, 1)
+    A.truthy(math.abs(d[1][7] - 18 / 96) < 1e-6, "scaled to the row height minus 2")
+
+    g.calls = {}
+    r:iconText("accept_button", "Ok", 0, 0, 200, 20, "left", nil, font)                -- 16 px icon: native size
+    A.eq(iconDraws(g)[1][7], 1)
+
+    g.calls = {}
+    r:iconText("accept_button", "Ok", 0, 0, 200, 14, "left", nil, font)                -- 16 px icon in a compact 14 px row: still native
+    A.eq(iconDraws(g)[1][7], 1)
+
+    g.calls = {}
+    r:iconText("accept_button", "Ok", 0, 0, 200, 20, "left", nil, font)
+    A.eq(iconDraws(g)[1][7], 1)
+
+    g.calls = {}
+    r:iconText("flat-icons-large:fire", "Fire", 0, 0, 200, 20, "left", nil, font, 64) -- explicit size wins
+    A.truthy(math.abs(iconDraws(g)[1][7] - 64 / 96) < 1e-6)
+end
+
+T["list: a large icon is scaled to the row, and the click area matches what is drawn"] = function()
+    local ctx, g = newCtx()
+    local list = GUI.List.new({ x = 0, y = 0, w = 300, h = 120, items = {
+        { text = "Fire", icon = "flat-icons-large:fire" }, { text = "Folder", icon = "folder" } } })
+    ctx:add(list)
+    ctx:update(0)
+    ctx:draw()
+    local rh = list:getRowHeight()
+    local _, _, w1, h1 = list:getItemIconBounds(1)
+    local _, _, w2 = list:getItemIconBounds(2)
+    A.eq(w1, rh - 2); A.eq(h1, rh - 2)
+    A.eq(w2, 16, "FatCow icons keep their size")
+    local drawn = iconDraws(g)
+    A.truthy(math.abs(drawn[1][7] * 96 - w1) < 1e-6, "the drawn size is the bounds size")
+end
+
 return T

@@ -13,6 +13,7 @@ On-screen controls for mobile games: virtual joysticks, a d-pad, action buttons,
 - [`GUI.DPad`](#guidpad) — Directional cross with 4 or 8 directions
 - [`GUI.AimButton`](#guiaimbutton) — Ability button aimed by dragging
 - [`GUI.SteeringWheel`](#guisteeringwheel) — Steering wheel that springs back
+- [Look and icons](#look-and-icons)
 - [Putting it together](#putting-it-together)
 
 ---
@@ -25,7 +26,7 @@ Every control extends `GUI.TouchControl`:
 - **Touch and mouse.** The controls react to `love.touch*` and to the left mouse button (captured while held), so you can try them on a desktop. Mouse events that LÖVE synthesizes from a finger (`istouch = true`) are ignored, so a finger is never counted twice.
 - **They own their touches.** A handled touch does not bubble (a scrolling parent does not steal the drag) and never moves keyboard focus.
 - **Cancel.** `control:cancel()`, disabling or hiding a control that is being held releases the finger as if it had lifted (`cancelled = true` in `release`-style events, and vectors go back to zero).
-- **Style keys.** Colors are translucent white by default so they read over any game scene. Override per instance with `style = { ... }` (keys are listed per widget).
+- **Look.** Neutral translucent white, independent of the theme; override per instance with `style = { ... }` (the keys are listed per widget). Disabled controls are drawn faded. See [Look and icons](#look-and-icons).
 - Forward the LÖVE touch callbacks, or use `gui:attach()`:
 
 ```lua
@@ -81,6 +82,7 @@ Virtual analog stick. **Fixed** mode keeps the stick in the middle of the widget
 | `radius` | `number` | `60` (or half the smaller side) | Travel of the knob in px. |
 | `knobRadius` | `number` | `0.45 * radius` | Radius of the knob. |
 | `deadzone` | `number` | `0.1` | Fraction of the radius read as zero; the rest is rescaled to 0..1. |
+| `icon` | `string` | `nil` | Icon drawn on the knob (see [Icons](#icons)); also `iconSize` and `iconColor`. |
 | `follow` | `boolean` | `false` | Dynamic stick: when the finger goes past the radius the base is dragged along, so the finger stays on the edge of the circle and the stick never runs out of travel. The base returns to its place on release. Works in both modes. |
 
 ### State
@@ -133,7 +135,8 @@ Round action button, optionally with a cooldown (ability buttons). A press outsi
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `text` | `string` | `nil` | Label (centered). |
-| `icon` | `string` | `nil` | Built-in icon name (wins over `text`). |
+| `icon` | `string` | `nil` | Icon name, e.g. `"flat-icons-large:fire"` (wins over `text`). |
+| `iconSize` / `iconColor` | `number` / `color` | half the button / white | Size in px and tint of the icon. |
 | `size` | `number` | `64` | Side in px (or set `w`/`h`; the smaller side is the diameter). |
 | `cooldown` | `number` | `nil` | Seconds. When `> 0`, every press starts it. |
 | `showCooldownText` | `boolean` | `true` | Prints the remaining time over the pie. |
@@ -148,7 +151,7 @@ Round action button, optionally with a cooldown (ability buttons). A press outsi
 | `isCoolingDown()` / `getCooldown()` | Whether it is cooling down / seconds left. |
 | `getCooldownFraction()` | `1` right after it starts, falling to `0`. |
 
-While cooling down the button ignores presses and shows a dark pie that sweeps away clockwise.
+While cooling down the button ignores presses and shows a dark pie that sweeps away clockwise with the time left. The label is hidden and only the countdown is printed; an icon stays, dimmed under the pie.
 
 ### Events Emitted
 
@@ -162,7 +165,7 @@ While cooling down the button ignores presses and shows a dark pie that sweeps a
 
 ### Style keys
 
-`face`, `facePressed`, `outline`, `fg`, `shade`, `shadeText`.
+`face`, `facePressed`, `outline`, `outlineWidth`, `textColor`, `shade`, `shadeText`.
 
 ### Example
 
@@ -267,6 +270,7 @@ Large finger-friendly slider (throttle, zoom, brake). The thumb jumps under the 
 | `returnTo` | `number` | `nil` | Value to spring back to when the finger lifts (`nil` = it stays where it was left). |
 | `returnSpeed` | `number` | `4` | Spring-back speed in ranges per second; `0` = instantly. |
 | `length` / `thickness` | `number` | `160` / `48` | Long and short side in px (or set `w`/`h`). |
+| `icon` | `string` | `nil` | Icon drawn on the thumb; also `iconSize` and `iconColor`. |
 
 ### Methods and Events
 
@@ -348,6 +352,9 @@ Directional cross with 4 or 8 directions, like the pad of a retro console. Press
 | `directions` | `4\|8` | `4` | With 8, the diagonals are directions too. |
 | `size` | `number` | `140` | Side in px (or set `w`/`h`; the smaller side is the diameter). |
 | `deadzone` | `number` | `0.2` | Neutral fraction of the radius around the center. |
+| `icon` | `string` | `nil` | Replaces the arrows with an icon that is turned to point along each key (use one that points right, e.g. `"flat-icons-large:arrow_right"`). |
+| `icons` | `table` | `nil` | `{ up = .., right = .., down = .., left = .. }`: one icon per key instead (they stay upright; a missing key keeps its arrow). |
+| `iconSize` | `number` | `0.34 * radius` | Size of the icons in px. |
 
 ### State and Methods
 
@@ -368,7 +375,9 @@ Directional cross with 4 or 8 directions, like the pad of a retro console. Press
 
 ### Style keys
 
-`arm`, `armActive`, `arrow`, `arrowActive`.
+`plate`, `plateBorder`, `arm`, `armActive`, `armBorder`, `arrow`, `arrowActive`, `hub`, `thumb`, `outlineWidth`.
+
+The pad is drawn as a round plate with four chamfered keys around a hub, like a console d-pad. The held keys light up (both parts of a diagonal) and a dot on the hub points where the thumb is.
 
 ### Example
 
@@ -415,7 +424,7 @@ It extends `TouchButton` (text, icon, size and cooldown work the same). The cool
 
 ### Style keys
 
-`aimRing`, `aimLine`, `aimDot` (and the `TouchButton` ones).
+`aimRing`, `aimLine`, `aimDot` (and the `TouchButton` ones). `icon`, `iconSize` and `iconColor` work as in `TouchButton`.
 
 ### Example
 
@@ -444,6 +453,7 @@ Steering wheel for racing and driving games. Put a finger on it and turn: the wh
 | `maxAngle` | `number` | `90` | Degrees it can turn to each side. |
 | `autoCenter` | `boolean` | `true` | Spring back to the center on release. |
 | `returnSpeed` | `number` | `4` | Spring-back speed in ranges per second; `0` = instantly. |
+| `icon` | `string` | `nil` | Icon drawn on the hub (upright); also `iconSize` and `iconColor`. |
 
 ### State and Methods
 
@@ -471,6 +481,43 @@ Steering wheel for racing and driving games. Put a finger on it and turn: the wh
 ```lua
 local wheel = GUI.SteeringWheel.new({ size = 170, maxAngle = 120 })
 wheel:on("change", function(ev) car.steer = ev.value end)
+```
+
+---
+
+## Look and icons
+
+### Look
+
+The controls are neutral, translucent white shapes meant to read over any game scene, so they **ignore the theme** (a theme's colors are made for panels, and a light theme would make them unreadable over a dark scene). Switching themes does not change them. Change the look of one control with `style`:
+
+```lua
+fireButton.style = { face = { 0.8, 0.1, 0.1, 0.6 }, outline = { 1, 1, 1, 0.9 }, outlineWidth = 3 }
+stick.style = { knobActive = "@accent" }   -- a "@token" is resolved with the theme's colors
+```
+
+The keys are listed in each widget's section. A control with `enabled = false` is drawn faded.
+
+### Icons
+
+Every control that has a face can carry an icon from [`GUI.Icons`](core.md) by name (`icon = "set:name"`; the bare name searches the sets in order). The icons are drawn centered, scaled to `iconSize` and tinted with `iconColor` (white by default).
+
+| Control | Props | Where the icon goes |
+|---|---|---|
+| `TouchButton`, `AimButton`, `RadialButton`, the buttons of `ButtonCluster` | `icon`, `iconSize` (default: half the button), `iconColor` | In the middle of the button, instead of `text`. An icon that does not exist falls back to the text. |
+| `Joystick` | `icon`, `iconSize` (default `1.1 * knobRadius`), `iconColor` | On the knob, following it. |
+| `DPad` | `icon` (turned to point along each key; use one that points right), `icons = { up, right, down, left }` (one per key, upright), `iconSize` (default `0.34 * radius`) | Instead of the arrow triangles. |
+| `TouchSlider` | `icon`, `iconSize`, `iconColor` | On the thumb. |
+| `SteeringWheel` | `icon`, `iconSize` (default `0.4 * radius`), `iconColor` | On the hub, upright. |
+
+The library ships the Kenney **Mobile Controls** flat icons (CC0) in two sizes, made for this: `flat-icons-large` (96 px, sharp when scaled) and `flat-icons` (48 px). Write the set in the name (`"flat-icons-large:fire"`): a bare name that FatCow also has (such as `star`) finds the FatCow icon first.
+
+`wrench` `volume` `volume_off` `play` `pause` `microphone` `crosshair` `target` `skull` `sword` `shield` `fire` `star` `key` `lock` `gear` `search` `chat` `menu` `close` `check` `save` `dollar` `music` `music_off` `steering_wheel` `tap` `dash` `rotate` `redo` `arrow_right` `chevrons_up` `fullscreen` `fullscreen_exit` `dots_6` `dots_9` `button_a` `button_b` `button_x` `button_y` `button_l` `button_r`
+
+```lua
+local fire = GUI.TouchButton.new({ icon = "flat-icons-large:fire", size = 72, cooldown = 4 })
+local pad = GUI.DPad.new({ icon = "flat-icons-large:arrow_right" })          -- turned for each key
+local stick = GUI.Joystick.new({ radius = 60, icon = "flat-icons-large:crosshair" })
 ```
 
 ---

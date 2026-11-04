@@ -79,7 +79,7 @@ On Windows, use `lovec.exe` to see the tests' output in the terminal.
 - `widgets/` — all the widgets (catalog in `docs/api/index.md`); `window/` — `WindowManager`, `Window`, title bar, buttons and grips.
 - `accessibility/` — shortcuts, Tab navigation, gamepad and touch (`docs/guides/keyboard-gamepad-touch.md`).
 - `themes/` — `classic`, `dark`, `light`, `win98/`, `template/`, `moon/` (and optional packages with sprites; a local `cs2d/` stays out of git); see `CREDITS.md` and `docs/guides/theming-and-styling.md`.
-- `assets/` — fonts and icons (`fatcow`, `food`); `third-party/` — `input.lua` (InputField) and `bump.lua`; `meta/` — types for the editor.
+- `assets/` — fonts and icons (`fatcow`, `food`, `flat-icons`, `flat-icons-large`); `third-party/` — `input.lua` (InputField) and `bump.lua`; `meta/` — types for the editor.
 - `examples/` — `showcase.lua` (gallery), `tutorial/` (the tutorial's 11 programs) and `apps/` (text editor, color picker, shader editor, UI builder).
 - `testing/` — runner, assertions, `benchmark.lua` and the suites (list in `testing/init.lua`).
 - `docs/` — documentation wiki (portal in [docs/README.md](docs/README.md)): [Guides](docs/guides/getting-started.md), [Tutorial](docs/tutorial.md), [API Reference](docs/api/index.md).
@@ -297,4 +297,4 @@ MIT for the code (`LICENSE`). Third-party fonts, icons and libraries have their 
 
 ## Credits
 
-Icons from the Farm-Fresh Web Icons package (FatCow, CC BY 3.0) and Pixel Food (Henry Software, CC0) — see [CREDITS.md](CREDITS.md).
+Icons from the Farm-Fresh Web Icons package (FatCow, CC BY 3.0), Pixel Food (Henry Software, CC0) and the Mobile Controls flat icons (Kenney, CC0) — see [CREDITS.md](CREDITS.md).

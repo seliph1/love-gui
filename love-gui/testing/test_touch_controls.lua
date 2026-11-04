@@ -1097,4 +1097,319 @@ T["new touch controls: draw, DSL and TouchControls placement"] = function()
     A.eq(refs.dp.directions, 8); A.eq(refs.aim.aimRadius, 70); A.eq(refs.sw.maxAngle, 45); A.truthy(refs.js.follow)
 end
 
+---------------------------------------------------------------------------
+-- Neutral look (independent of the theme), faded when disabled
+---------------------------------------------------------------------------
+
+-- Context whose fake love.graphics also creates textures and quads, and records the alpha of every circle.
+local function newIconCtx(opts)
+    local ctx, g = newCtx(opts)
+    function g.newImage(path) return { path = path, setFilter = function() end } end
+    function g.newQuad(x, y, w, h) return { x, y, w, h } end
+    g.circleAlpha = {}
+    local circle = g.circle
+    function g.circle(...) g.circleAlpha[#g.circleAlpha + 1] = g.color[4]; circle(...) end
+    return ctx, g
+end
+
+-- Draw calls that use a quad (icons): { "draw", img, quad, x, y, rotation, sx, sy, ox, oy }.
+local function iconDraws(g)
+    local out = {}
+    for _, c in ipairs(g.calls) do
+        if c[1] == "draw" and type(c[3]) == "table" then out[#out + 1] = c end
+    end
+    return out
+end
+
+local function textCalls(g)
+    return H.countCalls(g, "print") + H.countCalls(g, "printf")
+end
+
+T["look: the controls ignore the theme, an instance style still wins"] = function()
+    local red = { 1, 0, 0, 1 }
+    local themed = GUI.Theme.new({ name = "loud", colors = { text = { 0, 0, 0 }, accent = { 1, 0, 0 } },
+        styles = { default = { fg = "@text", radius = 9 },
+            touchbutton = { face = red, textColor = red }, joystick = { base = red }, dpad = { arm = red } } })
+    local ctx = newCtx({ theme = themed })
+    local b = GUI.TouchButton.new({ x = 0, y = 0, size = 60, text = "A" })
+    local js = GUI.Joystick.new({ x = 100, y = 0, radius = 40 })
+    local pad = GUI.DPad.new({ x = 200, y = 0 })
+    ctx:add(b); ctx:add(js); ctx:add(pad)
+    ctx:update(0)
+
+    A.eq(b:look("face", "fallback"), "fallback", "a theme style is not consulted")
+    A.eq(js:look("base", "fallback"), "fallback")
+    A.eq(pad:look("arm", "fallback"), "fallback")
+    A.eq(b:look("textColor", "x"), "x", "not even the default fg or radius leak in")
+
+    b.style = { face = { 0, 1, 0, 0.5 }, outline = "@accent" }
+    A.eq(b:look("face")[2], 1, "instance style wins")
+    A.eq(b:look("outline"), themed.colors.accent, "a @token in an instance style resolves with the theme colors")
+
+    -- same neutral look in a dark and a light theme
+    local dark, light = newCtx({ theme = "dark" }), newCtx({ theme = "light" })
+    local b2 = GUI.TouchButton.new({ size = 60 })
+    local b3 = GUI.TouchButton.new({ size = 60 })
+    dark:add(b2); light:add(b3)
+    A.eq(b2:look("face", "same"), b3:look("face", "same"))
+end
+
+T["look: a disabled control is drawn faded"] = function()
+    local ctx, g = newIconCtx()
+    local on = GUI.TouchButton.new({ x = 0, y = 0, size = 60, text = "A" })
+    local off = GUI.TouchButton.new({ x = 100, y = 0, size = 60, text = "B", enabled = false })
+    ctx:add(on); ctx:add(off)
+    ctx:update(0)
+    ctx:draw()
+    -- two circles per button (disc, outline): enabled first, then disabled
+    local a = g.circleAlpha
+    A.eq(#a, 4)
+    near(a[1], 0.2); near(a[2], 0.55)
+    near(a[3], 0.2 * 0.4); near(a[4], 0.55 * 0.4)
+    A.eq(ctx.renderer.alpha, 1, "the renderer alpha is restored")
+end
+
+T["look: every control draws without any theme styles"] = function()
+    local bare = GUI.Theme.new({ name = "bare", colors = { text = { 1, 1, 1 }, accent = { 1, 0, 0 } },
+        styles = { default = { fg = "@text" } } })
+    local ctx, g = newIconCtx({ theme = bare, width = 800, height = 400 })
+    local tc = GUI.TouchControls.new()
+    tc:place(GUI.Joystick.new({ radius = 40 }), "bottomleft")
+    tc:place(GUI.DPad.new({ directions = 8 }), "bottomright")
+    tc:place(GUI.TouchButton.new({ text = "A", cooldown = 2 }), "topleft")
+    tc:place(GUI.AimButton.new({ text = "F" }), "topright", 120, 20)
+    tc:place(GUI.SteeringWheel.new({}), "topright", 200, 120)
+    tc:place(GUI.TouchSlider.new({}), "bottomleft", 200, 20)
+    ctx:add(tc)
+    ctx:update(0)
+    ctx:draw()
+    A.truthy(H.countCalls(g, "circle") > 10)
+end
+
+T["dpad: the keys keep the same shapes while a direction is held"] = function()
+    local ctx, g = newCtx()
+    local pad = GUI.DPad.new({ x = 0, y = 0, size = 140, directions = 8 })
+    ctx:add(pad)
+    ctx:update(0)
+    ctx:draw()
+    local idlePolys = H.countCalls(g, "polygon")
+    A.truthy(idlePolys >= 12, "four keys (fill and outline) and four arrows")
+    ctx:touchpressed(1, 120, 20, 0, 0) -- up and right
+    g.calls = {}
+    ctx:draw()
+    A.eq(H.countCalls(g, "polygon"), idlePolys, "same shapes, the held keys only change color")
+    ctx:touchreleased(1, 120, 20, 0, 0)
+end
+
+---------------------------------------------------------------------------
+-- Cooldown display
+---------------------------------------------------------------------------
+
+T["cooldown: only the countdown is shown over the pie, the label is hidden"] = function()
+    local ctx, g = newIconCtx()
+    local b = GUI.TouchButton.new({ x = 0, y = 0, size = 80, text = "Fire", cooldown = 5 })
+    ctx:add(b)
+    ctx:update(0)
+    ctx:draw()
+    A.eq(textCalls(g), 1, "ready: the label")
+    A.eq(H.countCalls(g, "arc"), 0)
+
+    ctx:touchpressed(1, 40, 40, 0, 0)
+    ctx:touchreleased(1, 40, 40, 0, 0)
+    ctx:update(1)
+    g.calls = {}
+    ctx:draw()
+    A.eq(textCalls(g), 1, "cooling down: just the countdown, not the label too")
+    A.eq(H.countCalls(g, "arc"), 1)
+
+    b.showCooldownText = false
+    g.calls = {}
+    ctx:draw()
+    A.eq(textCalls(g), 0, "no countdown requested: nothing printed, the pie is the display")
+
+    b.showCooldownText = true
+    b:resetCooldown()
+    g.calls = {}
+    ctx:draw()
+    A.eq(textCalls(g), 1, "the label is back when ready")
+end
+
+T["cooldown: an icon stays, dimmed, under the countdown"] = function()
+    local ctx, g = newIconCtx()
+    local b = GUI.TouchButton.new({ x = 0, y = 0, size = 80, icon = "flat-icons-large:fire", cooldown = 5 })
+    ctx:add(b)
+    ctx:update(0)
+    ctx:draw()
+    A.eq(#iconDraws(g), 1)
+    A.eq(textCalls(g), 0, "an icon button prints no text while ready")
+
+    ctx:touchpressed(1, 40, 40, 0, 0)
+    ctx:touchreleased(1, 40, 40, 0, 0)
+    ctx:update(1)
+    g.calls = {}
+    ctx:draw()
+    A.eq(#iconDraws(g), 1, "the icon is still there")
+    A.eq(textCalls(g), 1, "with the countdown printed on it")
+    A.eq(ctx.renderer.alpha, 1, "alpha restored after dimming")
+end
+
+---------------------------------------------------------------------------
+-- Icons
+---------------------------------------------------------------------------
+
+T["icons: the flat packs are registered, complete and on a regular grid"] = function()
+    local Icons = GUI.Icons
+    local large, small = Icons.getSet("flat-icons-large"), Icons.getSet("flat-icons")
+    A.truthy(large and small)
+    A.eq(large.size, 96); A.eq(small.size, 48)
+    A.eq(large.filter, "linear"); A.eq(small.filter, "linear")
+    A.eq(Icons.getSet("fatcow").filter, "nearest", "the old sets keep nearest filtering")
+
+    local n = 0
+    for name, pos in pairs(large.icons) do
+        n = n + 1
+        local sp = small.icons[name]
+        A.truthy(sp, name .. " exists in both sizes")
+        A.eq(pos[1] / 98, sp[1] / 50, name .. ": same column")
+        A.eq(pos[2] / 98, sp[2] / 50, name .. ": same row")
+        A.eq(pos[1] % 98, 0); A.eq(pos[2] % 98, 0)
+        A.truthy(pos[1] + large.size <= large.width and pos[2] + large.size <= large.height, name .. " inside the large sheet")
+        A.truthy(sp[1] + small.size <= small.width and sp[2] + small.size <= small.height, name .. " inside the small sheet")
+    end
+    A.eq(n, 42)
+    A.eq(Icons.size("flat-icons-large:fire"), 96)
+    A.eq(Icons.size("flat-icons:fire"), 48)
+    A.truthy(Icons.has("flat-icons-large:steering_wheel"))
+    A.falsy(Icons.has("flat-icons:nao_existe"))
+
+    -- the real sheets have the size the indexes say
+    local img = love.image.newImageData("love-gui/assets/icons/flat-icons-large.png")
+    A.eq(img:getWidth(), large.width); A.eq(img:getHeight(), large.height)
+    img = love.image.newImageData("love-gui/assets/icons/flat-icons.png")
+    A.eq(img:getWidth(), small.width); A.eq(img:getHeight(), small.height)
+
+    -- bare names: the flat sets come after FatCow and Food
+    A.eq(Icons.resolve("crosshair").name, "flat-icons-large", "a name only the flat set has")
+    A.eq(Icons.resolve("star").name, "fatcow", "a name FatCow also has finds FatCow first")
+    A.eq(Icons.resolve("flat-icons-large:star").name, "flat-icons-large")
+end
+
+T["icons: the filter of a set is applied to its texture"] = function()
+    local ctx, g = newIconCtx()
+    local filters = {}
+    function g.newImage(path) return { path = path, setFilter = function(_, a, b) filters[path] = a .. "/" .. b end } end
+    ctx.renderer:icon("flat-icons-large:play", 0, 0, 32)
+    ctx.renderer:icon("accept_button", 0, 0)
+    A.eq(filters["love-gui/assets/icons/flat-icons-large.png"], "linear/linear")
+    A.eq(filters["love-gui/assets/icons/fatcow.png"], "nearest/nearest")
+end
+
+T["icons: Renderer:icon turns the icon around its center"] = function()
+    local ctx, g = newIconCtx()
+    local r = ctx.renderer
+    r:icon("flat-icons-large:play", 10, 20, 48)
+    local c = iconDraws(g)[1]
+    A.eq(c[4], 10); A.eq(c[5], 20); A.eq(c[6], 0)
+    near(c[7], 0.5)
+
+    g.calls = {}
+    r:icon("flat-icons-large:play", 10, 20, 48, nil, math.pi / 2)
+    c = iconDraws(g)[1]
+    near(c[4], 10 + 24); near(c[5], 20 + 24)   -- drawn from the center...
+    near(c[6], math.pi / 2)
+    near(c[9], 48); near(c[10], 48)            -- ...with the origin at the middle of the 96 px icon
+end
+
+T["icons: a TouchButton draws its icon centered, scaled to iconSize, instead of the text"] = function()
+    local ctx, g = newIconCtx()
+    local b = GUI.TouchButton.new({ x = 100, y = 50, size = 80, text = "A", icon = "flat-icons-large:fire", iconSize = 48 })
+    ctx:add(b)
+    ctx:update(0)
+    ctx:draw()
+    local d = iconDraws(g)
+    A.eq(#d, 1)
+    near(d[1][7], 0.5, 1e-6, "48 px out of a 96 px icon")
+    A.eq(d[1][4], 100 + 40 - 24); A.eq(d[1][5], 50 + 40 - 24)
+    A.eq(textCalls(g), 0, "the icon wins over the text")
+
+    -- default size: half the button; an unknown icon falls back to the text
+    local b2 = GUI.TouchButton.new({ x = 300, y = 50, size = 80, text = "B", icon = "flat-icons-large:nao_existe" })
+    ctx:add(b2)
+    ctx:update(0)
+    g.calls = {}
+    ctx:draw()
+    A.eq(#iconDraws(g), 1, "only the first button has an icon")
+    A.eq(textCalls(g), 1, "the unknown icon falls back to the text")
+    b2.icon = "flat-icons-large:play"
+    g.calls = {}
+    ctx:draw()
+    d = iconDraws(g)
+    A.eq(#d, 2)
+    near(d[2][7], 40 / 96, 1e-6, "default size is the radius (half the button)")
+end
+
+T["icons: AimButton, RadialButton and ButtonCluster buttons take icons too"] = function()
+    local ctx, g = newIconCtx({ width = 800, height = 400 })
+    local aim = GUI.AimButton.new({ x = 0, y = 0, size = 60, icon = "flat-icons-large:crosshair" })
+    local wheel = GUI.RadialButton.new({ x = 100, y = 0, size = 60, icon = "flat-icons:star", items = { { text = "a" } } })
+    local cl = GUI.ButtonCluster.new({ x = 200, y = 0, size = 160, buttons = {
+        { id = "a", icon = "flat-icons-large:sword" }, { id = "b", icon = "flat-icons-large:shield", iconSize = 20 } } })
+    ctx:add(aim); ctx:add(wheel); ctx:add(cl)
+    ctx:update(0)
+    ctx:draw()
+    local d = iconDraws(g)
+    A.eq(#d, 4)
+    near(d[1][7], 30 / 96, 1e-6); near(d[2][7], 30 / 48, 1e-6)
+    near(d[4][7], 20 / 96, 1e-6, "the cluster passes iconSize through")
+end
+
+T["icons: the joystick knob, the slider thumb and the wheel hub can carry an icon"] = function()
+    local ctx, g = newIconCtx({ width = 800, height = 400 })
+    local js = GUI.Joystick.new({ x = 0, y = 0, radius = 50, icon = "flat-icons-large:crosshair" })
+    local sl = GUI.TouchSlider.new({ x = 150, y = 0, thickness = 40, length = 150, icon = "flat-icons-large:fire", iconSize = 24 })
+    local sw = GUI.SteeringWheel.new({ x = 250, y = 0, size = 100, icon = "flat-icons-large:steering_wheel" })
+    ctx:add(js); ctx:add(sl); ctx:add(sw)
+    ctx:update(0)
+    ctx:draw()
+    local d = iconDraws(g)
+    A.eq(#d, 3)
+    -- knob: centered on the stick at rest, 1.1 * knob radius (0.45 * 50) wide
+    near(d[1][4], 50 - 24.75 / 2, 1)
+    near(d[1][7], 24.75 / 96, 1e-6)
+    near(d[2][7], 24 / 96, 1e-6, "slider thumb icon uses iconSize")
+    near(d[3][7], 20 / 96, 1e-6, "wheel hub icon is 0.4 of the radius (50)")
+
+    -- the knob icon follows the knob
+    ctx:touchpressed(1, 50, 50, 0, 0)
+    ctx:touchmoved(1, 50 + 50, 50, 0, 0)
+    g.calls = {}
+    ctx:draw()
+    d = iconDraws(g)
+    A.truthy(d[1][4] > 60, "the icon moved with the knob")
+    ctx:touchreleased(1, 100, 50, 0, 0)
+end
+
+T["icons: the DPad turns one icon along each key, or takes one icon per key"] = function()
+    local ctx, g = newIconCtx({ width = 800, height = 400 })
+    local pad = GUI.DPad.new({ x = 0, y = 0, size = 140, icon = "flat-icons-large:arrow_right" })
+    ctx:add(pad)
+    ctx:update(0)
+    ctx:draw()
+    local d = iconDraws(g)
+    A.eq(#d, 4)
+    -- order of the keys in drawSelf: up, down, left, right
+    near(d[1][6], -math.pi / 2); near(d[2][6], math.pi / 2); near(d[3][6], math.pi); near(d[4][6], 0)
+    A.eq(H.countCalls(g, "polygon"), 8, "no arrow triangles: just the four keys (fill and outline)")
+
+    local own = GUI.DPad.new({ x = 200, y = 0, size = 140, icons = { up = "flat-icons-large:chevrons_up", left = "flat-icons-large:fire" } })
+    ctx:add(own)
+    ctx:update(0)
+    g.calls = {}
+    ctx:draw()
+    local polys = H.countCalls(g, "polygon")
+    d = iconDraws(g)
+    A.eq(#d, 4 + 2, "the first pad still draws its four, the second adds two icons")
+    A.eq(polys, 8 + (8 + 2), "first pad: four keys; second pad: four keys plus the two arrows that kept their triangle")
+end
+
 return T

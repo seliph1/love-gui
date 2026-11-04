@@ -10,7 +10,9 @@
 --   length, thickness  size of the long and short side in px (default 160 x 48).
 -- Events: "press", "change" ({ value }), "release".
 -- API: setValue(v, silent), getValue(), getFraction().
--- Style keys (optional): track, fill, thumb, thumbBorder.
+--   icon       optional icon on the thumb (a name from `render/icons.lua`), iconSize (px, default 0.6 * the thumb), iconColor.
+-- Look: neutral translucent white, independent of the theme. `style` keys (optional): track, fill, thumb, thumbActive,
+-- thumbBorder.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local TouchControl = require(prefix .. ".touch_control")
 
@@ -19,6 +21,7 @@ local min, max = math.min, math.max
 -- Default colors (module-level: drawing allocates no tables).
 local TRACK, FILL = { 1, 1, 1, 0.18 }, { 1, 1, 1, 0.45 }
 local THUMB, THUMB_ACTIVE, THUMB_BORDER = { 1, 1, 1, 0.45 }, { 1, 1, 1, 0.7 }, { 1, 1, 1, 0.7 }
+local ICON = { 1, 1, 1, 0.95 }
 
 ---Properties of `GUI.TouchSlider.new`.
 ---@class GUI.TouchSliderProps : GUI.ElementProps
@@ -30,6 +33,9 @@ local THUMB, THUMB_ACTIVE, THUMB_BORDER = { 1, 1, 1, 0.45 }, { 1, 1, 1, 0.7 }, {
 ---@field returnSpeed? number          # ranges per second (default 4; 0 = instant)
 ---@field length? number               # default 160
 ---@field thickness? number            # default 48
+---@field icon? string                 # icon drawn on the thumb
+---@field iconSize? number
+---@field iconColor? GUI.Color
 
 ---Large touch slider. `"press"`, `"change"` (`ev.value`) and `"release"` events.
 ---@class GUI.TouchSlider : GUI.TouchControl
@@ -149,22 +155,24 @@ function TouchSlider:drawSelf(r, x, y)
 
     if horizontal then
         local cy = y + self.h / 2
-        r:rect(x + pad, cy - trackT / 2, len, trackT, self:getStyle("track", TRACK), trackT / 2)
+        r:rect(x + pad, cy - trackT / 2, len, trackT, self:look("track", TRACK), trackT / 2)
         if hi - lo >= 1 then
-            r:rect(x + lo, cy - trackT / 2, hi - lo, trackT, self:getStyle("fill", FILL), trackT / 2)
+            r:rect(x + lo, cy - trackT / 2, hi - lo, trackT, self:look("fill", FILL), trackT / 2)
         end
-        r:circle(x + a, cy, pad, self.pressed and self:getStyle("thumbActive", THUMB_ACTIVE)
-            or self:getStyle("thumb", THUMB))
-        r:circle(x + a, cy, pad - 1, self:getStyle("thumbBorder", THUMB_BORDER), 2)
+        r:circle(x + a, cy, pad, self.pressed and self:look("thumbActive", THUMB_ACTIVE)
+            or self:look("thumb", THUMB))
+        r:circle(x + a, cy, pad - 1, self:look("thumbBorder", THUMB_BORDER), 2)
+        self:drawIcon(r, self.icon, x + a, cy, self.iconSize or pad * 1.2, self.iconColor or ICON)
     else
         local cx = x + self.w / 2
-        r:rect(cx - trackT / 2, y + pad, trackT, len, self:getStyle("track", TRACK), trackT / 2)
+        r:rect(cx - trackT / 2, y + pad, trackT, len, self:look("track", TRACK), trackT / 2)
         if hi - lo >= 1 then
-            r:rect(cx - trackT / 2, y + lo, trackT, hi - lo, self:getStyle("fill", FILL), trackT / 2)
+            r:rect(cx - trackT / 2, y + lo, trackT, hi - lo, self:look("fill", FILL), trackT / 2)
         end
-        r:circle(cx, y + a, pad, self.pressed and self:getStyle("thumbActive", THUMB_ACTIVE)
-            or self:getStyle("thumb", THUMB))
-        r:circle(cx, y + a, pad - 1, self:getStyle("thumbBorder", THUMB_BORDER), 2)
+        r:circle(cx, y + a, pad, self.pressed and self:look("thumbActive", THUMB_ACTIVE)
+            or self:look("thumb", THUMB))
+        r:circle(cx, y + a, pad - 1, self:look("thumbBorder", THUMB_BORDER), 2)
+        self:drawIcon(r, self.icon, cx, y + a, self.iconSize or pad * 1.2, self.iconColor or ICON)
     end
 end
 

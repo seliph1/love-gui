@@ -1232,9 +1232,12 @@ function Showcase.build(gui)
         local pad = controls:add(GUI.TouchPad.new({ showArea = true, sensitivity = 0.01, inertia = 6,
             layoutProps = { anchors = { left = 0, top = 0, right = 0, bottom = 0 } } }))
         local stick = controls:place(GUI.Joystick.new({ radius = 60, deadzone = 0.12 }), "bottomleft")
+        -- Each button has a letter and an icon (the icon wins while it is set; the "Icons" option below toggles them).
+        local ICONS = { jump = "flat-icons-large:chevrons_up", ring = "flat-icons-large:target",
+            dash = "flat-icons-large:dash", skill = "flat-icons-large:fire" }
         local face = controls:place(GUI.ButtonCluster.new({ size = 170, buttons = {
-            { id = "jump", text = "A" }, { id = "ring", text = "B" }, { id = "dash", text = "X" },
-            { id = "skill", text = "Y", cooldown = 5 } } }), "bottomright")
+            { id = "jump", text = "A", icon = ICONS.jump }, { id = "ring", text = "B", icon = ICONS.ring },
+            { id = "dash", text = "X", icon = ICONS.dash }, { id = "skill", text = "Y", icon = ICONS.skill, cooldown = 5 } } }), "bottomright")
         local wheel = controls:place(GUI.RadialButton.new({ text = "Items", size = 64,
             radial = { startAngle = -135, outerRadius = 100 },
             items = {
@@ -1294,6 +1297,11 @@ function Showcase.build(gui)
             stick.follow = ev.value
             say(ev.value and "Joystick: dynamic (the base follows the finger)" or "Joystick: static base")
         end)
+        local useIcons = opts:add(GUI.Checkbox.new(autoW({ text = "Icons", checked = true })))
+        useIcons:on("change", function(ev)
+            for id, icon in pairs(ICONS) do face:getButton(id).icon = ev.value and icon or nil end
+            say(ev.value and "Buttons: icons" or "Buttons: letters")
+        end)
         local shown = opts:add(GUI.Checkbox.new(autoW({ text = "Controls visible", checked = true })))
         shown:on("change", function(ev)
             if ev.value then controls:show() else controls:hide() end
@@ -1304,11 +1312,14 @@ function Showcase.build(gui)
 
         c = card(p, "D-pad, steering wheel and aimed ability", "DPad: slide the finger, 8 directions. SteeringWheel: turn it with a finger, "
             .. "it springs back. AimButton: press, drag to aim and lift to cast (a tap casts without aiming; 3 s cooldown).")
-        local rack = c:add(GUI.Container.new({ layoutProps = { height = 260 } }))
+        -- a dark panel whatever the theme: the controls are neutral translucent white, made to sit over a game scene
+        local rack = c:add(GUI.Container.new({ layoutProps = { height = 260 },
+            style = { bg = { 0.1, 0.14, 0.12, 1 }, borderColor = { 0.3, 0.34, 0.32, 1 } } }))
         local rc = rack:add(GUI.TouchControls.new({ margin = 20 }))
         local dpad = rc:place(GUI.DPad.new({ directions = 8, size = 130 }), "bottomleft")
         local steer = rc:place(GUI.SteeringWheel.new({ size = 150, maxAngle = 120 }), "bottomleft", 230, 20)
-        local aimBtn = rc:place(GUI.AimButton.new({ text = "Fire", size = 64, cooldown = 3, aimRadius = 90 }), "bottomright", 110, 70)
+        local aimBtn = rc:place(GUI.AimButton.new({ text = "Fire", icon = "flat-icons-large:crosshair", size = 64, cooldown = 3,
+            aimRadius = 90 }), "bottomright", 110, 70)
 
         local info2 = row(c, 16)
         local function infoLabel2(text, width)
@@ -1334,20 +1345,37 @@ function Showcase.build(gui)
 
     -- Page: Icons ----------------------------------------------------------------------------
     do
-        local p = page("Icons", "16×16 icons by name: icon = \"folder\" or \"food:Apple\". Credits: Farm-Fresh Web Icons (CC BY 3.0) and Pixel Food (CC0).")
+        local p = page("Icons", "Icons by name: icon = \"folder\" (FatCow, 16×16), \"food:Apple\", or the flat Kenney sets \"flat-icons-large:fire\" (96 px) "
+            .. "and \"flat-icons:fire\" (48 px). Any of them can be drawn at another size with iconSize. Credits: Farm-Fresh Web Icons (CC BY 3.0), "
+            .. "Pixel Food (CC0) and Kenney's Mobile Controls (CC0).")
 
-        local c = card(p, "Browser", "Type to filter the 4 thousand icons (virtualized list). Select one to see it enlarged and copy the name with Ctrl+C in the field.")
+        local c = card(p, "Browser", "Type to filter the icons (virtualized list): FatCow, food: and the two flat sets (flat-icons-large:, flat-icons:). "
+            .. "Select one to see it enlarged and copy the name with Ctrl+C in the field.")
         local all = {}
         for name in pairs(GUI.Icons.getSet("fatcow").icons) do all[#all + 1] = name end
         table.sort(all)
         for name in pairs(GUI.Icons.getSet("food").icons) do all[#all + 1] = "food:" .. name end
+        -- the flat icons are white, so they show up on the dark preview below (not in the themed list rows)
+        local flatNames = {}
+        for name in pairs(GUI.Icons.getSet("flat-icons-large").icons) do flatNames[#flatNames + 1] = name end
+        table.sort(flatNames)
+        for _, set in ipairs({ "flat-icons-large", "flat-icons" }) do
+            for _, name in ipairs(flatNames) do all[#all + 1] = set .. ":" .. name end
+        end
         local shown = all
-        local search = c:add(GUI.TextInput.new({ placeholder = "Filter (e.g. folder, arrow, food:)", layoutProps = AUTO }))
-        local big = GUI.Label.new({ text = "(none selected)", icon = "folder", iconSize = 64, layoutProps = AUTO })
+        local search = c:add(GUI.TextInput.new({ placeholder = "Filter (e.g. folder, arrow, food:, flat-icons-large:)", layoutProps = AUTO }))
         local list = GUI.List.new({ items = all, layoutProps = { height = 200 },
-            getIcon = function(item) return item end })
+            getIcon = function(item) return item end,
+            -- the flat icons are white: tint them with the row's text color so they show on the themed rows
+            getIconColor = function(item, fg)
+                if item:find("^flat%-icons") then return fg end
+            end })
         c:add(list)
-        c:add(big)
+        local preview = GUI.Container.new({ layoutProps = AUTO, style = { bg = { 0.13, 0.15, 0.18, 1 } } })
+        preview:setLayout("flex", { direction = "row", padding = 10, align = "center" })
+        local big = preview:add(GUI.Label.new({ text = "(none selected)", icon = "folder", iconSize = 64, layoutProps = AUTO,
+            style = { fg = { 1, 1, 1, 1 } } }))
+        c:add(preview)
         search:on("change", function(ev)
             local q, out = ev.text:lower(), {}
             for _, name in ipairs(all) do
@@ -1365,6 +1393,18 @@ function Showcase.build(gui)
                 say("Icon:" .. name)
             end
         end)
+
+        c = card(p, "Flat icons (Kenney)", "The 42 icons of flat-icons-large (96 px) and flat-icons (48 px), the same names in both. They are white, made to be "
+            .. "tinted and drawn at any size (iconSize). Click one to see its name.")
+        local gallery = GUI.Container.new({ layoutProps = AUTO, style = { bg = { 0.13, 0.15, 0.18, 1 } } })
+        gallery:setLayout("flex", { direction = "row", wrap = true, gap = 6, crossGap = 6, padding = 10 })
+        for _, name in ipairs(flatNames) do
+            local tile = GUI.Label.new({ icon = "flat-icons-large:" .. name, iconSize = 40, align = "center",
+                layoutProps = { width = 52, height = 52 } })
+            tile:on("click", function() say("flat-icons-large:" .. name) end)
+            gallery:add(tile)
+        end
+        c:add(gallery)
 
         c = card(p, "Button", "icon, iconPosition (left/right) and iconSize. Without text it becomes an icon-only button; disabled dims the icon.")
         local r = row(c)

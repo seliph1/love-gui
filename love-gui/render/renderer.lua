@@ -644,26 +644,34 @@ function Renderer:drawQuad(img, quad, x, y, w, h, color, shader)
 end
 
 --- Icon from render/icons.lua by name (`"name"` or `"set:name"`), with side `size` (default: the atlas').
---- Returns false if the icon does not exist. `color` tints the icon (default: no tint).
+--- Returns false if the icon does not exist. `color` tints the icon (default: no tint). `rotation` (radians,
+--- clockwise) turns it around its center.
 ---@param ref string
 ---@param x number
 ---@param y number
 ---@param size? number
 ---@param color? GUI.Color
+---@param rotation? number
 ---@return boolean drawn
-function Renderer:icon(ref, x, y, size, color)
+function Renderer:icon(ref, x, y, size, color, rotation)
     local gfx = self.gfx
     local img, quad, native = Icons.drawable(self.iconCache, gfx, ref)
     if not img then return false end
     setColor(gfx, color or WHITE, self.alpha)
     local s = size and size / native or 1
-    gfx.draw(img, quad, math.floor(x + 0.5), math.floor(y + 0.5), 0, s, s)
+    if rotation and rotation ~= 0 then
+        local half = native / 2
+        gfx.draw(img, quad, x + native * s / 2, y + native * s / 2, rotation, s, s, half, half)
+    else
+        gfx.draw(img, quad, math.floor(x + 0.5), math.floor(y + 0.5), 0, s, s)
+    end
     return true
 end
 
 --- Icon followed by text, as a block aligned by `align` inside (x, y, w, h). Without a valid icon
 --- it is the same as `printIn`. If the block does not fit, it hugs the left and the text is clipped to `w`.
---- `size` (default: the atlas') and `gap` (default 4) in px.
+--- `size` (default: the atlas', except that an icon that overflows the block by more than 4 px is scaled to `h - 2`, so
+--- large icon sets fit in rows; a 16 px icon in a compact row keeps its size) and `gap` (default 4) in px.
 ---@param ref string|nil
 ---@param str string
 ---@param x number
@@ -681,6 +689,7 @@ function Renderer:iconText(ref, str, x, y, w, h, align, color, font, size, gap, 
     if native == 0 then return self:printIn(str, x, y, w, h, align, color, font) end
     ---@cast ref string # `native ~= 0` only happens with a resolved icon
     local is = size or native
+    if not size and is > h + 4 then is = math.max(h - 2, 1) end -- a large icon in a small row: scale it to fit
     font = font or self.gfx.getFont()
     local tw = str ~= "" and font:getWidth(str) or 0
     gap = tw > 0 and (gap or 4) or 0

@@ -15,7 +15,9 @@
 -- Events: "press", "change" (when the vector changes; also back to 0 on release) and "release",
 -- all with `ev.vx`, `ev.vy`, `ev.magnitude`, `ev.angle`.
 -- API: getVector() -> vx, vy; getAngle(); getMagnitude(); isActive(); cancel().
--- Style keys (optional): base, baseBorder, knob, knobActive, knobBorder.
+--   icon       optional icon on the knob (a name from `render/icons.lua`), iconSize (px, default 1.1 * knob radius), iconColor.
+-- Look: neutral translucent white, independent of the theme. `style` keys (optional): base, baseBorder, knob, knobActive,
+-- knobBorder, outlineWidth.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local TouchControl = require(prefix .. ".touch_control")
 
@@ -25,6 +27,7 @@ local min, max = math.min, math.max
 -- Default colors (module-level: drawing allocates no tables).
 local BASE, BASE_BORDER = { 1, 1, 1, 0.12 }, { 1, 1, 1, 0.4 }
 local KNOB, KNOB_ACTIVE, KNOB_BORDER = { 1, 1, 1, 0.35 }, { 1, 1, 1, 0.6 }, { 1, 1, 1, 0.7 }
+local ICON = { 1, 1, 1, 0.95 }
 
 ---Properties of `GUI.Joystick.new`.
 ---@class GUI.JoystickProps : GUI.ElementProps
@@ -33,6 +36,9 @@ local KNOB, KNOB_ACTIVE, KNOB_BORDER = { 1, 1, 1, 0.35 }, { 1, 1, 1, 0.6 }, { 1,
 ---@field knobRadius? number         # default 0.45 * radius
 ---@field deadzone? number           # 0..1 (default 0.1)
 ---@field follow? boolean            # dynamic stick: the base follows a finger that goes past the radius
+---@field icon? string               # icon drawn on the knob
+---@field iconSize? number
+---@field iconColor? GUI.Color
 
 ---Virtual analog stick. `"press"`, `"change"` and `"release"` events (`ev.vx`, `ev.vy`, `ev.magnitude`, `ev.angle`).
 ---@class GUI.Joystick : GUI.TouchControl
@@ -157,13 +163,15 @@ function Joystick:drawSelf(r, x, y)
     else
         cx, cy = x + self.w / 2, y + self.h / 2
     end
-    r:circle(cx, cy, radius, self:getStyle("base", BASE))
-    r:circle(cx, cy, radius - 1, self:getStyle("baseBorder", BASE_BORDER), 2)
+    r:circle(cx, cy, radius, self:look("base", BASE))
+    local bw = self:look("outlineWidth", 2)
+    r:circle(cx, cy, radius - 1, self:look("baseBorder", BASE_BORDER), bw)
 
     local kr = self.knobRadius or radius * 0.45
-    local knob = self.pressed and self:getStyle("knobActive", KNOB_ACTIVE) or self:getStyle("knob", KNOB)
+    local knob = self.pressed and self:look("knobActive", KNOB_ACTIVE) or self:look("knob", KNOB)
     r:circle(cx + self._kx, cy + self._ky, kr, knob)
-    r:circle(cx + self._kx, cy + self._ky, kr - 1, self:getStyle("knobBorder", KNOB_BORDER), 2)
+    r:circle(cx + self._kx, cy + self._ky, kr - 1, self:look("knobBorder", KNOB_BORDER), bw)
+    self:drawIcon(r, self.icon, cx + self._kx, cy + self._ky, self.iconSize or kr * 1.1, self.iconColor or ICON)
 end
 
 return Joystick
