@@ -51,6 +51,7 @@ local Icons = require(base .. ".render.icons")
 ---@field closeOnSelect boolean
 ---@field highlight integer|nil
 ---@field isOpen boolean
+---@field _holdDriven boolean|nil       # set by `GUI.RadialButton`: opened by a held finger, ignores stray mouse events
 local RadialMenu = Widget:extend()
 RadialMenu.styleName = "radialmenu"
 
@@ -84,20 +85,22 @@ function RadialMenu:create(props)
     return el
 end
 
+-- Angles in degrees of slice `i` of `n`: start and end (gap applied) and the middle. Returns numbers, not a table:
+-- `drawSelf` asks for every slice on every frame.
+function RadialMenu:_sliceAngles(i, n)
+    local arc = self.sweep / n
+    local baseA1 = self.startAngle + (i - 1) * arc
+    local halfGap = math.min(self.sliceGap / 2, arc * 0.45)
+    return baseA1 + halfGap, baseA1 + arc - halfGap, baseA1 + arc / 2
+end
+
 --- Returns geometric info for slice `i`: { a1, a2, midAngle, startAngle, endAngle }.
 ---@param i integer
 ---@return table
 function RadialMenu:getSlice(i)
     local n = #self.items
     if n == 0 then return { a1 = 0, a2 = 0, midAngle = 0 } end
-    local arc = self.sweep / n
-    local baseA1 = self.startAngle + (i - 1) * arc
-    local baseA2 = baseA1 + arc
-    local halfGap = math.min(self.sliceGap / 2, arc * 0.45)
-
-    local a1 = baseA1 + halfGap
-    local a2 = baseA2 - halfGap
-    local mid = (baseA1 + baseA2) / 2
+    local a1, a2, mid = self:_sliceAngles(i, n)
     return {
         a1 = rad(a1),
         a2 = rad(a2),
@@ -112,8 +115,9 @@ end
 --- 1..#items for a sector, 0 for center hub, or nil if outside.
 ---@param lx number
 ---@param ly number
+---@param anyDistance? boolean  # also match beyond the outer radius (hold-and-drag selection by direction)
 ---@return integer|nil
-function RadialMenu:getSliceUnder(lx, ly)
+function RadialMenu:getSliceUnder(lx, ly, anyDistance)
     local n = #self.items
     if n == 0 then return nil end
 
@@ -124,7 +128,7 @@ function RadialMenu:getSliceUnder(lx, ly)
     if dist < self.innerRadius then
         return 0 -- center hub
     end
-    if dist > (self.outerRadius + 8) or dist < self.deadzone then
+    if (not anyDistance and dist > (self.outerRadius + 8)) or dist < self.deadzone then
         return nil
     end
 
@@ -237,6 +241,7 @@ function RadialMenu:popup(gui, gx, gy)
 
     local menu = self
     function backdrop:handleEvent(ev)
+        if menu._holdDriven then return end -- a RadialButton drives the menu; stray mouse events must not close it
         if ev.type == "mousedown" or ev.type == "mouseup" then
             menu:close()
             ev:stopPropagation()
@@ -277,6 +282,13 @@ end
 
 function RadialMenu:handleEvent(ev)
     local t = ev.type
+
+    -- Driven by a RadialButton (hold, drag, release): it selects through the touch/mouse it owns, so the mouse
+    -- events the OS synthesizes from the same finger must not select or close the menu a second time.
+    if self._holdDriven and t:sub(1, 5) == "mouse" then
+        ev:stopPropagation()
+        return
+    end
 
     if t == "mousemove" then
         local idx = self:getSliceUnder(ev.lx, ev.ly)
@@ -403,25 +415,36 @@ function RadialMenu:handleEvent(ev)
     end
 end
 
--- Builds polygon vertices for a donut / annulus sector.
+-- Fills the shared buffer with the vertices of a donut / annulus sector and returns it. It is only valid until the
+-- next call (the caller draws it at once): a new table per slice per frame was most of the menu's garbage.
+local sectorBuf = {}
 local function buildSectorPoints(cx, cy, rInner, rOuter, a1, a2)
-    local points = {}
+    local points = sectorBuf
     local steps = math.max(6, math.ceil(math.abs(a2 - a1) / (pi / 16)))
+    local n = 0
 
     -- Outer arc
     for k = 0, steps do
         local a = a1 + (a2 - a1) * (k / steps)
-        points[#points + 1] = cx + cos(a) * rOuter
-        points[#points + 1] = cy + sin(a) * rOuter
+        points[n + 1] = cx + cos(a) * rOuter
+        points[n + 2] = cy + sin(a) * rOuter
+        n = n + 2
     end
     -- Inner arc in reverse
     for k = steps, 0, -1 do
         local a = a1 + (a2 - a1) * (k / steps)
-        points[#points + 1] = cx + cos(a) * rInner
-        points[#points + 1] = cy + sin(a) * rInner
+        points[n + 1] = cx + cos(a) * rInner
+        points[n + 2] = cy + sin(a) * rInner
+        n = n + 2
     end
+    for i = #points, n + 1, -1 do points[i] = nil end -- leftovers of a longer previous sector
     return points
 end
+
+-- Default colors (module-level: a fallback literal per `getStyle` call is garbage every frame).
+local C_BORDER, C_SLICE, C_ACTIVE = { 0.35, 0.35, 0.4, 1 }, { 0.22, 0.24, 0.28, 0.95 }, { 0.25, 0.46, 0.85, 1 }
+local C_CENTER, C_FG = { 0.16, 0.17, 0.20, 1 }, { 0.9, 0.9, 0.92, 1 }
+local C_DISABLED_TEXT, C_DISABLED_ICON = { 0.5, 0.5, 0.5, 1 }, { 1, 1, 1, 0.4 }
 
 function RadialMenu:drawSelf(r, x, y)
     local n = #self.items
@@ -441,18 +464,17 @@ function RadialMenu:drawSelf(r, x, y)
     local rIn = self.innerRadius
     local rOut = self.outerRadius
 
-    local colBorder = self:getStyle("border", { 0.35, 0.35, 0.4, 1 })
-    local colSlice = self:getStyle("slice", { 0.22, 0.24, 0.28, 0.95 })
-    local colHover = self:getStyle("sliceHover", { 0.32, 0.36, 0.44, 1 })
-    local colActive = self:getStyle("sliceActive", { 0.25, 0.46, 0.85, 1 })
-    local colCenter = self:getStyle("centerBg", { 0.16, 0.17, 0.20, 1 })
-    local colFg = self:getStyle("text", { 0.9, 0.9, 0.92, 1 })
+    local colBorder = self:getStyle("border", C_BORDER)
+    local colSlice = self:getStyle("slice", C_SLICE)
+    local colActive = self:getStyle("sliceActive", C_ACTIVE)
+    local colCenter = self:getStyle("centerBg", C_CENTER)
+    local colFg = self:getStyle("text", C_FG)
     local font = Style.font(self, r)
 
     -- Draw sectors
     for i = 1, n do
         local item = self.items[i]
-        local slice = self:getSlice(i)
+        local da1, da2, dmid = self:_sliceAngles(i, n)
         local isHov = (self.highlight == i)
         local enabled = item.enabled ~= false
 
@@ -460,9 +482,14 @@ function RadialMenu:drawSelf(r, x, y)
         local curIn = isHov and math.max(0, rIn - 2) or rIn
 
         local bg = item.color or (isHov and colActive or colSlice)
-        if not enabled then bg = { bg[1] * 0.6, bg[2] * 0.6, bg[3] * 0.6, 0.5 } end
+        if not enabled then
+            local dim = self._dim
+            if not dim then dim = {}; self._dim = dim end
+            dim[1], dim[2], dim[3], dim[4] = bg[1] * 0.6, bg[2] * 0.6, bg[3] * 0.6, 0.5
+            bg = dim
+        end
 
-        local pts = buildSectorPoints(cx, cy, curIn, curOut, slice.a1, slice.a2)
+        local pts = buildSectorPoints(cx, cy, curIn, curOut, rad(da1), rad(da2))
         if r.polygon then
             r:polygon(pts, bg)
             r:polygon(pts, colBorder, 1)
@@ -470,17 +497,18 @@ function RadialMenu:drawSelf(r, x, y)
 
         -- Midpoint for icon and text
         local midR = (curIn + curOut) / 2
-        local ix = cx + cos(slice.midAngle) * midR
-        local iy = cy + sin(slice.midAngle) * midR
+        local midAngle = rad(dmid)
+        local ix = cx + cos(midAngle) * midR
+        local iy = cy + sin(midAngle) * midR
 
         local is = item.icon and Icons.size(item.icon) or 0
         if is > 0 and r.icon then
             is = item.iconSize or is
-            r:icon(item.icon, ix - is / 2, iy - is / 2, is, not enabled and { 1, 1, 1, 0.4 } or nil)
+            r:icon(item.icon, ix - is / 2, iy - is / 2, is, not enabled and C_DISABLED_ICON or nil)
         elseif item.text and item.text ~= "" then
             local tw = font:getWidth(item.text)
             local th = font:getHeight()
-            r:print(item.text, ix - tw / 2, iy - th / 2, enabled and colFg or { 0.5, 0.5, 0.5, 1 }, font)
+            r:print(item.text, ix - tw / 2, iy - th / 2, enabled and colFg or C_DISABLED_TEXT, font)
         end
     end
 

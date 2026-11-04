@@ -411,6 +411,7 @@ end)
 - **`GraphEditor`:** Visual node graph (Blender/Shader Graph style) with custom draggable nodes, typed ports, and Bézier link connections.
 - **`Accordion` / `Collapsible`:** Expandable and collapsible sections with smooth animation.
 - **`Carousel`:** Slideshow presentation with swipe, drag, and dots.
+- **Touch controls (mobile games):** `GUI.TouchControls` is a transparent overlay that anchors controls to the screen corners/safe area (`controls:place(widget, "bottomleft")`). Inside it: `GUI.Joystick` (`mode = "fixed"|"floating"`; `"change"` gives `ev.vx`, `ev.vy`, `ev.magnitude`, `ev.angle`, y grows down), `GUI.TouchButton` (`"press"`/`"release"`/`"action"`, `cooldown`), `GUI.ButtonCluster` (up to four buttons, `ev.item.id`), `GUI.TouchPad` (`"look"` deltas, `inertia`), `GUI.TouchSlider` (`returnTo` springs back) and `GUI.RadialButton` (hold, drag, release; `"select"`), `GUI.DPad` (4/8 directions, `ev.dir`/`ev.vx`/`ev.vy`), `GUI.AimButton` (drag to aim, lift to cast; `"cast"` has `vx`, `vy`, `magnitude`, `aimed`) and `GUI.SteeringWheel` (`ev.value` -1..1, springs back). `Joystick` also takes `follow = true` (dynamic stick). They follow one finger each (multi-touch) and also answer to the mouse. See `docs/api/widgets-touch.md`.
 - **`Toast`:** Floating notification popups (`gui:toast({ text = "Saved!", kind = "success" })`).
 - **`Container` with Scrolling:**
   ```lua

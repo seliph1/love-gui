@@ -97,6 +97,17 @@ local layout = {
 ---@field Table GUI.Table
 ---@field Menu GUI.Menu
 ---@field RadialMenu GUI.RadialMenu
+---@field TouchControl GUI.TouchControl
+---@field TouchControls GUI.TouchControls
+---@field Joystick GUI.Joystick
+---@field TouchButton GUI.TouchButton
+---@field ButtonCluster GUI.ButtonCluster
+---@field TouchPad GUI.TouchPad
+---@field TouchSlider GUI.TouchSlider
+---@field RadialButton GUI.RadialButton
+---@field DPad GUI.DPad
+---@field AimButton GUI.AimButton
+---@field SteeringWheel GUI.SteeringWheel
 ---@field Dropdown GUI.Dropdown
 ---@field ComboBox GUI.ComboBox
 ---@field MenuBar GUI.MenuBar
@@ -182,6 +193,18 @@ local GUI = {
     Table = require(base .. ".widgets.table"),
     Menu = require(base .. ".widgets.menu"),
     RadialMenu = require(base .. ".widgets.radial_menu"),
+    -- On-screen touch controls (mobile games).
+    TouchControl = require(base .. ".widgets.touch_control"),
+    TouchControls = require(base .. ".widgets.touch_controls"),
+    Joystick = require(base .. ".widgets.joystick"),
+    TouchButton = require(base .. ".widgets.touch_button"),
+    ButtonCluster = require(base .. ".widgets.button_cluster"),
+    TouchPad = require(base .. ".widgets.touch_pad"),
+    TouchSlider = require(base .. ".widgets.touch_slider"),
+    RadialButton = require(base .. ".widgets.radial_button"),
+    DPad = require(base .. ".widgets.dpad"),
+    AimButton = require(base .. ".widgets.aim_button"),
+    SteeringWheel = require(base .. ".widgets.steering_wheel"),
     Dropdown = require(base .. ".widgets.dropdown"),
     ComboBox = require(base .. ".widgets.combobox"),
     MenuBar = require(base .. ".widgets.menubar"),

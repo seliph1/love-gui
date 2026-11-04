@@ -46,6 +46,7 @@ love-gui/docs/
     ├── widgets-containers.md          <- Container, RowView, Scrollbar, Accordion, Carousel, Tabs
     ├── widgets-data.md                <- List, ListView, Tree, Table, Inspector, LogView, Breadcrumb
     ├── widgets-menus.md               <- Menu, MenuBar, Dropdown, ComboBox, Toolbar, StatusBar
+    ├── widgets-touch.md               <- TouchControls, Joystick, TouchButton, ButtonCluster, TouchPad, TouchSlider, RadialButton, DPad, AimButton, SteeringWheel
     ├── widgets-advanced.md            <- CodeEditor, Syntax, Markdown, RichText, GraphEditor, Console, Dialog, FileDialog
     └── window-docking.md              <- Window, WindowManager, Dock specifications
 ```
@@ -100,6 +101,16 @@ Use this matrix for instant lookup of any widget in the library:
 | `RichText` | Advanced | `text`, `wrap` | — | [API](api/widgets-advanced.md#guirichtext) |
 | `GraphEditor` | Advanced | `nodes`, `connections` | — | [API](api/widgets-advanced.md#guigrapheditor) |
 | `Console` | Advanced | `prompt`, `maxHistory` | — | [API](api/widgets-advanced.md#guiconsole) |
+| `TouchControls` | Touch | `margin`, `safeArea`, `opacity` | — | [API](api/widgets-touch.md#guitouchcontrols) |
+| `Joystick` | Touch | `mode`, `radius`, `deadzone` | `"change"`, `"press"`, `"release"` | [API](api/widgets-touch.md#guijoystick) |
+| `TouchButton` | Touch | `text`, `icon`, `size`, `cooldown` | `"press"`, `"release"`, `"action"` | [API](api/widgets-touch.md#guitouchbutton) |
+| `ButtonCluster` | Touch | `buttons`, `size`, `buttonRadius` | `"press"`, `"release"`, `"action"` | [API](api/widgets-touch.md#guibuttoncluster) |
+| `TouchPad` | Touch | `sensitivity`, `inertia`, `invertY` | `"look"`, `"tap"` | [API](api/widgets-touch.md#guitouchpad) |
+| `TouchSlider` | Touch | `value`, `orientation`, `returnTo` | `"change"` | [API](api/widgets-touch.md#guitouchslider) |
+| `RadialButton` | Touch | `items`, `holdTime`, `anchor`, `radial` | `"select"`, `"cancel"` | [API](api/widgets-touch.md#guiradialbutton) |
+| `DPad` | Touch | `directions`, `size`, `deadzone` | `"change"`, `"press"`, `"release"` | [API](api/widgets-touch.md#guidpad) |
+| `AimButton` | Touch | `aimRadius`, `deadzone`, `cooldown` | `"aim"`, `"cast"`, `"cancel"` | [API](api/widgets-touch.md#guiaimbutton) |
+| `SteeringWheel` | Touch | `maxAngle`, `autoCenter`, `returnSpeed` | `"change"` | [API](api/widgets-touch.md#guisteeringwheel) |
 | `Dialog` | Advanced | `title`, `message`, `buttons`, `modal` | `"result"` | [API](api/widgets-advanced.md#guidialog) |
 | `FileDialog` | Advanced | `mode`, `filters`, `directory` | `"select"` | [API](api/widgets-advanced.md#guifiledialog) |
 | `Window` | Window | `title`, `resizable`, `dockable`, `modal` | `"close"`, `"move"` | [API](api/window-docking.md#guiwindow) |

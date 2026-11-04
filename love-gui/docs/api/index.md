@@ -100,3 +100,16 @@ Each entry documents:
   - [`GUI.WindowManager`](window-docking.md#guiwindowmanager) — Manager for window stacking, focus, snapping, and workspaces
   - [`GUI.Dock`](window-docking.md#guidock) — Docking layout manager with splitters, edge docking, and tabbed docks
 
+### 10. Touch Controls (mobile games)
+- [Touch Control Widgets Reference](widgets-touch.md)
+  - [`GUI.TouchControls`](widgets-touch.md#guitouchcontrols) — Overlay that anchors the controls to the screen corners and safe area
+  - [`GUI.Joystick`](widgets-touch.md#guijoystick) — Fixed or floating virtual analog stick
+  - [`GUI.TouchButton`](widgets-touch.md#guitouchbutton) — Round action button with cooldown
+  - [`GUI.ButtonCluster`](widgets-touch.md#guibuttoncluster) — Diamond of up to four buttons, multi-touch
+  - [`GUI.TouchPad`](widgets-touch.md#guitouchpad) — Free-look / aim area with sensitivity and inertia
+  - [`GUI.TouchSlider`](widgets-touch.md#guitouchslider) — Large throttle-style slider with spring-back
+  - [`GUI.RadialButton`](widgets-touch.md#guiradialbutton) — Hold, drag and release radial menu
+  - [`GUI.DPad`](widgets-touch.md#guidpad) — Directional cross with 4 or 8 directions
+  - [`GUI.AimButton`](widgets-touch.md#guiaimbutton) — Ability button aimed by dragging (MOBA style)
+  - [`GUI.SteeringWheel`](widgets-touch.md#guisteeringwheel) — Steering wheel that springs back to the center
+

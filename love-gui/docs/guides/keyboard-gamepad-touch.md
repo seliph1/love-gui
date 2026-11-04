@@ -92,6 +92,19 @@ Swiping on any scrollable container or list accelerates content with momentum an
 
 Widgets like `GUI.ImageViewer` track two-finger touch pinch gestures to zoom smoothly in and out around the focal midpoint.
 
+### On-Screen Game Controls
+
+For mobile games, `love-gui` ships virtual controls that follow each finger by its touch id, so the left thumb can drive a stick while the right one uses buttons: `GUI.Joystick` (fixed or floating), `GUI.TouchButton` (with cooldown), `GUI.ButtonCluster`, `GUI.TouchPad` (free look), `GUI.TouchSlider` and `GUI.RadialButton` (hold, drag, release). `GUI.TouchControls` is the overlay that anchors them to the screen corners and keeps them inside the safe area. They also answer to the mouse, so you can try them on a desktop. See the [Touch Control Widgets reference](../api/widgets-touch.md).
+
+```lua
+local controls = gui:add(GUI.TouchControls.new())
+local stick = controls:place(GUI.Joystick.new({ radius = 64 }), "bottomleft")
+local attack = controls:place(GUI.TouchButton.new({ text = "B", size = 72, cooldown = 1.5 }), "bottomright")
+
+stick:on("change", function(ev) player.dir.x, player.dir.y = ev.vx, ev.vy end)
+attack:on("press", function() player:attack() end)
+```
+
 ### Virtual Keyboard & IME Integration
 
 When a `GUI.TextInput` or `GUI.CodeEditor` receives focus:

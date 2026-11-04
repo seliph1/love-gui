@@ -50,4 +50,5 @@ return {
     "love-gui.testing.test_image_button",
     "love-gui.testing.test_canvas",
     "love-gui.testing.test_radial_menu",
+    "love-gui.testing.test_touch_controls",
 }

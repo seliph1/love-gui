@@ -62,6 +62,82 @@ function BoxStage:updateSelf()
     end
 end
 
+-- Stage of the "Touch controls" page: a tiny game field. The player is moved by the joystick, aimed by the look pad
+-- and reacts to the buttons, so the controls can be felt without a real game.
+local TouchStage = GUI.Container:extend()
+
+local FIELD, GRID, SHADOW, WHITE = { 0.1, 0.14, 0.12, 1 }, { 1, 1, 1, 0.05 }, { 0, 0, 0, 0.3 }, { 1, 1, 1, 0.9 }
+local FX_LIFE = 0.45
+
+function TouchStage:create(props)
+    local el = GUI.Container.create(self, props)
+    el.px, el.py = 160, 140
+    el.aim = -math.pi / 2
+    el.hop = 0
+    el.color = { 0.35, 0.65, 1 }
+    el.fx = {}
+    el._c, el._pts = { 1, 1, 1, 1 }, { 0, 0, 0, 0 } -- scratch color and line points, reused every frame
+    return el
+end
+
+-- Short visual effect at the player: "ring" (expanding circle) or "shot" (line along the aim).
+function TouchStage:burst(kind, color)
+    self.fx[#self.fx + 1] = { kind = kind, t = 0, x = self.px, y = self.py, aim = self.aim, color = color or { 1, 1, 1 } }
+end
+
+function TouchStage:updateSelf(dt)
+    if self.w < 32 or self.h < 32 then return end -- not laid out yet
+    if not self._placed then
+        self._placed = true
+        self.px, self.py = self.w / 2, self.h / 2
+    end
+    local vx, vy = self.stick:getVector()
+    local speed = 60 + 280 * self.throttle.value
+    self.px = math.min(math.max(self.px + vx * speed * dt, 16), math.max(self.w - 16, 16))
+    self.py = math.min(math.max(self.py + vy * speed * dt, 16), math.max(self.h - 16, 16))
+    self.hop = math.max(0, self.hop - dt * 2.5)
+    for i = #self.fx, 1, -1 do
+        local f = self.fx[i]
+        f.t = f.t + dt
+        if f.t > FX_LIFE then table.remove(self.fx, i) end
+    end
+    -- Few distinct strings (0.1 steps, 10 px/s, 5 degrees) and plain assignment: `setText` would relayout the tree.
+    local r = self.readout
+    r.stick.text = string.format("stick %+.1f, %+.1f", vx, vy)
+    r.speed.text = string.format("speed %d px/s", math.floor(speed / 10 + 0.5) * 10)
+    r.aim.text = string.format("aim %d°", math.floor(math.deg(self.aim) / 5 + 0.5) * 5 % 360)
+end
+
+function TouchStage:drawSelf(r, x, y)
+    GUI.Container.drawSelf(self, r, x, y)
+    r:rect(x, y, self.w, self.h, FIELD)
+    for gx = 0, self.w, 40 do r:rect(x + gx, y, 1, self.h, GRID) end
+    for gy = 0, self.h, 40 do r:rect(x, y + gy, self.w, 1, GRID) end
+
+    local clipped = r:pushClip(x, y, self.w, self.h) -- rings and shots must not leak out of the field
+    local px, py = x + self.px, y + self.py
+    local lift = math.sin(self.hop * math.pi) * 26
+    r:circle(px, py + 10, 12, SHADOW)
+    local c, pts = self._c, self._pts
+    for _, f in ipairs(self.fx) do
+        local k = f.t / FX_LIFE
+        c[1], c[2], c[3], c[4] = f.color[1], f.color[2], f.color[3], 1 - k
+        if f.kind == "ring" then
+            r:circle(x + f.x, y + f.y, 16 + 50 * k, c, 3)
+        else
+            local x0, y0 = x + f.x + math.cos(f.aim) * 20, y + f.y + math.sin(f.aim) * 20
+            pts[1], pts[2] = x0, y0
+            pts[3], pts[4] = x0 + math.cos(f.aim) * 220 * k, y0 + math.sin(f.aim) * 220 * k
+            r:line(pts, c, 4)
+        end
+    end
+    r:circle(px, py - lift, 14, self.color)
+    pts[1], pts[2] = px, py - lift
+    pts[3], pts[4] = px + math.cos(self.aim) * 30, py - lift + math.sin(self.aim) * 30
+    r:line(pts, WHITE, 3)
+    if clipped then r:popClip() end
+end
+
 -- ---------------------------------------------------------------------------------------------
 -- Layout builders
 
@@ -1140,6 +1216,120 @@ function Showcase.build(gui)
         }))
         cnv:on("canvaszoom", function(ev) say(("Canvas zoom: %.2fx"):format(ev.zoom)) end)
         addPage(p, "Images")
+    end
+
+    -- Page: Touch controls -------------------------------------------------------------------
+    do
+        local p = page("Touch controls", "On-screen controls for mobile games. Each finger drives its own control, so on a touch screen you can "
+            .. "use several at once; with a mouse you can try them one at a time.")
+        local c = card(p, "Game stage", "Left stick moves the player (speed from the slider), the dark area looks around and a tap shoots, "
+            .. "A hops, B and X make rings, Y has a 5 s cooldown, and holding Items opens a wheel: drag to a color and lift.")
+
+        local stage = c:add(TouchStage.new({ layoutProps = { height = 380 } }))
+        local controls = stage:add(GUI.TouchControls.new({ margin = 20 }))
+
+        -- the look pad goes first so it sits under everything else and the gaps fall through to it
+        local pad = controls:add(GUI.TouchPad.new({ showArea = true, sensitivity = 0.01, inertia = 6,
+            layoutProps = { anchors = { left = 0, top = 0, right = 0, bottom = 0 } } }))
+        local stick = controls:place(GUI.Joystick.new({ radius = 60, deadzone = 0.12 }), "bottomleft")
+        local face = controls:place(GUI.ButtonCluster.new({ size = 170, buttons = {
+            { id = "jump", text = "A" }, { id = "ring", text = "B" }, { id = "dash", text = "X" },
+            { id = "skill", text = "Y", cooldown = 5 } } }), "bottomright")
+        local wheel = controls:place(GUI.RadialButton.new({ text = "Items", size = 64,
+            radial = { startAngle = -135, outerRadius = 100 },
+            items = {
+                { id = "red", text = "Red", color = { 0.75, 0.25, 0.25, 0.95 } },
+                { id = "green", text = "Green", color = { 0.25, 0.65, 0.35, 0.95 } },
+                { id = "blue", text = "Blue", color = { 0.25, 0.45, 0.85, 0.95 } },
+                { id = "gold", text = "Gold", color = { 0.85, 0.65, 0.2, 0.95 } },
+            } }), "topleft")
+        local throttle = controls:place(GUI.TouchSlider.new({ length = 150, value = 0.5 }), "topright")
+
+        stage.stick, stage.throttle = stick, throttle
+        local info = row(c, 16)
+        local function infoLabel(width)
+            return info:add(GUI.Label.new({ text = " ", layoutProps = { width = width, height = 20 }, style = { fg = "@textDisabled" } }))
+        end
+        stage.readout = { stick = infoLabel(150), speed = infoLabel(130), aim = infoLabel(90) }
+
+        local COLORS = { red = { 0.9, 0.35, 0.35 }, green = { 0.35, 0.8, 0.45 }, blue = { 0.35, 0.65, 1 }, gold = { 0.95, 0.75, 0.25 } }
+        pad:on("look", function(ev) stage.aim = stage.aim + ev.dx end)
+        pad:on("tap", function() stage:burst("shot", { 1, 0.9, 0.5 }); say("Look pad: tap (shoot)") end)
+        face:on("press", function(ev)
+            local id = ev.item.id
+            if id == "jump" then stage.hop = 1
+            elseif id == "ring" then stage:burst("ring", { 1, 0.6, 0.3 })
+            elseif id == "dash" then stage:burst("ring", { 0.4, 0.9, 1 })
+            else stage:burst("shot", { 1, 0.4, 0.9 }); stage:burst("ring", { 1, 0.4, 0.9 }) end
+            say("Button " .. ev.item.text .. " pressed")
+        end)
+        face:on("blocked", function(ev) say("Button " .. ev.item.text .. " is cooling down") end)
+        face:on("ready", function(ev) say("Button " .. ev.item.text .. " is ready") end)
+        wheel:on("select", function(ev)
+            stage.color = COLORS[ev.item.id]
+            say("Wheel: " .. ev.item.text)
+        end)
+        wheel:on("cancel", function() say("Wheel: nothing chosen") end)
+        throttle:on("change", function(ev) say(("Throttle: %d%%"):format(ev.value * 100 + 0.5)) end)
+
+        c = card(p, "Overlay options", "GUI.TouchControls anchors the controls to the corners, keeps them inside the safe area and fades or hides them all at once.")
+        local opts = row(c, 14)
+        local floating = opts:add(GUI.Checkbox.new(autoW({ text = "Floating stick (left side)" })))
+        floating:on("change", function(ev)
+            stick:cancel()
+            if ev.value then
+                stick.mode = "floating"
+                stick.layoutProps.anchors = { left = 0, top = 0, bottom = 0 }
+                stick:setSize(280, 120)
+            else
+                stick.mode = "fixed"
+                stick.layoutProps.anchors = { left = 20, bottom = 20 }
+                stick:setSize(120, 120)
+            end
+            controls:invalidateLayout()
+            say(ev.value and "Joystick: floating" or "Joystick: fixed")
+        end)
+        local dynamic = opts:add(GUI.Checkbox.new(autoW({ text = "Dynamic stick (follows the finger)" })))
+        dynamic:on("change", function(ev)
+            stick.follow = ev.value
+            say(ev.value and "Joystick: dynamic (the base follows the finger)" or "Joystick: static base")
+        end)
+        local shown = opts:add(GUI.Checkbox.new(autoW({ text = "Controls visible", checked = true })))
+        shown:on("change", function(ev)
+            if ev.value then controls:show() else controls:hide() end
+        end)
+        opts:add(GUI.Label.new(autoW({ text = "Opacity" })))
+        local op = opts:add(GUI.Slider.new({ min = 0.2, max = 1, value = 1, layoutProps = { width = 140, height = 20 } }))
+        op:on("change", function(ev) controls:setOpacity(ev.value) end)
+
+        c = card(p, "D-pad, steering wheel and aimed ability", "DPad: slide the finger, 8 directions. SteeringWheel: turn it with a finger, "
+            .. "it springs back. AimButton: press, drag to aim and lift to cast (a tap casts without aiming; 3 s cooldown).")
+        local rack = c:add(GUI.Container.new({ layoutProps = { height = 260 } }))
+        local rc = rack:add(GUI.TouchControls.new({ margin = 20 }))
+        local dpad = rc:place(GUI.DPad.new({ directions = 8, size = 130 }), "bottomleft")
+        local steer = rc:place(GUI.SteeringWheel.new({ size = 150, maxAngle = 120 }), "bottomleft", 230, 20)
+        local aimBtn = rc:place(GUI.AimButton.new({ text = "Fire", size = 64, cooldown = 3, aimRadius = 90 }), "bottomright", 110, 70)
+
+        local info2 = row(c, 16)
+        local function infoLabel2(text, width)
+            return info2:add(GUI.Label.new({ text = text, layoutProps = { width = width, height = 20 }, style = { fg = "@textDisabled" } }))
+        end
+        local dl, wl, al = infoLabel2("d-pad: neutral", 150), infoLabel2("wheel: +0°", 130), infoLabel2("aim: -", 300)
+        -- The labels are written with `.text` (no relayout) and from few distinct strings: a changing string per
+        -- frame would flood the renderer's text cache.
+        dpad:on("change", function(ev) dl.text = "d-pad: " .. (ev.dir or "neutral") end)
+        steer:on("change", function(ev) wl.text = string.format("wheel: %+d°", math.floor(ev.angle / 5 + 0.5) * 5) end)
+        aimBtn:on("aim", function(ev)
+            al.text = ev.aimed and string.format("aim: %d° · power %d%%", math.floor(math.deg(ev.angle) / 5 + 0.5) * 5,
+                math.floor(ev.magnitude * 10 + 0.5) * 10) or "aim: -"
+        end)
+        aimBtn:on("cast", function(ev)
+            al.text = ev.aimed and "cast: aimed" or "cast: tap (no aim)"
+            say(ev.aimed and "Ability cast with aim" or "Ability cast without aim")
+        end)
+        aimBtn:on("cancel", function() al.text = "aim: cancelled" end)
+
+        addPage(p, "Touch controls")
     end
 
     -- Page: Icons ----------------------------------------------------------------------------

@@ -28,6 +28,7 @@ local Events = {}
 ---@field button? integer                # mousedown/mouseup/click
 ---@field presses? integer               # cliques consecutivos (2 = duplo clique)
 ---@field istouch? boolean
+---@field axis? string                   # `gamepadaxis`: axis name ("leftx", "lefty", "rightx", ...); the position is in `value`
 ---@field id? any                        # touch identifier (`touchpressed`/`touchmoved`/`touchreleased`)
 ---@field key? love.KeyConstant|string # keydown/keyup; Inspector events: the edited property
 ---@field scancode? love.Scancode
