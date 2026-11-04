@@ -490,7 +490,7 @@ function Element:isShown()
     local el = self
     while true do
         if not el.visible then return false end
-        if el.isInCurrentWorkspace and not el:isInCurrentWorkspace() then return false end
+        if el.workspace ~= nil and not el:isInCurrentWorkspace() then return false end
         if not el.parent then return el.ctx ~= nil end
         el = el.parent
     end
@@ -924,7 +924,7 @@ end
 
 ---@param dt number
 function Element:update(dt)
-    if self.isInCurrentWorkspace and not self:isInCurrentWorkspace() then return end
+    if self.workspace ~= nil and not self:isInCurrentWorkspace() then return end
     if self.updateSelf then self:updateSelf(dt) end
     local children = self.children
     local index = self.childIndex
@@ -933,7 +933,12 @@ function Element:update(dt)
         for k = 1, n do
             local child = children[list[k]]
             if child then
-                child:update(dt)
+                -- Leaf shortcut: no children and no workspace tag, so nothing else to do.
+                if child.workspace == nil and #child.children == 0 then
+                    if child.updateSelf then child:updateSelf(dt) end
+                else
+                    child:update(dt)
+                end
             end
             if self._layoutDirty then break end
         end
@@ -943,7 +948,11 @@ function Element:update(dt)
     local i = 1
     while i <= #children do
         local child = children[i]
-        child:update(dt)
+        if child.workspace == nil and #child.children == 0 then
+            if child.updateSelf then child:updateSelf(dt) end
+        else
+            child:update(dt)
+        end
         if children[i] == child then i = i + 1 end
     end
 end
@@ -973,7 +982,7 @@ end
 ---@param oy? number
 function Element:draw(r, ox, oy)
     if not self.visible then return end
-    if self.isInCurrentWorkspace and not self:isInCurrentWorkspace() then return end
+    if self.workspace ~= nil and not self:isInCurrentWorkspace() then return end
     local gx, gy = (ox or 0) + self.x, (oy or 0) + self.y
     self.gx, self.gy = gx, gy
 
