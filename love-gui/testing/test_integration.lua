@@ -6,6 +6,7 @@ local A = require("love-gui.testing.assertions")
 local H = require("love-gui.testing.helpers")
 
 local T = {}
+local auto = { height = "auto" }
 
 local function center(el)
     local x, y, w, h = el:getGlobalBounds()
@@ -32,9 +33,9 @@ local function editorWindow(ctx, props)
     local win = ctx:createWindow({ title = "Editor", x = props.x or 40, y = props.y or 40,
         w = props.w or 240, h = props.h or 160 })
     win.content:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
-    local label = win:add(GUI.Label.new({ text = "Nome:", h = "auto" }))
-    local input = win:add(GUI.TextInput.new({ h = "auto" }))
-    local button = win:add(GUI.Button.new({ text = "OK", h = "auto" }))
+    local label = win:add(GUI.Label.new({ text = "Nome:", layoutProps = auto }))
+    local input = win:add(GUI.TextInput.new({ layoutProps = auto }))
+    local button = win:add(GUI.Button.new({ text = "OK", layoutProps = auto }))
     ctx:update(0)
     return win, label, input, button
 end
@@ -108,7 +109,7 @@ T["integração: Tab fica dentro da janela e pula desativados"] = function()
     local ctx = H.newCtx({ width = 640, height = 480 })
     local outside = ctx:add(GUI.Button.new({ x = 400, y = 10, w = 60, h = 20, text = "fora" }))
     local win, _, input, button = editorWindow(ctx)
-    win:add(GUI.Button.new({ text = "off", enabled = false, h = "auto" }))
+    win:add(GUI.Button.new({ text = "off", enabled = false, layoutProps = auto }))
     ctx:update(0)
 
     clickEl(ctx, input)
@@ -123,7 +124,7 @@ T["integração: dropdown dentro de janela — abre, escolhe e devolve foco/capt
     local ctx = H.newCtx({ width = 640, height = 480 })
     local win = ctx:createWindow({ title = "Opções", x = 40, y = 40, w = 260, h = 200 })
     win.content:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 6, padding = 8 }))
-    local dd = win:add(GUI.Dropdown.new({ options = { "A", "B", "C" }, selected = 1, h = "auto" }))
+    local dd = win:add(GUI.Dropdown.new({ options = { "A", "B", "C" }, selected = 1, layoutProps = auto }))
     ctx:update(0)
     local changed
     dd:on("change", function(ev) changed = ev.item end)

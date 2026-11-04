@@ -2,7 +2,7 @@
 -- Props: text, align ("left"|"center"|"right"), wrap (wraps at the label's width),
 -- markup (true: interprets [color=#f80]..[/color] in the text; see render/markup.lua).
 -- icon (name in render/icons.lua) comes before the text; ignored with wrap or markup.
--- Automatic size: w = "auto", h = "auto".
+-- Automatic size: layoutProps = { width = "auto", height = "auto" }.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")
 local base = prefix:gsub("%.widgets$", "")
@@ -55,14 +55,13 @@ function Label:setText(text, relayout)
 
     -- Auto: if dimensions are fixed or controlled by parent flex, layout is unaffected
     local lp = self.layoutProps
-    local dw, dh = self:declaredWidth(), self:declaredHeight()
-    local fixedW = dw ~= nil and dw ~= "auto"
-    local fixedH = dh ~= nil and dh ~= "auto"
-    if fixedW and fixedH and not self.wrap then
-        return
-    end
-    if lp or fixedW then
-        if not self.wrap and not self._autoW and ((lp and lp.grow) or fixedW) then
+    if lp then
+        local fixedW = lp.width and lp.width ~= "auto"
+        local fixedH = lp.height and lp.height ~= "auto"
+        if fixedW and fixedH and not self.wrap then
+            return
+        end
+        if not self.wrap and not self._autoW and (lp.grow or fixedW) then
             return
         end
     end

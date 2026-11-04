@@ -6,7 +6,7 @@ return function(gui)
     win:setLayout("flex", { direction = "column", padding = 12, gap = 8 })
 
     -- Theme picker: Theme.list() returns only the themes that are available.
-    win:add(GUI.Label.new({ text = "Theme", h = "auto" }))
+    win:add(GUI.Label.new({ text = "Theme", layoutProps = { height = "auto" } }))
     local themes = GUI.Theme.list()
     local picker = win:add(GUI.Dropdown.new({ options = themes, h = 26 }))
     for i, name in ipairs(themes) do
@@ -15,7 +15,7 @@ return function(gui)
     picker:on("change", function(ev) gui:setTheme(ev.value) end)
 
     -- Track with an "absolute" layout: the children keep x/y, so they can be animated.
-    local track = win:add(GUI.Container.new({ h = 50 }))
+    local track = win:add(GUI.Container.new({ layoutProps = { height = 50 } }))
     track:setLayout("absolute")
     local box = track:add(GUI.Container.new({ x = 8, y = 8, w = 34, h = 34 }))
 

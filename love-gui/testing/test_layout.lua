@@ -7,23 +7,8 @@ local Flex, Grid, Anchors, Absolute = GUI.layout.Flex, GUI.layout.Grid, GUI.layo
 
 local T = {}
 
--- 0/nil = size not declared (can be stretched). Size keys in `lp` (width/height/minW...) go on the element.
-local SIZE = { width = "w", height = "h", minW = "minW", maxW = "maxW", minH = "minH", maxH = "maxH" }
 local function box(w, h, lp)
-    local props = { w = (w and w ~= 0) and w or nil, h = (h and h ~= 0) and h or nil }
-    local rest
-    for k, v in pairs(lp or {}) do
-        if SIZE[k] then props[SIZE[k]] = v else rest = rest or {}; rest[k] = v end
-    end
-    props.layoutProps = rest
-    return Element.new(props)
-end
-
--- Element with an intrinsic size that is NOT declared (like a class default): the layout may stretch it.
-local function soft(w, h, lp)
-    local e = box(w, h, lp)
-    e._declW, e._declH = nil, nil
-    return e
+    return Element.new({ w = w or 0, h = h or 0, layoutProps = lp })
 end
 
 local function bounds(el) return { el.x, el.y, el.w, el.h } end
@@ -82,7 +67,7 @@ end
 T["flex: shrink respeita o mínimo"] = function()
     local c = box(100, 20)
     c:setLayout(Flex.new({}))
-    local a, b = box(80, 0), box(80, 0, { minW = 70 })
+    local a, b = box(80, 10), box(80, 10, { minW = 70 })
     c:add(a); c:add(b)
     c:layout()
     -- 60 short: b locks at 70 (loses 10), a absorbs the rest (50)
@@ -119,7 +104,7 @@ end
 T["flex: align stretch não altera quem declara tamanho cruzado"] = function()
     local c = box(100, 100)
     c:setLayout(Flex.new({}))
-    local a, b = box(10, 10, { height = 30 }), box(10, 0)
+    local a, b = box(10, 10, { height = 30 }), box(10, 10)
     c:add(a); c:add(b)
     c:layout()
     A.eq(a.h, 30)
@@ -146,7 +131,7 @@ T["flex: container vazio e dimensões-limite"] = function()
     c:add(a) -- 0x0 container: no negative sizes
     c:layout()
     A.truthy(a.w >= 0 and a.h >= 0)
-    A.eq(a.h, 50) -- declared height is not squeezed by the cross axis
+    A.eq(a.h, 0)
 end
 
 T["auto: container mede o conteúdo e o pai respeita"] = function()
@@ -155,7 +140,7 @@ T["auto: container mede o conteúdo e o pai respeita"] = function()
     local inner = box(0, 0, { width = "auto", height = "auto" })
     inner:setLayout(Flex.new({ direction = "column", gap = 2, padding = 4 }))
     inner:add(box(40, 10)); inner:add(box(60, 20))
-    local after = box(30, 0)
+    local after = box(30, 30)
     root:add(inner); root:add(after)
     root:layout()
     -- inner: width 60+8, height 10+2+20+8 (declared height "auto": does not stretch)
@@ -313,7 +298,7 @@ T["mudar filho invalida o pai e dispara novo layout"] = function()
     ctx.root:add(b)
     ctx:layout()
     eqb(b, 0, 60, 100, 10)
-    a:setHeight(25)
+    a:setLayoutProps({ height = 25 })
     ctx:layout()
     eqb(b, 0, 25, 100, 10)
 end
@@ -328,8 +313,7 @@ T["flex coluna: altura que depende da largura (tipo Label wrap) sai certa na pri
     local c = Element.new({ w = 400, h = 200 })
     c:setLayout(Flex.new({ direction = "column" }))
     -- initial narrow and stale w: before the fix the height was measured with it (30 px tall).
-    local label = Wrapper:create({ h = "auto" })
-    label.w = 100
+    local label = Wrapper:create({ w = 100, layoutProps = { height = "auto" } })
     c:add(label)
     c:layout()
     eqb(label, 0, 0, 400, 10)
@@ -343,10 +327,9 @@ T["flex coluna: cartão aninhado com texto que quebra tem largura e altura certa
     end
     local page = Element.new({ w = 400, h = 300 })
     page:setLayout(Flex.new({ direction = "column", padding = 10 }))
-    local card = Element.new({ h = "auto" })
+    local card = Element.new({ w = 50, layoutProps = { height = "auto" } })
     card:setLayout(Flex.new({ direction = "column", padding = 5 }))
-    local text = Wrapper:create({ h = "auto" })
-    text.w = 100
+    local text = Wrapper:create({ w = 100, layoutProps = { height = "auto" } })
     local field = box(0, 20)
     card:add(text); card:add(field)
     page:add(card)
@@ -398,7 +381,7 @@ end
 T["flex wrap: grow por linha, stretch na linha e column"] = function()
     local c = box(100, 100)
     c:setLayout(Flex.new({ wrap = true }))
-    local a, b, d = soft(60, 10, { grow = 1 }), box(30, 20), soft(30, 10, { grow = 1 })
+    local a, b, d = box(60, 10, { grow = 1 }), box(30, 20), box(30, 10, { grow = 1 })
     c:add(a); c:add(b); c:add(d)
     c:layout()
     -- row 1: a(60) + b(30) = 90; a grows 10. d wraps and takes the whole of row 2
@@ -448,19 +431,6 @@ T["atalhos: setLayout por nome e container:flex/grid/anchors/absolute"] = functi
     el:flex({ direction = "row" })
     A.eq(el.layoutEngine.direction, "row")
     A.errors(function() el:setLayout("nope") end, "unknown")
-end
-
-T["w/h = \"auto\" na raiz equivale a layoutProps.width/height = \"auto\" (não estica)"] = function()
-    local ctx = GUI.new({ width = 400, height = 300 })
-    local root = ctx.root
-    root:setLayout(Flex.new({ direction = "column" }))
-    local a = root:add(Element.new({ w = "auto", h = 10 }))
-    local b = root:add(Element.new({ h = 10 }))
-    ctx:layout()
-    A.eq(a:declaredWidth(), "auto")
-    A.eq(a.w, 0, "auto sem conteúdo medido")
-    A.eq(b.w, 400, "sem declaração: stretch")
-    A.eq(b:declaredWidth(), nil)
 end
 
 return T

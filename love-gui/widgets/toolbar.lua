@@ -1,13 +1,13 @@
 -- Toolbar: a row of tool buttons, separators, flexible spaces and embedded widgets. Buttons can be plain actions,
 -- toggles or members of a radio group. When the items do not fit, the last ones move into a "more" menu.
 --
---   local bar = GUI.Toolbar.new({ h = 34, items = {
+--   local bar = GUI.Toolbar.new({ layoutProps = { height = 34 }, items = {
 --       { id = "new", text = "New", icon = "page_white", tooltip = "New document", shortcut = "Ctrl+N" },
 --       { separator = true },
 --       { id = "edit", text = "Edit", toggle = true, group = "mode", checked = true },
 --       { id = "play", text = "Play", toggle = true, group = "mode" },
 --       { spacer = true },
---       { widget = GUI.Dropdown.new({ options = { "dark", "light" }, selected = 1, w = 90 }) },
+--       { widget = GUI.Dropdown.new({ options = { "dark", "light" }, selected = 1, layoutProps = { width = 90 } }) },
 --   } })
 --   bar:on("action", function(ev) print(ev.id) end)
 --   bar:on("change", function(ev) print(ev.id, ev.checked) end) -- toggles only
@@ -113,8 +113,8 @@ local function widthOf(e)
     if e.spec.width then return e.spec.width end
     local el = e.el
     if e.kind == "button" then return (el:measureSelf()) end
-    local dw = el:declaredWidth()
-    if type(dw) == "number" then return dw end
+    local lp = el.layoutProps
+    if lp and type(lp.width) == "number" then return lp.width end
     if el.w > 0 then return el.w end
     return el.measureSelf and (el:measureSelf()) or 0
 end

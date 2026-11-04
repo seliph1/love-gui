@@ -124,7 +124,7 @@ function love.load()
     })
     win:setLayout("flex", { direction = "column", gap = 8, padding = 12 })
 
-    win:add(GUI.Label.new({ text = "Welcome to love-gui!", h = "auto" }))
+    win:add(GUI.Label.new({ text = "Welcome to love-gui!", layoutProps = { height = "auto" } }))
     
     local btn = win:add(GUI.Button.new({ text = "Click Me", h = 30 }))
     btn:on("action", function()

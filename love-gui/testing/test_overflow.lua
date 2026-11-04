@@ -15,7 +15,6 @@ local function column(opts, n, iw)
     local items = {}
     for i = 1, n or 5 do
         items[i] = c:add(GUI.Container.new({ w = iw or 150, h = 30, name = "i" .. i }))
-        items[i]._declW = nil -- intrinsic width (not declared): the column's stretch applies, as for a widget's class default
     end
     ctx:layout()
     return ctx, c, items, g
@@ -124,7 +123,7 @@ T["overflow: roda do mouse rola, Shift+roda rola na horizontal e o limite deixa 
     local ctx2 = H.newCtx()
     local outer = ctx2:add(GUI.Container.new({ x = 0, y = 0, w = 100, h = 100, overflowY = "auto" }))
     outer:flex({ direction = "column" })
-    local inner = outer:add(GUI.Container.new({ overflowY = "auto", h = 60 }))
+    local inner = outer:add(GUI.Container.new({ overflowY = "auto", layoutProps = { height = 60 } }))
     inner:flex({ direction = "column" })
     for _ = 1, 3 do inner:add(GUI.Container.new({ h = 30 })) end
     outer:add(GUI.Container.new({ h = 80 }))

@@ -70,7 +70,7 @@ local win = gui:createWindow({
     resizable = true
 })
 win:setLayout("flex", { direction = "column", gap = 8, padding = 12 })
-win:add(GUI.Label.new({ text = "Properties:", h = "auto" }))
+win:add(GUI.Label.new({ text = "Properties:", layoutProps = { height = "auto" } }))
 ```
 
 ---

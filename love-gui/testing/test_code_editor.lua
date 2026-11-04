@@ -297,7 +297,7 @@ T["TextArea/CodeEditor: a roda rola o campo e não o container pai (até o limit
         outer:flex({ direction = "column" })
         local lines = {}
         for i = 1, 60 do lines[i] = "linha " .. i end
-        local ed = outer:add(Class.new({ text = table.concat(lines, "\n"), h = 100 }))
+        local ed = outer:add(Class.new({ text = table.concat(lines, "\n"), layoutProps = { height = 100 } }))
         outer:add(GUI.Container.new({ h = 200 })) -- gives the parent something to scroll
         ctx:update(0)
         ctx:draw()

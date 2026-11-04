@@ -100,14 +100,13 @@ local el = GUI.Element.new({
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `x`, `y` | `number` | `0` | Position in parent coordinates (or screen coordinates if root). |
-| `w`, `h` | `number\|"auto"` | `nil` | Declared width/height in pixels or `"auto"` (content size), like CSS `width`/`height`. Not set = class default (stretched by the parent). Change with `setWidth`/`setHeight`/`setSize`. |
-| `minW`, `maxW`, `minH`, `maxH` | `number` | `nil` | Size limits. |
+| `w`, `h` | `number` | `0` | Width and height of the element in pixels. |
 | `visible` | `boolean` | `true` | If `false`, the element and its children are hidden and receive no events. |
 | `enabled` | `boolean` | `true` | If `false`, the element is disabled, ignores interactive events, and renders in a muted state. |
 | `focusable` | `boolean` | `false` | Whether the element can gain keyboard/gamepad focus via Tab or click. |
 | `hittable` | `boolean` | `true` | Whether the element participates in mouse hit-testing. |
 | `clipChildren` | `boolean` | `false` | When `true`, scissors rendering to the element's bounding rectangle. |
-| `layoutProps` | `table` | `{}` | Directives consumed by the parent's layout engine (e.g. `grow`, `shrink`, `alignSelf`, `col`, `row`). |
+| `layoutProps` | `table` | `{}` | Directives consumed by the parent's layout engine (e.g. `grow`, `width = "auto"`, `gap`). |
 | `style` | `table` | `nil` | Per-instance style overrides applied on top of the theme's class styling. |
 | `workspace` | `any` | `nil` | State ID the element belongs to. When set, the element (and its children) is only drawn, updated and hit-tested while that state is active. `nil` means every state. |
 | `allWorkspaces` | `boolean` | `false` | `true` keeps the element in every state, whatever its `workspace`. |

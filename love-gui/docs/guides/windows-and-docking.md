@@ -22,7 +22,7 @@ local win = gui:createWindow({
 
 -- Configure window layout:
 win:setLayout("flex", { direction = "column", padding = 10, gap = 8 })
-win:add(GUI.Label.new({ text = "Elements:", h = "auto" }))
+win:add(GUI.Label.new({ text = "Elements:", layoutProps = { height = "auto" } }))
 ```
 
 ### Window Capabilities

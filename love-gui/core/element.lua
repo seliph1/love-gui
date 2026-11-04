@@ -27,13 +27,9 @@ local DEFAULT_FOCUS_COLOR = { 0.4, 0.6, 1, 1 }
 ---@field id? string                      # identifier for declarative lookup (`getById`, `refs`)
 ---@field x? number
 ---@field y? number
----@field w? number|"auto"               # width in px or "auto" (content size), like CSS `width`; nil = class default (stretches)
----@field h? number|"auto"               # height (see `w`)
----@field minW? number                    # size limits (the minimum wins over the maximum)
----@field maxW? number
----@field minH? number
----@field maxH? number
----@field name? string                   # label for debugging
+---@field w? number
+---@field h? number
+---@field name? string                    # label for debugging
 ---@field visible? boolean                # default true
 ---@field enabled? boolean                # default true; disabled elements receive no events
 ---@field focusable? boolean              # can receive keyboard focus
@@ -131,26 +127,6 @@ function Element.__call(class, props)
 end
 setmetatable(Element, { __call = Element.__call })
 
--- Like CSS `width`/`height`: a number or "auto" written on the element is a *declaration*.
--- Declared sizes are never stretched on the cross axis (on the main axis of a flex they are the
--- base size; grow/shrink still apply). No `w`/`h` = the class default / measured size, which stretches.
-local function declaredFlag(v)
-    if v == "auto" then return "auto" end
-    if type(v) == "number" then return true end
-    return nil
-end
-
--- Size and limits live on the element (`w`, `h`, `minW`...), never in `layoutProps`.
-local SIZE_KEYS = { width = "w", height = "h", minW = "minW", maxW = "maxW", minH = "minH", maxH = "maxH" }
-local function checkLayoutProps(lp)
-    if type(lp) ~= "table" then return end
-    for k in pairs(lp) do
-        if SIZE_KEYS[k] then
-            error(("layoutProps.%s is not supported: set `%s` on the element itself (e.g. { %s = ... })"):format(k, SIZE_KEYS[k], SIZE_KEYS[k]), 0)
-        end
-    end
-end
-
 --- Shared constructor: `Class:create(props)` works for any subclass.
 ---@generic T
 ---@param self T
@@ -177,18 +153,11 @@ function Element:create(props)
     if class.defaultW and not (props and props.w) then el.w = class.defaultW end
     if class.defaultH and not (props and props.h) then el.h = class.defaultH end
     if props then
-        checkLayoutProps(props.layoutProps)
         for k, v in pairs(props) do el[k] = v end
     end
     -- Size not given on a widget that can measure itself: uses the content size.
     el._autoW = not (props and props.w) and class.measureSelf ~= nil and class.defaultW == nil
     el._autoH = not (props and props.h) and class.measureSelf ~= nil and class.defaultH == nil
-    -- Explicit `w`/`h` = the size was declared by the user (number, or "auto" = content size).
-    -- Class defaults (`defaultW/defaultH`) do not count as declared.
-    el._declW = declaredFlag(props and props.w)
-    el._declH = declaredFlag(props and props.h)
-    if el._declW == "auto" then el.w = 0 end
-    if el._declH == "auto" then el.h = 0 end
     -- Requested size (not affected by layout); basis of the preferred size.
     el._prefW, el._prefH = el.w, el.h
     return el
@@ -543,55 +512,15 @@ function Element:setPosition(x, y)
     if self.parent then self.parent:invalidateLayout() end
 end
 
---- Sets the declared width (like CSS `width`): a number, "auto" (content size) or nil (back to the
---- class default / measured size, which the layout can stretch).
---- Layouts may overwrite `w` with the computed size, but the declaration is preserved: always use
---- setWidth/setHeight/setSize, do not assign `el.w` directly.
----@param v number|"auto"|nil
-function Element:setWidth(v)
-    self._declW = declaredFlag(v)
-    local w
-    if type(v) == "number" then w = v; self._autoW = false
-    elseif v == "auto" then w = 0; self._autoW = false
-    else w = self.defaultW or 0; self._autoW = self.measureSelf ~= nil and self.defaultW == nil end
-    self._prefW = w
-    if self.w ~= w then self.w = w end
-    self:invalidateLayout() -- also goes up to the ancestors
-end
-
---- Height counterpart of `setWidth`.
----@param v number|"auto"|nil
-function Element:setHeight(v)
-    self._declH = declaredFlag(v)
-    local h
-    if type(v) == "number" then h = v; self._autoH = false
-    elseif v == "auto" then h = 0; self._autoH = false
-    else h = self.defaultH or 0; self._autoH = self.measureSelf ~= nil and self.defaultH == nil end
-    self._prefH = h
-    if self.h ~= h then self.h = h end
-    self:invalidateLayout()
-end
-
---- Sets the declared size (both axes, numbers; see `setWidth`).
+--- Sets the requested size. Layouts may overwrite w/h, but the request is preserved
+--- in _prefW/_prefH (always use setSize, do not assign `el.w` directly).
 ---@param w number
 ---@param h number
 function Element:setSize(w, h)
     self._prefW, self._prefH = w, h
-    self._declW, self._declH = true, true
     if self.w == w and self.h == h then return end
     self.w, self.h = w, h
     self:invalidateLayout() -- also goes up to the ancestors
-end
-
---- For widgets: sets a size derived from the content (an image's pixels, ...) WITHOUT declaring it,
---- so it behaves like a class default (layouts may still stretch it). Users call setSize/setWidth instead.
----@param w number
----@param h number
-function Element:setIntrinsicSize(w, h)
-    self._prefW, self._prefH = w, h
-    if self.w == w and self.h == h then return end
-    self.w, self.h = w, h
-    self:invalidateLayout()
 end
 
 --- Internal use by layouts: applies the computed box without changing the requested size and
@@ -802,7 +731,6 @@ function Element:absolute(opts) return self:setLayout("absolute", opts) end
 --- Merges `props` into layoutProps (child options for the parent's engine; nil removes the key).
 ---@param props GUI.LayoutProps
 function Element:setLayoutProps(props)
-    checkLayoutProps(props)
     local lp = self.layoutProps
     if not lp then lp = {}; self.layoutProps = lp end
     for k, v in pairs(props) do lp[k] = v end
@@ -810,31 +738,12 @@ function Element:setLayoutProps(props)
     if self.parent then self.parent:invalidateLayout() end
 end
 
---- Width declared on the element (`w` as a number, or "auto"); nil when none (class default / measured).
----@return number|"auto"|nil
-function Element:declaredWidth()
-    if self._declW == true then return self._prefW end
-    return self._declW
-end
-
---- Height counterpart of `declaredWidth`.
----@return number|"auto"|nil
-function Element:declaredHeight()
-    if self._declH == true then return self._prefH end
-    return self._declH
-end
-
---- True when a layout that only resizes "opted-in" children (absolute/anchors) must touch this one.
----@return boolean
-function Element:requestsLayoutSize()
-    return self.layoutProps ~= nil or self._declW == "auto" or self._declH == "auto"
-end
-
---- Size wanted by the layout: the declared `w`/`h` ("auto" = content size via
---- measureSelf()/engine), otherwise the class default/measured size; clamped by minW/maxW/minH/maxH.
+--- Size wanted by the layout: layoutProps.width/height (number or "auto" = content size via
+--- measureSelf()/engine), otherwise the requested size; clamped by min/max.
 ---@return number w
 ---@return number h
 function Element:getPreferredSize()
+    local lp = self.layoutProps
     local w, h = self._prefW, self._prefH
     if (self._autoW and w == 0) or (self._autoH and h == 0) then
         local cw, ch = 0, 0
@@ -843,17 +752,21 @@ function Element:getPreferredSize()
         if self._autoW and w == 0 then w = cw end
         if self._autoH and h == 0 then h = ch end
     end
-    local aw, ah = self:declaredWidth(), self:declaredHeight()
-    if type(aw) == "number" then w = aw end
-    if type(ah) == "number" then h = ah end
-    if aw == "auto" or ah == "auto" then
-        local cw, ch = 0, 0
-        if self.measureSelf then cw, ch = self:measureSelf()
-        elseif self.layoutEngine then cw, ch = self.layoutEngine:measure(self) end
-        if aw == "auto" then w = cw end
-        if ah == "auto" then h = ch end
+    if lp then
+        local aw, ah = lp.width, lp.height
+        if type(aw) == "number" then w = aw end
+        if type(ah) == "number" then h = ah end
+        if aw == "auto" or ah == "auto" then
+            local cw, ch = 0, 0
+            if self.measureSelf then cw, ch = self:measureSelf()
+            elseif self.layoutEngine then cw, ch = self.layoutEngine:measure(self) end
+            if aw == "auto" then w = cw end
+            if ah == "auto" then h = ch end
+        end
+        local C = Constraints
+        w, h = C.width(self, w), C.height(self, h)
     end
-    return Constraints.width(self, w), Constraints.height(self, h)
+    return w, h
 end
 
 -- Applies the layout engine to the children. Container overrides it for `overflow`.

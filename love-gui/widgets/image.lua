@@ -68,7 +68,7 @@ function Image:create(props)
     if el.path and not el.image then el.image = load(el.path, el.filter) end
     if el.image and el.filter and not el.path then el.image:setFilter(el.filter, el.filter) end
     if el.image and el.w == 0 and el.h == 0 then
-        el:setIntrinsicSize(self.measureSelf(el))
+        el:setSize(self.measureSelf(el))
     end
     return el
 end

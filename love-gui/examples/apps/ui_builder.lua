@@ -44,27 +44,27 @@ function UIBuilder.createDefaultDoc()
         style = { bg = "@surface" },
         layout = { type = "flex", direction = "column", gap = 10, padding = 16 },
         children = {
-            { type = "Label", id = "title_lbl", text = "Interactive UI Builder", h = "auto", style = { fg = "@heading" } },
+            { type = "Label", id = "title_lbl", text = "Interactive UI Builder", layoutProps = { height = "auto" }, style = { fg = "@heading" } },
             { type = "Separator", id = "sep_1" },
-            { type = "Label", id = "name_lbl", text = "Player Name:", h = "auto" },
-            { type = "TextInput", id = "name_input", placeholder = "Enter name here...", h = 28 },
+            { type = "Label", id = "name_lbl", text = "Player Name:", layoutProps = { height = "auto" } },
+            { type = "TextInput", id = "name_input", placeholder = "Enter name here...", layoutProps = { height = 28 } },
             {
                 type = "HBox",
                 id = "vol_row",
                 gap = 8,
                 align = "center",
-                h = 30,
+                layoutProps = { height = 30 },
                 children = {
-                    { type = "Label", id = "vol_lbl", text = "Volume:", w = 60, h = "auto" },
-                    { type = "Slider", id = "vol_slider", min = 0, max = 100, step = 1, value = 75, h = "auto", layoutProps = { grow = 1 } }
+                    { type = "Label", id = "vol_lbl", text = "Volume:", layoutProps = { width = 60, height = "auto" } },
+                    { type = "Slider", id = "vol_slider", min = 0, max = 100, step = 1, value = 75, layoutProps = { grow = 1, height = "auto" } }
                 }
             },
-            { type = "Checkbox", id = "music_chk", text = "Enable background music", checked = true, h = "auto" },
+            { type = "Checkbox", id = "music_chk", text = "Enable background music", checked = true, layoutProps = { height = "auto" } },
             {
                 type = "HBox",
                 id = "btn_row",
                 gap = 8,
-                h = 32,
+                layoutProps = { height = 32 },
                 children = {
                     { type = "Button", id = "btn_submit", text = "Save & Apply", layoutProps = { grow = 1 } },
                     { type = "Button", id = "btn_cancel", text = "Reset", w = 80 }
@@ -79,30 +79,30 @@ UIBuilder.DEFAULT_DOC = UIBuilder.createDefaultDoc()
 UIBuilder.PALETTE = {
     { category = "Containers", items = {
         { label = "VBox (Column)", type = "VBox", spec = { type = "VBox", gap = 8, padding = 8, layoutProps = { grow = 1 }, children = {} } },
-        { label = "HBox (Row)", type = "HBox", spec = { type = "HBox", gap = 8, padding = 8, h = 36, children = {} } },
+        { label = "HBox (Row)", type = "HBox", spec = { type = "HBox", gap = 8, padding = 8, layoutProps = { height = 36 }, children = {} } },
         { label = "Panel", type = "Panel", spec = { type = "Panel", gap = 8, padding = 12, layoutProps = { grow = 1 }, children = {} } },
         { label = "ScrollBox", type = "ScrollBox", spec = { type = "ScrollBox", layoutProps = { grow = 1 }, children = {} } },
     }},
     { category = "Basic Controls", items = {
         { label = "Button", type = "Button", spec = { type = "Button", text = "New Button", w = 110, h = 30 } },
-        { label = "Checkbox", type = "Checkbox", spec = { type = "Checkbox", text = "Checkbox", checked = false, h = "auto" } },
-        { label = "Radio", type = "Radio", spec = { type = "Radio", text = "Radio option", group = "group1", h = "auto" } },
-        { label = "Toggle Switch", type = "Toggle", spec = { type = "Toggle", text = "Toggle feature", checked = true, h = "auto" } },
-        { label = "Slider (Horizontal)", type = "Slider", spec = { type = "Slider", orientation = "horizontal", min = 0, max = 100, value = 50, h = "auto" } },
+        { label = "Checkbox", type = "Checkbox", spec = { type = "Checkbox", text = "Checkbox", checked = false, layoutProps = { height = "auto" } } },
+        { label = "Radio", type = "Radio", spec = { type = "Radio", text = "Radio option", group = "group1", layoutProps = { height = "auto" } } },
+        { label = "Toggle Switch", type = "Toggle", spec = { type = "Toggle", text = "Toggle feature", checked = true, layoutProps = { height = "auto" } } },
+        { label = "Slider (Horizontal)", type = "Slider", spec = { type = "Slider", orientation = "horizontal", min = 0, max = 100, value = 50, layoutProps = { height = "auto" } } },
         { label = "Slider (Vertical)", type = "Slider", spec = { type = "Slider", orientation = "vertical", min = 0, max = 100, value = 50, w = 24, h = 100 } },
-        { label = "SpinBox", type = "SpinBox", spec = { type = "SpinBox", min = 0, max = 100, step = 1, value = 10, h = 26 } },
-        { label = "ProgressBar", type = "ProgressBar", spec = { type = "ProgressBar", min = 0, max = 100, value = 60, h = 16 } },
-        { label = "Separator", type = "Separator", spec = { type = "Separator", h = 2 } },
+        { label = "SpinBox", type = "SpinBox", spec = { type = "SpinBox", min = 0, max = 100, step = 1, value = 10, layoutProps = { height = 26 } } },
+        { label = "ProgressBar", type = "ProgressBar", spec = { type = "ProgressBar", min = 0, max = 100, value = 60, layoutProps = { height = 16 } } },
+        { label = "Separator", type = "Separator", spec = { type = "Separator", layoutProps = { height = 2 } } },
     }},
     { category = "Text & Input", items = {
-        { label = "Label", type = "Label", spec = { type = "Label", text = "Sample Text", h = "auto" } },
-        { label = "TextInput", type = "TextInput", spec = { type = "TextInput", placeholder = "Type here...", h = 28 } },
-        { label = "TextArea", type = "TextArea", spec = { type = "TextArea", text = "Line 1\nLine 2", rows = 3, h = 65 } },
-        { label = "RichText", type = "RichText", spec = { type = "RichText", text = "Hello [color=#44bbff]World[/color]!", h = "auto" } },
+        { label = "Label", type = "Label", spec = { type = "Label", text = "Sample Text", layoutProps = { height = "auto" } } },
+        { label = "TextInput", type = "TextInput", spec = { type = "TextInput", placeholder = "Type here...", layoutProps = { height = 28 } } },
+        { label = "TextArea", type = "TextArea", spec = { type = "TextArea", text = "Line 1\nLine 2", rows = 3, layoutProps = { height = 65 } } },
+        { label = "RichText", type = "RichText", spec = { type = "RichText", text = "Hello [color=#44bbff]World[/color]!", layoutProps = { height = "auto" } } },
     }},
     { category = "Data & Selection", items = {
-        { label = "Dropdown", type = "Dropdown", spec = { type = "Dropdown", options = { "Option 1", "Option 2", "Option 3" }, selected = 1, h = 28 } },
-        { label = "List", type = "List", spec = { type = "List", items = { "Item One", "Item Two", "Item Three" }, h = 80 } },
+        { label = "Dropdown", type = "Dropdown", spec = { type = "Dropdown", options = { "Option 1", "Option 2", "Option 3" }, selected = 1, layoutProps = { height = 28 } } },
+        { label = "List", type = "List", spec = { type = "List", items = { "Item One", "Item Two", "Item Three" }, layoutProps = { height = 80 } } },
     }},
 }
 
@@ -122,15 +122,15 @@ UIBuilder.PRESETS = {
             style = { bg = "@surface" },
             layout = { type = "flex", direction = "column", gap = 10, padding = 16 },
             children = {
-                { type = "Label", id = "login_title", text = "Account Login", h = "auto", style = { fg = "@heading" } },
+                { type = "Label", id = "login_title", text = "Account Login", layoutProps = { height = "auto" }, style = { fg = "@heading" } },
                 { type = "Separator", id = "s_login" },
-                { type = "Label", id = "lbl_email", text = "Email Address", h = "auto" },
-                { type = "TextInput", id = "email_input", placeholder = "user@domain.com", h = 28 },
-                { type = "Label", id = "lbl_pass", text = "Password", h = "auto" },
-                { type = "TextInput", id = "pass_input", password = true, placeholder = "••••••••", h = 28 },
-                { type = "Checkbox", id = "chk_remember", text = "Remember credentials", checked = true, h = "auto" },
+                { type = "Label", id = "lbl_email", text = "Email Address", layoutProps = { height = "auto" } },
+                { type = "TextInput", id = "email_input", placeholder = "user@domain.com", layoutProps = { height = 28 } },
+                { type = "Label", id = "lbl_pass", text = "Password", layoutProps = { height = "auto" } },
+                { type = "TextInput", id = "pass_input", password = true, placeholder = "••••••••", layoutProps = { height = 28 } },
+                { type = "Checkbox", id = "chk_remember", text = "Remember credentials", checked = true, layoutProps = { height = "auto" } },
                 {
-                    type = "HBox", id = "login_btns", gap = 8, h = 32,
+                    type = "HBox", id = "login_btns", gap = 8, layoutProps = { height = 32 },
                     children = {
                         { type = "Button", id = "btn_login", text = "Sign In", layoutProps = { grow = 1 } },
                         { type = "Button", id = "btn_cancel", text = "Cancel", w = 80 }
@@ -146,7 +146,7 @@ UIBuilder.PRESETS = {
             style = { bg = "@surface" },
             layout = { type = "flex", direction = "column", gap = 12, padding = 14 },
             children = {
-                { type = "Label", id = "mix_title", text = "Sound Equalizer", h = "auto", style = { fg = "@heading" } },
+                { type = "Label", id = "mix_title", text = "Sound Equalizer", layoutProps = { height = "auto" }, style = { fg = "@heading" } },
                 { type = "Separator", id = "s_mix" },
                 {
                     type = "HBox", id = "channels", gap = 16, justify = "center", layoutProps = { grow = 1 },
@@ -155,33 +155,33 @@ UIBuilder.PRESETS = {
                             type = "VBox", id = "ch_bass", gap = 6, align = "center",
                             children = {
                                 { type = "Slider", id = "sl_bass", orientation = "vertical", min = 0, max = 100, value = 75, w = 24, h = 110 },
-                                { type = "Label", id = "lbl_bass", text = "Bass", h = "auto" }
+                                { type = "Label", id = "lbl_bass", text = "Bass", layoutProps = { height = "auto" } }
                             }
                         },
                         {
                             type = "VBox", id = "ch_mid", gap = 6, align = "center",
                             children = {
                                 { type = "Slider", id = "sl_mid", orientation = "vertical", min = 0, max = 100, value = 50, w = 24, h = 110 },
-                                { type = "Label", id = "lbl_mid", text = "Mid", h = "auto" }
+                                { type = "Label", id = "lbl_mid", text = "Mid", layoutProps = { height = "auto" } }
                             }
                         },
                         {
                             type = "VBox", id = "ch_treble", gap = 6, align = "center",
                             children = {
                                 { type = "Slider", id = "sl_treble", orientation = "vertical", min = 0, max = 100, value = 85, w = 24, h = 110 },
-                                { type = "Label", id = "lbl_treble", text = "Treble", h = "auto" }
+                                { type = "Label", id = "lbl_treble", text = "Treble", layoutProps = { height = "auto" } }
                             }
                         },
                         {
                             type = "VBox", id = "ch_master", gap = 6, align = "center",
                             children = {
                                 { type = "Slider", id = "sl_master", orientation = "vertical", min = 0, max = 100, value = 60, w = 24, h = 110 },
-                                { type = "Label", id = "lbl_master", text = "Master", h = "auto" }
+                                { type = "Label", id = "lbl_master", text = "Master", layoutProps = { height = "auto" } }
                             }
                         }
                     }
                 },
-                { type = "Toggle", id = "toggle_mute", text = "Mute Master Audio", checked = false, h = "auto" }
+                { type = "Toggle", id = "toggle_mute", text = "Mute Master Audio", checked = false, layoutProps = { height = "auto" } }
             }
         }
     }
@@ -617,7 +617,7 @@ function UIBuilder.build(gui, opts)
 
     local presetNames = {}
     for _, p in ipairs(UIBuilder.PRESETS) do presetNames[#presetNames + 1] = p.name end
-    local presetDD = GUI.Dropdown.new({ options = presetNames, selected = 1, w = 120 })
+    local presetDD = GUI.Dropdown.new({ options = presetNames, selected = 1, layoutProps = { width = 120 } })
     presetDD:on("change", function(ev)
         for _, p in ipairs(UIBuilder.PRESETS) do
             if p.name == ev.item then
@@ -633,7 +633,7 @@ function UIBuilder.build(gui, opts)
         end
     end)
 
-    local themeDD = GUI.Dropdown.new({ options = THEMES, selected = curTheme, w = 110 })
+    local themeDD = GUI.Dropdown.new({ options = THEMES, selected = curTheme, layoutProps = { width = 110 } })
     themeDD:on("change", function(ev)
         gui:setTheme(ev.item)
         say("Applied theme: " .. ev.item)
@@ -643,7 +643,7 @@ function UIBuilder.build(gui, opts)
         return GUI.Label.new({ text = text, style = style or { fg = "@textDisabled" } })
     end
 
-    local toolbar = GUI.Toolbar.new({ h = 40, items = {
+    local toolbar = GUI.Toolbar.new({ layoutProps = { height = 40 }, items = {
         { widget = caption("UI Builder", { fg = "@heading" }) },
         { separator = true },
         { id = "edit", text = "Edit Mode", toggle = true, group = "mode", checked = true, shortcut = "Ctrl+P",
@@ -682,20 +682,20 @@ function UIBuilder.build(gui, opts)
     app:add(body)
 
     -- LEFT: PALETTE
-    local palettePanel = GUI.Container.new({ w = 190 })
+    local palettePanel = GUI.Container.new({ layoutProps = { width = 190 } })
     palettePanel:setLayout("flex", { direction = "column", gap = 8, padding = 10 })
-    palettePanel:add(GUI.Label.new({ text = "WIDGET PALETTE", h = "auto", style = { fg = "@heading" } }))
+    palettePanel:add(GUI.Label.new({ text = "WIDGET PALETTE", layoutProps = { height = "auto" }, style = { fg = "@heading" } }))
     palettePanel:add(GUI.Separator.new())
 
     local paletteScroll = palettePanel:add(GUI.Container.new({ transparent = true, overflow = "auto", layoutProps = { grow = 1 } }))
     paletteScroll:setLayout("flex", { direction = "column", gap = 12 })
 
     for _, cat in ipairs(UIBuilder.PALETTE) do
-        local catCol = paletteScroll:add(GUI.Container.new({ transparent = true, h = "auto" }))
+        local catCol = paletteScroll:add(GUI.Container.new({ transparent = true, layoutProps = { height = "auto" } }))
         catCol:setLayout("flex", { direction = "column", gap = 4 })
-        catCol:add(GUI.Label.new({ text = cat.category, h = "auto", style = { fg = "@accent" } }))
+        catCol:add(GUI.Label.new({ text = cat.category, layoutProps = { height = "auto" }, style = { fg = "@accent" } }))
         for _, item in ipairs(cat.items) do
-            local btn = catCol:add(GUI.Button.new({ text = "+ " .. item.label, align = "left", h = 24 }))
+            local btn = catCol:add(GUI.Button.new({ text = "+ " .. item.label, align = "left", layoutProps = { height = 24 } }))
             btn:on("action", function()
                 pushUndo()
                 local _, newId = UIBuilder.addNode(doc, selectedId, item.spec)
@@ -723,7 +723,7 @@ function UIBuilder.build(gui, opts)
     canvasWorkspace:setLayout("flex", { direction = "column", align = "center", justify = "center", padding = 30 })
 
     -- Container holding the live preview
-    local previewHolder = GUI.Container.new({ transparent = true, w = "auto", h = "auto" })
+    local previewHolder = GUI.Container.new({ transparent = true, layoutProps = { width = "auto", height = "auto" } })
     previewHolder:setLayout("flex", { direction = "column", gap = 0 })
     canvasWorkspace:add(previewHolder)
 
@@ -814,7 +814,7 @@ function UIBuilder.build(gui, opts)
     body:add(canvasArea)
 
     -- RIGHT: INSPECTOR & HIERARCHY TABS
-    local rightPanel = GUI.Container.new({ w = 330 })
+    local rightPanel = GUI.Container.new({ layoutProps = { width = 330 } })
     rightPanel:setLayout("flex", { direction = "column", gap = 0 })
 
     local rightTabs = rightPanel:add(GUI.Tabs.new({
@@ -836,7 +836,7 @@ function UIBuilder.build(gui, opts)
     -- Tab 2: Hierarchy (Tree View)
     local hierTab = assert(rightTabs:getContent(2))
     hierTab:setLayout("flex", { direction = "column", gap = 8, padding = 10 })
-    hierTab:add(GUI.Label.new({ text = "COMPONENT TREE", h = "auto", style = { fg = "@heading" } }))
+    hierTab:add(GUI.Label.new({ text = "COMPONENT TREE", layoutProps = { height = "auto" }, style = { fg = "@heading" } }))
     hierTab:add(GUI.Separator.new())
     local treeView = hierTab:add(GUI.Tree.new({ layoutProps = { grow = 1 }, nodes = {} }))
     treeView:on("change", function()
@@ -850,7 +850,7 @@ function UIBuilder.build(gui, opts)
     -- -------------------------------------------------------------------------
     -- Bottom Status Bar
     -- -------------------------------------------------------------------------
-    statusBar = GUI.StatusBar.new({ h = 26, segments = {
+    statusBar = GUI.StatusBar.new({ layoutProps = { height = 26 }, segments = {
         { id = "message", text = "Ready · Edit Mode" },
         { id = "count", text = "0 elements", width = 120, align = "right" },
     } })
@@ -1030,7 +1030,7 @@ function UIBuilder.build(gui, opts)
         luaTab:setLayout("flex", { direction = "column", gap = 8 })
         local luaCode = "-- Generated by love-gui UI Builder\nlocal GUI = require(\"love-gui\")\n\nlocal root, refs = GUI.build(" .. UIBuilder.toLua(doc) .. ")\n"
         local luaEd = luaTab:add(GUI.CodeEditor.new({ language = "lua", text = luaCode, layoutProps = { grow = 1 } }))
-        local copyLuaBtn = luaTab:add(GUI.Button.new({ text = "Copy Lua to Clipboard", h = 28 }))
+        local copyLuaBtn = luaTab:add(GUI.Button.new({ text = "Copy Lua to Clipboard", layoutProps = { height = 28 } }))
         copyLuaBtn:on("action", function()
             if love.system and love.system.setClipboardText then
                 love.system.setClipboardText(luaEd:getText())
@@ -1043,10 +1043,10 @@ function UIBuilder.build(gui, opts)
         jsonTab:setLayout("flex", { direction = "column", gap = 8 })
         local jsonCode = JSON.encode(doc, true)
         local jsonEd = jsonTab:add(GUI.CodeEditor.new({ language = "json", text = jsonCode, layoutProps = { grow = 1 } }))
-        local jsonBtns = jsonTab:add(GUI.Container.new({ transparent = true, h = 28 }))
+        local jsonBtns = jsonTab:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
         jsonBtns:setLayout("flex", { direction = "row", gap = 8 })
 
-        local copyJsonBtn = jsonBtns:add(GUI.Button.new({ text = "Copy JSON", h = 28, layoutProps = { grow = 1 } }))
+        local copyJsonBtn = jsonBtns:add(GUI.Button.new({ text = "Copy JSON", layoutProps = { grow = 1, height = 28 } }))
         copyJsonBtn:on("action", function()
             if love.system and love.system.setClipboardText then
                 love.system.setClipboardText(jsonEd:getText())
@@ -1054,7 +1054,7 @@ function UIBuilder.build(gui, opts)
             say("JSON copied to clipboard!")
         end)
 
-        local applyJsonBtn = jsonBtns:add(GUI.Button.new({ text = "Apply & Import JSON", h = 28, layoutProps = { grow = 1 } }))
+        local applyJsonBtn = jsonBtns:add(GUI.Button.new({ text = "Apply & Import JSON", layoutProps = { grow = 1, height = 28 } }))
         applyJsonBtn:on("action", function()
             local parsed, err = UIBuilder.fromJSON(jsonEd:getText())
             if parsed then
@@ -1071,7 +1071,7 @@ function UIBuilder.build(gui, opts)
             end
         end)
 
-        local closeBtn = win:add(GUI.Button.new({ text = "Close", h = 28 }))
+        local closeBtn = win:add(GUI.Button.new({ text = "Close", layoutProps = { height = 28 } }))
         closeBtn:on("action", function() win:close() end)
     end
 

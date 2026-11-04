@@ -4,7 +4,7 @@
 --       { text = "File", items = { { text = "New", shortcut = "Ctrl+N", action = ... }, ... } },
 --       { text = "View", items = function() return { ... } end },  -- computed on every open
 --   } })
---   bar:setHeight("auto")  -- or add it to a column Flex
+--   bar:setLayoutProps({ height = "auto" })  -- or add it to a column Flex
 --
 -- Clicking a title opens the menu right below it (clicking again closes). With a menu open,
 -- hovering another title switches menus, and Left/Right (with no submenu open)

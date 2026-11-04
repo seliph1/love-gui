@@ -42,8 +42,8 @@ function scenes.flat_widgets(ctx, count)
     for i = 1, count do
         local row = GUI.Container.new({ w = w - 8, h = 22 })
         row:setLayout(GUI.layout.Flex.new({ direction = "row", gap = 4, align = "stretch" }))
-        row:add(GUI.Label.new({ text = "Item " .. i, w = 80 }))
-        row:add(GUI.Button.new({ text = "OK", w = 60 }))
+        row:add(GUI.Label.new({ text = "Item " .. i, layoutProps = { width = 80 } }))
+        row:add(GUI.Button.new({ text = "OK", layoutProps = { width = 60 } }))
         row:add(GUI.Checkbox.new({ text = "marcar", layoutProps = { grow = 1 } }))
         panel:add(row)
     end
@@ -72,7 +72,7 @@ function scenes.deep_nesting(ctx, depth)
         parent:setLayout(GUI.layout.Flex.new({
             direction = i % 2 == 0 and "row" or "column", gap = 2, padding = 2,
         }))
-        parent:add(GUI.Label.new({ text = "level " .. i, h = 14 }))
+        parent:add(GUI.Label.new({ text = "level " .. i, layoutProps = { height = 14 } }))
         local child = GUI.Container.new({ layoutProps = { grow = 1 } })
         parent:add(child)
         parent = child
@@ -126,7 +126,7 @@ function scenes.windows(ctx, count)
         local body = GUI.Container.new({ x = 0, y = 0, w = 260, h = 150 })
         body:setLayout(GUI.layout.Flex.new({ direction = "column", gap = 4, padding = 6 }))
         for j = 1, 5 do
-            body:add(GUI.Button.new({ text = "Button " .. j, h = 22 }))
+            body:add(GUI.Button.new({ text = "Button " .. j, layoutProps = { height = 22 } }))
         end
         win:add(body)
     end

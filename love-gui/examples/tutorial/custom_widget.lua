@@ -46,7 +46,7 @@ return function(gui)
     win:setLayout("flex", { direction = "column", padding = 12, gap = 10 })
 
     local meter = win:add(Meter.new({ value = 0.35, h = 24 }))
-    local label = win:add(GUI.Label.new({ text = "Drag the bar", h = "auto" }))
+    local label = win:add(GUI.Label.new({ text = "Drag the bar", layoutProps = { height = "auto" } }))
     meter:on("change", function(ev) label:setText(string.format("Value: %.2f", ev.value)) end)
 
     return win

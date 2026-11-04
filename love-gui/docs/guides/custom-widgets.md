@@ -39,7 +39,7 @@ end
 
 ## 3. Sizing & Measurement (`measureSelf`)
 
-When placed in a Flex layout with `w = "auto", h = "auto"`, `measureSelf` informs the layout engine of your widget's ideal pixel dimensions:
+When placed in a Flex layout with `layoutProps = { width = "auto", height = "auto" }`, `measureSelf` informs the layout engine of your widget's ideal pixel dimensions:
 
 ```lua
 function RatingBar:measureSelf(availW, availH)

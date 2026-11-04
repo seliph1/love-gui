@@ -162,11 +162,12 @@ end
 -- Dialog
 ---------------------------------------------------------------------------
 
+local AUTO = { height = "auto" }
 local TITLES = { open = "Open", save = "Save as", directory = "Choose folder" }
 local CONFIRM = { open = "Open", save = "Save", directory = "Choose" }
 
 local function row(parent, height)
-    local r = parent:add(Container.new({ transparent = true, h = height or "auto" }))
+    local r = parent:add(Container.new({ transparent = true, layoutProps = { height = height or "auto" } }))
     r:setLayout("flex", { direction = "row", gap = 6, align = "stretch" })
     return r
 end
@@ -191,16 +192,16 @@ function FileDialog.show(gui, opts)
 
     -- Current path
     local pathRow = row(win)
-    local up = pathRow:add(Button.new({ text = "Up", w = 64 }))
+    local up = pathRow:add(Button.new({ text = "Up", layoutProps = { width = 64 } }))
     local pathInput = pathRow:add(TextInput.new({ layoutProps = { grow = 1 } }))
 
     local list = win:add(List.new({ layoutProps = { grow = 1 }, reorderable = false }))
-    local message = win:add(Label.new({ text = "", h = "auto", style = { fg = "@textDisabled" } }))
+    local message = win:add(Label.new({ text = "", layoutProps = AUTO, style = { fg = "@textDisabled" } }))
 
     local nameInput
     if mode ~= "directory" then
         local nameRow = row(win)
-        nameRow:add(Label.new({ text = "Name:", w = 50, h = "auto" }))
+        nameRow:add(Label.new({ text = "Name:", layoutProps = { width = 50, height = "auto" } }))
         nameInput = nameRow:add(TextInput.new({ text = opts.name or "", layoutProps = { grow = 1 } }))
     end
 
@@ -213,8 +214,8 @@ function FileDialog.show(gui, opts)
     else
         bottom:add(Label.new({ text = "", layoutProps = { grow = 1 } }))
     end
-    local cancel = bottom:add(Button.new({ text = "Cancel", w = 90 }))
-    local ok = bottom:add(Button.new({ text = CONFIRM[mode], w = 90 }))
+    local cancel = bottom:add(Button.new({ text = "Cancel", layoutProps = { width = 90 } }))
+    local ok = bottom:add(Button.new({ text = CONFIRM[mode], layoutProps = { width = 90 } }))
 
     local function currentFilter()
         return filters and filters[filterDD and filterDD:getSelected() or 1]

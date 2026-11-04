@@ -140,9 +140,10 @@ container:add(GUI.TextInput.new({
     layoutProps = {
         grow = 1,             -- expands to fill remaining space
         shrink = 1,           -- allows shrinking below natural size
-        alignSelf = "center", -- per-item cross-axis alignment override
-    },
-    h = 28,                   -- size is a property of the element (like CSS), not of layoutProps
+        width = "auto",       -- or explicit number in px
+        height = 28,
+        align = "center",     -- per-item cross-axis alignment override
+    }
 }))
 ```
 
@@ -158,7 +159,7 @@ container:setLayout("grid", {
 })
 
 -- Child placement:
-container:add(GUI.Button.new({ text = "OK", layoutProps = { col = 1, row = 1, colSpan = 2 } }))
+container:add(widget, { column = 1, row = 1, colSpan = 2 })
 ```
 
 ### 3.3 Anchors Layout (`"anchors"`)
@@ -166,10 +167,10 @@ Pins children relative to container edges or center.
 
 ```lua
 container:setLayout("anchors")
-container:add(GUI.Button.new({
-    h = 32,                                                      -- size: on the element (like CSS)
-    layoutProps = { anchors = { left = 10, right = 10, bottom = 10 } }, -- stretches horizontally, pinned to the bottom
-}))
+container:add(widget, {
+    left = 10, right = 10,    -- stretches horizontally with 10px margins
+    bottom = 10, height = 32, -- pinned to bottom
+})
 ```
 
 ### 3.4 Box Model
@@ -528,7 +529,7 @@ function love.load()
     -- Top Container for MenuBar & Toolbar
     local topPanel = gui:add(GUI.Container.new({ x = 0, y = 0, h = 60 }))
     topPanel:setLayout("anchors")
-    topPanel.layoutProps = { anchors = { left = 0, right = 0, top = 0 } }
+    topPanel.layoutProps = { left = 0, right = 0, top = 0, height = 60 }
 
     local menubar = topPanel:add(GUI.MenuBar.new({
         items = {
@@ -585,8 +586,7 @@ function love.load()
             { id = "fps", text = "60 FPS", width = 80 },
         }
     }))
-    status.layoutProps = { anchors = { left = 0, right = 0, bottom = 0 } }
-    status:setHeight(24)
+    status.layoutProps = { left = 0, right = 0, bottom = 0, height = 24 }
 end
 
 function love.update(dt) gui:update(dt) end

@@ -22,9 +22,9 @@ function Separator:create(props)
     el.hittable = false
     el.thickness = el.thickness or 1
     if el.vertical then
-        if el.w == 0 then el:setWidth(el.thickness) end
+        if el.w == 0 then el:setSize(el.thickness, el.h) end
     elseif el.h == 0 then
-        el:setHeight(el.thickness)
+        el:setSize(el.w, el.thickness)
     end
     return el
 end

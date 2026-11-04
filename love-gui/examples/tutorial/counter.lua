@@ -7,11 +7,11 @@ return function(gui)
     win:setLayout("flex", { direction = "column", padding = 12, gap = 10 })
 
     local label = win:add(GUI.Label.new({
-        text = "Clicks: 0", align = "center", h = "auto",
+        text = "Clicks: 0", align = "center", layoutProps = { height = "auto" },
     }))
 
     -- One row with three buttons that share the width equally (grow = 1).
-    local row = win:add(GUI.Container.new({ transparent = true, h = 30 }))
+    local row = win:add(GUI.Container.new({ transparent = true, layoutProps = { height = 30 } }))
     row:setLayout("flex", { direction = "row", gap = 8 })
     local minus = row:add(GUI.Button.new({ text = "-1", layoutProps = { grow = 1 } }))
     local reset = row:add(GUI.Button.new({ text = "Reset", layoutProps = { grow = 1 } }))
