@@ -14,6 +14,7 @@ local base = prefix:gsub("%.core$", "")
 ---@field mx number|nil               # last cursor position
 ---@field my number|nil
 ---@field pressed table<integer, GUI.Element>  # button -> element it was pressed on
+---@field _clicks table<integer, table>        # button -> last press (position, multi-click offset)
 local Input = {}
 Input.__index = Input
 
@@ -25,8 +26,33 @@ function Input.new(ctx)
         hovered = nil,   -- element under the cursor (nil if only the root/nothing)
         captured = nil,  -- element that receives the mouse regardless of position
         pressed = {},    -- button -> element it was pressed on
+        _clicks = {},    -- button -> { x, y, offset, presses } of the last press (multi-click tracking)
         mx = nil, my = nil,
     }, Input)
+end
+
+-- Max distance (px) between two presses for them to count as a double/triple click.
+local MULTI_CLICK_RADIUS = 4
+
+--- LÖVE's `presses` counts consecutive clicks by time only. A press far from the previous one
+--- restarts the sequence at 1 (and later presses of that same run are counted from there).
+---@return integer|nil presses
+function Input:_pressCount(x, y, button, presses)
+    local st = self._clicks[button]
+    if not st then st = { offset = 0 }; self._clicks[button] = st end
+    if presses then
+        if presses <= 1 then
+            st.offset = 0
+        elseif st.x then
+            local dx, dy = x - st.x, y - st.y
+            if dx * dx + dy * dy > MULTI_CLICK_RADIUS * MULTI_CLICK_RADIUS then
+                st.offset = presses - 1
+            end
+        end
+        presses = math.max(1, presses - st.offset)
+    end
+    st.x, st.y, st.presses = x, y, presses
+    return presses
 end
 
 ---------------------------------------------------------------------------
@@ -223,6 +249,7 @@ end
 ---@return boolean consumed
 function Input:mousepressed(x, y, button, istouch, presses)
     self:validate()
+    presses = self:_pressCount(x, y, button, presses)
     self.mx, self.my = x, y
     local h = self:hitTest(x, y)
     self:setHover(h)
@@ -260,6 +287,8 @@ end
 ---@return boolean consumed
 function Input:mousereleased(x, y, button, istouch, presses)
     self:validate()
+    local st = self._clicks[button]
+    if st and st.presses then presses = st.presses end -- same count as the matching press
     self.mx, self.my = x, y
     local h = self:hitTest(x, y)
     self:setHover(h)

@@ -105,6 +105,24 @@ T["clique exige soltar sobre o mesmo elemento"] = function()
     A.eq(clicks, 1)
 end
 
+T["multi-click: a press far from the previous one restarts the count"] = function()
+    local gui, box = setup()
+    local a = box("a", 0, 0, 200, 200)
+    local seen = {}
+    a:on("mousedown", function(ev) seen[#seen + 1] = ev.presses end)
+    local function click(x, y, n)
+        gui:mousepressed(x, y, 1, false, n); gui:mousereleased(x, y, 1, false, n)
+    end
+    click(10, 10, 1)
+    click(100, 100, 2) -- LÖVE says 2 (time only), but it is another spot
+    click(101, 100, 3) -- same spot as the previous one: second click of the new sequence
+    click(101, 100, 4)
+    click(50, 50, 5)
+    click(50, 50, 1)   -- timeout: LÖVE restarts at 1
+    click(50, 50, 2)
+    A.eq(table.concat(seen, ","), "1,1,2,3,1,1,2")
+end
+
 T["elementos cobertos não recebem cliques"] = function()
     local gui, box = setup()
     local under = box("under", 0, 0, 100, 100)

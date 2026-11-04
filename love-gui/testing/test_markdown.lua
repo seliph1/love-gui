@@ -320,6 +320,7 @@ T["markdown widget: mouse drag selects, double click selects a word"] = function
 
     local sel = H.counter(md, "select")
     local lx, ly = md.x + l2.x + l2.toks[1].x + 4, md.y + l2.y + l2.h / 2
+    H.click(ctx, lx, ly, 1)
     H.click(ctx, lx, ly, 2)
     A.eq(md:getSelectedText(), "second")
     A.truthy(sel.n >= 1)
