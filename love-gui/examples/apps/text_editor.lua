@@ -24,8 +24,6 @@ Try:
   • Cut/copy/paste and Ctrl+Z / Ctrl+Y work in the field
 ]]
 
-local AUTO = { width = "auto", height = "auto" }
-local GROW = { grow = 1, height = "auto" }
 
 ---------------------------------------------------------------------------
 -- Text functions (pure, testable)
@@ -199,10 +197,10 @@ function Editor.build(gui, opts)
     end
 
     local function buttonRow(win, buttons)
-        local row = win:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
+        local row = win:add(GUI.Container.new({ transparent = true, h = 28 }))
         row:setLayout("flex", { direction = "row", gap = 6, justify = "end" })
         for _, b in ipairs(buttons) do
-            local btn = row:add(GUI.Button.new({ text = b.text, layoutProps = { width = 90, height = "auto" } }))
+            local btn = row:add(GUI.Button.new({ text = b.text, w = 90, h = "auto" }))
             btn:on("action", b.action)
         end
         return row
@@ -304,7 +302,7 @@ function Editor.build(gui, opts)
     local function showFind(replace)
         findBar.visible = true
         replInput.visible, findBar.replaceRow.visible = replace, replace
-        findBar.replaceRow.layoutProps = { height = replace and "auto" or 0 }
+        findBar.replaceRow:setHeight(replace and "auto" or 0)
         local sel = ta:getSelectedText()
         if sel ~= "" and not sel:find("\n") then findInput:setText(sel, true) end
         app:invalidateLayout()
@@ -382,31 +380,31 @@ function Editor.build(gui, opts)
         return items
     end)
 
-    local menubar = app:add(GUI.MenuBar.new({ menus = menus, layoutProps = { height = "auto" } }))
+    local menubar = app:add(GUI.MenuBar.new({ menus = menus, h = "auto" }))
     for _, m in ipairs(menus) do
         bind("alt+" .. m.mnemonic, function() menubar:openByMnemonic(m.mnemonic) end)
     end
 
     -- Search bar (hidden until Ctrl+F / Ctrl+H)
-    findBar = app:add(GUI.Container.new({ visible = false, layoutProps = { height = "auto" } }))
+    findBar = app:add(GUI.Container.new({ visible = false, h = "auto" }))
     findBar:setLayout("flex", { direction = "column", gap = 4, padding = 6 })
-    local row1 = findBar:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
+    local row1 = findBar:add(GUI.Container.new({ transparent = true, h = 26 }))
     row1:setLayout("flex", { direction = "row", gap = 6, align = "center" })
-    row1:add(GUI.Label.new({ text = "Find", layoutProps = { width = 70, height = "auto" } }))
+    row1:add(GUI.Label.new({ text = "Find", w = 70, h = "auto" }))
     findInput = row1:add(GUI.TextInput.new({ placeholder = "text", layoutProps = { grow = 1 } }))
-    local prev = row1:add(GUI.Button.new({ text = "Previous", layoutProps = { width = 80 } }))
-    local nextB = row1:add(GUI.Button.new({ text = "Next", layoutProps = { width = 80 } }))
-    matchBox = row1:add(GUI.Checkbox.new({ text = "Aa", layoutProps = { width = 50, height = "auto" } }))
-    info = row1:add(GUI.Label.new({ text = "", layoutProps = { width = 150, height = "auto" }, style = { fg = "@textDisabled" } }))
-    local closeB = row1:add(GUI.Button.new({ text = "×", layoutProps = { width = 26 } }))
+    local prev = row1:add(GUI.Button.new({ text = "Previous", w = 80 }))
+    local nextB = row1:add(GUI.Button.new({ text = "Next", w = 80 }))
+    matchBox = row1:add(GUI.Checkbox.new({ text = "Aa", w = 50, h = "auto" }))
+    info = row1:add(GUI.Label.new({ text = "", w = 150, h = "auto", style = { fg = "@textDisabled" } }))
+    local closeB = row1:add(GUI.Button.new({ text = "×", w = 26 }))
 
-    local row2 = findBar:add(GUI.Container.new({ transparent = true, visible = false, layoutProps = { height = 26 } }))
+    local row2 = findBar:add(GUI.Container.new({ transparent = true, visible = false, h = 26 }))
     row2:setLayout("flex", { direction = "row", gap = 6, align = "center" })
     findBar.replaceRow = row2
-    row2:add(GUI.Label.new({ text = "Replace", layoutProps = { width = 70, height = "auto" } }))
+    row2:add(GUI.Label.new({ text = "Replace", w = 70, h = "auto" }))
     replInput = row2:add(GUI.TextInput.new({ placeholder = "with", layoutProps = { grow = 1 } }))
-    local rep1 = row2:add(GUI.Button.new({ text = "Replace", layoutProps = { width = 80 } }))
-    local repAll = row2:add(GUI.Button.new({ text = "All", layoutProps = { width = 80 } }))
+    local rep1 = row2:add(GUI.Button.new({ text = "Replace", w = 80 }))
+    local repAll = row2:add(GUI.Button.new({ text = "All", w = 80 }))
 
     prev:on("action", function() findNext(true) end)
     nextB:on("action", function() findNext() end)
@@ -423,10 +421,10 @@ function Editor.build(gui, opts)
     ta:on("change", function() setDirty(true) end)
 
     -- Status bar
-    local bar = app:add(GUI.Container.new({ layoutProps = { height = 24 } }))
+    local bar = app:add(GUI.Container.new({ h = 24 }))
     bar:setLayout("flex", { direction = "row", gap = 12, padding = { left = 10, top = 3, right = 10, bottom = 3 }, align = "center" })
-    status = bar:add(GUI.Label.new({ text = "", layoutProps = GROW }))
-    local pos = bar:add(GUI.Label.new({ text = "", align = "right", layoutProps = { width = 330, height = "auto" },
+    status = bar:add(GUI.Label.new({ text = "", h = "auto", layoutProps = { grow = 1 } }))
+    local pos = bar:add(GUI.Label.new({ text = "", align = "right", w = 330, h = "auto",
         style = { fg = "@textDisabled" } }))
 
     -- Cursor position and counts (only recomputed when something changed).

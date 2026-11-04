@@ -33,10 +33,8 @@ A flexible box layout engine inspired by CSS Flexbox. Positions children sequent
 | `shrink` | `number` | `1` | Proportional factor to shrink when children overflow available space. |
 | `basis` | `number\|string`| `"auto"` | Initial main-axis size before growing or shrinking. Can be a pixel number or `"auto"`. |
 | `alignSelf` | `string` | `nil` | Overrides the container's `align` for this specific child (`"start"`, `"center"`, `"end"`, `"stretch"`). |
-| `width` | `number\|string`| `nil` | Exact width or `"auto"` (measures content text and padding). |
-| `height` | `number\|string`| `nil` | Exact height or `"auto"` (measures content text and padding). |
-| `minWidth`, `maxWidth` | `number` | `nil` | Min and max bounds constraints on width. |
-| `minHeight`, `maxHeight`| `number` | `nil` | Min and max bounds constraints on height. |
+
+Size (`w`, `h` as a number or `"auto"`, `minW`, `maxW`, `minH`, `maxH`) is written on the element itself, like CSS `width`; not in `layoutProps`. A declared size is not stretched by `align = "stretch"`.
 
 ### Example
 
@@ -45,13 +43,13 @@ local panel = GUI.Container.new({ w = 400, h = 300 })
 panel:setLayout("flex", { direction = "column", gap = 10, padding = 16 })
 
 -- Auto-height label
-panel:add(GUI.Label.new({ text = "Header Title", layoutProps = { height = "auto" } }))
+panel:add(GUI.Label.new({ text = "Header Title", h = "auto" }))
 
 -- Flexible content container that expands to fill remaining space
 local content = panel:add(GUI.Container.new({ layoutProps = { grow = 1 } }))
 
 -- Row of action buttons aligned to the right
-local buttonRow = panel:add(GUI.Container.new({ layoutProps = { height = 32 } }))
+local buttonRow = panel:add(GUI.Container.new({ h = 32 }))
 buttonRow:setLayout("flex", { direction = "row", justify = "end", gap = 8 })
 buttonRow:add(GUI.Button.new({ text = "Cancel", w = 80 }))
 buttonRow:add(GUI.Button.new({ text = "Save", w = 80 }))

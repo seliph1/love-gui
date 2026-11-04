@@ -3,13 +3,13 @@
 -- Engine options: direction "row"|"column", gap, padding, justify
 -- ("start"|"center"|"end"|"between"|"around"), align ("start"|"center"|"end"|"stretch"),
 -- wrap (true|"wrap"), crossGap and alignContent ("start"|"center"|"end"|"stretch", only with wrap).
--- children's layoutProps: grow, shrink (default 1), alignSelf, margin, width/height
--- (number|"auto"), minW/maxW/minH/maxH.
+-- children's layoutProps: grow, shrink (default 1), alignSelf, margin.
+-- The size itself is `w`/`h` + minW/maxW/minH/maxH on the element (like CSS width/min-width), not in layoutProps.
 --
 -- Base size on the main axis = preferred size (el:getPreferredSize()). Free space
 -- is divided by `grow`; if there is not enough space, it shrinks by `shrink` * base, respecting min/max.
 -- On the cross axis, "stretch" (default) only applies if the child does not declare a size on that axis
--- in layoutProps (number or "auto").
+-- (`w`/`h` on the element; number or "auto").
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Layout = require(prefix .. ".base")
 local C = require(prefix .. ".constraints")
@@ -165,8 +165,8 @@ function Flex:placeLine(line, row, mainStart, avail, cstart, csize)
     for _, it in ipairs(line) do
         local lp = it.lp
         local align = lp.alignSelf or self.align or "stretch"
-        local crossProp = pick(row, lp.height, lp.width)
-        local cmin, cmax = pick(row, lp.minH, lp.minW), pick(row, lp.maxH, lp.maxW)
+        local crossProp = pick(row, it.el:declaredHeight(), it.el:declaredWidth())
+        local cmin, cmax = pick(row, it.el.minH, it.el.minW), pick(row, it.el.maxH, it.el.maxW)
         local s = it.cross
         if align == "stretch" and crossProp == nil then
             s = csize - it.cStart - it.cEnd
@@ -197,7 +197,7 @@ local function buildItems(els, row, stretchW, align, out)
         local lp = el.layoutProps or EMPTY
         local ml, mt, mr, mb = Layout.margins(el, lp)
         local oldW
-        if stretchW and stretchW > 0 and lp.width == nil and (lp.alignSelf or align or "stretch") == "stretch" then
+        if stretchW and stretchW > 0 and el:declaredWidth() == nil and (lp.alignSelf or align or "stretch") == "stretch" then
             oldW, el.w = el.w, math.max(stretchW - ml - mr, 0)
         end
         local pw, ph = el:getPreferredSize()
@@ -210,8 +210,8 @@ local function buildItems(els, row, stretchW, align, out)
         it.cross = row and ph or pw
         it.grow = lp.grow or 0
         it.shrink = lp.shrink or 1
-        it.min = math.max(pick(row, lp.minW, lp.minH) or 0, 0)
-        it.max = pick(row, lp.maxW, lp.maxH)
+        it.min = math.max(pick(row, el.minW, el.minH) or 0, 0)
+        it.max = pick(row, el.maxW, el.maxH)
         it.mStart = row and ml or mt
         it.mEnd = row and mr or mb
         it.cStart = row and mt or ml

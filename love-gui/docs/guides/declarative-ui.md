@@ -18,7 +18,7 @@ local root, refs = GUI.build({
         {
             type = "Label",
             text = "Character Name:",
-            layoutProps = { height = "auto" }
+            h = "auto"
         },
         {
             type = "TextInput",
@@ -31,7 +31,7 @@ local root, refs = GUI.build({
             direction = "row",
             justify = "end",
             gap = 8,
-            layoutProps = { height = 32 },
+            h = 32,
             children = {
                 {
                     type = "Button",
@@ -125,7 +125,7 @@ Store your screen definitions in `.json` files:
     {
       "type": "Label",
       "text": "Items:",
-      "layoutProps": { "height": "auto" }
+      "h": "auto"
     },
     {
       "type": "List",
@@ -157,10 +157,10 @@ Define reusable UI templates and instantiate them like native widgets in declara
 GUI.registerComponent("FormField", function(props, build)
     return build({
         type = "Container",
-        layoutProps = { height = "auto" },
+        h = "auto",
         layout = { "flex", direction = "column", gap = 4 },
         children = {
-            { type = "Label", text = props.label, layoutProps = { height = "auto" } },
+            { type = "Label", text = props.label, h = "auto" },
             { type = "TextInput", id = props.inputId, placeholder = props.placeholder, h = 30 }
         }
     })

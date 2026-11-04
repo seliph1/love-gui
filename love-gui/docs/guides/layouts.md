@@ -29,10 +29,21 @@ container:setLayout("flex", {
 | `shrink` | Proportional shrink factor when elements overflow. | `layoutProps = { shrink = 0 }` |
 | `basis` | Initial base size before growing or shrinking (`number` or `"auto"`). | `layoutProps = { basis = 100 }` |
 | `alignSelf` | Overrides the container's `align` for this specific child. | `layoutProps = { alignSelf = "center" }` |
-| `width` | Fixed width in pixels or `"auto"` (measures content). | `layoutProps = { width = "auto" }` |
-| `height` | Fixed height in pixels or `"auto"` (measures content). | `layoutProps = { height = "auto" }` |
 
-### Auto Sizing (`width = "auto"` / `height = "auto"`)
+### Sizing (`w`, `h`, `minW`, `maxW`, `minH`, `maxH`) — like CSS
+
+Size is a property **of the element**, not of its parent, so it is written on the element (same as CSS `width`/`height`/`min-width`...). `layoutProps` only holds what depends on the parent's engine (`grow`, `shrink`, `alignSelf`, `margin`, `col`, `row`, `anchors`...). Putting `width`/`height`/`minW`... in `layoutProps` is an error.
+
+| Written on the element | Meaning | CSS |
+|---|---|---|
+| `w = 120` | Declared width in pixels. On the cross axis it is **not stretched**; on the flex main axis it is the base size (`grow`/`shrink` still apply). | `width: 120px` |
+| `w = "auto"` | Fits the content. Not stretched. | `width: fit-content` |
+| *(nothing)* | Class default / measured size. Stretched on the cross axis (`align = "stretch"`). | `width: auto` |
+| `minW`, `maxW`, `minH`, `maxH` | Limits (the minimum wins). | `min-width`... |
+
+To change a size later use `el:setWidth(v)`, `el:setHeight(v)` or `el:setSize(w, h)` (`nil` returns to "not declared"); do not assign `el.w` directly, because the layout overwrites it with the computed size.
+
+### Auto Sizing (`w = "auto"` / `h = "auto"`)
 
 Widgets containing text (such as `GUI.Label` or `GUI.Button`) or children with dynamic dimensions use `"auto"` sizing to measure their actual content:
 
@@ -41,7 +52,7 @@ Widgets containing text (such as `GUI.Label` or `GUI.Button`) or children with d
 panel:add(GUI.Label.new({
     text = "This label automatically computes its required height.",
     wrap = true,
-    layoutProps = { height = "auto" }
+    h = "auto"
 }))
 ```
 
@@ -152,9 +163,9 @@ local app = GUI.Container.new({ w = 800, h = 600 })
 app:setLayout("flex", { direction = "column" })
 
 -- Top Header
-local header = app:add(GUI.Container.new({ layoutProps = { height = 40 } }))
+local header = app:add(GUI.Container.new({ h = 40 }))
 header:setLayout("flex", { direction = "row", align = "center", padding = 8 })
-header:add(GUI.Label.new({ text = "My Application", layoutProps = { width = "auto" } }))
+header:add(GUI.Label.new({ text = "My Application", w = "auto" }))
 
 -- Middle Content Area (grows to fill all available space)
 local content = app:add(GUI.Container.new({
@@ -163,7 +174,7 @@ local content = app:add(GUI.Container.new({
 }))
 
 -- Bottom Status Bar
-local footer = app:add(GUI.StatusBar.new({ layoutProps = { height = 24 } }))
+local footer = app:add(GUI.StatusBar.new({ h = 24 }))
 ```
 
 ### Pattern B: Sidebar + Main Content
@@ -173,7 +184,7 @@ local mainView = GUI.Container.new({ w = 800, h = 500 })
 mainView:setLayout("flex", { direction = "row" })
 
 -- Left Sidebar (fixed 200px width)
-local sidebar = mainView:add(GUI.Container.new({ layoutProps = { width = 200 } }))
+local sidebar = mainView:add(GUI.Container.new({ w = 200 }))
 
 -- Right Main Area (expands with grow = 1)
 local workspace = mainView:add(GUI.Container.new({ layoutProps = { grow = 1 } }))

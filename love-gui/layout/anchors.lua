@@ -37,7 +37,7 @@ function Anchors:apply(container)
             if ar and not al then x = cw - ar - w end
             if ab and not at then y = ch - ab - h end
             Layout.place(el, pl + x, pt + y, w, h)
-        elseif el.layoutProps then
+        elseif el:requestsLayoutSize() then
             el:_setBounds(el.x, el.y, pw, ph)
         end
     end

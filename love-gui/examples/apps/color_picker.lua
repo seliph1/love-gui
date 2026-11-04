@@ -38,7 +38,6 @@ local function clamp01(x) return math.min(math.max(x, 0), 1) end
 -- Application
 ---------------------------------------------------------------------------
 
-local AUTO = { width = "auto", height = "auto" }
 
 ---@param gui GUI.Context
 ---@param opts? { window?: table|boolean }  # `window`: window props
@@ -70,11 +69,11 @@ function Picker.build(gui, opts)
     local left = app:add(GUI.Container.new({ transparent = true, layoutProps = { grow = 3 } }))
     left:setLayout("flex", { direction = "column", gap = 10 })
     ui.plane = left:add(SVPlane.new({ layoutProps = { grow = 1 } }))
-    ui.hue = left:add(Bar.new({ layoutProps = { height = 22 } }))
-    ui.alpha = left:add(Bar.new({ kind = "alpha", layoutProps = { height = 22 } }))
+    ui.hue = left:add(Bar.new({ h = 22 }))
+    ui.alpha = left:add(Bar.new({ kind = "alpha", h = 22 }))
 
     -- New × previous comparison
-    local cmp = left:add(GUI.Container.new({ transparent = true, layoutProps = { height = 44 } }))
+    local cmp = left:add(GUI.Container.new({ transparent = true, h = 44 }))
     cmp:setLayout("flex", { direction = "row", gap = 0, align = "stretch" })
     ui.newSwatch = cmp:add(Swatch.new({ layoutProps = { grow = 1 } }))
     ui.oldSwatch = cmp:add(Swatch.new({ layoutProps = { grow = 1 } }))
@@ -90,11 +89,11 @@ function Picker.build(gui, opts)
     -- Sliders with label and value
     local sliders = {}
     local function sliderRow(key, label, max, fmt, apply)
-        local row = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 20 } }))
+        local row = right:add(GUI.Container.new({ transparent = true, h = 20 }))
         row:setLayout("flex", { direction = "row", gap = 6, align = "center" })
-        row:add(GUI.Label.new({ text = label, layoutProps = { width = 18, height = "auto" } }))
-        local sl = row:add(GUI.Slider.new({ min = 0, max = max, step = 1, layoutProps = { grow = 1, height = "auto" } }))
-        local val = row:add(GUI.Label.new({ text = "0", align = "right", layoutProps = { width = 40, height = "auto" } }))
+        row:add(GUI.Label.new({ text = label, w = 18, h = "auto" }))
+        local sl = row:add(GUI.Slider.new({ min = 0, max = max, step = 1, h = "auto", layoutProps = { grow = 1 } }))
+        local val = row:add(GUI.Label.new({ text = "0", align = "right", w = 40, h = "auto" }))
         sl:on("change", function(ev) if not updating then apply(ev.value) end end)
         sliders[key] = { slider = sl, label = val, fmt = fmt }
     end
@@ -117,9 +116,9 @@ function Picker.build(gui, opts)
     sliderRow("a", "A", 100, "%d%%", function(x) ui.set(c.h, c.s, c.v, x / 100) end)
 
     -- Hexadecimal
-    local hexRow = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
+    local hexRow = right:add(GUI.Container.new({ transparent = true, h = 26 }))
     hexRow:setLayout("flex", { direction = "row", gap = 6, align = "center" })
-    hexRow:add(GUI.Label.new({ text = "Hex", layoutProps = { width = 30, height = "auto" } }))
+    hexRow:add(GUI.Label.new({ text = "Hex", w = 30, h = "auto" }))
     ui.hex = hexRow:add(GUI.TextInput.new({ maxLength = 9, layoutProps = { grow = 1 } }))
     local function applyHex()
         local r, g, b, a = Picker.parseHex(ui.hex:getText())
@@ -134,11 +133,11 @@ function Picker.build(gui, opts)
     -- Copyable formats
     ui.formats = {}
     local function formatRow(label, build)
-        local row = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 24 } }))
+        local row = right:add(GUI.Container.new({ transparent = true, h = 24 }))
         row:setLayout("flex", { direction = "row", gap = 6, align = "center" })
-        row:add(GUI.Label.new({ text = label, layoutProps = { width = 44, height = "auto" } }))
+        row:add(GUI.Label.new({ text = label, w = 44, h = "auto" }))
         local field = row:add(GUI.TextInput.new({ readOnly = true, layoutProps = { grow = 1 } }))
-        local copy = row:add(GUI.Button.new({ text = "Copy", layoutProps = { width = 64 } }))
+        local copy = row:add(GUI.Button.new({ text = "Copy", w = 64 }))
         copy:on("action", function()
             love.system.setClipboardText(field:getText())
             say("Copied: " .. field:getText())
@@ -160,31 +159,31 @@ function Picker.build(gui, opts)
     end)
 
     -- Contrast
-    ui.contrast = right:add(GUI.Label.new({ text = "", wrap = true, markup = true, layoutProps = { height = "auto" } }))
+    ui.contrast = right:add(GUI.Label.new({ text = "", wrap = true, markup = true, h = "auto" }))
 
     -- Harmonies
-    local harmRow = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
+    local harmRow = right:add(GUI.Container.new({ transparent = true, h = 26 }))
     harmRow:setLayout("flex", { direction = "row", gap = 6, align = "center" })
-    harmRow:add(GUI.Label.new({ text = "Harmony", layoutProps = { width = 64, height = "auto" } }))
+    harmRow:add(GUI.Label.new({ text = "Harmony", w = 64, h = "auto" }))
     local opts = {}
     for i, hm in ipairs(Picker.harmonies) do opts[i] = hm.name end
     ui.harmony = harmRow:add(GUI.Dropdown.new({ options = opts, selected = 1, layoutProps = { grow = 1 } }))
     ui.harmony:on("change", function() ui.refresh() end)
-    ui.harmonyBox = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 30 } }))
+    ui.harmonyBox = right:add(GUI.Container.new({ transparent = true, h = 30 }))
     ui.harmonyBox:setLayout("flex", { direction = "row", gap = 4, align = "stretch" })
 
     -- Palette
-    local palHead = right:add(GUI.Container.new({ transparent = true, layoutProps = { height = 26 } }))
+    local palHead = right:add(GUI.Container.new({ transparent = true, h = 26 }))
     palHead:setLayout("flex", { direction = "row", gap = 6, align = "stretch" })
-    palHead:add(GUI.Label.new({ text = "Palette", layoutProps = { grow = 1, height = "auto" } }))
-    local add = palHead:add(GUI.Button.new({ text = "+ Save", layoutProps = { width = 90 } }))
-    local clear = palHead:add(GUI.Button.new({ text = "Clear", layoutProps = { width = 70 } }))
+    palHead:add(GUI.Label.new({ text = "Palette", h = "auto", layoutProps = { grow = 1 } }))
+    local add = palHead:add(GUI.Button.new({ text = "+ Save", w = 90 }))
+    local clear = palHead:add(GUI.Button.new({ text = "Clear", w = 70 }))
     ui.palette = right:add(GUI.Container.new({ transparent = true, layoutProps = { grow = 1 } }))
     ui.palette:setLayout("flex", { direction = "row", wrap = true, gap = 4, crossGap = 4, align = "start" })
     ui.saved = {}
 
     local function paletteSwatch(color)
-        local sw = Swatch.new({ color = color, w = 28, h = 28, layoutProps = { width = 28, height = 28 } })
+        local sw = Swatch.new({ color = color, w = 28, h = 28 })
         sw:on("action", function(ev)
                 local h, s, v = Picker.rgbToHsv(ev.color[1], ev.color[2], ev.color[3])
             ui.set(h, s, v, ev.color[4])

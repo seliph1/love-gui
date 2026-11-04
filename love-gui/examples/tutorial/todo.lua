@@ -5,10 +5,10 @@ return function(gui)
     win:setLayout("flex", { direction = "column", padding = 10, gap = 8 })
 
     -- Top row: text field + button.
-    local top = win:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
+    local top = win:add(GUI.Container.new({ transparent = true, h = 28 }))
     top:setLayout("flex", { direction = "row", gap = 6 })
     local input = top:add(GUI.TextInput.new({ placeholder = "New task...", layoutProps = { grow = 1 } }))
-    local add = top:add(GUI.Button.new({ text = "Add", layoutProps = { width = 90 } }))
+    local add = top:add(GUI.Button.new({ text = "Add", w = 90 }))
 
     -- Each item is a table; `getText` says how to display it.
     local list = win:add(GUI.List.new({
@@ -17,10 +17,10 @@ return function(gui)
         getText = function(item) return (item.done and "[x] " or "[ ] ") .. item.text end,
     }))
 
-    local bottom = win:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
+    local bottom = win:add(GUI.Container.new({ transparent = true, h = 28 }))
     bottom:setLayout("flex", { direction = "row", gap = 6, align = "center" })
     local counter = bottom:add(GUI.Label.new({ text = "", layoutProps = { grow = 1 } }))
-    local remove = bottom:add(GUI.Button.new({ text = "Remove", layoutProps = { width = 80 } }))
+    local remove = bottom:add(GUI.Button.new({ text = "Remove", w = 80 }))
 
     local function refresh()
         local pending = 0

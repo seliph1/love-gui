@@ -75,7 +75,7 @@ function love.load()
     })
     win:setLayout("flex", { direction = "column", gap = 10, padding = 14 })
 
-    win:add(GUI.Label.new({ text = "Hello from love-gui!", layoutProps = { height = "auto" } }))
+    win:add(GUI.Label.new({ text = "Hello from love-gui!", h = "auto" }))
     
     local btn = win:add(GUI.Button.new({ text = "Click Me", icon = "accept", h = 32 }))
     btn:on("action", function()
@@ -98,7 +98,7 @@ function love.load()
 
     local win = gui:createWindow({ title = "Game HUD", x = 20, y = 20, w = 240, h = 120 })
     win:setLayout("flex", { direction = "column", padding = 10, gap = 6 })
-    win:add(GUI.Label.new({ text = "Score: 100", layoutProps = { height = "auto" } }))
+    win:add(GUI.Label.new({ text = "Score: 100", h = "auto" }))
 end
 
 function love.update(dt)
@@ -154,6 +154,6 @@ end
 ## Key Development Tips
 
 1. **Always enable `love.keyboard.setKeyRepeat(true)`**: Without this in `love.load()`, Backspace, Delete, and arrow keys will not repeat when held down in text fields.
-2. **Auto Sizing**: When placing a `GUI.Label` inside a Flex layout, always specify `layoutProps = { height = "auto" }` so the label automatically measures its font text height.
+2. **Auto Sizing**: When placing a `GUI.Label` inside a Flex layout, always specify `h = "auto"` so the label automatically measures its font text height.
 3. **Debug Mode**: Press `F12` (or call `gui:setDebug(true)`) to inspect bounding boxes, hit testing, dirty regions, and draw stats in real time.
 

@@ -47,12 +47,6 @@
 
 ---Options of a child for the parent's layout engine (`el.layoutProps`). See `docs/layouts.md`.
 ---@class GUI.LayoutProps
----@field width? number|"auto"           # preferred size; "auto" = content size
----@field height? number|"auto"
----@field minW? number
----@field maxW? number
----@field minH? number
----@field maxH? number
 ---@field margin? GUI.Insets             # Flex/Grid/Anchors (`el.margin` takes precedence)
 ---@field grow? number                   # Flex: fraction of the free space
 ---@field shrink? number                 # Flex: default 1

@@ -1,7 +1,7 @@
 -- StatusBar: a row of text segments at the bottom of a window or screen. The first segment is the message area
 -- (it takes the free space); the others are usually counters or states with their own width.
 --
---   local bar = GUI.StatusBar.new({ layoutProps = { height = 24 }, segments = {
+--   local bar = GUI.StatusBar.new({ h = 24, segments = {
 --       { id = "message", text = "Ready" },                         -- the first one grows by default
 --       { id = "count", text = "12 elements", width = 110, align = "right" },
 --       { id = "mode", text = "Edit", clickable = true, tooltip = "Click to switch" },
@@ -118,12 +118,13 @@ end
 function StatusBar:addSegment(spec, index)
     local grow = spec.grow
     if grow == nil and #self._list == 0 and spec.width == nil then grow = true end
-    local lp = { height = "auto" }
-    if spec.width then lp.width = spec.width elseif not grow then lp.width = "auto" end
-    if grow then lp.grow = grow == true and 1 or grow end
+    local lp
+    if grow then lp = { grow = grow == true and 1 or grow } end
+    local w = spec.width
+    if not w and not grow then w = "auto" end
     local seg = Segment.new({ id = spec.id, text = spec.text or "", icon = spec.icon, align = spec.align,
         clickable = spec.clickable, minWidth = spec.minWidth, hittable = spec.clickable == true or spec.tooltip ~= nil,
-        divider = #self._list > 0, layoutProps = lp })
+        divider = #self._list > 0, w = w, h = "auto", layoutProps = lp })
     if spec.tooltip then Tooltip.attach(seg, spec.tooltip) end
     table.insert(self._list, index or (#self._list + 1), seg)
     if spec.id then self._byId[spec.id] = seg end

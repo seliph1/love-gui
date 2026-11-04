@@ -10,9 +10,9 @@ return function(gui)
     local win = gui:createWindow({ title = "Notepad", x = 30, y = 30, w = 520, h = 360, minW = 320, minH = 200 })
     win:setLayout("flex", { direction = "column" })
 
-    local menubar = win:add(GUI.MenuBar.new({ layoutProps = { height = "auto" } }))
+    local menubar = win:add(GUI.MenuBar.new({ h = "auto" }))
     local area = win:add(GUI.TextArea.new({ layoutProps = { grow = 1 } }))
-    local status = win:add(GUI.Label.new({ margin = 4, layoutProps = { height = "auto" } }))
+    local status = win:add(GUI.Label.new({ margin = 4, h = "auto" }))
 
     local function updateStatus()
         local text = area:getText()
@@ -32,12 +32,12 @@ return function(gui)
             x = math.floor((gui.root.w - w) / 2), y = math.floor((gui.root.h - h) / 2), w = w, h = h,
         })
         dlg:setLayout("flex", { direction = "column", padding = 12, gap = 12 })
-        dlg:add(GUI.Label.new({ text = message, wrap = true, layoutProps = { height = "auto" } }))
+        dlg:add(GUI.Label.new({ text = message, wrap = true, h = "auto" }))
 
-        local row = dlg:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
+        local row = dlg:add(GUI.Container.new({ transparent = true, h = 28 }))
         row:setLayout("flex", { direction = "row", gap = 8, justify = "end" })
-        local no = row:add(GUI.Button.new({ text = "No", layoutProps = { width = 80 } }))
-        local yes = row:add(GUI.Button.new({ text = "Yes", layoutProps = { width = 80 } }))
+        local no = row:add(GUI.Button.new({ text = "No", w = 80 }))
+        local yes = row:add(GUI.Button.new({ text = "Yes", w = 80 }))
         yes:on("action", function() dlg:close(); onYes() end)
         no:on("action", function() dlg:close() end)
         dlg:on("outsideclick", function() dlg:close() end) -- click on the dark veil

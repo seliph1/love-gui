@@ -8,13 +8,11 @@ local Stats = require("love-gui.render.stats")
 
 local Showcase = {}
 
-local AUTO = { height = "auto" }
-
 -- Title in the theme's accent color (readable in any theme).
 local function heading(text, size, props)
     props = props or {}
     props.text = text
-    props.layoutProps = props.layoutProps or AUTO
+    if props.h == nil then props.h = "auto" end
     props.style = { fg = "@heading", fontSize = size }
     return GUI.Label.new(props)
 end
@@ -67,24 +65,24 @@ end
 
 -- Transparent horizontal row (children with their own height, vertically centered).
 local function row(parent, gap)
-    local r = GUI.Container.new({ transparent = true, layoutProps = AUTO })
+    local r = GUI.Container.new({ transparent = true, h = "auto" })
     r:setLayout("flex", { direction = "row", gap = gap or 8, align = "center" })
     parent:add(r)
     return r
 end
 
 local function autoW(props)
-    props.layoutProps = { width = "auto", height = "auto" }
+    props.w, props.h = "auto", "auto"
     return props
 end
 
 -- Card: panel with a title, short description and a column body.
 local function card(parent, title, hint)
-    local c = GUI.Container.new({ layoutProps = AUTO })
+    local c = GUI.Container.new({ h = "auto" })
     c:setLayout("flex", { direction = "column", gap = 8, padding = 12 })
     c:add(heading(title))
     if hint then
-        c:add(GUI.Label.new({ text = hint, wrap = true, layoutProps = AUTO, style = { fg = "@textDisabled" } }))
+        c:add(GUI.Label.new({ text = hint, wrap = true, h = "auto", style = { fg = "@textDisabled" } }))
     end
     c:add(GUI.Separator.new())
     parent:add(c)
@@ -96,7 +94,7 @@ local function page(title, subtitle)
     local p = GUI.Container.new({ transparent = true, overflow = "auto", layoutProps = { grow = 1 }, visible = false })
     p:setLayout("flex", { direction = "column", gap = 12, padding = 14 })
     p:add(heading(title, 20))
-    p:add(GUI.Label.new({ text = subtitle, wrap = true, layoutProps = AUTO }))
+    p:add(GUI.Label.new({ text = subtitle, wrap = true, h = "auto" }))
     return p
 end
 
@@ -114,22 +112,22 @@ function Showcase.build(gui)
     local function say(text) if status then status:setText(text) end end
 
     -- Top bar -----------------------------------------------------------------------------
-    local top = GUI.Container.new({ layoutProps = { height = 40 } })
+    local top = GUI.Container.new({ h = 40 })
     top:setLayout("flex", { direction = "row", gap = 8, padding = { left = 12, top = 6, right = 12, bottom = 6 }, align = "center" })
-    top:add(heading("love-gui", nil, { layoutProps = { width = "auto", height = "auto" } }))
-    top:add(GUI.Label.new({ text = "widget gallery", layoutProps = { grow = 1, height = "auto" },
+    top:add(heading("love-gui", nil, { w = "auto", h = "auto" }))
+    top:add(GUI.Label.new({ text = "widget gallery", h = "auto", layoutProps = { grow = 1 },
         style = { fg = "@textDisabled" } }))
     local win = love.window
     if win and win.getVSync and win.setVSync then
         local vs = top:add(GUI.Checkbox.new({ text = "VSync", checked = win.getVSync() ~= 0,
-            layoutProps = { width = "auto", height = "auto" } }))
+            w = "auto", h = "auto" }))
         vs:on("change", function(ev)
             win.setVSync(ev.value and 1 or 0)
             say("VSync: " .. (ev.value and "on" or "off"))
         end)
     end
-    top:add(GUI.Label.new({ text = "Theme", layoutProps = { width = "auto", height = "auto" } }))
-    local themeDD = top:add(GUI.Dropdown.new({ options = THEMES, selected = current, layoutProps = { width = 120, height = "auto" } }))
+    top:add(GUI.Label.new({ text = "Theme", w = "auto", h = "auto" }))
+    local themeDD = top:add(GUI.Dropdown.new({ options = THEMES, selected = current, w = 120, h = "auto" }))
     themeDD:on("change", function(ev) gui:setTheme(ev.item); say("Theme:" .. ev.item) end)
     app:add(top)
 
@@ -139,7 +137,7 @@ function Showcase.build(gui)
     app:add(body)
 
     local pages, names = {}, {}
-    local nav = GUI.List.new({ layoutProps = { width = 180 } })
+    local nav = GUI.List.new({ w = 180 })
     body:add(nav)
     local stage = GUI.Container.new({ transparent = true, layoutProps = { grow = 1 } })
     stage:setLayout("flex", { direction = "row" })
@@ -191,10 +189,10 @@ function Showcase.build(gui)
         for i, d in ipairs(DOCS) do docIndex[d[2]] = i; labels[i] = d[1] end
 
         local d = card(p, "Documentation", "Every guide in the repository, rendered with GUI.Markdown. Links between documents open here; drag to select, Ctrl+C to copy.")
-        local reader = GUI.Container.new({ transparent = true, layoutProps = { height = 520 } })
+        local reader = GUI.Container.new({ transparent = true, h = 520 })
         reader:setLayout("flex", { direction = "row", gap = 8 })
         d:add(reader)
-        local docNav = reader:add(GUI.List.new({ layoutProps = { width = 170 } }))
+        local docNav = reader:add(GUI.List.new({ w = 170 }))
         local view = reader:add(GUI.Markdown.new({ layoutProps = { grow = 1 } }))
         docNav:setItems(labels)
 
@@ -264,7 +262,7 @@ function Showcase.build(gui)
             image = logo,
             text = "LÖVE2D: Button",
             padding = 6,
-            layoutProps = {width="auto", height=100}
+            w = "auto", h = 100
         }))
         ib1:on("action", function() say("ImageButton: Clicked") end)
 
@@ -272,7 +270,7 @@ function Showcase.build(gui)
             image = logo,
             text = "LÖVE2D: Button with tint",
             padding = 6,
-            layoutProps = {width="auto", height=100},
+            w = "auto", h = 100,
             tints = {
                 normal = { 0.6, 0.6, 0.6, 1 },
                 hover = {1, 1, 1, 1}
@@ -285,7 +283,7 @@ function Showcase.build(gui)
             image = logo,
             text = "LOVE2D: Disabled",
             enabled = false, padding = 6,
-            layoutProps = {width="auto", height=100},
+            w = "auto", h = 100,
         }))
 
         c = card(p, "Checkbox and Toggle", "\"change\" event with ev.value.")
@@ -353,10 +351,10 @@ function Showcase.build(gui)
         end)
 
         c:add(GUI.Separator.new())
-        c:add(GUI.Label.new({ text = "Interactive Spawner (spawn badges in real time, click '×' to dismiss):", layoutProps = AUTO, style = { fg = "@textDisabled" } }))
+        c:add(GUI.Label.new({ text = "Interactive Spawner (spawn badges in real time, click '×' to dismiss):", h = "auto", style = { fg = "@textDisabled" } }))
 
         -- Tag Container (dynamic badges, wraps lines)
-        local tagBox = GUI.Container.new({ transparent = true, layoutProps = AUTO })
+        local tagBox = GUI.Container.new({ transparent = true, h = "auto" })
         tagBox:setLayout("flex", { direction = "row", wrap = true, gap = 6, crossGap = 6 })
         c:add(tagBox)
 
@@ -380,7 +378,7 @@ function Showcase.build(gui)
 
         local function spawnBadge(props)
             props.closable = true
-            props.layoutProps = { width = "auto", height = "auto" }
+            props.w, props.h = "auto", "auto"
             local b = GUI.Badge.new(props)
             b:on("close", function()
                 say("Dismissed badge: " .. (b.text or "badge"))
@@ -400,7 +398,7 @@ function Showcase.build(gui)
 
         -- Controls row
         local rControls = row(c, 8)
-        local tagInput = rControls:add(GUI.TextInput.new({ placeholder = "Custom badge text...", layoutProps = { width = 180, height = "auto" } }))
+        local tagInput = rControls:add(GUI.TextInput.new({ placeholder = "Custom badge text...", w = 180, h = "auto" }))
         local btnAddTag = rControls:add(GUI.Button.new(autoW({ text = "Add" })))
         local btnSpawn = rControls:add(GUI.Button.new(autoW({ text = "Spawn Random" , icon= "dice"})))
         local btnClear = rControls:add(GUI.Button.new(autoW({ text = "Clear All" })))
@@ -443,16 +441,16 @@ function Showcase.build(gui)
         local p = page("Inputs", "Text, numbers and continuous values.")
 
         local c = card(p, "TextInput", "Cursor, mouse/keyboard selection, Ctrl+C/X/V/Z/Y. Enter fires \"submit\".")
-        local echo = GUI.Label.new({ text = "Type and press Enter", layoutProps = AUTO, style = { fg = "@textDisabled" } })
-        local name = c:add(GUI.TextInput.new({ placeholder = "Name", layoutProps = AUTO }))
+        local echo = GUI.Label.new({ text = "Type and press Enter", h = "auto", style = { fg = "@textDisabled" } })
+        local name = c:add(GUI.TextInput.new({ placeholder = "Name", h = "auto" }))
         name:on("submit", function() echo:setText("Submitted:" .. name:getText()); say("Submit: " .. name:getText()) end)
-        c:add(GUI.TextInput.new({ placeholder = "Password", password = true, layoutProps = AUTO }))
-        c:add(GUI.TextInput.new({ text = "Read only", readOnly = true, layoutProps = AUTO }))
-        c:add(GUI.TextInput.new({ placeholder = "Maximum 8 characters", maxLength = 8, layoutProps = AUTO }))
+        c:add(GUI.TextInput.new({ placeholder = "Password", password = true, h = "auto" }))
+        c:add(GUI.TextInput.new({ text = "Read only", readOnly = true, h = "auto" }))
+        c:add(GUI.TextInput.new({ placeholder = "Maximum 8 characters", maxLength = 8, h = "auto" }))
         c:add(echo)
 
         c = card(p, "TextArea", "Multiline with automatic wrapping and scrolling.")
-        local ta = c:add(GUI.TextArea.new({ rows = 5, placeholder = "Notes...", layoutProps = AUTO }))
+        local ta = c:add(GUI.TextArea.new({ rows = 5, placeholder = "Notes...", h = "auto" }))
         ta:setText("First line\nSecond line with text long enough to force automatic wrapping inside the area.\nThird line")
 
         c = card(p, "CodeEditor", "Syntax highlighting (Lua, JavaScript, JSON, XML/HTML, BBCode), line numbers, Tab/Shift+Tab, Enter with indentation and Ctrl+/ to comment.")
@@ -465,8 +463,8 @@ function Showcase.build(gui)
             Markdown = { "markdown", "# Main Title\n## Subtitle\nText with **bold**, *italic*, ~~strikethrough~~ and `inline code`.\n> A blockquote example.- Unordered item- [x] Completed task- [ ] Pending task\n1. First item\n2. Second item\n[Example link](https://example.com)\n![Example image](https://example.com/image.png)\n<!-- HTML comment -->" },
         }
         local ORDER = { "Lua", "JavaScript", "JSON", "XML", "BBCode", "Markdown" }
-        local code = GUI.CodeEditor.new({ language = "lua", rows = 10, layoutProps = AUTO })
-        local langDD = c:add(GUI.Dropdown.new({ options = ORDER, selected = 1, layoutProps = { width = 140, height = "auto" } }))
+        local code = GUI.CodeEditor.new({ language = "lua", rows = 10, h = "auto" })
+        local langDD = c:add(GUI.Dropdown.new({ options = ORDER, selected = 1, w = 140, h = "auto" }))
         c:add(code)
         code:setText(SAMPLES.Lua[2], true)
         langDD:on("change", function(ev)
@@ -479,18 +477,18 @@ function Showcase.build(gui)
         c = card(p, "SpinBox and Slider", "Numeric values with limits and step, in horizontal or vertical orientation.")
         local r = row(c, 12)
         r:add(GUI.Label.new(autoW({ text = "Integer" })))
-        r:add(GUI.SpinBox.new({ value = 10, min = 0, max = 50, step = 1, layoutProps = { width = 110, height = "auto" } }))
+        r:add(GUI.SpinBox.new({ value = 10, min = 0, max = 50, step = 1, w = 110, h = "auto" }))
         r:add(GUI.Label.new(autoW({ text = "Decimal" })))
-        r:add(GUI.SpinBox.new({ value = 1.5, min = 0, max = 5, step = 0.25, layoutProps = { width = 110, height = "auto" } }))
-        local bar = GUI.ProgressBar.new({ max = 100, value = 40, lerp = true, layoutProps = AUTO })
-        local sl = c:add(GUI.Slider.new({ min = 0, max = 100, step = 1, value = 40, layoutProps = AUTO }))
+        r:add(GUI.SpinBox.new({ value = 1.5, min = 0, max = 5, step = 0.25, w = 110, h = "auto" }))
+        local bar = GUI.ProgressBar.new({ max = 100, value = 40, lerp = true, h = "auto" })
+        local sl = c:add(GUI.Slider.new({ min = 0, max = 100, step = 1, value = 40, h = "auto" }))
         sl:on("change", function(ev) bar:setValue(ev.value); say("Slider: " .. math.floor(ev.value)) end)
-        c:add(GUI.Label.new({ text = "ProgressBar follows the slider (smoothed)", layoutProps = AUTO,
+        c:add(GUI.Label.new({ text = "ProgressBar follows the slider (smoothed)", h = "auto",
             style = { fg = "@textDisabled" } }))
         c:add(bar)
-        c:add(GUI.Slider.new({ min = 0, max = 100, value = 70, enabled = false, layoutProps = AUTO }))
+        c:add(GUI.Slider.new({ min = 0, max = 100, value = 70, enabled = false, h = "auto" }))
 
-        c:add(GUI.Label.new({ text = "Vertical sliders (equalizer / mixer channels):", layoutProps = AUTO,
+        c:add(GUI.Label.new({ text = "Vertical sliders (equalizer / mixer channels):", h = "auto",
             style = { fg = "@textDisabled" } }))
         local eqRow = row(c, 16)
         local eqChannels = {
@@ -501,26 +499,26 @@ function Showcase.build(gui)
             { name = "Master", val = 75, disabled = true },
         }
         for _, ch in ipairs(eqChannels) do
-            local col = GUI.Container.new({ transparent = true, layoutProps = { width = "auto", height = "auto" } })
+            local col = GUI.Container.new({ transparent = true, w = "auto", h = "auto" })
             col:setLayout("flex", { direction = "column", gap = 6, align = "center" })
-            local channelRow = col:add(GUI.Container.new({ transparent = true, layoutProps = { width = "auto", height = "auto" } }))
+            local channelRow = col:add(GUI.Container.new({ transparent = true, w = "auto", h = "auto" }))
             channelRow:setLayout("flex", { direction = "row", gap = 4, align = "center" })
             local vsl = channelRow:add(GUI.Slider.new({
                 orientation = "vertical",
                 min = 0, max = 100, step = 1,
                 value = ch.val,
                 enabled = not ch.disabled,
-                layoutProps = { width = 24, height = 110 }
+                w = 24, h = 110
             }))
             local vbar = channelRow:add(GUI.ProgressBar.new({
                 orientation = "vertical",
                 min = 0, max = 100,
                 value = ch.val,
                 lerp = true,
-                layoutProps = { width = 14, height = 110 }
+                w = 14, h = 110
             }))
-            local lblVal = col:add(GUI.Label.new({ text = tostring(ch.val), align = "center", layoutProps = { width = 42, height = "auto" } }))
-            local lblName = col:add(GUI.Label.new({ text = ch.name, layoutProps = { width = "auto", height = "auto" }, style = { fg = "@textDisabled" } }))
+            local lblVal = col:add(GUI.Label.new({ text = tostring(ch.val), align = "center", w = 42, h = "auto" }))
+            local lblName = col:add(GUI.Label.new({ text = ch.name, w = "auto", h = "auto", style = { fg = "@textDisabled" } }))
             vsl:on("change", function(ev)
                 vbar:setValue(ev.value)
                 lblVal:setText(tostring(math.floor(ev.value)), false)
@@ -532,11 +530,11 @@ function Showcase.build(gui)
         c = card(p, "Dial", "Rotary knob: drag around its center, mouse wheel / arrows with focus, Home/End for the limits.")
         local dialRow = row(c, 20)
         local function dialCol(name, props)
-            local col = GUI.Container.new({ transparent = true, layoutProps = { width = "auto", height = "auto" } })
+            local col = GUI.Container.new({ transparent = true, w = "auto", h = "auto" })
             col:setLayout("flex", { direction = "column", gap = 4, align = "center" })
-            props.layoutProps = { width = props.size or 48, height = props.size or 48 }
+            props.w, props.h = props.size or 48, props.size or 48
             local dial = col:add(GUI.Dial.new(props))
-            col:add(GUI.Label.new({ text = name, layoutProps = { width = "auto", height = "auto" },
+            col:add(GUI.Label.new({ text = name, w = "auto", h = "auto",
                 style = { fg = "@textDisabled" } }))
             dialRow:add(col)
             return dial
@@ -552,10 +550,10 @@ function Showcase.build(gui)
 
         c = card(p, "Stepper", "Wizard progress. Completed steps can be clicked to go back; Next/Back drive it from code.")
         local stepper = c:add(GUI.Stepper.new({ steps = { "Account", "Profile", "Plan", "Confirm" }, current = 2,
-            layoutProps = AUTO }))
+            h = "auto" }))
         local stepNav = row(c, 8)
-        local back = stepNav:add(GUI.Button.new({ text = "Back", layoutProps = { width = 80, height = "auto" } }))
-        local nextBtn = stepNav:add(GUI.Button.new({ text = "Next", layoutProps = { width = 80, height = "auto" } }))
+        local back = stepNav:add(GUI.Button.new({ text = "Back", w = 80, h = "auto" }))
+        local nextBtn = stepNav:add(GUI.Button.new({ text = "Next", w = 80, h = "auto" }))
         back:on("action", function() stepper:prev() end)
         nextBtn:on("action", function() stepper:next() end)
         stepper:on("change", function(ev)
@@ -563,30 +561,30 @@ function Showcase.build(gui)
             back:setEnabled(not stepper:isFirst())
             nextBtn:setEnabled(not stepper:isLast())
         end)
-        c:add(GUI.Label.new({ text = "With an error step and free navigation (clickable = \"all\"):", layoutProps = AUTO,
+        c:add(GUI.Label.new({ text = "With an error step and free navigation (clickable = \"all\"):", h = "auto",
             style = { fg = "@textDisabled" } }))
-        local free = c:add(GUI.Stepper.new({ clickable = "all", current = 3, layoutProps = AUTO,
+        local free = c:add(GUI.Stepper.new({ clickable = "all", current = 3, h = "auto",
             steps = { "Cart", { text = "Payment", error = true }, "Review", "Done" } }))
         free:on("change", function(ev) say("Free step: " .. ev.index) end)
 
         c = card(p, "Breadcrumb", "Click an earlier item to go back. Resize the window: the middle items collapse into \"...\".")
         local crumb = c:add(GUI.Breadcrumb.new({ items = { "Home", "Projects", "love-gui", "widgets", "examples", "showcase.lua" },
-            layoutProps = AUTO }))
+            h = "auto" }))
         crumb:on("select", function(ev)
             say("Go to: " .. ev.item)
             crumb:navigateTo(ev.index)
         end)
-        local crumbBtn = c:add(GUI.Button.new({ text = "Reset path", layoutProps = { width = 110, height = "auto" } }))
+        local crumbBtn = c:add(GUI.Button.new({ text = "Reset path", w = 110, h = "auto" }))
         crumbBtn:on("action", function()
             crumb:setItems({ "Home", "Projects", "love-gui", "widgets", "examples", "showcase.lua" })
         end)
-        c:add(GUI.Breadcrumb.new({ items = { "Settings", "Display" }, separator = ">", layoutProps = AUTO }))
+        c:add(GUI.Breadcrumb.new({ items = { "Settings", "Display" }, separator = ">", h = "auto" }))
 
         c = card(p, "Inspector", "Property grid: collapsible categories, filter box, typed editors, revert buttons for changed values. "
             .. "Drag the border between the columns, or drag a numeric label to scrub it (Shift = faster).")
         local crate = { name = "Crate", health = 80, speed = 3.5, mass = 12, solid = true, mode = "walk",
             tint = { 0.9, 0.6, 0.2 }, pos = { x = 4, y = 7 }, tags = { "wood", "loot" } }
-        local insp = c:add(GUI.Inspector.new({ title = "Crate", subtitle = "demo object", layoutProps = { height = 360 } }))
+        local insp = c:add(GUI.Inspector.new({ title = "Crate", subtitle = "demo object", h = 360 }))
         insp:setTarget(crate, {
             { key = "name", category = "Identity" },
             { key = "tags", type = "stringlist", category = "Identity", rows = 3 },
@@ -606,12 +604,12 @@ function Showcase.build(gui)
 
         c = card(p, "Dropdown")
         local dd = c:add(GUI.Dropdown.new({ options = { "Português", "English", "Español", "日本語" }, selected = 1,
-            layoutProps = AUTO }))
+            h = "auto" }))
         dd:on("change", function(ev) say("Language:" .. ev.item) end)
 
         c = card(p, "ComboBox", "Editable field with a suggestion list: you can type a value outside the list.")
         local cb = c:add(GUI.ComboBox.new({ options = { "Red", "Green", "Blue", "Yellow" },
-            placeholder = "Color...", layoutProps = AUTO }))
+            placeholder = "Color...", h = "auto" }))
         cb:on("select", function(ev) say("Chosen color:" .. ev.item) end)
         cb:on("submit", function(ev) say("Typed color:" .. ev.text) end)
         addPage(p, "Inputs")
@@ -621,8 +619,8 @@ function Showcase.build(gui)
     do
         local p = page("Markdown", "GUI.Markdown renders Markdown: headings, emphasis, lists, quotes, tables, links and highlighted code, with text selection.")
         local c = card(p, "Live preview", "Edit the source: the preview updates as you type. Click a link to see the \"link\" event.")
-        local source = c:add(GUI.CodeEditor.new({ language = "markdown", rows = 10, layoutProps = AUTO }))
-        local view = c:add(GUI.Markdown.new({ layoutProps = { height = 320 } }))
+        local source = c:add(GUI.CodeEditor.new({ language = "markdown", rows = 10, h = "auto" }))
+        local view = c:add(GUI.Markdown.new({ h = 320 }))
         source:setText("# Markdown\n\nSupports **bold**, *italic*, ~~strike~~ and `code`, plus [links](https://love2d.org).\n\n- [x] Lists and tasks\n  - nested\n- [x] Tables and text selection\n\n| Widget | Align | Notes |\n|:--|:-:|--:|\n| `Label` | center | static **text** |\n| `Markdown` | right | drag to select, Ctrl+C to copy |\n\n> Quotes with *emphasis*.\n\n```lua\nprint(\"highlighted\", 42)\n```", true)
         view:setText(source:getText())
         source:on("change", function() view:setText(source:getText()) end)
@@ -635,8 +633,8 @@ function Showcase.build(gui)
         local p = page("RichText", "GUI.RichText renders rich formatted text with BBCode markup: inline icons, colors, links, quotes, headings and lists.")
 
         local cLive = card(p, "Live Editor & Preview", "Type BBCode below to preview formatted output. Drag to select text, Ctrl+C to copy, or click links.")
-        local source = cLive:add(GUI.CodeEditor.new({ rows = 10, language="bbcode", layoutProps = AUTO }))
-        local view = cLive:add(GUI.RichText.new({ layoutProps = { height = 280 } }))
+        local source = cLive:add(GUI.CodeEditor.new({ rows = 10, language="bbcode", h = "auto" }))
+        local view = cLive:add(GUI.RichText.new({ h = 280 }))
 
         local demoText = "[h1][icon]star[/icon] BBCode RichText Showcase [icon]star[/icon][/h1]\n\n"
             .. "[b]Inline Icons:[/b] [icon]heart[/icon] [icon]accept_button[/icon] [icon]help[/icon] [icon]cog[/icon] and food: [icon]food:Apple[/icon] [icon]food:Cookie[/icon] [icon]food:Beer[/icon]\n"
@@ -654,7 +652,7 @@ function Showcase.build(gui)
 
         -- Tutorial Card
         local cGuide = card(p, "BBCode Tag Reference & Tutorial", "Complete reference of supported tags in GUI.RichText.")
-        local guideView = cGuide:add(GUI.RichText.new({ layoutProps = { height = 300 } }))
+        local guideView = cGuide:add(GUI.RichText.new({ h = 300 }))
         local guideText = "[h2]How to use [icon][/h2]\n"
             .. "Icons are loaded from the built-in icon atlas ([code]Icons[/code]). You can use them in multiple ways:\n"
             .. "[list]\n"
@@ -694,13 +692,13 @@ function Showcase.build(gui)
         local items = {}
         for i = 1, 100000 do items[i] = "Item " .. i end
         items[3] = { text = "Item 3 (disabled)", enabled = false }
-        local list = c:add(GUI.List.new({ items = items, multiple = true, layoutProps = { height = 150 } }))
+        local list = c:add(GUI.List.new({ items = items, multiple = true, h = 150 }))
         list:on("change", function(ev) say(#ev.indices .. " items selected") end)
         list:on("activate", function(ev) say("Activated:" .. tostring(list:getItem(ev.index))) end)
         list:on("rowmove", function(ev) say("List item moved: " .. ev.from .. " → " .. ev.to) end)
 
         c = card(p, "Tree", "Right/left arrows expand/collapse; drag to reorder or nest nodes; selection is per node.")
-        local tree = c:add(GUI.Tree.new({ layoutProps = { height = 160 }, nodes = {
+        local tree = c:add(GUI.Tree.new({ h = 160, nodes = {
             { text = "love-gui", expanded = true, children = {
                 { text = "core", expanded = true, children = { { text = "element.lua" }, { text = "input.lua" } } },
                 { text = "widgets", children = { { text = "list.lua" }, { text = "tree.lua" }, { text = "table.lua" } } },
@@ -715,7 +713,7 @@ function Showcase.build(gui)
         local rows, cities = {}, { "Rio", "Lima", "Oslo", "Kyoto" }
         for i = 1, 50000 do rows[i] = { name = "Person" .. i, age = 18 + (i * 7) % 50, city = cities[i % 4 + 1] } end
         c:add(GUI.Table.new({
-            layoutProps = { height = 180 },
+            h = 180,
             columns = {
                 { title = "Name", key = "name", width = 160, sortable = true },
                 { title = "Age", key = "age", width = 80, align = "right", sortable = true },
@@ -725,7 +723,7 @@ function Showcase.build(gui)
         }))
 
         c = card(p, "ListView", "Scrolling of arbitrary widgets.")
-        local lv = c:add(GUI.ListView.new({ layoutProps = { height = 130 } }))
+        local lv = c:add(GUI.ListView.new({ h = 130 }))
         for i = 1, 12 do lv:addItem(GUI.Checkbox.new({ text = "Scrollable option" .. i, h = 22 })) end
         addPage(p, "Lists and data")
     end
@@ -777,78 +775,78 @@ function Showcase.build(gui)
         pos:on("action", function() GUI.Toast.show(gui, "Toast at the top", { position = "top" }) end)
 
         c = card(p, "Tabs", "Each tab has independent content.")
-        local tabs = c:add(GUI.Tabs.new({ layoutProps = { height = 130 } }))
+        local tabs = c:add(GUI.Tabs.new({ h = 130 }))
         local t1 = tabs:addTab("General", GUI.Container.new({ transparent = true }))
         t1:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-        t1:add(GUI.Checkbox.new({ text = "General tab option", layoutProps = AUTO }))
-        t1:add(GUI.Button.new({ text = "Button", layoutProps = AUTO }))
+        t1:add(GUI.Checkbox.new({ text = "General tab option", h = "auto" }))
+        t1:add(GUI.Button.new({ text = "Button", h = "auto" }))
         local t2 = tabs:addTab("Advanced", GUI.Container.new({ transparent = true }))
         t2:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-        t2:add(GUI.Toggle.new({ text = "Experimental mode", layoutProps = AUTO }))
+        t2:add(GUI.Toggle.new({ text = "Experimental mode", h = "auto" }))
         tabs:addTab("About", GUI.Label.new({ text = "  love-gui", x = 0, y = 0, w = 200, h = 24 }))
         tabs:addTab("Disabled", GUI.Container.new({ transparent = true }))
         tabs:setTabEnabled(4, false)
         tabs:on("change", function(ev) say("Tab:" .. tostring(ev.index or tabs:getSelected())) end)
 
         c = card(p, "Carousel", "Drag the cards sideways, use the dots or wait: it advances by itself every 3 s (pauses while the mouse is over it).")
-        local show = c:add(GUI.Carousel.new({ autoplay = true, interval = 3, arrows = true, layoutProps = { height = 160 } }))
+        local show = c:add(GUI.Carousel.new({ autoplay = true, interval = 3, arrows = true, h = 160 }))
         local slideColors = { { 0.8, 0.3, 0.3 }, { 0.3, 0.6, 0.35 }, { 0.3, 0.45, 0.8 }, { 0.75, 0.6, 0.2 } }
         for i, col in ipairs(slideColors) do
             local s = show:addSlide(GUI.Container.new({ style = { bg = col, borderWidth = 0 } }))
             s:setLayout("flex", { direction = "column", gap = 6, padding = 12, align = "center", justify = "center" })
-            s:add(GUI.Label.new({ text = "Slide " .. i, layoutProps = AUTO, style = { fg = { 1, 1, 1 } } }))
+            s:add(GUI.Label.new({ text = "Slide " .. i, h = "auto", style = { fg = { 1, 1, 1 } } }))
             if i == 2 then
-                s:add(GUI.Button.new({ text = "Button on the slide", layoutProps = AUTO }))
+                s:add(GUI.Button.new({ text = "Button on the slide", h = "auto" }))
             end
         end
         show:on("change", function(ev) say("Slide: " .. ev.index) end)
 
         c = card(p, "Accordion", "Collapsible sections: opening one closes the others (use multiple = true to keep several open). With a single section it becomes a collapsible. Keyboard: ↑/↓, Enter/Space.")
-        local acc = c:add(GUI.Accordion.new({ layoutProps = AUTO }))
+        local acc = c:add(GUI.Accordion.new({ h = "auto" }))
         local general = acc:addSection("General", GUI.Container.new({ transparent = true }), { open = true })
         general:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-        general:add(GUI.Checkbox.new({ text = "Start with the system", layoutProps = AUTO }))
-        general:add(GUI.Toggle.new({ text = "Notifications", layoutProps = AUTO }))
+        general:add(GUI.Checkbox.new({ text = "Start with the system", h = "auto" }))
+        general:add(GUI.Toggle.new({ text = "Notifications", h = "auto" }))
         local look = acc:addSection("Appearance", GUI.Container.new({ transparent = true }))
         look:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-        look:add(GUI.Label.new({ text = "Brightness", layoutProps = AUTO }))
-        look:add(GUI.Slider.new({ value = 0.6, layoutProps = AUTO }))
+        look:add(GUI.Label.new({ text = "Brightness", h = "auto" }))
+        look:add(GUI.Slider.new({ value = 0.6, h = "auto" }))
         acc:addSection("About", GUI.Label.new({ text = "  love-gui", h = 24 }))
         acc:addSection("Locked", GUI.Container.new({ transparent = true, h = 20 }), { enabled = false })
         acc:on("toggle", function(ev) say("Section" .. ev.index .. (ev.open and " open" or " closed")) end)
 
-        local single = c:add(GUI.Accordion.new({ layoutProps = AUTO }))
+        local single = c:add(GUI.Accordion.new({ h = "auto" }))
         local more = single:addSection("More details (collapsible)", GUI.Container.new({ transparent = true }))
         more:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-        more:add(GUI.Label.new({ text = "Content that appears and disappears.", layoutProps = AUTO }))
+        more:add(GUI.Label.new({ text = "Content that appears and disappears.", h = "auto" }))
 
         c = card(p, "Closable tabs", "closable = true puts a × on each tab (or the middle button). The tabclose event can be canceled; the \"Pinned\" tab has no button.")
-        local closable = c:add(GUI.Tabs.new({ closable = true, layoutProps = { height = 110 } }))
+        local closable = c:add(GUI.Tabs.new({ closable = true, h = 110 }))
         local docCount = 0
         local function newDoc()
             docCount = docCount + 1
             local body = closable:addTab("Document" .. docCount, GUI.Container.new({ transparent = true }))
             body:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-            body:add(GUI.Label.new({ text = "Document content" .. docCount, layoutProps = AUTO }))
+            body:add(GUI.Label.new({ text = "Document content" .. docCount, h = "auto" }))
             closable:select(#closable.tabs)
         end
         newDoc(); newDoc(); newDoc()
         closable:addTab("Pinned", GUI.Label.new({ text = "  This tab cannot be closed.", x = 0, y = 0, w = 240, h = 24 }))
         closable:setTabClosable(#closable.tabs, false)
         closable:on("tabclose", function(ev) say("Closing tab" .. ev.index) end)
-        local newBtn = c:add(GUI.Button.new({ text = "New tab", icon = "add", layoutProps = AUTO }))
+        local newBtn = c:add(GUI.Button.new({ text = "New tab", icon = "add", h = "auto" }))
         newBtn:on("action", newDoc)
 
         c = card(p, "Tabs with many tabs","When they do not fit, the header gets arrows and scrolls with the mouse wheel; the selected tab is scrolled into view.")
-        local many = c:add(GUI.Tabs.new({ layoutProps = { height = 110 } }))
+        local many = c:add(GUI.Tabs.new({ h = 110 }))
         local names = { "File", "Edit", "View", "Insert", "Format", "Tools", "Window",
             "Help", "Project", "Debug", "Build", "Extensions", "Terminal", "Output" }
         for i, name in ipairs(names) do
             local body = many:addTab(name, GUI.Container.new({ transparent = true }))
             body:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-            body:add(GUI.Label.new({ text = ("Content of tab %d of %d: %s"):format(i, #names, name), layoutProps = AUTO }))
+            body:add(GUI.Label.new({ text = ("Content of tab %d of %d: %s"):format(i, #names, name), h = "auto" }))
         end
-        local jump = c:add(GUI.Button.new({ text = "Go to the last tab", layoutProps = AUTO }))
+        local jump = c:add(GUI.Button.new({ text = "Go to the last tab", h = "auto" }))
         jump:on("action", function() many:select(#names) end)
         addPage(p, "Menus and notices")
     end
@@ -865,55 +863,55 @@ function Showcase.build(gui)
         end
 
         local c = card(p, "Flex", "Fixed header, growing content (grow = 1) and footer.")
-        local f = GUI.Container.new({ layoutProps = { height = 150 } })
+        local f = GUI.Container.new({ h = 150 })
         f:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-        f:add(tile("Header", { layoutProps = { height = 28 } }))
+        f:add(tile("Header", { h = 28 }))
         local mid = GUI.Container.new({ transparent = true, layoutProps = { grow = 1 } })
         mid:setLayout("flex", { direction = "row", gap = 6 })
         mid:add(tile("grow 1", { layoutProps = { grow = 1 } }))
         mid:add(tile("grow 2", { layoutProps = { grow = 2 } }))
-        mid:add(tile("fixed 80", { layoutProps = { width = 80 } }))
+        mid:add(tile("fixed 80", { w = 80 }))
         f:add(mid)
-        f:add(tile("Footer", { layoutProps = { height = 28 } }))
+        f:add(tile("Footer", { h = 28 }))
         c:add(f)
 
         c = card(p, "Flex — justify", "start / center / end / between / around.")
         for _, j in ipairs({ "start", "center", "end", "between", "around" }) do
-            local strip = GUI.Container.new({ transparent = true, layoutProps = { height = 26 } })
+            local strip = GUI.Container.new({ transparent = true, h = 26 })
             strip:setLayout("flex", { direction = "row", gap = 6, justify = j })
-            for i = 1, 3 do strip:add(tile(j .. " " .. i, { layoutProps = { width = 90 } })) end
+            for i = 1, 3 do strip:add(tile(j .. " " .. i, { w = 90 })) end
             c:add(strip)
         end
 
         c = card(p, "Flex — wrap", "With wrap = true, items that do not fit wrap onto the next line."
             .. "Change the container width, the gap between rows and the alignContent.")
-        local tags = GUI.Container.new({ layoutProps = { width = 420, height = 130 } })
+        local tags = GUI.Container.new({ w = 420, h = 130 })
         tags:setLayout("flex", { wrap = true, gap = 6, padding = 8, align = "start" })
         local tagWords = { "lua", "love2d", "layout", "flex", "wrap", "grid", "windows", "themes", "text", "tree", "table", "menu" }
         local function addTag()
             local n = #tags.children + 1
             local word = tagWords[(n - 1) % #tagWords + 1]
-            tags:add(tile(word, { layoutProps = { width = 40 + #word * 8, height = 24 } }))
+            tags:add(tile(word, { w = 40 + #word * 8, h = 24 }))
         end
         for _ = 1, 9 do addTag() end
 
         local wrapRow = row(c, 8)
-        wrapRow:add(GUI.Label.new({ text = "width", layoutProps = { width = 70, height = "auto" } }))
-        local wLabel = GUI.Label.new({ text = "420", layoutProps = { width = 36, height = "auto" } })
+        wrapRow:add(GUI.Label.new({ text = "width", w = 70, h = "auto" }))
+        local wLabel = GUI.Label.new({ text = "420", w = 36, h = "auto" })
         local wSlider = wrapRow:add(GUI.Slider.new({ min = 100, max = 700, step = 10, value = 420,
-            layoutProps = { grow = 1, height = "auto" } }))
+            h = "auto", layoutProps = { grow = 1 } }))
         wrapRow:add(wLabel)
         wSlider:on("change", function(ev)
             local v = math.floor(ev.value + 0.5)
             wLabel:setText(tostring(v))
-            tags:setLayoutProps({ width = v, height = 130 })
+            tags:setSize(v, 130)
         end)
 
         local gapRow = row(c, 8)
-        gapRow:add(GUI.Label.new({ text = "crossGap", layoutProps = { width = 70, height = "auto" } }))
-        local gLabel = GUI.Label.new({ text = "6", layoutProps = { width = 36, height = "auto" } })
+        gapRow:add(GUI.Label.new({ text = "crossGap", w = 70, h = "auto" }))
+        local gLabel = GUI.Label.new({ text = "6", w = 36, h = "auto" })
         local gSlider = gapRow:add(GUI.Slider.new({ min = 0, max = 30, step = 1, value = 6,
-            layoutProps = { grow = 1, height = "auto" } }))
+            h = "auto", layoutProps = { grow = 1 } }))
         gapRow:add(gLabel)
         gSlider:on("change", function(ev)
             local v = math.floor(ev.value + 0.5)
@@ -924,45 +922,45 @@ function Showcase.build(gui)
 
         local optRow = row(c, 8)
         local acDD = optRow:add(GUI.Dropdown.new({ options = { "start", "center", "end", "stretch" }, selected = 1,
-            layoutProps = { width = 120, height = "auto" } }))
+            w = 120, h = "auto" }))
         acDD:on("change", function(ev)
             tags.layoutEngine.alignContent = ev.item
             tags:invalidateLayout()
         end)
-        optRow:add(GUI.Label.new({ text = "alignContent", layoutProps = { width = "auto", height = "auto" } }))
-        local addBtn = optRow:add(GUI.Button.new({ text = "Add tag", layoutProps = { width = "auto", height = "auto" } }))
+        optRow:add(GUI.Label.new({ text = "alignContent", w = "auto", h = "auto" }))
+        local addBtn = optRow:add(GUI.Button.new({ text = "Add tag", w = "auto", h = "auto" }))
         addBtn:on("click", function() addTag(); say("Tags: " .. #tags.children) end)
         c:add(tags)
 
         c = card(p, "Grid", "Fixed and fr columns; cells span several columns (colSpan).")
-        local g = GUI.Container.new({ layoutProps = { height = 150 } })
+        local g = GUI.Container.new({ h = 150 })
         g:setLayout("grid", { columns = { 90, "1fr", "1fr" }, rows = { "1fr", "1fr", "1fr" }, gap = 6, padding = 8 })
         for i = 1, 6 do g:add(tile("Cell" .. i)) end
         g:add(tile("colSpan 2", { layoutProps = { colSpan = 2 } }))
         c:add(g)
 
         c = card(p, "Anchors", "Fixed distance to the edges; with two opposite anchors the child stretches.")
-        local a = GUI.Container.new({ layoutProps = { height = 110 } })
+        local a = GUI.Container.new({ h = 110 })
         a:setLayout("anchors", {})
-        a:add(tile("left + right", { layoutProps = { height = 26, anchors = { left = 8, right = 8, top = 8 } } }))
-        a:add(tile("bottom-right corner", { layoutProps = { width = 150, height = 26, anchors = { right = 8, bottom = 8 } } }))
-        a:add(tile("bottom left", { layoutProps = { width = 130, height = 26, anchors = { left = 8, bottom = 8 } } }))
+        a:add(tile("left + right", { h = 26, layoutProps = { anchors = { left = 8, right = 8, top = 8 } } }))
+        a:add(tile("bottom-right corner", { w = 150, h = 26, layoutProps = { anchors = { right = 8, bottom = 8 } } }))
+        a:add(tile("bottom left", { w = 130, h = 26, layoutProps = { anchors = { left = 8, bottom = 8 } } }))
         c:add(a)
 
         c = card(p, "Box model", "Change the border, padding, gap and the margin of item B: the layout redoes itself instantly."
             .. "The colors show each layer (border, padding, content and margin).")
-        local boxStage = BoxStage.new({ layoutProps = { height = 200 }, borderWidth = 4, padding = 12 })
+        local boxStage = BoxStage.new({ h = 200, borderWidth = 4, padding = 12 })
         boxStage:setLayout("flex", { direction = "row", gap = 8 })
         boxStage:add(tile("A", { layoutProps = { grow = 1 } }))
         local itemB = boxStage:add(tile("B", { layoutProps = { grow = 1 }, margin = 10 }))
         boxStage:add(tile("C", { layoutProps = { grow = 1 } }))
         boxStage.itemB = itemB
-        boxStage.readout = GUI.Label.new({ text = "", layoutProps = AUTO, style = { fg = "@textDisabled" } })
+        boxStage.readout = GUI.Label.new({ text = "", h = "auto", style = { fg = "@textDisabled" } })
 
         local legend = row(c, 14)
         for _, e in ipairs({ { "border", BoxStage.colors.border }, { "padding", BoxStage.colors.padding },
                 { "content", BoxStage.colors.content }, { "B margin", BoxStage.colors.margin } }) do
-            legend:add(GUI.Label.new({ text = e[1], layoutProps = { width = "auto", height = "auto" },
+            legend:add(GUI.Label.new({ text = e[1], w = "auto", h = "auto",
                 style = { fg = { e[2][1], e[2][2], e[2][3], 1 } } }))
         end
         c:add(boxStage)
@@ -971,10 +969,10 @@ function Showcase.build(gui)
         local resets = {}
         local function control(name, min, max, value, apply)
             local r = row(c, 8)
-            r:add(GUI.Label.new({ text = name, layoutProps = { width = 130, height = "auto" } }))
-            local valueLabel = GUI.Label.new({ text = "", layoutProps = { width = 36, height = "auto" } })
+            r:add(GUI.Label.new({ text = name, w = 130, h = "auto" }))
+            local valueLabel = GUI.Label.new({ text = "", w = 36, h = "auto" })
             local sl = r:add(GUI.Slider.new({ min = min, max = max, step = 1, value = value,
-                layoutProps = { grow = 1, height = "auto" } }))
+                h = "auto", layoutProps = { grow = 1 } }))
             r:add(valueLabel)
             sl:on("change", function(ev)
                 local v = math.floor(ev.value + 0.5)
@@ -991,13 +989,13 @@ function Showcase.build(gui)
 
         local r = row(c, 8)
         local dirDD = r:add(GUI.Dropdown.new({ options = { "row", "column" }, selected = 1,
-            layoutProps = { width = 120, height = "auto" } }))
+            w = 120, h = "auto" }))
         dirDD:on("change", function(ev)
             boxStage.layoutEngine.direction = ev.item
             boxStage:invalidateLayout()
         end)
-        r:add(GUI.Label.new({ text = "Flex direction", layoutProps = { width = "auto", height = "auto" } }))
-        local reset = r:add(GUI.Button.new({ text = "Reset", layoutProps = { width = "auto", height = "auto" } }))
+        r:add(GUI.Label.new({ text = "Flex direction", w = "auto", h = "auto" }))
+        local reset = r:add(GUI.Button.new({ text = "Reset", w = "auto", h = "auto" }))
         reset:on("click", function()
             for _, fn in ipairs(resets) do fn() end
             dirDD:setSelected(1, true)
@@ -1007,9 +1005,9 @@ function Showcase.build(gui)
         end)
 
         c = card(p, "Overflow", "Content is not squeezed: the container gets scrollbars.")
-        local o = GUI.Container.new({ overflow = "auto", layoutProps = { height = 120 } })
+        local o = GUI.Container.new({ overflow = "auto", h = 120 })
         o:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-        for i = 1, 8 do o:add(tile("Row" .. i .. " (fixed width 420)", { layoutProps = { width = 420, height = 24 } })) end
+        for i = 1, 8 do o:add(tile("Row" .. i .. " (fixed width 420)", { w = 420, h = 24 })) end
         c:add(o)
         addPage(p, "Layout")
     end
@@ -1023,20 +1021,20 @@ function Showcase.build(gui)
         -- Labeled column: the image inside a fixed box (the border shows the widget's limits).
         -- Returns the Image widget.
         local function sample(parent, label, props, w, h)
-            local col = GUI.Container.new({ transparent = true, layoutProps = { width = w + 4, height = "auto" } })
+            local col = GUI.Container.new({ transparent = true, w = w + 4, h = "auto" })
             col:setLayout("flex", { direction = "column", gap = 4, align = "center" })
-            local frame = GUI.Container.new({ layoutProps = { width = w + 4, height = h + 4 } })
+            local frame = GUI.Container.new({ w = w + 4, h = h + 4 })
             frame:setLayout("anchors", {})
             props.layoutProps = { anchors = { left = 2, right = 2, top = 2, bottom = 2 } }
             local img = frame:add(GUI.Image.new(props))
             col:add(frame)
-            col:add(GUI.Label.new({ text = label, align = "center", layoutProps = { width = "auto", height = "auto" },
+            col:add(GUI.Label.new({ text = label, align = "center", w = "auto", h = "auto",
                 style = { fg = "@textDisabled" } }))
             parent:add(col)
             return img
         end
         local function samples(parent, gap)
-            local r = GUI.Container.new({ transparent = true, layoutProps = AUTO })
+            local r = GUI.Container.new({ transparent = true, h = "auto" })
             r:setLayout("flex", { direction = "row", gap = gap, align = "start" })
             parent:add(r)
             return r
@@ -1079,7 +1077,7 @@ function Showcase.build(gui)
         for _, t in ipairs(tints) do
             images[#images + 1] = sample(r, t[2], { image = ok and logo or test, fit = "contain", tint = t[1] }, 80, 80)
         end
-        local sl = c:add(GUI.Slider.new({ min = 0, max = 1, step = 0.05, value = 1, layoutProps = AUTO }))
+        local sl = c:add(GUI.Slider.new({ min = 0, max = 1, step = 0.05, value = 1, h = "auto" }))
         sl:on("change", function(ev)
             for _, im in ipairs(images) do im.opacity = ev.value end
             say(("Opacity: %d%%"):format(ev.value * 100))
@@ -1102,12 +1100,12 @@ function Showcase.build(gui)
             end
         end
         if failed then
-            c:add(GUI.Label.new({ text = "Failed to compile:" .. failed, wrap = true, layoutProps = AUTO,
+            c:add(GUI.Label.new({ text = "Failed to compile:" .. failed, wrap = true, h = "auto",
                 style = { fg = "@accent" } }))
         end
         local row2 = row(c, 10)
         row2:add(GUI.Label.new(autoW({ text = "amount" })))
-        local amt = row2:add(GUI.Slider.new({ min = 0, max = 1, step = 0.01, value = 1, layoutProps = { grow = 1, height = "auto" } }))
+        local amt = row2:add(GUI.Slider.new({ min = 0, max = 1, step = 0.01, value = 1, h = "auto", layoutProps = { grow = 1 } }))
         amt:on("change", function(ev)
             for _, s in ipairs(shaded) do s.uniforms.amount = ev.value end
             say(("Shader amount: %.2f"):format(ev.value))
@@ -1123,7 +1121,7 @@ function Showcase.build(gui)
             uniforms = { amount = 1 } }, 80, 80)
 
         c = card(p, "Canvas (Drawing Surface)", "Interactive drawing viewport with pan (drag middle/space), zoom (wheel) and checkerboard.")
-        local canvasBox = c:add(GUI.Container.new({ layoutProps = { height = 140 } }))
+        local canvasBox = c:add(GUI.Container.new({ h = 140 }))
         canvasBox:setLayout("anchors", {})
         local cnv = canvasBox:add(GUI.Canvas.new({
             layoutProps = { anchors = { left = 0, right = 0, top = 0, bottom = 0 } },
@@ -1152,9 +1150,9 @@ function Showcase.build(gui)
         table.sort(all)
         for name in pairs(GUI.Icons.getSet("food").icons) do all[#all + 1] = "food:" .. name end
         local shown = all
-        local search = c:add(GUI.TextInput.new({ placeholder = "Filter (e.g. folder, arrow, food:)", layoutProps = AUTO }))
-        local big = GUI.Label.new({ text = "(none selected)", icon = "folder", iconSize = 64, layoutProps = AUTO })
-        local list = GUI.List.new({ items = all, layoutProps = { height = 200 },
+        local search = c:add(GUI.TextInput.new({ placeholder = "Filter (e.g. folder, arrow, food:)", h = "auto" }))
+        local big = GUI.Label.new({ text = "(none selected)", icon = "folder", iconSize = 64, h = "auto" })
+        local list = GUI.List.new({ items = all, h = 200,
             getIcon = function(item) return item end })
         c:add(list)
         c:add(big)
@@ -1192,7 +1190,7 @@ function Showcase.build(gui)
         r:add(GUI.Label.new(autoW({ text = "Ready", icon = "accept_button" })))
 
         c = card(p, "Tabs", "addTab(title, content, index, icon) or setTabIcon(i, icon).")
-        local tabs = c:add(GUI.Tabs.new({ layoutProps = { height = 90 } }))
+        local tabs = c:add(GUI.Tabs.new({ h = 90 }))
         tabs:addTab("Files", nil, nil, "folder")
         tabs:addTab("Images", nil, nil, "picture")
         tabs:addTab("Music", nil, nil, "music")
@@ -1201,21 +1199,21 @@ function Showcase.build(gui)
 
         c = card(p, "List, Tree and Table", "List: item.icon or getIcon (click icons for callbacks); Tree: node.icon; Table: col.icon(row) and headerIcon.")
         r = row(c, 12)
-        r.layoutProps = { height = 170 }
-        local iconList = r:add(GUI.List.new({ layoutProps = { width = 130, height = 160 }, items = {
+        r:setHeight(170)
+        local iconList = r:add(GUI.List.new({ w = 130, h = 160, items = {
             { text = "Documents", icon = "folder" }, { text = "Images", icon = "picture" },
             { text = "Music", icon = "music" }, { text = "Videos", icon = "film" }, { text = "No icon" } } }))
         iconList:on("iconclick", function(ev)
             say("Clicked list icon '" .. tostring(ev.icon) .. "' on item " .. tostring(ev.index) .. " (" .. tostring(ev.item.text) .. ")")
         end)
-        local iconTree = r:add(GUI.Tree.new({ layoutProps = { width = 170, height = 160 }, nodes = {
+        local iconTree = r:add(GUI.Tree.new({ w = 170, h = 160, nodes = {
             { text = "project", icon = "folder", expanded = true, children = {
                 { text = "main.lua", icon = "page_white_code" }, { text = "leia-me.txt", icon = "page_white_text" },
                 { text = "assets", icon = "folder", children = { { text = "logo.png", icon = "picture" } } } } } } }))
         iconTree:on("iconclick", function(ev)
             say("Clicked tree icon '" .. tostring(ev.icon) .. "' on node '" .. tostring(ev.node.text) .. "'")
         end)
-        r:add(GUI.Table.new({ layoutProps = { width = 260, height = 160 },
+        r:add(GUI.Table.new({ w = 260, h = 160,
             columns = {
                 { title = "Item", key = "name", width = 140, headerIcon = "tag",
                     icon = function(row) return row.icon end },
@@ -1234,9 +1232,9 @@ function Showcase.build(gui)
         r = row(c, 12)
         local opts = { { text = "Apple", icon = "food:Apple" }, { text = "Bread", icon = "food:Bread" },
             { text = "Beer", icon = "food:Beer" } }
-        r:add(GUI.Dropdown.new({ options = opts, selected = 1, layoutProps = { width = 160, height = "auto" } }))
-        r:add(GUI.ComboBox.new({ options = opts, text = "Apple", layoutProps = { width = 160, height = "auto" } }))
-        local acc = c:add(GUI.Accordion.new({ multiple = true, layoutProps = { height = "auto" } }))
+        r:add(GUI.Dropdown.new({ options = opts, selected = 1, w = 160, h = "auto" }))
+        r:add(GUI.ComboBox.new({ options = opts, text = "Apple", w = 160, h = "auto" }))
+        local acc = c:add(GUI.Accordion.new({ multiple = true, h = "auto" }))
         acc:addSection("Files", GUI.Label.new({ text = "  content", h = 24 }), { icon = "folder", open = true })
         acc:addSection("Images", GUI.Label.new({ text = "  content", h = 24 }), { icon = "picture" })
         acc:addSection("Locked", GUI.Label.new({ text = "  content", h = 24 }), { icon = "lock", enabled = false })
@@ -1261,7 +1259,7 @@ function Showcase.build(gui)
             wn = wn + 1
             local win = gui:createWindow({ title = "Window" .. wn, icon = "folder_page", x = 280 + wn * 24 % 200,
                 y = 140 + wn * 24 % 160, w = 260, h = 140 })
-            win:add(GUI.Label.new({ text = "The icon is in the title bar.", icon = "information", layoutProps = AUTO }))
+            win:add(GUI.Label.new({ text = "The icon is in the title bar.", icon = "information", h = "auto" }))
         end)
         addPage(p, "Icons")
     end
@@ -1270,7 +1268,7 @@ function Showcase.build(gui)
     do
         local p = page("Node graphs", "GraphEditor: nodes with ports, curved links, pan and zoom (Blender / Shader Graph style).")
         local c = card(p, "GraphEditor", "Drag from one port to another to link (compatible types only; no cycles). Drag the background to box-select (Shift adds); middle or right button pans the view; the wheel zooms. Delete removes; Ctrl+A selects all; Home frames the view. Dropping a link on empty space creates a node.")
-        local ge = c:add(GUI.GraphEditor.new({ snap = 4, layoutProps = { height = 360 } }))
+        local ge = c:add(GUI.GraphEditor.new({ snap = 4, h = 360 }))
 
         -- Body of a node that shows a color sample.
         local function swatch(col)
@@ -1315,7 +1313,7 @@ function Showcase.build(gui)
 
         c = card(p, "Toolbar", "Buttons, toggles, radio groups (Left/Center/Right), separators, a flexible space and embedded widgets. "
             .. "Left/Right move the focus. Shrink the window: what does not fit moves into the \"more\" menu.")
-        local bar = c:add(GUI.Toolbar.new({ layoutProps = { height = 34 }, items = {
+        local bar = c:add(GUI.Toolbar.new({ h = 34, items = {
             { id = "new", text = "New", icon = "page_white", shortcut = "Ctrl+N" },
             { id = "open", text = "Open", icon = "folder" },
             { id = "save", text = "Save", icon = "disk", shortcut = "Ctrl+S" },
@@ -1331,7 +1329,7 @@ function Showcase.build(gui)
             { id = "center", text = "Center", toggle = true, group = "align" },
             { id = "right", text = "Right", toggle = true, group = "align" },
             { spacer = true },
-            { widget = GUI.Dropdown.new({ options = { "Small", "Medium", "Large" }, selected = 2, layoutProps = { width = 90 } }) },
+            { widget = GUI.Dropdown.new({ options = { "Small", "Medium", "Large" }, selected = 2, w = 90 }) },
         } }))
         bar:on("action", function(ev)
             say("Toolbar: " .. ev.id)
@@ -1340,7 +1338,7 @@ function Showcase.build(gui)
         bar:on("change", function(ev) say(string.format("Toolbar: %s %s", ev.id, ev.checked and "on" or "off")) end)
 
         c = card(p, "StatusBar", "Segments with their own width, alignment and click. The first one is the message: `say` shows a temporary text.")
-        local sb = c:add(GUI.StatusBar.new({ layoutProps = { height = 24 }, segments = {
+        local sb = c:add(GUI.StatusBar.new({ h = 24, segments = {
             { id = "message", text = "Ready" },
             { id = "cursor", text = "Ln 1, Col 1", width = 100, align = "center" },
             { id = "mode", text = "INSERT", width = 80, clickable = true, tooltip = "Click to switch" },
@@ -1366,13 +1364,12 @@ function Showcase.build(gui)
         c = card(p, "ColorPicker", "Saturation/value plane, hue and alpha bars, hex and RGBA fields, the previous color (click it to go back) and a palette. "
             .. "Also as a window: GUI.ColorPicker.show.")
         local pr = row(c, 14)
-        local picker = pr:add(GUI.ColorPicker.new({ color = { 0.95, 0.55, 0.2, 1 }, w = 260, h = 340,
-            palette = { "#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#ecf0f1", "#34495e" },
-            layoutProps = { width = 260, height = 340 } }))
-        local side = GUI.Container.new({ transparent = true, layoutProps = { width = "auto", height = "auto" } })
+        local picker = pr:add(GUI.ColorPicker.new({ color = { 0.95, 0.55, 0.2, 1 }, palette = { "#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#ecf0f1", "#34495e" },
+            w = 260, h = 340 }))
+        local side = GUI.Container.new({ transparent = true, w = "auto", h = "auto" })
         side:setLayout("flex", { direction = "column", gap = 8 })
         pr:add(side)
-        local readout = side:add(GUI.Label.new({ text = picker:getHex(), layoutProps = { width = "auto", height = "auto" } }))
+        local readout = side:add(GUI.Label.new({ text = picker:getHex(), w = "auto", h = "auto" }))
         picker:on("change", function(ev)
             readout:setText(string.format("%s   rgba(%d, %d, %d, %.2f)", ev.hex, ev.r * 255 + 0.5, ev.g * 255 + 0.5, ev.b * 255 + 0.5, ev.a))
         end)
@@ -1432,10 +1429,10 @@ function Showcase.build(gui)
             n = n + 1
             local ed = gui:createWindow({ title = "Editor " .. n, x = 260 + n * 24 % 200, y = 120 + n * 24 % 160, w = 320, h = 280 })
             ed.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-            local greeting = ed:add(GUI.Label.new({ text = "Type your name:", layoutProps = AUTO }))
-            local name = ed:add(GUI.TextInput.new({ placeholder = "Name", layoutProps = AUTO }))
-            ed:add(GUI.TextArea.new({ placeholder = "Notes", rows = 4, layoutProps = AUTO }))
-            local hello = ed:add(GUI.Button.new({ text = "Greet", layoutProps = AUTO }))
+            local greeting = ed:add(GUI.Label.new({ text = "Type your name:", h = "auto" }))
+            local name = ed:add(GUI.TextInput.new({ placeholder = "Name", h = "auto" }))
+            ed:add(GUI.TextArea.new({ placeholder = "Notes", rows = 4, h = "auto" }))
+            local hello = ed:add(GUI.Button.new({ text = "Greet", h = "auto" }))
             local function greet()
                 local t = name:getText()
                 greeting:setText(#t > 0 and ("Hello," .. t .. "!") or "Type your name:")
@@ -1451,7 +1448,7 @@ function Showcase.build(gui)
             local off = (apps - 1) % 6 * 28
             require("love-gui.examples.apps." .. module).build(gui, { window = { x = 90 + off, y = 40 + off } })
         end
-        local ab = c:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
+        local ab = c:add(GUI.Container.new({ transparent = true, h = 28 }))
         ab:setLayout("flex", { direction = "row", gap = 8 })
         local editorBtn = ab:add(GUI.Button.new(autoW({ text = "Text editor" })))
         editorBtn:on("action", function() openApp("text_editor") end)
@@ -1466,14 +1463,14 @@ function Showcase.build(gui)
             local dlg = gui:createWindow({ title = "Confirm", x = 360, y = 220, w = 260, h = 130,
                 modal = true, resizable = false, minimizable = false, maximizable = false })
             dlg.content:setLayout("flex", { direction = "column", gap = 8, padding = 10 })
-            dlg:add(GUI.Label.new({ text = "This window is modal.", layoutProps = AUTO }))
-            local ok = dlg:add(GUI.Button.new({ text = "OK", layoutProps = AUTO }))
+            dlg:add(GUI.Label.new({ text = "This window is modal.", h = "auto" }))
+            local ok = dlg:add(GUI.Button.new({ text = "OK", h = "auto" }))
             ok:on("action", function() dlg:close() end)
             dlg:on("outsideclick", function() dlg:close() end)
         end)
 
         c = card(p, "File dialog", "GUI.FileDialog.show: open, save (with filter and overwrite confirmation) and choose folder, over love.filesystem.")
-        local fr = c:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
+        local fr = c:add(GUI.Container.new({ transparent = true, h = 28 }))
         fr:setLayout("flex", { direction = "row", gap = 8 })
         local filters = { { name = "Text", patterns = { "*.txt", "*.md" } }, { name = "Lua", patterns = { "*.lua" } },
             { name = "All", patterns = { "*" } } }
@@ -1496,7 +1493,7 @@ function Showcase.build(gui)
         mb2:on("action", function()
             local w = gui:createWindow({ title = "Thousands of children", x = 200, y = 100, w = 440, h = 300 })
             w.content:setLayout("flex", { direction = "column", gap = 4, padding = 4 })
-            local info = w:add(GUI.Label.new({ text = "Scroll and click a button", layoutProps = AUTO }))
+            local info = w:add(GUI.Label.new({ text = "Scroll and click a button", h = "auto" }))
             local panel = w:add(GUI.Container.new({ overflow = "auto", layoutProps = { grow = 1 } }))
             local COUNT, COLS = 5000, 12
             for i = 1, COUNT do
@@ -1536,10 +1533,10 @@ function Showcase.build(gui)
             dockToggle:setChecked(true)
             local w1 = gui:createWindow({ title = "Inspector", icon = "application_view_list", x = 220, y = 90, w = 300, h = 220 })
             w1.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-            w1:add(GUI.Label.new({ text = "Drag another window onto my title bar or compass, or drag my tab out!", wrap = true, layoutProps = AUTO }))
+            w1:add(GUI.Label.new({ text = "Drag another window onto my title bar or compass, or drag my tab out!", wrap = true, h = "auto" }))
             local w2 = gui:createWindow({ title = "Properties", icon = "cog", x = 260, y = 120, w = 300, h = 220 })
             w2.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-            w2:add(GUI.Label.new({ text = "Grouped tab window. Drag horizontally to reorder, or pull down to undock.", wrap = true, layoutProps = AUTO }))
+            w2:add(GUI.Label.new({ text = "Grouped tab window. Drag horizontally to reorder, or pull down to undock.", wrap = true, h = "auto" }))
             w2:dock("tab", w1)
             say("Spawned tabbed window group")
         end)
@@ -1547,7 +1544,7 @@ function Showcase.build(gui)
         c = card(p, "Workspaces (Virtual Desktops)",
             "Windows and elements check their workspace ID against the context's active state. Those in another state do not draw or update. allWorkspaces = true appears and updates in every state.")
         local wsInfoRow = row(c, 8)
-        local wsStatus = wsInfoRow:add(GUI.Label.new({ text = "Active workspace: " .. tostring(gui:getWorkspace()), layoutProps = AUTO }))
+        local wsStatus = wsInfoRow:add(GUI.Label.new({ text = "Active workspace: " .. tostring(gui:getWorkspace()), h = "auto" }))
 
         local wsBtnRow = row(c, 8)
         for _, id in ipairs({ 1, 2, 3 }) do
@@ -1568,10 +1565,10 @@ function Showcase.build(gui)
                 workspace = 1, x = 200, y = 100, w = 310, h = 180,
             })
             w1.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-            w1:add(GUI.Label.new({ text = "Workspace: 1", icon = "information", layoutProps = AUTO }))
-            w1:add(GUI.Label.new({ text = "Only draws and updates in Workspace 1.", wrap = true, layoutProps = AUTO }))
+            w1:add(GUI.Label.new({ text = "Workspace: 1", icon = "information", h = "auto" }))
+            w1:add(GUI.Label.new({ text = "Only draws and updates in Workspace 1.", wrap = true, h = "auto" }))
             local tick1 = 0
-            local lbl1 = w1:add(GUI.Label.new({ text = "Ticks: 0", layoutProps = AUTO }))
+            local lbl1 = w1:add(GUI.Label.new({ text = "Ticks: 0", h = "auto" }))
             function lbl1:updateSelf()
                 tick1 = tick1 + 1
                 self:setText("Ticks: " .. tick1 .. " (updates in WS 1)")
@@ -1583,10 +1580,10 @@ function Showcase.build(gui)
                 workspace = 2, x = 240, y = 140, w = 310, h = 180,
             })
             w2.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-            w2:add(GUI.Label.new({ text = "Workspace: 2", icon = "information", layoutProps = AUTO }))
-            w2:add(GUI.Label.new({ text = "Only draws and updates in Workspace 2.", wrap = true, layoutProps = AUTO }))
+            w2:add(GUI.Label.new({ text = "Workspace: 2", icon = "information", h = "auto" }))
+            w2:add(GUI.Label.new({ text = "Only draws and updates in Workspace 2.", wrap = true, h = "auto" }))
             local tick2 = 0
-            local lbl2 = w2:add(GUI.Label.new({ text = "Ticks: 0", layoutProps = AUTO }))
+            local lbl2 = w2:add(GUI.Label.new({ text = "Ticks: 0", h = "auto" }))
             function lbl2:updateSelf()
                 tick2 = tick2 + 1
                 self:setText("Ticks: " .. tick2 .. " (updates in WS 2)")
@@ -1598,10 +1595,10 @@ function Showcase.build(gui)
                 allWorkspaces = true, x = 280, y = 180, w = 310, h = 180,
             })
             wAll.content:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
-            wAll:add(GUI.Label.new({ text = "allWorkspaces = true", icon = "accept_button", layoutProps = AUTO }))
-            wAll:add(GUI.Label.new({ text = "Visible and updating across ALL workspaces!", wrap = true, layoutProps = AUTO }))
+            wAll:add(GUI.Label.new({ text = "allWorkspaces = true", icon = "accept_button", h = "auto" }))
+            wAll:add(GUI.Label.new({ text = "Visible and updating across ALL workspaces!", wrap = true, h = "auto" }))
             local tickAll = 0
-            local lblAll = wAll:add(GUI.Label.new({ text = "Ticks: 0", layoutProps = AUTO }))
+            local lblAll = wAll:add(GUI.Label.new({ text = "Ticks: 0", h = "auto" }))
             function lblAll:updateSelf()
                 tickAll = tickAll + 1
                 self:setText("Ticks: " .. tickAll .. " (updates in all workspaces)")
@@ -1623,7 +1620,7 @@ function Showcase.build(gui)
         end
         local function stage(parent, title, hint, height)
             local c = card(parent, title, hint)
-            local s = GUI.Container.new({ layoutProps = { height = height } })
+            local s = GUI.Container.new({ h = height })
             c:add(s)
             return s
         end
@@ -1698,7 +1695,7 @@ function Showcase.build(gui)
         local fileDropList = dndCard:add(GUI.List.new({
             reorderable = true,
             items = { "Drop OS files here (or drag to reorder)", "main.lua", "conf.lua" },
-            layoutProps = { height = 90 },
+            h = 90,
         }))
         fileDropList:on("rowmove", function(ev)
             say("Moved row " .. ev.from .. " → " .. ev.to)
@@ -1741,11 +1738,11 @@ function Showcase.build(gui)
             id = "dslEditor",
             language = "json",
             text = defaultJSON,
-            layoutProps = { grow = 1, height = 210 },
+            h = 210, layoutProps = { grow = 1 },
         }))
         local dslRight = dslSplit:add(GUI.Container.new({
             id = "dslPreview",
-            layoutProps = { width = 240, height = 210 },
+            w = 240, h = 210,
             padding = 4,
             overflow = "auto",
         }))
@@ -1774,7 +1771,7 @@ function Showcase.build(gui)
                 })
             end)
             if not ok then
-                previewNode = dslRight:add(GUI.Label.new({ text = tostring(err), wrap = true, layoutProps = AUTO }))
+                previewNode = dslRight:add(GUI.Label.new({ text = tostring(err), wrap = true, h = "auto" }))
             end
         end
         rebuildDSLPreview()
@@ -1819,7 +1816,7 @@ function Showcase.build(gui)
     showPage(pages[1])
 
     -- Status bar -----------------------------------------------------------------------------
-    status = GUI.StatusBar.new({ layoutProps = { height = 24 }, segments = {
+    status = GUI.StatusBar.new({ h = 24, segments = {
         { id = "message", text = "Ready" },
         { id = "perf", width = 330, align = "right" },
         { id = "debug", text = "F12 debug", width = 90 },

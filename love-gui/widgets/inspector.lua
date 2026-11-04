@@ -463,7 +463,7 @@ end
 function EDITORS.string(self, row)
     local p = row.prop
     local deferred = p.validate ~= nil or p.live == false
-    local ed = TextInput.new({ placeholder = p.placeholder, maxLength = p.maxLength, layoutProps = { grow = 1, height = fieldHeight(self) } })
+    local ed = TextInput.new({ placeholder = p.placeholder, maxLength = p.maxLength, h = fieldHeight(self), layoutProps = { grow = 1 } })
     local pending = false
     ed:on("change", function(ev)
         if deferred then pending = true else self:_commit(row, ev.text) end
@@ -491,7 +491,7 @@ end
 function EDITORS.text(self, row)
     local p = row.prop
     local rows = p.rows or 3
-    local ed = TextArea.new({ rows = rows, placeholder = p.placeholder, layoutProps = { grow = 1, height = rows * 16 + 8 } })
+    local ed = TextArea.new({ rows = rows, placeholder = p.placeholder, h = rows * 16 + 8, layoutProps = { grow = 1 } })
     ed:on("change", function(ev) self:_commit(row, ev.text) end)
     ed:on("blur", function() self:_endGesture() end)
     row.height, row.tall, row.inputs = rows * 16 + 12, true, { ed }
@@ -503,7 +503,7 @@ function EDITORS.stringlist(self, row)
     local p = row.prop
     local rows = p.rows or 4
     local ed = TextArea.new({ rows = rows, wrap = false, placeholder = p.placeholder or "One item per line",
-        layoutProps = { grow = 1, height = rows * 16 + 8 } })
+        h = rows * 16 + 8, layoutProps = { grow = 1 } })
     ed:on("change", function(ev) self:_commit(row, textToList(ev.text)) end)
     ed:on("blur", function() self:_endGesture() end)
     row.height, row.tall, row.inputs = rows * 16 + 12, true, { ed }
@@ -517,7 +517,7 @@ end
 function EDITORS.number(self, row)
     local spec = numberSpec(self, row.prop)
     local ed = SpinBox.new({ min = spec.min, max = spec.max, step = spec.step, decimals = spec.decimals,
-        value = clamp(0, spec.min, spec.max), layoutProps = { grow = 1, height = fieldHeight(self) } })
+        value = clamp(0, spec.min, spec.max), h = fieldHeight(self), layoutProps = { grow = 1 } })
     ed:on("change", function(ev) self:_commit(row, roundTo(ev.value, spec.decimals)) end)
     endOnBlur(self, ed)
     row.inputs, row.scrub = { ed }, spec
@@ -530,11 +530,11 @@ function EDITORS.range(self, row)
     local p = row.prop
     local spec = numberSpec(self, p)
     spec.min, spec.max = p.min or 0, p.max or 1
-    local box = Container.new({ transparent = true, layoutProps = { grow = 1, height = fieldHeight(self) } })
+    local box = Container.new({ transparent = true, h = fieldHeight(self), layoutProps = { grow = 1 } })
     box:setLayout("flex", { direction = "row", gap = GAP, align = "center" })
-    local slider = box:add(Slider.new({ min = spec.min, max = spec.max, step = spec.step, layoutProps = { grow = 1, height = fieldHeight(self) } }))
+    local slider = box:add(Slider.new({ min = spec.min, max = spec.max, step = spec.step, h = fieldHeight(self), layoutProps = { grow = 1 } }))
     local field = box:add(SpinBox.new({ min = spec.min, max = spec.max, step = spec.step, decimals = spec.decimals,
-        layoutProps = { width = 64, height = fieldHeight(self) } }))
+        w = 64, h = fieldHeight(self) }))
     slider:on("change", function(ev)
         field:setValue(ev.value, true)
         self:_commit(row, roundTo(ev.value, spec.decimals))
@@ -554,7 +554,7 @@ function EDITORS.range(self, row)
 end
 
 function EDITORS.bool(self, row)
-    local ed = Checkbox.new({ text = row.prop.text or "", layoutProps = { grow = 1, height = fieldHeight(self) } })
+    local ed = Checkbox.new({ text = row.prop.text or "", h = fieldHeight(self), layoutProps = { grow = 1 } })
     ed:on("change", function(ev)
         self:_commit(row, ev.value)
         self:_endGesture()
@@ -566,7 +566,7 @@ end
 
 function EDITORS.enum(self, row)
     local p = row.prop
-    local ed = Dropdown.new({ options = p.options or {}, placeholder = p.placeholder or "", layoutProps = { grow = 1, height = fieldHeight(self) } })
+    local ed = Dropdown.new({ options = p.options or {}, placeholder = p.placeholder or "", h = fieldHeight(self), layoutProps = { grow = 1 } })
     ed:on("change", function(ev)
         self:_commit(row, ev.value)
         self:_endGesture()
@@ -590,21 +590,21 @@ local CHANNELS = { "R", "G", "B", "A" }
 
 function EDITORS.color(self, row)
     local H = fieldHeight(self)
-    local box = Container.new({ transparent = true, layoutProps = { grow = 1, height = H } })
+    local box = Container.new({ transparent = true, h = H, layoutProps = { grow = 1 } })
     box:setLayout("flex", { direction = "row", gap = GAP, align = "center" })
-    local swatch = box:add(Swatch.new({ hittable = true, layoutProps = { width = 30, height = H - 2 } }))
-    local hex = box:add(TextInput.new({ placeholder = "#RRGGBB or @token", layoutProps = { grow = 1, height = H } }))
+    local swatch = box:add(Swatch.new({ hittable = true, w = 30, h = H - 2 }))
+    local hex = box:add(TextInput.new({ placeholder = "#RRGGBB or @token", h = H, layoutProps = { grow = 1 } }))
 
-    local extra = Container.new({ transparent = true, visible = false, layoutProps = { height = "auto" } })
+    local extra = Container.new({ transparent = true, visible = false, h = "auto" })
     extra:setLayout("flex", { direction = "column", gap = 2, padding = { left = ROW_PAD + 8, right = ROW_PAD + REVERT_W + GAP, top = 2, bottom = 4 } })
     local sliders, fields = {}, {}
     local function channels(c) return { c[1] or 0, c[2] or 0, c[3] or 0, c[4] or 1 } end
     for i, name in ipairs(CHANNELS) do
-        local line = extra:add(Container.new({ transparent = true, layoutProps = { height = H } }))
+        local line = extra:add(Container.new({ transparent = true, h = H }))
         line:setLayout("flex", { direction = "row", gap = GAP, align = "center" })
-        line:add(Label.new({ text = name, layoutProps = { width = 12, height = H }, style = { fg = "@textDisabled" } }))
-        sliders[i] = line:add(Slider.new({ min = 0, max = 1, step = 1 / 255, layoutProps = { grow = 1, height = H } }))
-        fields[i] = line:add(SpinBox.new({ min = 0, max = 255, step = 1, layoutProps = { width = 56, height = H } }))
+        line:add(Label.new({ text = name, w = 12, h = H, style = { fg = "@textDisabled" } }))
+        sliders[i] = line:add(Slider.new({ min = 0, max = 1, step = 1 / 255, h = H, layoutProps = { grow = 1 } }))
+        fields[i] = line:add(SpinBox.new({ min = 0, max = 255, step = 1, w = 56, h = H }))
         local function apply(v)
             local c = channels(self:_resolveColor(self:_display(row.prop)))
             c[i] = v
@@ -675,15 +675,15 @@ local function vector(n)
         local comps = p.components or { "x", "y", "z", "w" }
         local H = fieldHeight(self)
         local spec = numberSpec(self, p)
-        local box = Container.new({ transparent = true, layoutProps = { grow = 1, height = H } })
+        local box = Container.new({ transparent = true, h = H, layoutProps = { grow = 1 } })
         box:setLayout("flex", { direction = "row", gap = 2, align = "center" })
         local fields = {}
         for i = 1, math.min(n, #comps) do
             local name = comps[i]
             local label = (p.labels and p.labels[i]) or name:sub(1, 1):upper()
-            box:add(Label.new({ text = label, layoutProps = { width = 10 + 4 * (#label - 1), height = H }, style = { fg = "@textDisabled" } }))
+            box:add(Label.new({ text = label, w = 10 + 4 * (#label - 1), h = H, style = { fg = "@textDisabled" } }))
             fields[i] = box:add(SpinBox.new({ min = spec.min, max = spec.max, step = spec.step, decimals = spec.decimals,
-                layoutProps = { grow = 1, height = H } }))
+                h = H, layoutProps = { grow = 1 } }))
             fields[i]:on("change", function(ev)
                 local cur = copy(self:_display(p)) or {}
                 if type(cur) ~= "table" then cur = {} end
@@ -703,7 +703,7 @@ EDITORS.vec2, EDITORS.vec3, EDITORS.vec4 = vector(2), vector(3), vector(4)
 
 function EDITORS.info(self, row)
     local p = row.prop
-    local label = Label.new({ layoutProps = { grow = 1, height = fieldHeight(self) }, style = { fg = "@textDisabled" } })
+    local label = Label.new({ h = fieldHeight(self), layoutProps = { grow = 1 }, style = { fg = "@textDisabled" } })
     row.noRevert = true
     row.set = function(v)
         local text = p.format and p.format(v, self.target) or (v == nil and "" or tostring(v))
@@ -715,11 +715,11 @@ end
 function EDITORS.buttons(self, row)
     local p = row.prop
     local specs = p.buttons or { { text = p.text or p.label, action = p.action, tooltip = p.tooltip, enabled = p.enabled } }
-    local box = Container.new({ transparent = true, layoutProps = { grow = 1, height = fieldHeight(self) + 2 } })
+    local box = Container.new({ transparent = true, h = fieldHeight(self) + 2, layoutProps = { grow = 1 } })
     box:setLayout("flex", { direction = "row", gap = GAP })
     row.noValue, row.noCell, row.buttons = true, true, {}
     for i, spec in ipairs(specs) do
-        local b = box:add(Button.new({ text = spec.text or "", layoutProps = { grow = 1, height = fieldHeight(self) + 2 } }))
+        local b = box:add(Button.new({ text = spec.text or "", h = fieldHeight(self) + 2, layoutProps = { grow = 1 } }))
         if spec.tooltip then Tooltip.attach(b, spec.tooltip) end
         b:on("action", function()
             if spec.action then spec.action(self.target, self) end
@@ -754,9 +754,9 @@ function Inspector:create(props)
     el._gesture, el._gestureOpen = 0, false
     el:setLayout("flex", { direction = "column", gap = 0 })
 
-    el.titleBar = el:add(TitleBar.new({ title = el.title, subtitle = el.subtitle, visible = el.title ~= nil, layoutProps = { height = 26 } }))
+    el.titleBar = el:add(TitleBar.new({ title = el.title, subtitle = el.subtitle, visible = el.title ~= nil, h = 26 }))
     if el.searchable ~= false then
-        el.search = el:add(TextInput.new({ placeholder = "Filter properties", margin = 4, layoutProps = { height = 24 } }))
+        el.search = el:add(TextInput.new({ placeholder = "Filter properties", margin = 4, h = 24 }))
         el.search:on("change", function(ev)
             el.filter = ev.text:lower()
             el:_applyState()
@@ -768,7 +768,7 @@ function Inspector:create(props)
     el.body = el:add(Container.new({ transparent = true, overflow = "auto", layoutProps = { grow = 1 } }))
     el.body:setLayout("flex", { direction = "column", gap = 0 })
     el.empty = el.body:add(Label.new({ text = el.emptyText or "Nothing to inspect.", wrap = true, align = "center",
-        layoutProps = { height = "auto" }, margin = 12, style = { fg = "@textDisabled" } }))
+        h = "auto", margin = 12, style = { fg = "@textDisabled" } }))
     el.splitter = el:add(Splitter.new({ inspector = el, layoutIgnore = true, visible = false }))
 
     el:setTarget(target, schema)
@@ -830,23 +830,23 @@ function Inspector:_buildRow(group, prop)
     local H = self.rowHeight
     local height = row.height or H
 
-    local line = Container.new({ transparent = true, layoutProps = { height = height } })
+    local line = Container.new({ transparent = true, h = height })
     line:setLayout("flex", { direction = "row", gap = GAP, align = row.tall and "start" or "center",
         padding = { left = ROW_PAD, right = ROW_PAD, top = row.tall and 2 or 0, bottom = row.tall and 2 or 0 } })
     if not row.noCell then
         row.cell = line:add(Cell.new({ row = row, inspector = self, text = prop.label or humanize(prop.key),
-            layoutProps = { width = self.labelWidth, height = H } }))
+            w = self.labelWidth, h = H }))
         if prop.tooltip then Tooltip.attach(row.cell, prop.tooltip, { delay = 0.6 }) end
     end
     line:add(editor)
     if not row.noCell then
-        row.revert = line:add(Revert.new({ row = row, inspector = self, layoutProps = { width = REVERT_W, height = H } }))
+        row.revert = line:add(Revert.new({ row = row, inspector = self, w = REVERT_W, h = H }))
     end
 
     row.line = line
     row.el = line
     if row.extra then
-        local outer = Container.new({ transparent = true, layoutProps = { height = "auto" } })
+        local outer = Container.new({ transparent = true, h = "auto" })
         outer:setLayout("flex", { direction = "column", gap = 0 })
         outer:add(line)
         outer:add(row.extra)
@@ -865,7 +865,7 @@ function Inspector:_build(schema)
         if g.open == false and self._collapsed[g.title] == nil then self._collapsed[g.title] = true end
         g.rows = {}
         g.header = self.body:add(Header.new({ inspector = self, group = g,
-            layoutProps = { height = self:getStyle("headerHeight", 22) } }))
+            h = self:getStyle("headerHeight", 22) }))
         self._parts[#self._parts + 1] = g.header
         self._groups[#self._groups + 1] = g
         for _, prop in ipairs(g.props) do self:_buildRow(g, prop) end
@@ -1174,7 +1174,7 @@ function Inspector:setLabelWidth(w)
     if w == self.labelWidth then return end
     self.labelWidth = w
     for _, row in ipairs(self._rows) do
-        if row.cell then row.cell:setLayoutProps({ width = w }) end
+        if row.cell then row.cell:setWidth(w) end
     end
     self:invalidateLayout()
 end

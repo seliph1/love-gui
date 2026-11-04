@@ -43,7 +43,7 @@ local scrollBox = GUI.Container.new({
 })
 scrollBox:setLayout("flex", { direction = "column", gap = 8 })
 for i = 1, 50 do
-    scrollBox:add(GUI.Label.new({ text = "Item " .. i, layoutProps = { height = 24 } }))
+    scrollBox:add(GUI.Label.new({ text = "Item " .. i, h = 24 }))
 end
 ```
 
@@ -126,7 +126,7 @@ A stack of collapsible sections with animated expand/collapse headers.
 ### Example
 
 ```lua
-local acc = GUI.Accordion.new({ w = 320, layoutProps = { height = "auto" } })
+local acc = GUI.Accordion.new({ w = 320, h = "auto" })
 
 local general = acc:addSection("General Settings", GUI.Container.new({ transparent = true }), { open = true })
 general:setLayout("flex", { direction = "column", gap = 6, padding = 8 })

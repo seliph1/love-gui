@@ -147,7 +147,7 @@ end
 T["label: tamanho automático e setText invalida o layout"] = function()
     local ctx = newCtx()
     ctx.root:setLayout(Flex.new({ direction = "column", align = "start" }))
-    local l = ctx:add(GUI.Label.new({ text = "abc", layoutProps = { width = "auto", height = "auto" } }))
+    local l = ctx:add(GUI.Label.new({ text = "abc", w = "auto", h = "auto" }))
     ctx:layout()
     A.eq(l.w, 30); A.eq(l.h, 10)
     l:setText("abcdef")
@@ -163,7 +163,7 @@ end
 T["label: setText inteligente nao invalida layout se dimensoes sao fixas ou iguais"] = function()
     local ctx = newCtx()
     ctx.root:setLayout(Flex.new({ direction = "column", align = "start" }))
-    local fixed = ctx:add(GUI.Label.new({ text = "10", layoutProps = { width = 40, height = 20 } }))
+    local fixed = ctx:add(GUI.Label.new({ text = "10", w = 40, h = 20 }))
     ctx:layout()
     ctx.needsLayout = false
 
@@ -172,7 +172,7 @@ T["label: setText inteligente nao invalida layout se dimensoes sao fixas ou igua
     A.falsy(ctx.needsLayout)
 
     -- Same measured length with auto: "abc" -> "xyz" (both 30px on mock 10px/char font)
-    local auto = ctx:add(GUI.Label.new({ text = "abc", layoutProps = { width = "auto", height = "auto" } }))
+    local auto = ctx:add(GUI.Label.new({ text = "abc", w = "auto", h = "auto" }))
     ctx:layout()
     ctx.needsLayout = false
     auto:setText("xyz")
@@ -189,7 +189,7 @@ end
 T["button: tamanho automático = texto + padding"] = function()
     local ctx = newCtx()
     ctx.root:setLayout(GUI.layout.Absolute.new())
-    local b = ctx:add(GUI.Button.new({ text = "OK", layoutProps = { width = "auto", height = "auto" } }))
+    local b = ctx:add(GUI.Button.new({ text = "OK", w = "auto", h = "auto" }))
     ctx:layout()
     local pad = b:getStyle("padding", 6)
     A.eq(b.w, 20 + 2 * pad)
@@ -530,15 +530,14 @@ end
 local function buildForm(ctx)
     local form = ctx:add(GUI.Container.new({ w = 300, h = 260 }))
     form:setLayout(Flex.new({ direction = "column", gap = 4, padding = 6 }))
-    local lp = { height = "auto" }
-    form:add(GUI.Label.new({ text = "Configurações", layoutProps = lp }))
+    form:add(GUI.Label.new({ text = "Configurações", h = "auto" }))
     form:add(GUI.Separator.new({}))
-    form:add(GUI.Checkbox.new({ text = "Som", checked = true, layoutProps = lp }))
-    form:add(GUI.Radio.new({ text = "A", group = "g", checked = true, layoutProps = lp }))
-    form:add(GUI.Toggle.new({ text = "Modo", layoutProps = lp }))
-    form:add(GUI.Slider.new({ value = 0.5, layoutProps = { height = "auto" } }))
-    form:add(GUI.ProgressBar.new({ value = 0.3, layoutProps = { height = "auto" } }))
-    form:add(GUI.Button.new({ text = "OK", layoutProps = lp }))
+    form:add(GUI.Checkbox.new({ text = "Som", checked = true, h = "auto" }))
+    form:add(GUI.Radio.new({ text = "A", group = "g", checked = true, h = "auto" }))
+    form:add(GUI.Toggle.new({ text = "Modo", h = "auto" }))
+    form:add(GUI.Slider.new({ value = 0.5, h = "auto" }))
+    form:add(GUI.ProgressBar.new({ value = 0.3, h = "auto" }))
+    form:add(GUI.Button.new({ text = "OK", h = "auto" }))
     return form
 end
 

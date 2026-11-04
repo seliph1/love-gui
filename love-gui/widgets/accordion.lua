@@ -2,7 +2,7 @@
 -- body (any element) that opens and closes with a height transition. With a single section it works
 -- as a "collapsible".
 --
---   local acc = GUI.Accordion.new({ w = 300, layoutProps = { height = "auto" } })
+--   local acc = GUI.Accordion.new({ w = 300, h = "auto" })
 --   local body = acc:addSection("Geral", GUI.Container.new({ transparent = true }), { open = true })
 --   body:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
 --   acc:addSection("Advanced", GUI.Label.new({ text = "...", h = 24 }))
@@ -17,7 +17,7 @@
 --      toggle(i), isOpen(i), expandAll(), collapseAll(), setTitle(i, text), setSectionEnabled(i, enabled).
 -- "toggle" event (`ev.index`, `ev.open`) per section that opens or closes. Keyboard (focused): ↑/↓ move the
 -- active header, Home/End, Enter/Space toggle.
--- The Accordion's height follows the sections (use `layoutProps = { height = "auto" }` in a parent with an
+-- The Accordion's height follows the sections (use `h = "auto"` in a parent with an
 -- engine); with a fixed `h`, the excess is clipped.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Widget = require(prefix .. ".widget")

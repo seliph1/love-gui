@@ -328,23 +328,23 @@ function ColorPicker:create(props)
     el.alpha = el.alpha ~= false
     el:setLayout("flex", { direction = "column", gap = 6, padding = 8 })
 
-    el.plane = el:add(Plane.new({ layoutProps = { grow = 1, minH = 80 } }))
-    el.hueBar = el:add(Bar.new({ layoutProps = { height = 20 } }))
-    if el.alpha then el.alphaBar = el:add(Bar.new({ kind = "alpha", layoutProps = { height = 20 } })) end
+    el.plane = el:add(Plane.new({ minH = 80, layoutProps = { grow = 1 } }))
+    el.hueBar = el:add(Bar.new({ h = 20 }))
+    if el.alpha then el.alphaBar = el:add(Bar.new({ kind = "alpha", h = 20 })) end
 
     local function row(height)
-        local line = el:add(Container.new({ transparent = true, layoutProps = { height = height } }))
+        local line = el:add(Container.new({ transparent = true, h = height }))
         line:setLayout("flex", { direction = "row", gap = 4, align = "center" })
         return line
     end
 
     local preview = row(28)
-    el.newSwatch = preview:add(Swatch.new({ layoutProps = { grow = 1, height = 28 } }))
+    el.newSwatch = preview:add(Swatch.new({ h = 28, layoutProps = { grow = 1 } }))
     if el.showOld ~= false then
-        el.oldSwatch = preview:add(Swatch.new({ layoutProps = { grow = 1, height = 28 } }))
+        el.oldSwatch = preview:add(Swatch.new({ h = 28, layoutProps = { grow = 1 } }))
         el.oldSwatch:on("action", function(ev) el:setColor(ev.color) end)
     end
-    el.hexInput = preview:add(TextInput.new({ layoutProps = { width = 92, height = 26 } }))
+    el.hexInput = preview:add(TextInput.new({ w = 92, h = 26 }))
     local function commitHex()
         local c = toRgba(el.hexInput:getText())
         if c then el:setColor(c) else el:_sync() end
@@ -356,8 +356,8 @@ function ColorPicker:create(props)
     if el.fields ~= false then
         local line = row(26)
         for i = 1, el.alpha and 4 or 3 do
-            line:add(Label.new({ text = CHANNELS[i], align = "center", layoutProps = { width = 9, height = 26 }, style = { fg = "@textDisabled" } }))
-            local field = line:add(SpinBox.new({ min = 0, max = 255, step = 1, style = { padding = 2 }, layoutProps = { grow = 1, height = 26 } }))
+            line:add(Label.new({ text = CHANNELS[i], align = "center", w = 9, h = 26, style = { fg = "@textDisabled" } }))
+            local field = line:add(SpinBox.new({ min = 0, max = 255, step = 1, style = { padding = 2 }, h = 26, layoutProps = { grow = 1 } }))
             field:on("change", function(ev)
                 local c = el:getColor()
                 c[i] = ev.value / 255
@@ -370,7 +370,7 @@ function ColorPicker:create(props)
     if el.palette and #el.palette > 0 then
         local line = row(22)
         for _, color in ipairs(el.palette) do
-            local sw = line:add(Swatch.new({ color = toRgba(color) or { 0, 0, 0, 1 }, layoutProps = { width = 22, height = 22 } }))
+            local sw = line:add(Swatch.new({ color = toRgba(color) or { 0, 0, 0, 1 }, w = 22, h = 22 }))
             sw:on("action", function(ev) el:setColor(ev.color) end)
         end
     end
@@ -462,10 +462,10 @@ function ColorPicker.show(gui, opts)
     local picker = win:add(ColorPicker.new({ color = opts.color, alpha = opts.alpha, transparent = true, layoutProps = { grow = 1 } }))
     win.picker = picker
 
-    local bottom = win:add(Container.new({ transparent = true, layoutProps = { height = 28 } }))
+    local bottom = win:add(Container.new({ transparent = true, h = 28 }))
     bottom:setLayout("flex", { direction = "row", gap = 6, justify = "end" })
-    local cancel = bottom:add(Button.new({ text = "Cancel", layoutProps = { width = 90 } }))
-    local ok = bottom:add(Button.new({ text = "OK", layoutProps = { width = 90 } }))
+    local cancel = bottom:add(Button.new({ text = "Cancel", w = 90 }))
+    local ok = bottom:add(Button.new({ text = "OK", w = 90 }))
 
     local done = false
     if opts.onChange then picker:on("change", function(ev) opts.onChange(ev.color) end) end

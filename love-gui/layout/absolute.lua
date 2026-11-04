@@ -1,5 +1,5 @@
 -- Absolute layout: each child keeps the (x, y) position it has.
--- It only touches the size of children that declare `layoutProps` (width/height number|"auto", min/max).
+-- It only touches the size of children that use `layoutProps` or declare `w`/`h` = "auto".
 local prefix = (...):match("^(.*)%.[^.]+$")
 local Layout = require(prefix .. ".base")
 
@@ -11,7 +11,7 @@ local Absolute = Layout:extend()
 ---@param container GUI.Element
 function Absolute:apply(container)
     for _, el in ipairs(Layout.items(container)) do
-        if el.layoutProps then
+        if el:requestsLayoutSize() then
             local w, h = el:getPreferredSize()
             el:_setBounds(el.x, el.y, w, h)
         end

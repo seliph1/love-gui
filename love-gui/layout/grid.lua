@@ -4,7 +4,7 @@
 -- Track: number (px), "auto" (largest preferred size of the cells) or "Nfr" (fraction of the
 -- remaining space). `columns` defaults to {"1fr"}; rows beyond `rows` are "auto".
 -- children's layoutProps: col, row (1-based), colSpan, rowSpan, margin, halign/valign
--- ("stretch" default|"start"|"center"|"end"), width/height, minW/maxW/minH/maxH.
+-- ("stretch" default|"start"|"center"|"end"). Size: `w`/`h`/min/max on the element.
 --
 -- Children without col/row are placed in the first free cell (reading order, filling
 -- holes). Children with span > 1 do not contribute to "auto" tracks. If the container is measured
@@ -168,8 +168,8 @@ function Grid:apply(container)
         local cy = pt + rowOff[it.row]
         local cw = span(cols, it.col, it.cs, cg) - it.ml - it.mr
         local ch = span(rows, it.row, it.rs, rg) - it.mt - it.mb
-        local ox, w = resolveAlign(lp.halign or "stretch", it.rawW, cw, lp.width ~= nil)
-        local oy, h = resolveAlign(lp.valign or "stretch", it.rawH, ch, lp.height ~= nil)
+        local ox, w = resolveAlign(lp.halign or "stretch", it.rawW, cw, it.el:declaredWidth() ~= nil)
+        local oy, h = resolveAlign(lp.valign or "stretch", it.rawH, ch, it.el:declaredHeight() ~= nil)
         w, h = math.max(C.width(it.el, w), 0), math.max(C.height(it.el, h), 0)
         Layout.place(it.el, cx + it.ml + ox, cy + it.mt + oy, w, h)
     end

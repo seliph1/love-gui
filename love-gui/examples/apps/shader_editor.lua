@@ -70,7 +70,6 @@ end
 -- Application
 ---------------------------------------------------------------------------
 
-local AUTO = { width = "auto", height = "auto" }
 local SWATCH_EDGE = { 0, 0, 0, 0.6 }
 local BODY_TEXT = { 1, 1, 1, 0.85 }
 
@@ -115,25 +114,25 @@ function Editor.build(gui, opts)
     local function say(text, kind) GUI.Toast.show(gui, text, { kind = kind or "info", duration = 1.6 }) end
 
     ---------------------------------------------------------------- toolbar
-    local bar = app:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
+    local bar = app:add(GUI.Container.new({ transparent = true, h = 28 }))
     bar:setLayout("flex", { direction = "row", gap = 6, align = "center" })
-    ui.examples = bar:add(GUI.Button.new({ text = "Examples", icon = "folder", layoutProps = { width = 110 } }))
-    ui.new = bar:add(GUI.Button.new({ text = "New", icon = "page", layoutProps = { width = 70 } }))
-    ui.open = bar:add(GUI.Button.new({ text = "Open", layoutProps = { width = 70 } }))
-    ui.save = bar:add(GUI.Button.new({ text = "Save", layoutProps = { width = 70 } }))
-    ui.copy = bar:add(GUI.Button.new({ text = "Copy GLSL", layoutProps = { width = 110 } }))
-    ui.fit = bar:add(GUI.Button.new({ text = "Fit view", layoutProps = { width = 90 } }))
-    ui.play = bar:add(GUI.Checkbox.new({ text = "Animate", checked = true, layoutProps = { width = 80, height = "auto" } }))
-    ui.status = bar:add(GUI.Label.new({ text = "", align = "right", layoutProps = { grow = 1, height = "auto" } }))
+    ui.examples = bar:add(GUI.Button.new({ text = "Examples", icon = "folder", w = 110 }))
+    ui.new = bar:add(GUI.Button.new({ text = "New", icon = "page", w = 70 }))
+    ui.open = bar:add(GUI.Button.new({ text = "Open", w = 70 }))
+    ui.save = bar:add(GUI.Button.new({ text = "Save", w = 70 }))
+    ui.copy = bar:add(GUI.Button.new({ text = "Copy GLSL", w = 110 }))
+    ui.fit = bar:add(GUI.Button.new({ text = "Fit view", w = 90 }))
+    ui.play = bar:add(GUI.Checkbox.new({ text = "Animate", checked = true, w = 80, h = "auto" }))
+    ui.status = bar:add(GUI.Label.new({ text = "", align = "right", h = "auto", layoutProps = { grow = 1 } }))
 
     ---------------------------------------------------------------- corpo
     local body = app:add(GUI.Container.new({ transparent = true, layoutProps = { grow = 1 } }))
     body:setLayout("flex", { direction = "row", gap = 8, align = "stretch" })
 
     -- node palette
-    local paletteBox = body:add(GUI.Container.new({ transparent = true, overflow = "auto", layoutProps = { width = 170 } }))
+    local paletteBox = body:add(GUI.Container.new({ transparent = true, overflow = "auto", w = 170 }))
     paletteBox:setLayout("flex", { direction = "column" })
-    ui.palette = paletteBox:add(GUI.Accordion.new({ multiple = true, layoutProps = { height = "auto" } }))
+    ui.palette = paletteBox:add(GUI.Accordion.new({ multiple = true, h = "auto" }))
 
     -- grafo
     ge = body:add(GUI.GraphEditor.new({ snap = 4, compatible = SG.convertible, types = SG.typeColors,
@@ -141,9 +140,9 @@ function Editor.build(gui, opts)
     ui.graph = ge
 
     -- side panel: preview + tabs
-    local side = body:add(GUI.Container.new({ transparent = true, layoutProps = { width = 310 } }))
+    local side = body:add(GUI.Container.new({ transparent = true, w = 310 }))
     side:setLayout("flex", { direction = "column", gap = 8 })
-    ui.preview = side:add(Preview.new({ layoutProps = { height = 250 } }))
+    ui.preview = side:add(Preview.new({ h = 250 }))
     local tabs = side:add(GUI.Tabs.new({ layoutProps = { grow = 1 } }))
     ui.tabs = tabs
     ui.inspector = tabs:addTab("Properties", GUI.Container.new({ transparent = true, overflow = "auto" }))
@@ -199,7 +198,7 @@ function Editor.build(gui, opts)
         local box = GUI.Container.new({ transparent = true })
         box:setLayout("flex", { direction = "column", gap = 3, padding = 4 })
         for _, kind in ipairs(list) do
-            local b = box:add(GUI.Button.new({ text = SG.nodes[kind].title, layoutProps = { height = 24 } }))
+            local b = box:add(GUI.Button.new({ text = SG.nodes[kind].title, h = 24 }))
             b:on("action", function() addFromPalette(kind) end)
         end
         ui.palette:addSection(cat, box, { open = i <= 2 })
@@ -209,12 +208,12 @@ function Editor.build(gui, opts)
     local function fmt(v) return string.format("%.2f", v) end
 
     local function sliderRow(parent, label, min, max, step, value, format, onChange)
-        local row = parent:add(GUI.Container.new({ transparent = true, layoutProps = { height = 20 } }))
+        local row = parent:add(GUI.Container.new({ transparent = true, h = 20 }))
         row:setLayout("flex", { direction = "row", gap = 6, align = "center" })
-        row:add(GUI.Label.new({ text = label, layoutProps = { width = 70, height = "auto" } }))
+        row:add(GUI.Label.new({ text = label, w = 70, h = "auto" }))
         local sl = row:add(GUI.Slider.new({ min = min, max = max, step = step, value = value,
-            layoutProps = { grow = 1, height = "auto" } }))
-        local val = row:add(GUI.Label.new({ text = format(value), align = "right", layoutProps = { width = 40, height = "auto" } }))
+            h = "auto", layoutProps = { grow = 1 } }))
+        local val = row:add(GUI.Label.new({ text = format(value), align = "right", w = 40, h = "auto" }))
         sl:on("change", function(ev)
             val:setText(format(ev.value))
             onChange(ev.value)
@@ -223,7 +222,7 @@ function Editor.build(gui, opts)
     end
 
     local function heading(text)
-        return ui.inspector:add(GUI.Label.new({ text = text, layoutProps = AUTO }))
+        return ui.inspector:add(GUI.Label.new({ text = text, w = "auto", h = "auto" }))
     end
 
     local function linkedInput(node, i)
@@ -263,9 +262,9 @@ function Editor.build(gui, opts)
                         function(v) value[c] = v / 255; dirty = true end)
                 end
             elseif p.kind == "choice" then
-                local row = ui.inspector:add(GUI.Container.new({ transparent = true, layoutProps = { height = 24 } }))
+                local row = ui.inspector:add(GUI.Container.new({ transparent = true, h = 24 }))
                 row:setLayout("flex", { direction = "row", gap = 6, align = "center" })
-                row:add(GUI.Label.new({ text = p.label, layoutProps = { width = 70, height = "auto" } }))
+                row:add(GUI.Label.new({ text = p.label, w = 70, h = "auto" }))
                 local dd = row:add(GUI.Dropdown.new({ options = p.options, selected = value, layoutProps = { grow = 1 } }))
                 dd:on("change", function(ev) node.data.params[p.key] = ev.index; dirty = true end)
             end
@@ -280,7 +279,7 @@ function Editor.build(gui, opts)
                     heading("Unlinked inputs")
                 end
                 if linkedInput(node, i) then
-                    ui.inspector:add(GUI.Label.new({ text = port.name .. ": linked", layoutProps = AUTO }))
+                    ui.inspector:add(GUI.Label.new({ text = port.name .. ": linked", w = "auto", h = "auto" }))
                 elseif type(d) == "table" then
                     local names = COMPONENTS[port.type] or COMPONENTS.color
                     local current = SG.copy(d)

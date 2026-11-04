@@ -46,7 +46,7 @@ T["label: markup mede o texto sem tags e desenha com tabela colorida"] = functio
     local ctx, g = H.newCtx()
     ctx.root:setLayout(GUI.layout.Flex.new({ direction = "column", align = "start" }))
     local l = ctx:add(GUI.Label.new({ text = "ab[color=red]cd[/color]", markup = true,
-        layoutProps = { width = "auto", height = "auto" } }))
+        w = "auto", h = "auto" }))
     ctx:layout()
     A.eq(l.w, 40)
     ctx:draw()

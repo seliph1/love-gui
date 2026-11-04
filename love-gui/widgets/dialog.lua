@@ -124,20 +124,20 @@ function Dialog.show(gui, opts, build)
     if opts.message and opts.message ~= "" then
         local head = content
         if opts.icon then
-            head = content:add(Container.new({ transparent = true, layoutProps = { height = "auto" } }))
+            head = content:add(Container.new({ transparent = true, h = "auto" }))
             head:setLayout("flex", { direction = "row", gap = GAP, align = "start" })
-            head:add(Label.new({ icon = opts.icon, iconSize = 32, layoutProps = { width = 32, height = 32 } }))
+            head:add(Label.new({ icon = opts.icon, iconSize = 32, w = 32, h = 32 }))
         end
-        message = head:add(Label.new({ text = opts.message, wrap = true, layoutProps = { grow = 1, height = "auto" } }))
+        message = head:add(Label.new({ text = opts.message, wrap = true, h = "auto", layoutProps = { grow = 1 } }))
     end
     local focus, extraH
     if build then focus, extraH = build(win, content) end
 
-    local bottom = content:add(Container.new({ transparent = true, layoutProps = { height = BUTTON_H } }))
+    local bottom = content:add(Container.new({ transparent = true, h = BUTTON_H }))
     bottom:setLayout("flex", { direction = "row", gap = 6, justify = "end" })
     local created = {}
     for i, b in ipairs(buttons) do
-        local btn = bottom:add(Button.new({ text = b.text or "", layoutProps = { width = 90, height = BUTTON_H },
+        local btn = bottom:add(Button.new({ text = b.text or "", w = 90, h = BUTTON_H,
             style = b.danger and { fg = DANGER } or nil }))
         btn:on("action", function()
             if b.validate and not b.validate() then return end
@@ -240,8 +240,8 @@ function Dialog.prompt(gui, opts)
         end,
     }, function(_, content)
         input = content:add(TextInput.new({ text = opts.text or "", placeholder = opts.placeholder,
-            layoutProps = { height = 26 } }))
-        errorLabel = content:add(Label.new({ text = "", layoutProps = { height = "auto" }, style = { fg = DANGER } }))
+            h = 26 }))
+        errorLabel = content:add(Label.new({ text = "", h = "auto", style = { fg = DANGER } }))
         input:selectAll()
         return input, 26 + 14 + 2 * GAP
     end)

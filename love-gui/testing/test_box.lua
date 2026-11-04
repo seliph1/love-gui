@@ -8,7 +8,9 @@ local T = {}
 
 local function box(w, h, props)
     props = props or {}
-    props.w, props.h = w, h
+    -- 0/nil = size not declared (the layout can stretch it)
+    if w and w ~= 0 and props.w == nil then props.w = w end
+    if h and h ~= 0 and props.h == nil then props.h = h end
     return Element.new(props)
 end
 
@@ -88,7 +90,7 @@ end
 
 T["caixa: tamanho automático inclui a borda"] = function()
     local ctx = GUI.new({ width = 400, height = 300 })
-    local p = ctx.root:add(box(0, 0, { borderWidth = 2, padding = 3, layoutProps = { width = "auto", height = "auto" } }))
+    local p = ctx.root:add(box(0, 0, { borderWidth = 2, padding = 3, w = "auto", h = "auto" }))
     p:setLayout("flex")
     p:add(box(20, 10))
     ctx.root:setLayout("flex", { align = "start" })

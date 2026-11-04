@@ -1,6 +1,6 @@
---- Size limits (min/max) of elements, read from `el.layoutProps`
+--- Size limits (min/max) of elements, read from the element itself
 --- (minW, maxW, minH, maxH). On conflict, the minimum wins over the maximum (as in CSS).
----Min/max size limits read from `el.layoutProps`.
+---Min/max size limits read from the element (`el.minW`...).
 local Constraints = {}
 
 ---@param v number
@@ -17,18 +17,14 @@ end
 ---@param w number
 ---@return number
 function Constraints.width(el, w)
-    local lp = el.layoutProps
-    if not lp then return w end
-    return Constraints.clamp(w, lp.minW, lp.maxW)
+    return Constraints.clamp(w, el.minW, el.maxW)
 end
 
 ---@param el GUI.Element
 ---@param h number
 ---@return number
 function Constraints.height(el, h)
-    local lp = el.layoutProps
-    if not lp then return h end
-    return Constraints.clamp(h, lp.minH, lp.maxH)
+    return Constraints.clamp(h, el.minH, el.maxH)
 end
 
 return Constraints

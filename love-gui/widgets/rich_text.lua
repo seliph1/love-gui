@@ -776,7 +776,7 @@ function RichText:measureSelf()
     end
 
     local pad = self:getStyle("padding", 4)
-    local availW = self.w > 0 and self.w or (self.layoutProps and tonumber(self.layoutProps.width) or 0)
+    local availW = self.w > 0 and self.w or tonumber(self:declaredWidth()) or 0
     if availW > 0 then
         self:_build(r, availW)
         return availW, self._contentH or (2 * pad + 16)

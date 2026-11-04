@@ -25,7 +25,7 @@ function love.load()
 
     local win = gui:createWindow({ title = "Hello", x = 40, y = 40, w = 280, h = 140 })
     win:setLayout("flex", { direction = "column", padding = 12, gap = 8 })
-    win:add(GUI.Label.new({ text = "First window!", layoutProps = { height = "auto" } }))
+    win:add(GUI.Label.new({ text = "First window!", h = "auto" }))
     local ok = win:add(GUI.Button.new({ text = "OK", h = 28 }))
     ok:on("action", function() print("clicked") end)
 end
@@ -182,7 +182,7 @@ A summary of the public API (version `1.0.2`). Full documentation is available i
 | `anchors` | — | `anchors = { left, top, right, bottom }` (px) |
 | `absolute` | — | uses the child's `x`, `y`, `w`, `h` |
 
-Common to all: `width` and `height` (number or `"auto"`), `minW`, `maxW`, `minH`, `maxH`, `margin`.
+Size is written on the element, like CSS: `w` and `h` (number or `"auto"`), `minW`, `maxW`, `minH`, `maxH`; a declared size is not stretched. `margin` goes on the element too (or in `layoutProps`).
 
 ### Widgets
 

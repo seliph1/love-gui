@@ -104,7 +104,7 @@ T["toolbar: add, remove and replace items"] = function()
 end
 
 T["toolbar: embedded widgets keep their requested width"] = function()
-    local dd = GUI.Dropdown.new({ options = { "one", "two" }, selected = 1, layoutProps = { width = 90 } })
+    local dd = GUI.Dropdown.new({ options = { "one", "two" }, selected = 1, w = 90 })
     local ctx, bar = setup({ { id = "a", text = "A" }, { widget = dd } })
     ctx:layout()
     A.eq(dd.w, 90)

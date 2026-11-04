@@ -111,7 +111,7 @@ function ImageButton:create(props)
     if el.w == 0 and el.h == 0 then
         local mw, mh = el:measureSelf()
         if mw > 0 and mh > 0 then
-            el:setSize(mw, mh)
+            el:setIntrinsicSize(mw, mh)
         end
     end
 

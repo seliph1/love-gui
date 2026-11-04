@@ -46,7 +46,7 @@ Renders text with optional alignment, word wrapping, icon prefix, and color mark
 local title = GUI.Label.new({
     text = "Status: [color=#00ff88]ONLINE[/color]",
     markup = true,
-    layoutProps = { height = "auto" }
+    h = "auto"
 })
 ```
 
@@ -204,7 +204,7 @@ A horizontal or vertical visual divider line. Transparent to mouse events.
 
 ```lua
 -- Horizontal divider in a column Flex layout:
-panel:add(GUI.Separator.new({ layoutProps = { width = "100%" } }))
+panel:add(GUI.Separator.new({ w = "100%" }))
 ```
 
 ---

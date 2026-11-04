@@ -46,7 +46,7 @@ return function(gui)
     local win = gui:createWindow({ title = "Hello", x = 40, y = 40, w = 280, h = 140 })
     win:setLayout("flex", { direction = "column", padding = 12, gap = 8 })
 
-    win:add(GUI.Label.new({ text = "First window with love-gui!", layoutProps = { height = "auto" } }))
+    win:add(GUI.Label.new({ text = "First window with love-gui!", h = "auto" }))
     return win
 end
 ```
@@ -72,11 +72,11 @@ return function(gui)
     win:setLayout("flex", { direction = "column", padding = 12, gap = 10 })
 
     local label = win:add(GUI.Label.new({
-        text = "Clicks: 0", align = "center", layoutProps = { height = "auto" },
+        text = "Clicks: 0", align = "center", h = "auto",
     }))
 
     -- One row with three buttons that share the width equally (grow = 1).
-    local row = win:add(GUI.Container.new({ transparent = true, layoutProps = { height = 30 } }))
+    local row = win:add(GUI.Container.new({ transparent = true, h = 30 }))
     row:setLayout("flex", { direction = "row", gap = 8 })
     local minus = row:add(GUI.Button.new({ text = "-1", layoutProps = { grow = 1 } }))
     local reset = row:add(GUI.Button.new({ text = "Reset", layoutProps = { grow = 1 } }))
@@ -114,15 +114,15 @@ return function(gui)
     local win = gui:createWindow({ title = "Sign in", x = 40, y = 40, w = 300, h = 270 })
     win:setLayout("flex", { direction = "column", padding = 12, gap = 6 })
 
-    win:add(GUI.Label.new({ text = "Username", layoutProps = { height = "auto" } }))
+    win:add(GUI.Label.new({ text = "Username", h = "auto" }))
     local user = win:add(GUI.TextInput.new({ placeholder = "your name", h = 26 }))
 
-    win:add(GUI.Label.new({ text = "Password", layoutProps = { height = "auto" } }))
+    win:add(GUI.Label.new({ text = "Password", h = "auto" }))
     local pass = win:add(GUI.TextInput.new({ password = true, h = 26 }))
 
-    local remember = win:add(GUI.Checkbox.new({ text = "Remember me", layoutProps = { height = "auto" } }))
+    local remember = win:add(GUI.Checkbox.new({ text = "Remember me", h = "auto" }))
     local enter = win:add(GUI.Button.new({ text = "Sign in", h = 30 }))
-    local status = win:add(GUI.Label.new({ text = "", wrap = true, layoutProps = { height = "auto" } }))
+    local status = win:add(GUI.Label.new({ text = "", wrap = true, h = "auto" }))
 
     local function submit()
         if user:getText() == "" then
@@ -168,26 +168,26 @@ return function(gui)
     local win = gui:createWindow({ title = "Settings", x = 40, y = 30, w = 340, h = 440 })
     win:setLayout("flex", { direction = "column", padding = 12, gap = 8 })
 
-    local function text(s) return GUI.Label.new({ text = s, layoutProps = { height = "auto" } }) end
+    local function text(s) return GUI.Label.new({ text = s, h = "auto" }) end
 
     win:add(text("Audio"))
     win:add(GUI.Separator.new())
-    local sound = win:add(GUI.Checkbox.new({ text = "Sound on", checked = true, layoutProps = { height = "auto" } }))
+    local sound = win:add(GUI.Checkbox.new({ text = "Sound on", checked = true, h = "auto" }))
     local volumeLabel = win:add(text("Volume: 60"))
     local volume = win:add(GUI.Slider.new({ min = 0, max = 100, step = 5, value = 60, h = 20 }))
 
     win:add(text("Video"))
     win:add(GUI.Separator.new())
-    win:add(GUI.Toggle.new({ text = "Fullscreen", layoutProps = { height = "auto" } }))
+    win:add(GUI.Toggle.new({ text = "Fullscreen", h = "auto" }))
     for i, name in ipairs({ "Low", "Medium", "High" }) do
         win:add(GUI.Radio.new({ text = name .. " quality", group = "quality", checked = (i == 2),
-            layoutProps = { height = "auto" } }))
+            h = "auto" }))
     end
 
     win:add(text("Language"))
     local language = win:add(GUI.Dropdown.new({ options = { "English", "Português", "Español" }, selected = 1, h = 26 }))
 
-    local bar = win:add(GUI.ProgressBar.new({ value = 0, layoutProps = { height = "auto" } }))
+    local bar = win:add(GUI.ProgressBar.new({ value = 0, h = "auto" }))
     local apply = win:add(GUI.Button.new({ text = "Apply", h = 30 }))
 
     -- The volume only makes sense with the sound on.
@@ -226,10 +226,10 @@ return function(gui)
     win:setLayout("flex", { direction = "column", padding = 10, gap = 8 })
 
     -- Top row: text field + button.
-    local top = win:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
+    local top = win:add(GUI.Container.new({ transparent = true, h = 28 }))
     top:setLayout("flex", { direction = "row", gap = 6 })
     local input = top:add(GUI.TextInput.new({ placeholder = "New task...", layoutProps = { grow = 1 } }))
-    local add = top:add(GUI.Button.new({ text = "Add", layoutProps = { width = 90 } }))
+    local add = top:add(GUI.Button.new({ text = "Add", w = 90 }))
 
     -- Each item is a table; `getText` says how to display it.
     local list = win:add(GUI.List.new({
@@ -238,10 +238,10 @@ return function(gui)
         getText = function(item) return (item.done and "[x] " or "[ ] ") .. item.text end,
     }))
 
-    local bottom = win:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
+    local bottom = win:add(GUI.Container.new({ transparent = true, h = 28 }))
     bottom:setLayout("flex", { direction = "row", gap = 6, align = "center" })
     local counter = bottom:add(GUI.Label.new({ text = "", layoutProps = { grow = 1 } }))
-    local remove = bottom:add(GUI.Button.new({ text = "Remove", layoutProps = { width = 80 } }))
+    local remove = bottom:add(GUI.Button.new({ text = "Remove", w = 80 }))
 
     local function refresh()
         local pending = 0
@@ -413,24 +413,24 @@ return function(gui)
     win:setLayout("flex", { direction = "column", gap = 4, padding = 4 })
 
     -- Header: fixed height, title on the left and a button on the right.
-    local header = win:add(GUI.Container.new({ layoutProps = { height = 36 } }))
+    local header = win:add(GUI.Container.new({ h = 36 }))
     header:setLayout("flex", { direction = "row", gap = 8, padding = 6 })
     header:add(GUI.Label.new({ text = "My application", layoutProps = { grow = 1 } }))
-    local quit = header:add(GUI.Button.new({ text = "Quit", layoutProps = { width = 60 } }))
+    local quit = header:add(GUI.Button.new({ text = "Quit", w = 60 }))
     quit:on("action", function() win:close() end)
 
     -- Body: fixed-width sidebar + content that grows.
     local body = win:add(GUI.Container.new({ transparent = true, layoutProps = { grow = 1 } }))
     body:setLayout("flex", { direction = "row", gap = 4 })
 
-    local sidebar = body:add(GUI.Container.new({ layoutProps = { width = 120 } }))
+    local sidebar = body:add(GUI.Container.new({ w = 120 }))
     sidebar:setLayout("flex", { direction = "column", gap = 4, padding = 6 })
 
     local content = body:add(GUI.Container.new({ layoutProps = { grow = 1 } }))
     content:setLayout("flex", { direction = "column", padding = 10 })
-    local text = content:add(GUI.Label.new({ text = "", wrap = true, layoutProps = { height = "auto" } }))
+    local text = content:add(GUI.Label.new({ text = "", wrap = true, h = "auto" }))
 
-    local footer = win:add(GUI.Container.new({ layoutProps = { height = 24 } }))
+    local footer = win:add(GUI.Container.new({ h = 24 }))
     footer:setLayout("flex", { direction = "row", padding = { left = 8, right = 8, top = 2, bottom = 2 } })
     local status = footer:add(GUI.Label.new({ text = "Ready", layoutProps = { grow = 1 } }))
 
@@ -476,9 +476,9 @@ return function(gui)
     local win = gui:createWindow({ title = "Notepad", x = 30, y = 30, w = 520, h = 360, minW = 320, minH = 200 })
     win:setLayout("flex", { direction = "column" })
 
-    local menubar = win:add(GUI.MenuBar.new({ layoutProps = { height = "auto" } }))
+    local menubar = win:add(GUI.MenuBar.new({ h = "auto" }))
     local area = win:add(GUI.TextArea.new({ layoutProps = { grow = 1 } }))
-    local status = win:add(GUI.Label.new({ margin = 4, layoutProps = { height = "auto" } }))
+    local status = win:add(GUI.Label.new({ margin = 4, h = "auto" }))
 
     local function updateStatus()
         local text = area:getText()
@@ -498,12 +498,12 @@ return function(gui)
             x = math.floor((gui.root.w - w) / 2), y = math.floor((gui.root.h - h) / 2), w = w, h = h,
         })
         dlg:setLayout("flex", { direction = "column", padding = 12, gap = 12 })
-        dlg:add(GUI.Label.new({ text = message, wrap = true, layoutProps = { height = "auto" } }))
+        dlg:add(GUI.Label.new({ text = message, wrap = true, h = "auto" }))
 
-        local row = dlg:add(GUI.Container.new({ transparent = true, layoutProps = { height = 28 } }))
+        local row = dlg:add(GUI.Container.new({ transparent = true, h = 28 }))
         row:setLayout("flex", { direction = "row", gap = 8, justify = "end" })
-        local no = row:add(GUI.Button.new({ text = "No", layoutProps = { width = 80 } }))
-        local yes = row:add(GUI.Button.new({ text = "Yes", layoutProps = { width = 80 } }))
+        local no = row:add(GUI.Button.new({ text = "No", w = 80 }))
+        local yes = row:add(GUI.Button.new({ text = "Yes", w = 80 }))
         yes:on("action", function() dlg:close(); onYes() end)
         no:on("action", function() dlg:close() end)
         dlg:on("outsideclick", function() dlg:close() end) -- click on the dark veil
@@ -711,7 +711,7 @@ return function(gui)
     win:setLayout("flex", { direction = "column", padding = 12, gap = 10 })
 
     local meter = win:add(Meter.new({ value = 0.35, h = 24 }))
-    local label = win:add(GUI.Label.new({ text = "Drag the bar", layoutProps = { height = "auto" } }))
+    local label = win:add(GUI.Label.new({ text = "Drag the bar", h = "auto" }))
     meter:on("change", function(ev) label:setText(string.format("Value: %.2f", ev.value)) end)
 
     return win
@@ -738,7 +738,7 @@ return function(gui)
     win:setLayout("flex", { direction = "column", padding = 12, gap = 8 })
 
     -- Theme picker: Theme.list() returns only the themes that are available.
-    win:add(GUI.Label.new({ text = "Theme", layoutProps = { height = "auto" } }))
+    win:add(GUI.Label.new({ text = "Theme", h = "auto" }))
     local themes = GUI.Theme.list()
     local picker = win:add(GUI.Dropdown.new({ options = themes, h = 26 }))
     for i, name in ipairs(themes) do
@@ -747,7 +747,7 @@ return function(gui)
     picker:on("change", function(ev) gui:setTheme(ev.value) end)
 
     -- Track with an "absolute" layout: the children keep x/y, so they can be animated.
-    local track = win:add(GUI.Container.new({ layoutProps = { height = 50 } }))
+    local track = win:add(GUI.Container.new({ h = 50 }))
     track:setLayout("absolute")
     local box = track:add(GUI.Container.new({ x = 8, y = 8, w = 34, h = 34 }))
 

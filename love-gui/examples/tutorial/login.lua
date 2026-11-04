@@ -4,15 +4,15 @@ return function(gui)
     local win = gui:createWindow({ title = "Sign in", x = 40, y = 40, w = 300, h = 270 })
     win:setLayout("flex", { direction = "column", padding = 12, gap = 6 })
 
-    win:add(GUI.Label.new({ text = "Username", layoutProps = { height = "auto" } }))
+    win:add(GUI.Label.new({ text = "Username", h = "auto" }))
     local user = win:add(GUI.TextInput.new({ placeholder = "your name", h = 26 }))
 
-    win:add(GUI.Label.new({ text = "Password", layoutProps = { height = "auto" } }))
+    win:add(GUI.Label.new({ text = "Password", h = "auto" }))
     local pass = win:add(GUI.TextInput.new({ password = true, h = 26 }))
 
-    local remember = win:add(GUI.Checkbox.new({ text = "Remember me", layoutProps = { height = "auto" } }))
+    local remember = win:add(GUI.Checkbox.new({ text = "Remember me", h = "auto" }))
     local enter = win:add(GUI.Button.new({ text = "Sign in", h = 30 }))
-    local status = win:add(GUI.Label.new({ text = "", wrap = true, layoutProps = { height = "auto" } }))
+    local status = win:add(GUI.Label.new({ text = "", wrap = true, h = "auto" }))
 
     local function submit()
         if user:getText() == "" then

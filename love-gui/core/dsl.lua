@@ -646,7 +646,6 @@ local LAYOUT_PROP_KEYS = {
     "grow", "shrink", "alignSelf",
     "col", "row", "colSpan", "rowSpan",
     "halign", "valign", "anchors",
-    "minW", "maxW", "minH", "maxH",
 }
 
 local FLEX_ONLY_KEYS = {
@@ -867,15 +866,14 @@ buildNode = function(spec, opts, refs, ctx, parent)
             -- Handled explicitly below
         elseif k == "w" or k == "width" then
             if v == "auto" then
-                layoutProps = layoutProps or {}
-                layoutProps.width = "auto"
+                -- "auto" is a declared size like a number: root `w`
+                if k == "w" or props.w == nil then props.w = "auto" end
             elseif type(v) == "number" then
                 if k == "w" or props.w == nil then props.w = v end
             end
         elseif k == "h" or k == "height" then
             if v == "auto" then
-                layoutProps = layoutProps or {}
-                layoutProps.height = "auto"
+                if k == "h" or props.h == nil then props.h = "auto" end
             elseif type(v) == "number" and not isAccordion then
                 if k == "h" or props.h == nil then props.h = v end
             elseif type(v) == "number" and isAccordion and k == "h" then
@@ -901,13 +899,9 @@ buildNode = function(spec, opts, refs, ctx, parent)
     -- Merge top-level layoutProps shorthands
     for _, lk in ipairs(LAYOUT_PROP_KEYS) do
         if spec[lk] ~= nil then
-            if isWindow and (lk == "minW" or lk == "maxW" or lk == "minH" or lk == "maxH") then
-                props[lk] = spec[lk]
-            else
-                layoutProps = layoutProps or {}
-                if layoutProps[lk] == nil then
-                    layoutProps[lk] = deepCopy(spec[lk])
-                end
+            layoutProps = layoutProps or {}
+            if layoutProps[lk] == nil then
+                layoutProps[lk] = deepCopy(spec[lk])
             end
         end
     end
@@ -1012,10 +1006,10 @@ buildNode = function(spec, opts, refs, ctx, parent)
         local isScrollY = props.overflow == "auto" or props.overflow == "scroll"
             or props.overflowY == "auto" or props.overflowY == "scroll"
         local hasGrow = layoutProps and layoutProps.grow ~= nil and layoutProps.grow > 0
-        if not isScrollX and spec.w == nil and spec.width == nil and not (layoutProps and layoutProps.width ~= nil) and not hasGrow then
+        if not isScrollX and spec.w == nil and spec.width == nil and not hasGrow then
             el._autoW = true
         end
-        if not isScrollY and spec.h == nil and spec.height == nil and not (layoutProps and layoutProps.height ~= nil) and not hasGrow then
+        if not isScrollY and spec.h == nil and spec.height == nil and not hasGrow then
             el._autoH = true
         end
     end
