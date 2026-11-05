@@ -5,7 +5,7 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "LOVE 12.0",
+            "name": "LOVE 12.0 (opengl)",
             "type": "lua-local",
             "request": "launch",
             "program": {
@@ -14,6 +14,18 @@
             "args": [
                 ".",
                 "--renderers opengl"
+            ]
+        },
+        {
+            "name": "LOVE 12.0 (vulkan)",
+            "type": "lua-local",
+            "request": "launch",
+            "program": {
+                "command": "love"
+            },
+            "args": [
+                ".",
+                "--renderers vulkan"
             ]
         },
         {

@@ -1193,7 +1193,7 @@ T["dpad: the keys keep the same shapes while a direction is held"] = function()
     ctx:update(0)
     ctx:draw()
     local idlePolys = H.countCalls(g, "polygon")
-    A.truthy(idlePolys >= 12, "four keys (fill and outline) and four arrows")
+    A.truthy(idlePolys >= 9, "four keys (fill), cross outline and four arrows")
     ctx:touchpressed(1, 120, 20, 0, 0) -- up and right
     g.calls = {}
     ctx:draw()
@@ -1399,7 +1399,7 @@ T["icons: the DPad turns one icon along each key, or takes one icon per key"] = 
     A.eq(#d, 4)
     -- order of the keys in drawSelf: up, down, left, right
     near(d[1][6], -math.pi / 2); near(d[2][6], math.pi / 2); near(d[3][6], math.pi); near(d[4][6], 0)
-    A.eq(H.countCalls(g, "polygon"), 8, "no arrow triangles: just the four keys (fill and outline)")
+    A.eq(H.countCalls(g, "polygon"), 5, "no arrow triangles: just the four keys and the continuous outline")
 
     local own = GUI.DPad.new({ x = 200, y = 0, size = 140, icons = { up = "flat-x:chevrons_up", left = "flat-x:fire" } })
     ctx:add(own)
@@ -1409,7 +1409,7 @@ T["icons: the DPad turns one icon along each key, or takes one icon per key"] = 
     local polys = H.countCalls(g, "polygon")
     d = iconDraws(g)
     A.eq(#d, 4 + 2, "the first pad still draws its four, the second adds two icons")
-    A.eq(polys, 8 + (8 + 2), "first pad: four keys; second pad: four keys plus the two arrows that kept their triangle")
+    A.eq(polys, 5 + (5 + 2), "first pad: four keys + outline; second pad: four keys + outline plus the two arrows that kept their triangle")
 end
 
 return T

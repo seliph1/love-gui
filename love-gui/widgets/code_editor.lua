@@ -77,8 +77,9 @@ local PALETTES = {
     },
 }
 
-local function styleKey(kind)
-    return "syntax" .. kind:sub(1, 1):upper() .. kind:sub(2)
+local STYLE_KEYS = {}
+for _, kind in ipairs(Syntax.KINDS) do
+    STYLE_KEYS[kind] = "syntax" .. kind:sub(1, 1):upper() .. kind:sub(2)
 end
 
 local function isDown(...) return Keyboard.isDown(...) end
@@ -162,6 +163,8 @@ function CodeEditor:_leftInset()
 end
 
 local lineColor = { 0, 0, 0, 0 } -- reused on every draw
+local gutterDim = { 0, 0, 0, 0 }
+local gutterActive = { 0, 0, 0, 0 }
 
 local function withAlpha(color, alpha)
     lineColor[1], lineColor[2], lineColor[3], lineColor[4] = color[1], color[2], color[3], alpha
@@ -178,7 +181,7 @@ function CodeEditor:_refreshPalette()
     local default = dark and PALETTES.dark or PALETTES.light
     local pal = self._pal
     for _, kind in ipairs(Syntax.KINDS) do
-        pal[kind] = self:getStyle(styleKey(kind)) or default[kind]
+        pal[kind] = self:getStyle(STYLE_KEYS[kind]) or default[kind]
     end
 end
 
@@ -231,8 +234,16 @@ function CodeEditor:_drawOver(r, font, x, y, cy, ch)
     r:rect(gx, y + bw, gw, self.h - 2 * bw, bgColor)
     r:rect(gx + gw - 1, y + bw, 1, self.h - 2 * bw, self:getStyle("gutterBorder") or withAlpha(fg, 0.12))
 
-    local dim = self:getStyle("gutterFg") or { fg[1], fg[2], fg[3], 0.45 }
-    local active = self:getStyle("gutterActiveFg") or { fg[1], fg[2], fg[3], 0.95 }
+    local dim = self:getStyle("gutterFg")
+    if not dim then
+        gutterDim[1], gutterDim[2], gutterDim[3], gutterDim[4] = fg[1], fg[2], fg[3], 0.45
+        dim = gutterDim
+    end
+    local active = self:getStyle("gutterActiveFg")
+    if not active then
+        gutterActive[1], gutterActive[2], gutterActive[3], gutterActive[4] = fg[1], fg[2], fg[3], 0.95
+        active = gutterActive
+    end
     local _, ky = field:getCursorLayout()
     local visible = r:pushClip(gx, cy, gw, ch)
     if visible then

@@ -47,6 +47,8 @@ function ComboBox:create(props)
     for k, v in pairs(props or {}) do p[k] = v end
     p.scrollbars, p.password = false, nil
     local el = TextInput.create(self, p)
+    el.field:setMaxHistory(1)
+    el.field:clearHistory()
     el.options = el.options or {}
     return el
 end

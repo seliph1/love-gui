@@ -48,6 +48,40 @@ local function canvasImage()
     return WHITE_IMG
 end
 
+local CHECKER_IMG, CHECKER_QUAD
+local CHECKER_CELL = 6
+local CHECKER_SIZE = CHECKER_CELL * 2
+
+local function getCheckerboard(gfx)
+    if not CHECKER_IMG and love and love.image and gfx.newImage and gfx.newQuad then
+        local d = love.image.newImageData(CHECKER_SIZE, CHECKER_SIZE)
+        d:mapPixel(function(px, py)
+            local isLight = (math.floor(px / CHECKER_CELL) + math.floor(py / CHECKER_CELL)) % 2 == 0
+            local g = isLight and 0.80 or 0.55
+            return g, g, g, 1
+        end)
+        CHECKER_IMG = gfx.newImage(d)
+        CHECKER_IMG:setFilter("nearest", "nearest")
+        CHECKER_IMG:setWrap("repeat", "repeat")
+        CHECKER_QUAD = gfx.newQuad(0, 0, CHECKER_SIZE, CHECKER_SIZE, CHECKER_SIZE, CHECKER_SIZE)
+    end
+    return CHECKER_IMG, CHECKER_QUAD
+end
+
+local function drawCheckerboard(r, x, y, w, h)
+    if w <= 0 or h <= 0 then return end
+    local gfx = r.gfx
+    local img, quad = getCheckerboard(gfx)
+    if img and quad then
+        quad:setViewport(x % CHECKER_SIZE, y % CHECKER_SIZE, w, h, CHECKER_SIZE, CHECKER_SIZE)
+        gfx.setColor(1, 1, 1, r.alpha)
+        gfx.draw(img, quad, x, y)
+    else
+        r:rect(x, y, w, h, { 0.67, 0.67, 0.67 })
+    end
+end
+
+
 -- Shared GLSL functions.
 local HSV = [[
 vec3 hsv2rgb(vec3 c) {
@@ -90,16 +124,6 @@ local function alphaShader()
         }]])
 end
 
-local function checkerShader()
-    return shader("checker", [[
-        extern vec4 rgba;
-        extern float cell;
-        vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
-            vec2 c = floor(sc / cell);
-            float g = mod(c.x + c.y, 2.0) < 1.0 ? 0.80 : 0.55;
-            return vec4(mix(vec3(g), rgba.rgb, rgba.a), 1.0);
-        }]])
-end
 
 ---------------------------------------------------------------------------
 -- Parts: drag base, plane, bar, swatch
@@ -177,7 +201,12 @@ function Plane:set(s, v, silent)
     s, v = clamp01(s), clamp01(v)
     if s == self.s and v == self.v then return end
     self.s, self.v = s, v
-    if not silent then self:emit("change", { s = s, v = v }) end
+    if not silent then
+        local ev = self._changeEv
+        if not ev then ev = {}; self._changeEv = ev end
+        ev.s, ev.v = s, v
+        self:emit("change", ev)
+    end
 end
 
 function Plane:pick(lx, ly)
@@ -217,7 +246,12 @@ function Bar:set(v, silent)
     v = clamp01(v)
     if v == self.value then return end
     self.value = v
-    if not silent then self:emit("change", { value = v }) end
+    if not silent then
+        local ev = self._changeEv
+        if not ev then ev = {}; self._changeEv = ev end
+        ev.value = v
+        self:emit("change", ev)
+    end
 end
 
 function Bar:pick(lx) self:set(lx / math.max(self.w - 1, 1)) end
@@ -267,13 +301,11 @@ end
 
 function Swatch:drawSelf(r, x, y)
     local c = self.color
-    local sh = checkerShader()
-    local rgba = self._rgba
-    if not rgba then rgba = {}; self._rgba = rgba end -- reused: avoids a table per frame
-    rgba[1], rgba[2], rgba[3], rgba[4] = c[1], c[2], c[3], c[4] or 1
-    sh:send("rgba", rgba)
-    sh:send("cell", 6)
-    r:image(canvasImage(), x, y, self.w, self.h, nil, sh)
+    local a = c[4] or 1
+    if a < 1 then
+        drawCheckerboard(r, x, y, self.w, self.h)
+    end
+    r:rect(x, y, self.w, self.h, c)
     local ctx = self:getContext()
     local hot = (ctx and ctx.input.hovered == self) or self:isFocused()
     r:border(x, y, self.w, self.h, hot and self:getStyle("markLight", MARK_LIGHT) or self:getStyle("edge", EDGE_DIM), hot and 2 or 1)
@@ -331,7 +363,6 @@ function ColorPicker:create(props)
     el.plane = el:add(Plane.new({ layoutProps = { grow = 1, minH = 80 } }))
     el.hueBar = el:add(Bar.new({ layoutProps = { height = 20 } }))
     if el.alpha then el.alphaBar = el:add(Bar.new({ kind = "alpha", layoutProps = { height = 20 } })) end
-
     local function row(height)
         local line = el:add(Container.new({ transparent = true, layoutProps = { height = height } }))
         line:setLayout("flex", { direction = "row", gap = 4, align = "center" })
@@ -392,21 +423,36 @@ function ColorPicker:_sync()
     self.plane:set(self._sat, self._val, true)
     self.hueBar:set(self._hue, true)
     if self.alphaBar then
-        self.alphaBar.rgb = { r, g, b }
+        local rgb = self.alphaBar.rgb
+        if not rgb then rgb = {}; self.alphaBar.rgb = rgb end
+        rgb[1], rgb[2], rgb[3] = r, g, b
         self.alphaBar:set(a, true)
     end
-    self.newSwatch.color = { r, g, b, a }
-    if not self.hexInput:isFocused() then self.hexInput:setText(Color.toHex(r, g, b, a, self.alpha and a < 1), true) end
-    local values = { r, g, b, a }
-    for i, field in ipairs(self.channelFields) do
-        if not field:isFocused() then field:setValue(Color.byte(values[i]), true) end
+    local sc = self.newSwatch.color
+    if not sc then sc = {}; self.newSwatch.color = sc end
+    sc[1], sc[2], sc[3], sc[4] = r, g, b, a
+    if not self.hexInput:isFocused() then
+        local hex = Color.toHex(r, g, b, a, self.alpha and a < 1)
+        if self.hexInput:getText() ~= hex then
+            self.hexInput:setText(hex, true)
+        end
+    end
+    local ch = self.channelFields
+    if ch and #ch > 0 then
+        if not ch[1]:isFocused() then ch[1]:setValue(Color.byte(r), true) end
+        if not ch[2]:isFocused() then ch[2]:setValue(Color.byte(g), true) end
+        if not ch[3]:isFocused() then ch[3]:setValue(Color.byte(b), true) end
+        if ch[4] and not ch[4]:isFocused() then ch[4]:setValue(Color.byte(a), true) end
     end
 end
 
 function ColorPicker:_changed()
     self:_sync()
-    local c = self:getColor()
-    self:emit("change", { color = c, r = c[1], g = c[2], b = c[3], a = c[4], hex = self:getHex() })
+    local r, g, b = Color.hsvToRgb(self._hue, self._sat, self._val)
+    local a = self._alpha
+    local hex = Color.toHex(r, g, b, a, self.alpha and a < 1)
+    local c = { r, g, b, a }
+    self:emit("change", { color = c, r = r, g = g, b = b, a = a, hex = hex })
 end
 
 ---Sets the color (`{ r, g, b [, a] }` in 0..1 or hex text). Returns false for invalid text or no change.

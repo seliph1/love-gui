@@ -247,6 +247,8 @@ end
 local Header = Widget:extend()
 Header.styleName = "inspector"
 
+local headerInfo = {} -- reused to prevent per-frame allocations during draw
+
 function Header:handleEvent(ev)
     if ev.type == "click" and ev.button == 1 and self:isEnabled() then
         self.inspector:setCategoryOpen(self.group.title, not self.inspector:isCategoryOpen(self.group.title))
@@ -259,8 +261,11 @@ function Header:drawSelf(r, x, y)
     local ctx = self:getContext()
     local hover = ctx ~= nil and ctx.input.hovered == self
     local pressed = not not self.pressed
+    headerInfo.open = open
+    headerInfo.hover = hover
+    headerInfo.pressed = pressed
     -- `headerPaint` (theme) draws the whole header; otherwise a flat `headerBg`
-    if not Style.paint(self, r, "headerPaint", x, y, self.w, self.h, { open = open, hover = hover, pressed = pressed }) then
+    if not Style.paint(self, r, "headerPaint", x, y, self.w, self.h, headerInfo) then
         local bg = self:getStyle("headerBg")
         if bg then r:rect(x, y, self.w, self.h, bg) end
         local border = self:getStyle("borderColor")
@@ -400,7 +405,9 @@ function Splitter:drawSelf(r, x, y)
     local bh = b.h
     if r:pushClip(sx, by, sw, bh) then
         local scrollY = b.scrollY or 0
-        for _, row in ipairs(insp._rows) do
+        local rows = insp._rows
+        for i = 1, #rows do
+            local row = rows[i]
             local el = row.el
             if el and el.visible and not row.noCell then
                 local line = row.line or el

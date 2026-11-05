@@ -19,6 +19,10 @@ local base = prefix:gsub("%.widgets$", "")
 local Style = require(base .. ".render.style")
 
 local REPEAT_DELAY, REPEAT_INTERVAL = 0.4, 0.05
+local STATE_EMPTY = {}
+local STATE_DISABLED = { "disabled" }
+local STATE_PRESSED = { "pressed" }
+local STATE_HOVER = { "hover" }
 
 ---Properties of `GUI.SpinBox.new`.
 ---@class GUI.SpinBoxProps : GUI.TextInputProps
@@ -54,11 +58,17 @@ function SpinBox:create(props)
     local el = TextInput.create(self, p)
     el.min, el.max, el.step = el.min or 0, el.max or 100, el.step or 1
     el.decimals = el.decimals or decimalsOf(el.step)
-    el.value = el:_clamp(el.value or el.min)
+    el._fmt = "%." .. el.decimals .. "f"
     el.field:setFilter(removeChar)
+    el.field:setMaxHistory(1)
+    el.field:clearHistory()
+    el.value = el:_clamp(el.value or el.min)
     el:_showValue()
     return el
 end
+
+function SpinBox:canUndo() return false end
+function SpinBox:canRedo() return false end
 
 ---------------------------------------------------------------------------
 -- Value
@@ -68,11 +78,12 @@ end
 function SpinBox:_clamp(v)
     if self.step > 0 then v = self.min + math.floor((v - self.min) / self.step + 0.5) * self.step end
     v = math.min(math.max(v, self.min), self.max)
-    return tonumber(string.format("%." .. self.decimals .. "f", v))
+    if self.decimals == 0 then return math.floor(v + (v >= 0 and 0.5 or -0.5)) end
+    return tonumber(string.format(self._fmt or ("%." .. self.decimals .. "f"), v))
 end
 
 function SpinBox:_format(v)
-    return string.format("%." .. self.decimals .. "f", v)
+    return string.format(self._fmt or ("%." .. self.decimals .. "f"), v)
 end
 
 function SpinBox:_showValue()
@@ -86,11 +97,11 @@ function SpinBox:getValue() return self.value end
 ---@param silent? boolean
 function SpinBox:setValue(v, silent)
     v = self:_clamp(v)
-    local changed = v ~= self.value
+    if v == self.value then return false end
     self.value = v
     self:_showValue()
-    if changed and not silent then self:emit("change", { value = v }) end
-    return changed
+    if not silent then self:emit("change", { value = v }) end
+    return true
 end
 
 ---@param min number
@@ -104,7 +115,11 @@ end
 ---Commits the typed text as the value.
 function SpinBox:commit()
     local n = tonumber((self.field:getText():gsub(",", ".")))
-    if n then self:setValue(n) else self:_showValue() end
+    if n then
+        if not self:setValue(n) then self:_showValue() end
+    else
+        self:_showValue()
+    end
 end
 
 ---Adds `n` steps to the value.
@@ -228,10 +243,10 @@ end
 ---------------------------------------------------------------------------
 
 local function buttonStates(self, dir, hoveredBtn)
-    if not self:isEnabled() then return { "disabled" } end
-    if self.pressed and self._held == dir then return { "pressed" } end
-    if not self.pressed and hoveredBtn == dir then return { "hover" } end
-    return {}
+    if not self:isEnabled() then return STATE_DISABLED end
+    if self.pressed and self._held == dir then return STATE_PRESSED end
+    if not self.pressed and hoveredBtn == dir then return STATE_HOVER end
+    return STATE_EMPTY
 end
 
 function SpinBox:drawSelf(r, x, y)

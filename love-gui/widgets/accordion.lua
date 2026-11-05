@@ -51,6 +51,8 @@ local DISABLED_ICON = { 1, 1, 1, 0.45 }
 local Section = Widget:extend()
 Section.styleName = "accordion"
 
+local headerInfo = {} -- reused to prevent per-frame allocations during draw
+
 local function ease(t) return t * t * (3 - 2 * t) end
 
 function Section:create(props)
@@ -104,7 +106,10 @@ function Section:drawSelf(r, x, y)
     local body = self:getStyle("bodyBg")
     if body and self.h > hh then r:rect(x, y + hh, w, self.h - hh, body) end
     -- `headerPaint` (theme): draws the whole header (e.g. a bevelled button); otherwise a flat `headerBg`
-    if not Style.paint(self, r, "headerPaint", x, y, w, hh, { open = self.open, hover = hover, pressed = pressed }) then
+    headerInfo.open = self.open
+    headerInfo.hover = hover
+    headerInfo.pressed = pressed
+    if not Style.paint(self, r, "headerPaint", x, y, w, hh, headerInfo) then
         local bg = self:getStyle("headerBg")
         if hover then bg = self:getStyle("headerHoverBg", bg) end
         if bg then r:rect(x, y, w, hh, bg) end

@@ -30,6 +30,9 @@ local ARROW, ARROW_ACTIVE = { 1, 1, 1, 0.55 }, { 1, 1, 1, 1 }
 local HUB, THUMB = { 1, 1, 1, 0.1 }, { 0.3, 0.55, 1, 1 }
 local TRI = { 0, 0, 0, 0, 0, 0 }
 local PIECE = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+local OUTLINE = {}
+for i = 1, 40 do OUTLINE[i] = 0 end
+local DIRS = { 0, -1, 1, 0, 0, 1, -1, 0 }
 
 -- Sector -> name, vx, vy. Sector 0 is "right" and they go clockwise (the screen's y axis points down).
 local SECTORS4 = { [0] = { "right", 1, 0 }, { "down", 0, 1 }, { "left", -1, 0 }, { "up", 0, -1 } }
@@ -164,8 +167,28 @@ local function put(i, cx, cy, ux, uy, a, b)
     PIECE[i * 2] = cy + uy * a + ux * b
 end
 
+-- Vertex `i` of OUTLINE at `a` along (ux, uy) and `b` across it, from (cx, cy).
+local function putOutline(i, cx, cy, ux, uy, a, b)
+    OUTLINE[i * 2 - 1] = cx + ux * a - uy * b
+    OUTLINE[i * 2] = cy + uy * a + ux * b
+end
+
+-- Builds the continuous 20-vertex perimeter of the cross in clockwise order.
+local function buildOutline(cx, cy, h, L, c)
+    local idx = 1
+    for d = 1, 8, 2 do
+        local ux, uy = DIRS[d], DIRS[d + 1]
+        putOutline(idx,     cx, cy, ux, uy, h, -h)
+        putOutline(idx + 1, cx, cy, ux, uy, L - c, -h)
+        putOutline(idx + 2, cx, cy, ux, uy, L, -h + c)
+        putOutline(idx + 3, cx, cy, ux, uy, L, h - c)
+        putOutline(idx + 4, cx, cy, ux, uy, L - c, h)
+        idx = idx + 5
+    end
+end
+
 -- One key: a convex piece from `h` to `L` along (ux, uy), `h` wide to each side, with the outer corners chamfered by `c`.
-local function key(r, cx, cy, ux, uy, h, L, c, fill, border, bw)
+local function key(r, cx, cy, ux, uy, h, L, c, fill)
     put(1, cx, cy, ux, uy, h, -h)
     put(2, cx, cy, ux, uy, L - c, -h)
     put(3, cx, cy, ux, uy, L, -h + c)
@@ -173,7 +196,6 @@ local function key(r, cx, cy, ux, uy, h, L, c, fill, border, bw)
     put(5, cx, cy, ux, uy, L - c, h)
     put(6, cx, cy, ux, uy, h, h)
     r:polygon(PIECE, fill)
-    r:polygon(PIECE, border, bw)
 end
 
 function DPad:drawSelf(r, x, y)
@@ -192,14 +214,18 @@ function DPad:drawSelf(r, x, y)
     local arm, armOn = self:look("arm", ARM), self:look("armActive", ARM_ACTIVE)
     local border = self:look("armBorder", ARM_BORDER)
     local up, down, left, right = vy < 0, vy > 0, vx < 0, vx > 0
-    key(r, cx, cy, 0, -1, h, L, c, up and armOn or arm, border, bw)
-    key(r, cx, cy, 0, 1, h, L, c, down and armOn or arm, border, bw)
-    key(r, cx, cy, -1, 0, h, L, c, left and armOn or arm, border, bw)
-    key(r, cx, cy, 1, 0, h, L, c, right and armOn or arm, border, bw)
+    key(r, cx, cy, 0, -1, h, L, c, up and armOn or arm)
+    key(r, cx, cy, 0, 1, h, L, c, down and armOn or arm)
+    key(r, cx, cy, -1, 0, h, L, c, left and armOn or arm)
+    key(r, cx, cy, 1, 0, h, L, c, right and armOn or arm)
 
     -- hub: the middle square with a round dimple; a dot shows where the thumb is
     r:rect(cx - h, cy - h, h * 2, h * 2, arm)
-    r:border(cx - h, cy - h, h * 2, h * 2, border, bw)
+
+    -- single continuous outline around the entire cross contour
+    buildOutline(cx, cy, h, L, c)
+    r:polygon(OUTLINE, border, bw)
+
     r:circle(cx, cy, h * 0.62, self:look("hub", HUB))
     if vx ~= 0 or vy ~= 0 then
         local n = (vx ~= 0 and vy ~= 0) and 0.7071 or 1

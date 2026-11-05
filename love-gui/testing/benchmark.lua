@@ -210,7 +210,28 @@ function scenes.markdown(ctx, count)
     md:scrollTo(md:getContentHeight() / 2)
 end
 
+function scenes.inspector(ctx)
+    local crate = { name = "Crate", health = 80, speed = 3.5, mass = 12, solid = true, mode = "walk",
+        tint = { 0.9, 0.6, 0.2 }, pos = { x = 4, y = 7 }, tags = { "wood", "loot" } }
+    local insp = ctx:add(GUI.Inspector.new({ x = 10, y = 10, w = 400, h = 500, title = "Crate", subtitle = "demo object" }))
+    insp:setTarget(crate, {
+        { key = "name", category = "Identity" },
+        { key = "tags", type = "stringlist", category = "Identity", rows = 3 },
+        { key = "health", type = "range", min = 0, max = 100, step = 1, default = 100, category = "Stats" },
+        { key = "speed", type = "number", min = 0, max = 20, step = 0.1, default = 2, category = "Stats" },
+        { key = "mass", type = "int", min = 1, max = 500, default = 10, category = "Stats" },
+        { key = "solid", type = "bool", default = true, category = "Physics" },
+        { key = "mode", type = "enum", options = { "idle", "walk", "run" }, default = "idle", category = "Physics",
+            enabled = function(t) return t.solid end },
+        { key = "tint", type = "color", default = { 1, 1, 1 }, category = "Appearance" },
+        { key = "pos", type = "vec2", step = 0.5, category = "Transform" },
+    })
+    ctx:update(0)
+    ctx:layout()
+end
+
 Bench.scenes = {
+    { name = "inspector (showcase)", build = scenes.inspector },
     { name = "flat_widgets (150 rows, 450 widgets)", build = scenes.flat_widgets, arg = 150 },
     { name = "flat_widgets (1000 rows, 3000 widgets)", build = scenes.flat_widgets, arg = 1000 },
     { name = "scroll_panel (5000 children)", build = scenes.scroll_panel, arg = 5000 },
@@ -281,6 +302,47 @@ function Bench.runScene(scene, opts)
         love.graphics.clear(0, 0, 0, 1)
         ctx:draw()
     end, iters)
+
+    -- Breakdown allocations per element during draw
+    if scene.name:find("inspector") then
+        print("\n--- DETAILED DRAW PROBE ---")
+        local function probe(name, fn)
+            collectgarbage("collect"); collectgarbage("stop")
+            local m0 = collectgarbage("count")
+            for _ = 1, 1000 do fn() end
+            local m1 = collectgarbage("count")
+            collectgarbage("restart")
+            print(string.format("  %-30s: %8.3f bytes/call", name, (m1 - m0) * 1024 / 1000))
+        end
+
+        local r = ctx.renderer
+        local insp = ctx.root.children[1]
+        probe("ctx:update(1/60)", function() ctx:update(1 / 60) end)
+        probe("ctx:draw()", function() ctx:draw() end)
+        probe("insp:draw (full tree)", function() insp:draw(r, 0, 0) end)
+        probe("insp.body:draw (body tree)", function() insp.body:draw(r, 0, 0) end)
+        probe("titleBar:drawSelf", function() insp.titleBar:drawSelf(r, 0, 0) end)
+        probe("splitter:drawSelf", function() insp.splitter:drawSelf(r, 0, 0) end)
+        probe("insp:drawOver", function() insp:drawOver(r, 0, 0) end)
+        if #insp._groups > 0 then
+            local g = insp._groups[1]
+            probe("header:drawSelf", function() g.header:drawSelf(r, 0, 0) end)
+            if #g.rows > 0 then
+                local row = g.rows[1]
+                if row.cell then probe("cell:drawSelf", function() row.cell:drawSelf(r, 0, 0) end) end
+                if row.revert then probe("revert:drawSelf", function() row.revert:drawSelf(r, 0, 0) end) end
+            end
+        end
+
+        for _, row in ipairs(insp._rows) do
+            local k = row.kind or row.prop.type or "?"
+            probe("row " .. k .. " (" .. tostring(row.key) .. "):draw", function()
+                row.el:draw(r, 0, 0)
+            end)
+        end
+        print("---------------------------\n")
+    end
+
     love.graphics.setCanvas()
 
     ctx:destroy()
