@@ -84,6 +84,12 @@ local Events = {}
 ---@field panY? number                   # "canvaspan" / "canvaszoom" of Canvas: vertical pan offset
 ---@field wx? number                     # "canvasdown" / "canvasup" / "canvasmove" / "canvaswheel": world X coordinate
 ---@field wy? number                     # "canvasdown" / "canvasup" / "canvasmove" / "canvaswheel": world Y coordinate
+---@field vx? number                     # touch controls (Joystick/DPad/AimButton): horizontal direction, -1..1
+---@field vy? number                     # touch controls: vertical direction, -1..1 (y grows down)
+---@field magnitude? number              # touch controls (Joystick/AimButton): distance from the center, 0..1
+---@field angle? number                  # "change" of Joystick/AimButton: radians; of SteeringWheel: degrees
+---@field dir? string                    # "change" of DPad: direction name, nil when neutral
+---@field aimed? boolean                 # "aim"/"cast" of AimButton: the finger was dragged to aim
 local Event = {}
 Event.__index = Event
 

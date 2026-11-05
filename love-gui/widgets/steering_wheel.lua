@@ -12,7 +12,9 @@
 -- API: setAngle(deg, silent), setValue(v, silent), getValue(), getAngle().
 --   icon       optional icon on the hub (a name from `render/icons.lua`; it stays upright), iconSize (px, default 0.4 * the radius),
 --              iconColor.
--- Look: neutral translucent white, independent of the theme. `style` keys (optional): rim, spoke, hub, mark.
+-- Look: neutral translucent white, independent of the theme: a faint plate with range ticks along the top, and a ringed
+-- wheel with grip marks, three tapered spokes, an outlined hub and a blue mark at the top that turns with it.
+-- `style` keys (optional): plate, plateBorder, tick, rim, rimBorder, grip, spoke, hub, mark, outlineWidth.
 local prefix = (...):match("^(.*)%.[^.]+$")
 local TouchControl = require(prefix .. ".touch_control")
 
@@ -21,8 +23,12 @@ local cos, sin = math.cos, math.sin
 local min, max = math.min, math.max
 
 -- Default colors and a scratch line (module-level: drawing allocates no tables).
-local RIM, SPOKE, HUB, MARK = { 1, 1, 1, 0.3 }, { 1, 1, 1, 0.3 }, { 1, 1, 1, 0.45 }, { 1, 0.55, 0.3, 0.95 }
+local PLATE, PLATE_BORDER, TICK = { 1, 1, 1, 0.08 }, { 1, 1, 1, 0.3 }, { 1, 1, 1, 0.45 }
+local RIM, RIM_BORDER, GRIP = { 1, 1, 1, 0.2 }, { 1, 1, 1, 0.4 }, { 1, 1, 1, 0.22 }
+local SPOKE, HUB, MARK = { 1, 1, 1, 0.22 }, { 1, 1, 1, 0.3 }, { 0.3, 0.55, 1, 1 }
+local TICKS, GRIPS = 7, 24
 local LINE = { 0, 0, 0, 0 }
+local TRI = { 0, 0, 0, 0, 0, 0 }
 local ICON = { 1, 1, 1, 0.95 }
 
 ---Properties of `GUI.SteeringWheel.new`.
@@ -135,28 +141,102 @@ function SteeringWheel:updateSelf(dt)
     end
 end
 
+-- Radial segment from radius `r0` to `r1` at angle `a`.
+local function radial(r, cx, cy, a, r0, r1, color, width)
+    local c, s = cos(a), sin(a)
+    LINE[1], LINE[2], LINE[3], LINE[4] = cx + c * r0, cy + s * r0, cx + c * r1, cy + s * r1
+    r:line(LINE, color, width)
+end
+
+-- One tapered spoke pointing along angle `a`: from the hub circle (radius `rh`, where the spoke is `w0` to each side) out to
+-- `r1` (`w1` to each side). The inner edge follows the hub circle. Drawn as a triangle fan around the middle of the outer
+-- edge (the shape is star-shaped from there), as a mesh when the graphics module has one.
+local ARC = 6
+local fan = {}
+for i = 1, ARC + 5 do fan[i] = { 0, 0 } end
+
+-- Writes vertex `i` of the fan at (`u`, `v`) in the spoke's frame (origin cx, cy; axis ux, uy). Module-level, so drawing
+-- creates no closures.
+local function put(i, cx, cy, ux, uy, u, v)
+    local p = fan[i]
+    p[1], p[2] = cx + ux * u - uy * v, cy + uy * u + ux * v
+end
+
+local function spokeMesh(self, r, cx, cy, a, rh, w0, r1, w1, color)
+    local ux, uy = cos(a), sin(a)
+    local n = ARC + 5
+    put(1, cx, cy, ux, uy, r1, 0)
+    put(2, cx, cy, ux, uy, r1, w1)
+    put(3, cx, cy, ux, uy, r1, -w1)
+    local phi = math.asin(w0 / rh)
+    for i = 0, ARC do
+        local t = -phi + 2 * phi * i / ARC
+        put(4 + i, cx, cy, ux, uy, rh * cos(t), rh * sin(t))
+    end
+    put(n, cx, cy, ux, uy, r1, w1) -- close the fan
+    local gfx = r.gfx
+    if gfx.newMesh then
+        local mesh = self._mesh
+        if not mesh then
+            mesh = gfx.newMesh(ARC + 5, "fan", "stream")
+            self._mesh = mesh
+        end
+        mesh:setVertices(fan)
+        gfx.setColor(color[1], color[2], color[3], (color[4] or 1) * r.alpha)
+        gfx.draw(mesh)
+    else
+        for i = 2, n - 1 do
+            TRI[1], TRI[2], TRI[3], TRI[4], TRI[5], TRI[6] = fan[1][1], fan[1][2], fan[i][1], fan[i][2], fan[i + 1][1], fan[i + 1][2]
+            r:polygon(TRI, color)
+        end
+    end
+end
+
 function SteeringWheel:drawSelf(r, x, y)
     local cx, cy = x + self.w / 2, y + self.h / 2
     local R = min(self.w, self.h) / 2
-    local rimW = R * 0.12
-    local rim = self:look("rim", RIM)
+    local ow = self:look("outlineWidth", 2)
+    local bw = ow * 0.6
     local th = rad(self.angle)
 
-    r:circle(cx, cy, R - rimW / 2, rim, rimW)
-    -- three spokes (left, right, down) so the wheel reads as turning, and a mark at the top of the rim
-    local spoke = self:look("spoke", SPOKE)
-    for k = 0, 2 do
-        local a = th + k * math.pi / 2 -- right, down, left
-        LINE[1], LINE[2] = cx, cy
-        LINE[3], LINE[4] = cx + cos(a) * (R - rimW), cy + sin(a) * (R - rimW)
-        r:line(LINE, spoke, rimW * 0.9)
+    -- static plate with range ticks along the top: the wheel can turn from the first tick to the last one
+    r:circle(cx, cy, R, self:look("plate", PLATE))
+    r:circle(cx, cy, R - 1, self:look("plateBorder", PLATE_BORDER), ow)
+    local tick = self:look("tick", TICK)
+    local span = rad(min(self.maxAngle, 180))
+    for k = 0, TICKS - 1 do
+        local a = -math.pi / 2 - span + span * 2 * k / (TICKS - 1)
+        radial(r, cx, cy, a, R * 0.9, R * 0.96, tick, bw)
     end
-    r:circle(cx, cy, R * 0.22, self:look("hub", HUB))
+
+    -- the wheel itself: a ring with grip marks that turns with the finger
+    local Rw = R * 0.8
+    local rimW = R * 0.13
+    r:circle(cx, cy, Rw - rimW / 2, self:look("rim", RIM), rimW)
+    local edge = self:look("rimBorder", RIM_BORDER)
+    r:circle(cx, cy, Rw, edge, bw)
+    r:circle(cx, cy, Rw - rimW, edge, bw)
+    local grip = self:look("grip", GRIP)
+    for k = 0, GRIPS - 1 do
+        radial(r, cx, cy, th + k * 2 * math.pi / GRIPS, Rw - rimW * 0.8, Rw - rimW * 0.2, grip, bw)
+    end
+
+    -- three tapered spokes (left, right, down) so the wheel reads as turning
+    -- Each spoke is one mesh that stops exactly at the hub circle, so translucent colors never overlap.
+    local spoke = self:look("spoke", SPOKE)
+    local rh = R * 0.25
+    for k = 0, 2 do
+        spokeMesh(self, r, cx, cy, th + k * math.pi / 2, rh, R * 0.15, Rw - rimW, R * 0.09, spoke) -- right, down, left
+    end
+
+    -- hub with an outline; the icon stays upright
+    r:circle(cx, cy, rh, self:look("hub", HUB))
+    r:circle(cx, cy, rh, edge, bw)
     self:drawIcon(r, self.icon, cx, cy, self.iconSize or R * 0.4, self.iconColor or ICON)
-    local top = th - math.pi / 2
-    LINE[1], LINE[2] = cx + cos(top) * (R - rimW * 1.6), cy + sin(top) * (R - rimW * 1.6)
-    LINE[3], LINE[4] = cx + cos(top) * R, cy + sin(top) * R
-    r:line(LINE, self:look("mark", MARK), rimW * 0.8)
+
+    -- accent mark at the top of the rim (it brightens while held)
+    local mark = self:look("mark", MARK)
+    radial(r, cx, cy, th - math.pi / 2, Rw - rimW * 1.05, Rw + rimW * 0.05, mark, rimW * 0.55)
 end
 
 return SteeringWheel

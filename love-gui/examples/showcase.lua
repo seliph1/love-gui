@@ -1165,6 +1165,7 @@ function Showcase.build(gui)
         local shaded = {}
         local base = ok and logo or test
         r = samples(c, 10)
+        r:setLayout("flex", {gap=10, wrap=true})
         sample(r, "no shader", { image = base, fit = "contain" }, 90, 90)
         local failed
         for _, name in ipairs(Shaders.names) do
@@ -1277,6 +1278,11 @@ function Showcase.build(gui)
 
         c = card(p, "Overlay options", "GUI.TouchControls anchors the controls to the corners, keeps them inside the safe area and fades or hides them all at once.")
         local opts = row(c, 14)
+        -- wrap onto extra lines on narrow windows instead of squeezing the checkbox labels
+        opts:setLayout("flex", { direction = "row", gap = 14, crossGap = 6, align = "center", wrap = true })
+        opts:add(GUI.Label.new(autoW({ text = "Opacity" })))
+        local op = opts:add(GUI.Slider.new({ min = 0.2, max = 1, value = 1, layoutProps = { width = 140, height = 20 } }))
+        op:on("change", function(ev) controls:setOpacity(ev.value) end)
         local floating = opts:add(GUI.Checkbox.new(autoW({ text = "Floating stick (left side)" })))
         floating:on("change", function(ev)
             stick:cancel()
@@ -1306,9 +1312,6 @@ function Showcase.build(gui)
         shown:on("change", function(ev)
             if ev.value then controls:show() else controls:hide() end
         end)
-        opts:add(GUI.Label.new(autoW({ text = "Opacity" })))
-        local op = opts:add(GUI.Slider.new({ min = 0.2, max = 1, value = 1, layoutProps = { width = 140, height = 20 } }))
-        op:on("change", function(ev) controls:setOpacity(ev.value) end)
 
         c = card(p, "D-pad, steering wheel and aimed ability", "DPad: slide the finger, 8 directions. SteeringWheel: turn it with a finger, "
             .. "it springs back. AimButton: press, drag to aim and lift to cast (a tap casts without aiming; 3 s cooldown).")

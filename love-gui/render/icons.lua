@@ -26,7 +26,7 @@ local dir = base:gsub("%.", "/") .. "/assets/icons/"
 ---@field order string[]               # search order for names without a set
 local Icons = { order = { "fatcow", "food", "flat-x", "flat" } }
 
----@type table<string, { index: table|string, image: string }>
+---@type table<string, { index: table|string, image: string, filter?: "nearest"|"linear" }>
 local registry = {
     fatcow = { index = base .. ".assets.icons.fatcow", image = dir .. "fatcow.png" },
     food = { index = base .. ".assets.icons.food", image = dir .. "food.png" },
@@ -37,7 +37,7 @@ local registry = {
 local loaded = {}
 
 ---@param name string
----@param def { index: table|string, image: string }
+---@param def { index: table|string, image: string, filter?: "nearest"|"linear" }
 function Icons.register(name, def)
     assert(type(name) == "string" and name ~= "", "Icons.register: invalid name")
     assert(def and def.index and def.image, "Icons.register: index and image are required")
@@ -55,6 +55,7 @@ function Icons.getSet(name)
     if set then return set end
     local def = registry[name]
     if not def then return nil end
+    ---@type any
     local idx = def.index
     if type(idx) == "string" then idx = require(idx) end
     set = { name = name, image = def.image, size = idx.size, width = idx.width, height = idx.height,

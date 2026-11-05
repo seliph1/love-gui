@@ -147,8 +147,9 @@ function TouchSlider:drawSelf(r, x, y)
     local len = (horizontal and self.w or self.h) - 2 * pad
     local a = pad + (horizontal and f or 1 - f) * len
     local restFrac = 0
-    if self.returnTo and self.max > self.min then
-        restFrac = (min(max(self.returnTo, self.min), self.max) - self.min) / (self.max - self.min)
+    local rest = self.returnTo
+    if rest and self.max > self.min then
+        restFrac = (min(max(rest, self.min), self.max) - self.min) / (self.max - self.min)
     end
     local b = pad + (horizontal and restFrac or 1 - restFrac) * len
     local lo, hi = min(a, b), max(a, b)
