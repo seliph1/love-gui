@@ -6,6 +6,7 @@ local getLibrary = require(((...):gsub("render%.text$", "core.library")))
 ---Shared font cache.
 ---@class GUI.TextCache
 ---@field cache table<any, love.Font>
+---@field byPath table<string, table<number, love.Font>>
 ---@field gfx table
 ---@field fallbacks (string|love.Font)[]|nil
 local Text = {}
@@ -86,11 +87,16 @@ function Text:getFont(size, path, fallbacks)
     end
 
     if not fbList or #fbList == 0 then
-        local pKey = path or false
-        local bySize = self.byPath[pKey]
+        local byPath = self.byPath
+        if not byPath then
+            byPath = {}
+            self.byPath = byPath
+        end
+        local pKey = path or ""
+        local bySize = byPath[pKey]
         if not bySize then
             bySize = {}
-            self.byPath[pKey] = bySize
+            byPath[pKey] = bySize
         end
         local font = bySize[size]
         if font then return font end
