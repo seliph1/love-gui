@@ -249,6 +249,8 @@ end
 ---@field debugKey? string                # key that toggles the debug overlay (e.g. "f12")
 ---@field clear? boolean|string           # clear the screen before drawing: true = theme color "window", or a color token
 ---@field onResize? fun(w: number, h: number)  # extra resize hook (e.g. to re-layout the app)
+---@field emulateTouch? boolean|string    # true or "alt": emulates touch while holding Alt; "always": all left-clicks emulate touch
+---@field emulateTouchKey? string         # key that toggles touch emulation on/off (e.g. "f11")
 
 local ATTACH_INPUT = { "mousepressed", "wheelmoved", "keypressed", "textinput", "gamepadpressed", "touchpressed", "filedropped", "directorydropped" } -- consumable: skip the previous callback
 local ATTACH_PASSIVE = { "mousemoved", "mousereleased", "keyreleased", "gamepadreleased", "gamepadaxis", "touchmoved", "touchreleased" }          -- always forwarded
@@ -265,6 +267,23 @@ function Context:attach(opts)
     local target = opts.target or love
     local saved, gui = {}, self
 
+    local emulatingTouch = false
+    local touchToggle = false
+    local isPinch = false
+
+    local function shouldEmulateTouch()
+        if not opts.emulateTouch and not opts.emulateTouchKey then return false end
+        if touchToggle then return true end
+        if opts.emulateTouch == "always" then return true end
+        if opts.emulateTouch then
+            local lk = love and love.keyboard
+            if lk and lk.isDown and (lk.isDown("lalt") or lk.isDown("ralt")) then
+                return true
+            end
+        end
+        return false
+    end
+
     local function hook(name, make)
         saved[name] = { target[name] }
         local previous = target[name]
@@ -274,8 +293,32 @@ function Context:attach(opts)
     for _, name in ipairs(ATTACH_INPUT) do
         hook(name, function(previous)
             return function(...)
-                if name == "keypressed" and opts.debugKey and (...) == opts.debugKey then
-                    gui:setDebug(not gui:isDebug())
+                if name == "keypressed" then
+                    local key = ...
+                    if opts.debugKey and key == opts.debugKey then
+                        gui:setDebug(not gui:isDebug())
+                    end
+                    if opts.emulateTouchKey and key == opts.emulateTouchKey then
+                        touchToggle = not touchToggle
+                    end
+                elseif name == "mousepressed" then
+                    local x, y, button, istouch = ...
+                    if button == 1 and not istouch and shouldEmulateTouch() then
+                        emulatingTouch = true
+                        local lk = love and love.keyboard
+                        isPinch = lk and lk.isDown and (lk.isDown("lshift") or lk.isDown("rshift"))
+                        if isPinch then
+                            local lg = love and love.graphics
+                            local cx = (lg and lg.getWidth() or 800) / 2
+                            local cy = (lg and lg.getHeight() or 600) / 2
+                            gui:touchpressed(1, cx, cy, 0, 0, 1)
+                            gui:touchpressed(2, x, y, 0, 0, 1)
+                        else
+                            gui:touchpressed("emulated_touch", x, y, 0, 0, 1)
+                            gui:mousepressed(x, y, 1, true, 1)
+                        end
+                        return true
+                    end
                 end
                 local consumed = gui[name](gui, ...)
                 if previous and not consumed then return previous(...) end
@@ -286,6 +329,35 @@ function Context:attach(opts)
     for _, name in ipairs(ATTACH_PASSIVE) do
         hook(name, function(previous)
             return function(...)
+                if name == "mousemoved" then
+                    local x, y, dx, dy, istouch = ...
+                    if emulatingTouch and not istouch then
+                        if isPinch then
+                            gui:touchmoved(2, x, y, dx, dy, 1)
+                        else
+                            gui:touchmoved("emulated_touch", x, y, dx, dy, 1)
+                            gui:mousemoved(x, y, dx, dy, true)
+                        end
+                        return
+                    end
+                elseif name == "mousereleased" then
+                    local x, y, button, istouch = ...
+                    if emulatingTouch and button == 1 and not istouch then
+                        emulatingTouch = false
+                        if isPinch then
+                            isPinch = false
+                            local lg = love and love.graphics
+                            local cx = (lg and lg.getWidth() or 800) / 2
+                            local cy = (lg and lg.getHeight() or 600) / 2
+                            gui:touchreleased(1, cx, cy, 0, 0, 1)
+                            gui:touchreleased(2, x, y, 0, 0, 1)
+                        else
+                            gui:touchreleased("emulated_touch", x, y, 0, 0, 1)
+                            gui:mousereleased(x, y, 1, true, 1)
+                        end
+                        return
+                    end
+                end
                 gui[name](gui, ...)
                 if previous then return previous(...) end
             end

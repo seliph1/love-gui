@@ -47,6 +47,22 @@ local TextInput = Widget:extend()
 TextInput.styleName = "input"
 TextInput.multiline = false
 TextInput.rows = 1 -- visible rows used as the preferred height
+TextInput.touchScroll = true
+TextInput.overscrollBounce = true
+TextInput.overscrollFactor = 0.20
+
+local function getTime()
+    return love and love.timer and love.timer.getTime() or 0
+end
+
+local function rubber(delta, maxStretch, factor)
+    if delta == 0 then return 0 end
+    local sign = delta > 0 and 1 or -1
+    local d = math.abs(delta)
+    local f = factor or 0.20
+    local stretch = maxStretch or 80
+    return sign * (stretch * (1 - 1 / (1 + (d * f) / stretch)))
+end
 
 local BLINK_PERIOD = 1.0
 local selColor = { 0, 0, 0, 0.4 } -- reused on every draw
@@ -118,6 +134,29 @@ end
 function TextInput:selectAll() self.field:selectAll() end
 ---@return string
 function TextInput:getSelectedText() return self.field:getSelectedText() end
+
+---@return number x
+---@return number y
+function TextInput:getScroll()
+    return self.field:getScroll()
+end
+
+---@param x? number
+---@param y? number
+function TextInput:scrollTo(x, y)
+    self:_sync()
+    local maxX, maxY = self.field:getScrollLimits()
+    if x then
+        x = math.max(0, math.min(maxX, x))
+        self.field.scrollX = x
+        if self.hbar then self.hbar:setValue(x, true) end
+    end
+    if y then
+        y = math.max(0, math.min(maxY, y))
+        self.field.scrollY = y
+        if self.vbar then self.vbar:setValue(y, true) end
+    end
+end
 
 ---@param on boolean
 function TextInput:setReadOnly(on)
@@ -354,6 +393,10 @@ function TextInput:measureSelf()
     return 0, h * self.rows + 2 * pad
 end
 
+function TextInput:layoutSelf()
+    self:_sync()
+end
+
 ---------------------------------------------------------------------------
 -- Eventos
 ---------------------------------------------------------------------------
@@ -362,6 +405,7 @@ end
 function TextInput:setEnabled(enabled)
     Widget.setEnabled(self, enabled)
     if not self.enabled then
+        self._touch = nil
         self.field:releaseMouse()
         self:releaseMouse()
     end
@@ -370,18 +414,109 @@ end
 ---@param dt number
 function TextInput:updateSelf(dt)
     self.field:update(dt)
+
+    if (self._scrollVelocityX and math.abs(self._scrollVelocityX) > 5)
+        or (self._scrollVelocityY and math.abs(self._scrollVelocityY) > 5)
+        or self._isBouncing then
+        if not self._touch then
+            local maxX, maxY = self.field:getScrollLimits()
+            local k_spring = 320
+            local c_damping = 36
+            local friction = 0.95
+            local stillMoving = false
+
+            -- Vertical spring/inertia
+            local sy = self.field.scrollY or 0
+            local vy = self._scrollVelocityY or 0
+            if sy < 0 then
+                vy = vy * math.pow(0.80, dt * 60)
+                local force = -k_spring * sy - c_damping * vy
+                vy = vy + force * dt
+                local nsy = sy + vy * dt
+                if nsy >= 0 or (math.abs(nsy) < 0.5 and math.abs(vy) < 15) then
+                    sy, vy = 0, 0
+                else
+                    sy = nsy
+                    stillMoving = true
+                end
+            elseif sy > maxY then
+                vy = vy * math.pow(0.80, dt * 60)
+                local force = -k_spring * (sy - maxY) - c_damping * vy
+                vy = vy + force * dt
+                local nsy = sy + vy * dt
+                if nsy <= maxY or (math.abs(nsy - maxY) < 0.5 and math.abs(vy) < 15) then
+                    sy, vy = maxY, 0
+                else
+                    sy = nsy
+                    stillMoving = true
+                end
+            else
+                if math.abs(vy) > 5 then
+                    vy = vy * math.pow(friction, dt * 60)
+                    sy = sy + vy * dt
+                    stillMoving = true
+                else
+                    vy = 0
+                end
+            end
+            self.field.scrollY = sy
+            self._scrollVelocityY = vy
+            if self.vbar then self.vbar:setValue(math.max(0, math.min(maxY, sy)), true) end
+
+            -- Horizontal spring/inertia
+            local sx = self.field.scrollX or 0
+            local vx = self._scrollVelocityX or 0
+            if sx < 0 then
+                vx = vx * math.pow(0.80, dt * 60)
+                local force = -k_spring * sx - c_damping * vx
+                vx = vx + force * dt
+                local nsx = sx + vx * dt
+                if nsx >= 0 or (math.abs(nsx) < 0.5 and math.abs(vx) < 15) then
+                    sx, vx = 0, 0
+                else
+                    sx = nsx
+                    stillMoving = true
+                end
+            elseif sx > maxX then
+                vx = vx * math.pow(0.80, dt * 60)
+                local force = -k_spring * (sx - maxX) - c_damping * vx
+                vx = vx + force * dt
+                local nsx = sx + vx * dt
+                if nsx <= maxX or (math.abs(nsx - maxX) < 0.5 and math.abs(vx) < 15) then
+                    sx, vx = maxX, 0
+                else
+                    sx = nsx
+                    stillMoving = true
+                end
+            else
+                if math.abs(vx) > 5 then
+                    vx = vx * math.pow(friction, dt * 60)
+                    sx = sx + vx * dt
+                    stillMoving = true
+                else
+                    vx = 0
+                end
+            end
+            self.field.scrollX = sx
+            self._scrollVelocityX = vx
+            if self.hbar then self.hbar:setValue(math.max(0, math.min(maxX, sx)), true) end
+
+            self._isBouncing = stillMoving
+        end
+    end
 end
 
 function TextInput:handleEvent(ev)
     local t, field = ev.type, self.field
-    if ev.target ~= self and (t == "mousedown" or t == "mousemove" or t == "mouseup" or t == "wheel") then
+    if ev.target ~= self and (t == "mousedown" or t == "mousemove" or t == "mouseup" or t == "wheel"
+        or t == "touchpressed" or t == "touchmoved" or t == "touchreleased") then
         return -- scrollbar events (they handle their own)
     end
-    if t == "mousedown" and ev.button == 1 then
+    if t == "mousedown" and ev.button == 1 and not ev.istouch then
         local _, ox, oy = self:_sync()
         self:captureMouse()
         if ox then field:mousepressed(ev.lx - ox, ev.ly - oy, 1, ev.presses) end
-    elseif t == "mousedown" and ev.button == 2 then
+    elseif t == "mousedown" and ev.button == 2 and not ev.istouch then
         local _, ox, oy = self:_sync()
         if ox then
             local info = field:getInfoAtCoords(ev.lx - ox, ev.ly - oy)
@@ -390,13 +525,158 @@ function TextInput:handleEvent(ev)
                 field:setCursor(info.cursorPosition)
             end
         end
-    elseif t == "mousemove" and field:isBusy() then
+    elseif t == "mousemove" and field:isBusy() and not ev.istouch then
         local _, ox, oy = self:_sync()
         if ox then field:mousemoved(ev.lx - ox, ev.ly - oy) end
-    elseif t == "mouseup" and ev.button == 1 then
+    elseif t == "mouseup" and ev.button == 1 and not ev.istouch then
         local _, ox, oy = self:_sync()
         if ox then field:mousereleased(ev.lx - ox, ev.ly - oy, 1) end
         self:releaseMouse()
+    elseif t == "touchpressed" then
+        if self.touchScroll ~= false then
+            self:_sync()
+            local maxX, maxY = field:getScrollLimits()
+            local canScrollX = maxX > 0
+            local canScrollY = self:isMultiline() and maxY > 0
+            self._scrollVelocityX = 0
+            self._scrollVelocityY = 0
+            self._isBouncing = false
+            local now = getTime()
+            self._touch = {
+                id = ev.id,
+                startX = ev.x,
+                startY = ev.y,
+                startLx = ev.lx,
+                startLy = ev.ly,
+                startScrollX = field.scrollX or 0,
+                startScrollY = field.scrollY or 0,
+                samples = { { x = ev.x, y = ev.y, time = now } },
+                scrolling = false,
+                canScrollX = canScrollX,
+                canScrollY = canScrollY,
+            }
+        end
+    elseif t == "touchmoved" and self._touch and self._touch.id == ev.id then
+        local ts = self._touch
+        local dx = ev.x - ts.startX
+        local dy = ev.y - ts.startY
+        local absDx = math.abs(dx)
+        local absDy = math.abs(dy)
+
+        if not ts.scrolling then
+            if absDx > 6 or absDy > 6 then
+                local wantX = absDx > absDy
+                local canScroll = (wantX and ts.canScrollX) or (not wantX and ts.canScrollY) or (ts.canScrollX and ts.canScrollY)
+                if canScroll then
+                    ts.scrolling = true
+                else
+                    -- Cannot scroll in the movement direction; release touch to allow bubbling to parent Container
+                    self._touch = nil
+                    return
+                end
+            end
+        end
+
+        if ts.scrolling then
+            local now = getTime()
+            ts.samples[#ts.samples + 1] = { x = ev.x, y = ev.y, time = now }
+            while #ts.samples > 1 and (now - ts.samples[1].time) > 0.15 do
+                table.remove(ts.samples, 1)
+            end
+
+            local maxX, maxY = field:getScrollLimits()
+            local bounce = self.overscrollBounce ~= false
+            local factor = self.overscrollFactor or 0.20
+
+            if ts.canScrollX then
+                local targetX = ts.startScrollX - dx
+                if bounce then
+                    if targetX < 0 then
+                        targetX = -rubber(-targetX, 80, factor)
+                    elseif targetX > maxX then
+                        targetX = maxX + rubber(targetX - maxX, 80, factor)
+                    end
+                else
+                    targetX = math.max(0, math.min(maxX, targetX))
+                end
+                field.scrollX = targetX
+                if self.hbar then self.hbar:setValue(math.max(0, math.min(maxX, targetX)), true) end
+            end
+
+            if ts.canScrollY then
+                local targetY = ts.startScrollY - dy
+                if bounce then
+                    if targetY < 0 then
+                        targetY = -rubber(-targetY, 80, factor)
+                    elseif targetY > maxY then
+                        targetY = maxY + rubber(targetY - maxY, 80, factor)
+                    end
+                else
+                    targetY = math.max(0, math.min(maxY, targetY))
+                end
+                field.scrollY = targetY
+                if self.vbar then self.vbar:setValue(math.max(0, math.min(maxY, targetY)), true) end
+            end
+
+            ev:stopPropagation()
+        end
+    elseif t == "touchreleased" and self._touch and self._touch.id == ev.id then
+        local ts = self._touch
+        self._touch = nil
+        if ts.scrolling then
+            local samples = ts.samples
+            local vx, vy = 0, 0
+            if #samples >= 2 then
+                local first = samples[1]
+                local last = samples[#samples]
+                local dt = last.time - first.time
+                if dt > 0.005 and dt < 0.3 then
+                    if ts.canScrollX then vx = -(last.x - first.x) / dt end
+                    if ts.canScrollY then vy = -(last.y - first.y) / dt end
+                end
+            end
+            local maxX, maxY = field:getScrollLimits()
+            local maxV = 2400
+            local sx = field.scrollX or 0
+            local sy = field.scrollY or 0
+            if not ts.canScrollX or (sx < 0 and vx < 0) or (sx > maxX and vx > 0) then
+                vx = 0
+            else
+                vx = math.max(-maxV, math.min(maxV, vx))
+            end
+            if not ts.canScrollY or (sy < 0 and vy < 0) or (sy > maxY and vy > 0) then
+                vy = 0
+            else
+                vy = math.max(-maxV, math.min(maxV, vy))
+            end
+            self._scrollVelocityX = vx
+            self._scrollVelocityY = vy
+            self._isBouncing = true
+            ev:stopPropagation()
+        else
+            -- Tap: focus and place cursor
+            self:focus()
+            local _, ox, oy = self:_sync()
+            if ox then
+                local now = getTime()
+                local pressCount = 1
+                if self._lastTapTime and (now - self._lastTapTime) < 0.35 then
+                    local tdx = ts.startLx - (self._lastTapLx or 0)
+                    local tdy = ts.startLy - (self._lastTapLy or 0)
+                    if (tdx * tdx + tdy * tdy) < 200 then
+                        pressCount = ((self._lastTapCount or 1) % 3) + 1
+                    end
+                end
+                self._lastTapTime = now
+                self._lastTapCount = pressCount
+                self._lastTapLx = ts.startLx
+                self._lastTapLy = ts.startLy
+
+                field:mousepressed(ts.startLx - ox, ts.startLy - oy, 1, pressCount)
+                field:mousereleased(ts.startLx - ox, ts.startLy - oy, 1)
+            end
+            ev:stopPropagation()
+        end
     elseif t == "wheel" then
         -- scrolled: the event belongs to the field (without this the parent Container would scroll too); at the limit, it goes up
         if field:wheelmoved(ev.dx, ev.dy) then ev:preventDefault(); ev:stopPropagation() end
@@ -417,6 +697,7 @@ function TextInput:handleEvent(ev)
     elseif t == "focus" then
         self:_setSystemTextInput(true)
     elseif t == "blur" then
+        self._touch = nil
         field:releaseMouse()
         self:_setSystemTextInput(false)
     end

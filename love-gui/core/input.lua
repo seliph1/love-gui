@@ -233,6 +233,24 @@ function Input:mousemoved(x, y, dx, dy, istouch)
     self.mx, self.my = x, y
     local h = self:hitTest(x, y)
     self:setHover(h)
+
+    if istouch and self.pressed[1] then
+        local st = self._clicks[1]
+        if st and st.x and st.y then
+            local mx, my = x - st.x, y - st.y
+            if (mx * mx + my * my) > 36 then
+                local el = self.pressed[1]
+                if not el.dragging then
+                    self.pressed[1] = nil
+                    if self.captured == el then self.captured = nil end
+                    Events.emit("mouseup", el, {
+                        x = x, y = y, button = 1, istouch = true, cancelled = true
+                    })
+                end
+            end
+        end
+    end
+
     local target = self.captured or h or self.ctx.root
     Events.emit("mousemove", target, { x = x, y = y, dx = dx, dy = dy, istouch = istouch })
     if self.ctx.dnd and self.ctx.dnd:mousemoved(x, y, dx, dy) then

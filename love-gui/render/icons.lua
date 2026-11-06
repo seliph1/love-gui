@@ -35,6 +35,7 @@ local registry = {
 }
 ---@type table<string, GUI.IconSet>
 local loaded = {}
+local resolvedCache = {}
 
 ---@param name string
 ---@param def { index: table|string, image: string, filter?: "nearest"|"linear" }
@@ -43,6 +44,7 @@ function Icons.register(name, def)
     assert(def and def.index and def.image, "Icons.register: index and image are required")
     registry[name] = def
     loaded[name] = nil
+    resolvedCache = {}
     local known = false
     for _, n in ipairs(Icons.order) do if n == name then known = true end end
     if not known then Icons.order[#Icons.order + 1] = name end
@@ -71,18 +73,34 @@ end
 ---@return string|nil key
 function Icons.resolve(ref)
     if type(ref) ~= "string" or ref == "" then return nil end
+    local cached = resolvedCache[ref]
+    if cached ~= nil then
+        if cached == false then return nil end
+        return cached[1], cached[2], cached[3]
+    end
+
     local setName, name = ref:match("^([^:]+):(.+)$")
     if setName then
         local set = Icons.getSet(setName)
         local pos = set and set.icons[name]
-        if pos then return set, pos, setName .. ":" .. name end
+        if pos then
+            local key = setName .. ":" .. name
+            resolvedCache[ref] = { set, pos, key }
+            return set, pos, key
+        end
+        resolvedCache[ref] = false
         return nil
     end
     for _, n in ipairs(Icons.order) do
         local set = Icons.getSet(n)
         local pos = set and set.icons[ref]
-        if pos then return set, pos, n .. ":" .. ref end
+        if pos then
+            local key = n .. ":" .. ref
+            resolvedCache[ref] = { set, pos, key }
+            return set, pos, key
+        end
     end
+    resolvedCache[ref] = false
     return nil
 end
 

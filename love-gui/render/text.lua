@@ -47,7 +47,7 @@ end
 ---@return GUI.TextCache
 function Text.new(gfx, defaultFallbacks)
     local fb = defaultFallbacks ~= nil and Text.normalizeFallbacks(defaultFallbacks) or nil
-    return setmetatable({ gfx = gfx or love.graphics, cache = {}, fallbacks = fb }, Text)
+    return setmetatable({ gfx = gfx or love.graphics, cache = {}, byPath = {}, fallbacks = fb }, Text)
 end
 
 --- Sets default font fallbacks for this cache.
@@ -85,16 +85,34 @@ function Text:getFont(size, path, fallbacks)
         end
     end
 
+    if not fbList or #fbList == 0 then
+        local pKey = path or false
+        local bySize = self.byPath[pKey]
+        if not bySize then
+            bySize = {}
+            self.byPath[pKey] = bySize
+        end
+        local font = bySize[size]
+        if font then return font end
+
+        if path then
+            font = self.gfx.newFont(path, size)
+        else
+            font = self.gfx.newFont(size)
+        end
+        bySize[size] = font
+        self.cache[path and (path .. "@" .. size) or size] = font
+        return font
+    end
+
     local baseKey = path and (path .. "@" .. size) or size
     local key = baseKey
-    if fbList and #fbList > 0 then
-        local parts = {}
-        for i = 1, #fbList do
-            local item = fbList[i]
-            parts[i] = type(item) == "string" and item or tostring(item)
-        end
-        key = baseKey .. "::fb:" .. table.concat(parts, "|")
+    local parts = {}
+    for i = 1, #fbList do
+        local item = fbList[i]
+        parts[i] = type(item) == "string" and item or tostring(item)
     end
+    key = baseKey .. "::fb:" .. table.concat(parts, "|")
 
     local font = self.cache[key]
     if not font then
@@ -154,6 +172,7 @@ function Text:clear()
         if font.release then font:release() end
         self.cache[key] = nil
     end
+    self.byPath = {}
 end
 
 return Text

@@ -119,7 +119,7 @@ function Scrollbar:updateSelf(dt)
 end
 
 function Scrollbar:_release()
-    self.dragging, self.pressed, self._held = false, false, nil
+    self.dragging, self.pressed, self._held, self._touchId = false, false, nil, nil
 end
 
 function Scrollbar:handleEvent(ev)
@@ -154,6 +154,40 @@ function Scrollbar:handleEvent(ev)
     elseif t == "mouseup" and ev.button == 1 then
         self:_release()
         self:releaseMouse()
+    elseif t == "touchpressed" then
+        local b = self:_buttonSize()
+        local tp, tl = self:_thumb()
+        self._touchId = ev.id
+        if b > 0 and (pos < b or pos >= self:_length() - b) then
+            local dir = pos < b and -1 or 1
+            self.pressed, self._held = true, dir
+            self._holdTime, self._holdNext = 0, REPEAT_DELAY
+            self:_stepButton(dir)
+        elseif pos >= tp and pos < tp + tl then
+            self.dragging, self.pressed = true, true
+            self._grab = pos - tp
+        else
+            local dir = pos < tp and -1 or 1
+            self:setValue(self.value + dir * math.max(self.page - self.step, self.step))
+            local _, ntl = self:_thumb()
+            self.dragging, self.pressed = true, true
+            self._grab = ntl / 2
+        end
+        ev:stopPropagation()
+    elseif t == "touchmoved" and self._touchId == ev.id then
+        if self.dragging then
+            local _, tl = self:_thumb()
+            local b = self:_buttonSize()
+            local span = self:_length() - 2 * b - tl
+            if span > 0 then
+                self:setValue((pos - self._grab - b) / span * self:getMax())
+            end
+        end
+        ev:stopPropagation()
+    elseif t == "touchreleased" and self._touchId == ev.id then
+        self._touchId = nil
+        self:_release()
+        ev:stopPropagation()
     elseif t == "wheel" and self:isScrollable() then
         self:setValue(self.value - ev.dy * self.step)
         ev:stopPropagation()

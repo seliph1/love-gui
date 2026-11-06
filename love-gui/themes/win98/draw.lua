@@ -166,10 +166,27 @@ function P.checkbox(el, r, x, y, w, h)
     end
 end
 
+local radioPalettes = setmetatable({}, { __mode = "k" })
+
+local function getRadioPalette(p, bg)
+    local byBg = radioPalettes[p]
+    if not byBg then
+        byBg = setmetatable({}, { __mode = "k" })
+        radioPalettes[p] = byBg
+    end
+    local pal = byBg[bg or false]
+    if not pal then
+        pal = { g = p.shadow, w = p.hi, k = p.dark, l = p.light, f = bg }
+        byBg[bg or false] = pal
+    end
+    return pal
+end
+
 function P.radio(el, r, x, y, w, h)
     local p = palette(el)
     local ox, oy = x + floor((w - 12) / 2), y + floor((h - 12) / 2)
-    r:bitmap(ox, oy, Pixmaps.radio, { g = p.shadow, w = p.hi, k = p.dark, l = p.light, f = el:getStyle("bg") })
+    local pal = getRadioPalette(p, el:getStyle("bg"))
+    r:bitmap(ox, oy, Pixmaps.radio, pal)
     if el.checked then r:mask(ox + 4, oy + 4, Pixmaps.radioDot, el:getStyle("mark")) end
 end
 

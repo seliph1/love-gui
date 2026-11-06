@@ -70,23 +70,34 @@ function Badge:create(props)
     el.closable = not not el.closable
     el.clickable = not not (el.clickable or el.onClick)
     el.hittable = el.closable or el.clickable
+    el:_updateDisplayText()
     return el
+end
+
+function Badge:_updateDisplayText()
+    if self.count ~= nil then
+        if self.maxCount and self.count > self.maxCount then
+            self._cachedDisplayText = tostring(self.maxCount) .. "+"
+        else
+            self._cachedDisplayText = tostring(self.count)
+        end
+    elseif self.text ~= nil then
+        self._cachedDisplayText = tostring(self.text)
+    else
+        self._cachedDisplayText = ""
+    end
 end
 
 ---@return string
 function Badge:getDisplayText()
-    if self.count ~= nil then
-        if self.maxCount and self.count > self.maxCount then
-            return tostring(self.maxCount) .. "+"
-        end
-        return tostring(self.count)
-    end
-    return self.text ~= nil and tostring(self.text) or ""
+    if not self._cachedDisplayText then self:_updateDisplayText() end
+    return self._cachedDisplayText
 end
 
 ---@param text any
 function Badge:setText(text)
     self.text = text ~= nil and tostring(text) or nil
+    self:_updateDisplayText()
     self:invalidateLayout()
 end
 
@@ -95,6 +106,7 @@ end
 function Badge:setCount(count, maxCount)
     self.count = count
     if maxCount ~= nil then self.maxCount = maxCount end
+    self:_updateDisplayText()
     self:invalidateLayout()
 end
 
@@ -162,8 +174,14 @@ function Badge:drawSelf(r, x, y)
         border = base
         fg = self.textColor or base
     elseif variant == "subtle" then
-        bg = { base[1], base[2], base[3], 0.18 }
-        border = { base[1], base[2], base[3], 0.35 }
+        local sbg = self._subtleBg
+        if not sbg then sbg = {}; self._subtleBg = sbg end
+        sbg[1], sbg[2], sbg[3], sbg[4] = base[1], base[2], base[3], 0.18
+        local sbd = self._subtleBorder
+        if not sbd then sbd = {}; self._subtleBorder = sbd end
+        sbd[1], sbd[2], sbd[3], sbd[4] = base[1], base[2], base[3], 0.35
+        bg = sbg
+        border = sbd
         fg = self.textColor or base
     else -- filled
         bg = base
@@ -206,7 +224,9 @@ function Badge:drawSelf(r, x, y)
     if self.closable then
         local cy = y + math.floor((h - closeSize) / 2)
         local hover = self._hoverClose
-        local closeCol = hover and { fg[1], fg[2], fg[3], 1 } or { fg[1], fg[2], fg[3], 0.6 }
+        local closeCol = self._closeCol
+        if not closeCol then closeCol = {}; self._closeCol = closeCol end
+        closeCol[1], closeCol[2], closeCol[3], closeCol[4] = fg[1], fg[2], fg[3], hover and 1 or 0.6
         r:printIn("×", cx, y - 1, closeSize, h, "center", closeCol, font)
     end
 end

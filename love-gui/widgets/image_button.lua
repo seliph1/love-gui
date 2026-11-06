@@ -253,7 +253,7 @@ function ImageButton:handleEvent(ev)
     local t = ev.type
     if t == "mousedown" and ev.button == 1 then
         self.pressed = true
-        self:captureMouse()
+        if not ev.istouch then self:captureMouse() end
     elseif t == "mouseup" and ev.button == 1 then
         self.pressed = false
         self:releaseMouse()

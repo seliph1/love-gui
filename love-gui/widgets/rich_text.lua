@@ -42,6 +42,9 @@ local utf8 = require("utf8")
 local RichText = Widget:extend()
 RichText.styleName = "richtext"
 RichText.defaultW, RichText.defaultH = 420, 260
+RichText.touchScroll = true
+RichText.overscrollBounce = true
+RichText.overscrollFactor = 0.20
 
 local HEADING_SCALE = { 2.0, 1.6, 1.35, 1.15, 1.0, 0.9 }
 local ITALIC_SHEAR = -0.2
@@ -52,6 +55,12 @@ local LIVE_CAP = 600
 local floor, max, min = math.floor, math.max, math.min
 local function round(v) return floor(v + 0.5) end
 local function withAlpha(c, a) return { c[1], c[2], c[3], (c[4] or 1) * a } end
+local function getTime() return love and love.timer and love.timer.getTime() or 0 end
+local function clamp(v, lo, hi) return min(max(v, lo), hi) end
+local function rubber(delta, maxStretch, factor)
+    local raw = delta * factor
+    return raw / (1 + math.abs(raw) / maxStretch)
+end
 
 local function setSystemCursor(name)
     if love and love.mouse and love.mouse.setCursor then
@@ -755,7 +764,9 @@ function RichText:_syncLayout()
         sb.step = round(self:getStyle("fontSize", 14) * self.lineSpacing * 3)
         sb:setRange(self._contentH, viewH)
         sb:setValue(self.scroll, true)
-        self.scroll = sb.value
+        if not self._isBouncing and not self._touch then
+            self.scroll = sb.value
+        end
     else
         self.scroll = 0
     end
@@ -1043,6 +1054,57 @@ function RichText:_dragTo()
 end
 
 function RichText:updateSelf(dt)
+    if self._scrollVelocity and (math.abs(self._scrollVelocity) > 5 or self._isBouncing) and not self._touch then
+        local max = self.scrollbar and self.scrollbar:getMax() or 0
+        local sy = self.scroll or 0
+        local vy = self._scrollVelocity or 0
+        local k_spring = 320
+        local c_damping = 36
+        local friction = 0.95
+
+        if sy < 0 then
+            vy = vy * math.pow(0.80, dt * 60)
+            local force = -k_spring * sy - c_damping * vy
+            vy = vy + force * dt
+            local nsy = sy + vy * dt
+            if nsy >= 0 or (math.abs(nsy) < 0.5 and math.abs(vy) < 15) then
+                sy, vy = 0, 0
+                self._isBouncing = false
+            else
+                sy = nsy
+                self._isBouncing = true
+            end
+        elseif sy > max then
+            vy = vy * math.pow(0.80, dt * 60)
+            local force = -k_spring * (sy - max) - c_damping * vy
+            vy = vy + force * dt
+            local nsy = sy + vy * dt
+            if nsy <= max or (math.abs(nsy - max) < 0.5 and math.abs(vy) < 15) then
+                sy, vy = max, 0
+                self._isBouncing = false
+            else
+                sy = nsy
+                self._isBouncing = true
+            end
+        else
+            if math.abs(vy) > 5 then
+                local decay = math.pow(friction, dt * 60)
+                vy = vy * decay
+                sy = sy + vy * dt
+                if sy < 0 or sy > max then
+                    self._isBouncing = true
+                end
+            else
+                vy = 0
+                self._isBouncing = false
+            end
+        end
+
+        self.scroll = sy
+        self._scrollVelocity = vy
+        if self.scrollbar then self.scrollbar:setValue(sy, true) end
+    end
+
     if not self._drag then return end
     local bw = self._bw or 0
     local over = 0
@@ -1084,7 +1146,7 @@ function RichText:handleEvent(ev)
         end
     elseif t == "mouseout" then
         setSystemCursor(nil)
-    elseif t == "mousedown" and ev.button == 1 then
+    elseif t == "mousedown" and ev.button == 1 and not ev.istouch then
         self:_syncLayout()
         local l = self:_linkAt(ev.lx, ev.ly)
         if l then
@@ -1105,6 +1167,101 @@ function RichText:handleEvent(ev)
         self._drag = false
         self:releaseMouse()
         if not self:_range() then self.sel = nil end
+    elseif t == "touchpressed" then
+        if self.touchScroll ~= false and self.scrollable ~= false then
+            local maxScroll = self.scrollbar and self.scrollbar:getMax() or 0
+            local hasLink = self:_linkAt(ev.lx, ev.ly) ~= nil
+            if maxScroll > 0 or hasLink then
+                self._scrollVelocity = 0
+                self._isBouncing = false
+                local now = getTime()
+                self._touch = {
+                    id = ev.id,
+                    startX = ev.x,
+                    startY = ev.y,
+                    startLx = ev.lx,
+                    startLy = ev.ly,
+                    startScroll = self.scroll or 0,
+                    samples = { { y = ev.y, time = now } },
+                    scrolling = false,
+                }
+            end
+        end
+    elseif t == "touchmoved" and self._touch and self._touch.id == ev.id then
+        local ts = self._touch
+        local dy = ev.y - ts.startY
+        local dx = ev.x - ts.startX
+        local maxScroll = self.scrollbar and self.scrollbar:getMax() or 0
+
+        if not ts.scrolling and maxScroll > 0 then
+            if math.abs(dy) > 6 and math.abs(dy) > math.abs(dx) then
+                ts.scrolling = true
+                if self._drag then
+                    self._drag = false
+                    self:releaseMouse()
+                end
+                self.sel = nil
+            end
+        end
+
+        if ts.scrolling then
+            local now = getTime()
+            ts.samples[#ts.samples + 1] = { y = ev.y, time = now }
+            while #ts.samples > 1 and (now - ts.samples[1].time) > 0.15 do
+                table.remove(ts.samples, 1)
+            end
+
+            local factor = self.overscrollFactor or RichText.overscrollFactor or 0.20
+            local targetY = ts.startScroll - dy
+            if self.overscrollBounce ~= false then
+                local maxStretch = math.min(80, math.max(30, (self.h or 100) * 0.20))
+                if targetY < 0 then
+                    targetY = rubber(targetY, maxStretch, factor)
+                elseif targetY > maxScroll then
+                    targetY = maxScroll + rubber(targetY - maxScroll, maxStretch, factor)
+                end
+            else
+                targetY = clamp(targetY, 0, maxScroll)
+            end
+            if self.scrollbar and self.scrollbar.visible then self.scrollbar:setValue(targetY, true) end
+            self.scroll = targetY
+            ev:stopPropagation()
+        elseif maxScroll == 0 and (math.abs(dy) > 6 or math.abs(dx) > 6) then
+            self._touch = nil
+        end
+    elseif t == "touchreleased" and self._touch and self._touch.id == ev.id then
+        local ts = self._touch
+        self._touch = nil
+        if ts.scrolling then
+            local samples = ts.samples
+            local vy = 0
+            if #samples >= 2 then
+                local first = samples[1]
+                local last = samples[#samples]
+                local dt = last.time - first.time
+                if dt > 0.005 and dt < 0.3 then
+                    vy = -(last.y - first.y) / dt
+                end
+            end
+            local maxV = 2400
+            local maxScroll = self.scrollbar and self.scrollbar:getMax() or 0
+            if (self.scroll or 0) < 0 and vy < 0 then
+                vy = 0
+            elseif (self.scroll or 0) > maxScroll and vy > 0 then
+                vy = 0
+            end
+            self._scrollVelocity = clamp(vy, -maxV, maxV)
+            self._isBouncing = true
+            ev:stopPropagation()
+        else
+            local l = self:_linkAt(ts.startLx, ts.startLy)
+            if l then
+                self:emit("link", { url = l.url })
+                ev:stopPropagation()
+            elseif self.sel then
+                self:clearSelection()
+            end
+        end
     elseif t == "keydown" and self.selectable then
         local key, handled = ev.key, true
         local page = self.scrollbar.page

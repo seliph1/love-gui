@@ -328,6 +328,30 @@ end
 -- Pixel art, gradients and dashed outlines (neutral primitives, used by the themes)
 ---------------------------------------------------------------------------
 
+local bitmapRunsCache = setmetatable({}, { __mode = "k" })
+
+local function getRuns(rows)
+    local cached = bitmapRunsCache[rows]
+    if cached then return cached end
+    cached = {}
+    for ry = 1, #rows do
+        local row = rows[ry]
+        local n = #row
+        local i = 1
+        while i <= n do
+            local b = row:byte(i)
+            local j = i
+            while j < n and row:byte(j + 1) == b do j = j + 1 end
+            if b ~= 46 then -- '.'
+                cached[#cached + 1] = { i - 1, ry - 1, j - i + 1, string.char(b) }
+            end
+            i = j + 1
+        end
+    end
+    bitmapRunsCache[rows] = cached
+    return cached
+end
+
 --- Pixel art: `rows` is a list of strings; each character (except ".") picks the color
 --- `palette[char]`. Runs of the same character become a single rectangle. (x, y) is the corner
 --- superior esquerdo; use coordenadas inteiras.
@@ -337,19 +361,13 @@ end
 ---@param palette table<string, GUI.Color>
 function Renderer:bitmap(x, y, rows, palette)
     local gfx, a = self.gfx, self.alpha
-    for ry = 1, #rows do
-        local row, n = rows[ry], #rows[ry]
-        local i = 1
-        while i <= n do
-            local ch = row:sub(i, i)
-            local j = i
-            while j < n and row:sub(j + 1, j + 1) == ch do j = j + 1 end
-            local c = ch ~= "." and palette[ch]
-            if c then
-                setColor(gfx, c, a)
-                gfx.rectangle("fill", x + i - 1, y + ry - 1, j - i + 1, 1)
-            end
-            i = j + 1
+    local runs = getRuns(rows)
+    for k = 1, #runs do
+        local span = runs[k]
+        local c = palette[span[4]]
+        if c then
+            setColor(gfx, c, a)
+            gfx.rectangle("fill", x + span[1], y + span[2], span[3], 1)
         end
     end
 end
