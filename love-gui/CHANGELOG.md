@@ -5,6 +5,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-05
+
+### Added
+- Touch emulation for mouse input in `Context:attach` (`emulateTouch` and `emulateTouchKey` options): allows testing touch controls and multi-touch gestures on desktop using the mouse without requiring a touchscreen.
+  - Holding Alt during mouse down emulates touch events (`opts.emulateTouch = true` or `"alt"`), or unconditionally with `"always"`.
+  - Configurable toggle shortcut (e.g. `emulateTouchKey = "f11"`).
+  - Holding Shift during mouse press/drag simulates a two-finger pinch gesture centered on the screen.
+- Native touch scrolling with inertial momentum and rubber-band overscroll bounce physics across scrollable widgets:
+  - `TextInput`: vertical and horizontal touch drag scrolling, flick velocity, spring-back bounce, plus multi-tap gesture detection (single tap to focus and place cursor, double tap to select word, triple tap to select line).
+  - `Container`: inertial touch scrolling and bounce physics.
+  - `Markdown` and `RichText`: touch scrolling and overscroll bounce support.
+  - `Scrollbar`: touch interaction handling.
+- Inspector benchmark suite (`testing/benchmark.lua`): measures creation, update, hit-test, and draw passes for complex property grids and deeply nested element trees.
+- Touch gesture and control test suite: added comprehensive automated test cases in `testing/test_touch.lua` (covering touch scroll, rubber-band overscroll physics, momentum velocity, multi-tap selection, and pinch zoom).
+- Event type annotations: documented touch control event fields (`vx`, `vy`, `magnitude`, `angle`, `dir`, `aimed`) in `core/events.lua` for Joystick, DPad, AimButton, and SteeringWheel.
+- Icon registry: added optional `filter` field in icon definitions (e.g. `"linear"` for flat vector icons).
+
+### Changed
+- `GUI.SteeringWheel`: redesigned visuals with a static outer plate, range ticks, grip marks, hub outline, and non-overlapping fan mesh spokes.
+- Zero-allocation rendering and GC optimizations:
+  - `Renderer:bitmap`: parses row spans with byte checks and caches runs per pixmap, eliminating per-frame string allocations in pixel-art themes.
+  - `Badge`: cached display text and subtle/close color tables during drawing.
+  - `CodeEditor`: static syntax style key mapping and cached gutter colors.
+  - `SpinBox`: cached format strings, static button state tables, and clamped history size.
+  - `Accordion`: reused header paint state table during draw passes.
+  - `win98` theme: memoized radio button palette tables.
+- Showcase: improved layout wrapping for shaders and overlay options on narrower windows; updated touch controls page.
+
+### Fixed
+- Text font cache: initialized sub-tables for `self.byPath` and fixed LuaCATS type annotations in `render/text.lua`.
+- Color picker: fixed readout label width and avoided unnecessary text reflow on color updates.
+
 ## [1.0.3] - 2026-11-04
 
 ### Changed
