@@ -75,7 +75,8 @@ local function hit(el, px, py, ox, oy)
         end
     end
     local ch = el.children
-    local sx, sy = el.scrollX or 0, el.scrollY or 0
+    local sx = not el._fixedChildren and (el.scrollX or 0) or 0
+    local sy = not el._fixedChildren and (el.scrollY or 0) or 0
     local cx, cy = ex - sx, ey - sy
     local index = el.childIndex
     if index and not el._layoutDirty then

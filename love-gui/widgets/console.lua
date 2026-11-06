@@ -62,7 +62,7 @@ function Console:create(props)
         maxLines = el.maxLines, showTime = el.showTime, layoutProps = { grow = 1 },
     }))
     el.input = el:add(ConsoleInput.new({
-        placeholder = el.placeholder or "Type a command (help)", layoutProps = { height = 26 },
+        placeholder = el.placeholder or "Type a command (help)", layoutProps = { height = 26, shrink = 0 },
     }))
     el.input.console = el
     el.input:on("submit", function(ev) el:submit() end)

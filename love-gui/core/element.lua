@@ -675,7 +675,11 @@ function Element:getGlobalPosition()
     local gx, gy = self.x, self.y
     local p = self.parent
     while p do
-        gx, gy = gx + p.x - (p.scrollX or 0), gy + p.y - (p.scrollY or 0)
+        if p._fixedChildren then
+            gx, gy = gx + p.x, gy + p.y
+        else
+            gx, gy = gx + p.x - (p.scrollX or 0), gy + p.y - (p.scrollY or 0)
+        end
         p = p.parent
     end
     return gx, gy
@@ -1018,12 +1022,14 @@ function Element:draw(r, ox, oy)
         if prevAlpha then r.alpha = prevAlpha end
         return
     end
-    local cx, cy = gx - (self.scrollX or 0), gy - (self.scrollY or 0)
+    local sx = not self._fixedChildren and (self.scrollX or 0) or 0
+    local sy = not self._fixedChildren and (self.scrollY or 0) or 0
+    local cx, cy = gx - sx, gy - sy
     local index = self.childIndex
     if index and not self._layoutDirty then
         -- `childIndex` (core/spatial.lua): only the children that cross the visible area, in order
         local children = self.children
-        local list, n = index:query(self.scrollX or 0, self.scrollY or 0, self.w, self.h)
+        local list, n = index:query(sx, sy, self.w, self.h)
         for k = 1, n do children[list[k]]:draw(r, cx, cy) end
     else
         for _, child in ipairs(self.children) do

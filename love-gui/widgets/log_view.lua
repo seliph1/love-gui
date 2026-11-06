@@ -24,6 +24,7 @@ local Style = require(base .. ".render.style")
 ---@field text string
 ---@field level string
 ---@field time number                    # os.time() of the record
+---@field _w? number
 
 ---Text log with levels (`info`, `warn`, `error`, `success`, `debug`, or any name).
 ---@class GUI.LogView : GUI.RowView
@@ -55,7 +56,11 @@ function LogView:create(props)
     for k, v in pairs(LogView.levelColors) do colors[k] = v end
     for k, v in pairs(el.levelColors or {}) do colors[k] = v end
     el.levelColors = colors
-    el._maxW = 0 -- widest line seen (only grows; reset by clear)
+    el._maxW = 0
+    el._maxWDirty = false
+    el._measuredFont = nil
+    el._measuredShowTime = el.showTime
+    el._following = true
     return el
 end
 
@@ -68,15 +73,33 @@ function LogView:_displayText(entry)
 end
 
 -- Is it scrolled to the end (or is there nothing to scroll)?
-function LogView:_atEnd()
-    self:_syncScroll()
+function LogView:_atEnd(noSync)
+    if not noSync then self:_syncScroll() end
     return self.scroll >= self:getContentHeight() - self:getViewHeight() - 1
+end
+
+function LogView:_onScrollChanged()
+    self._following = self:_atEnd(true)
 end
 
 ---Scrolls to the last line.
 function LogView:scrollToEnd()
     self:_syncScroll()
     self:setScroll(math.max(0, self:getContentHeight() - self:getViewHeight()))
+    self._following = true
+end
+
+function LogView:layoutSelf()
+    local follow = self.autoScroll and self._following
+    RowView.layoutSelf(self)
+    if follow then self:scrollToEnd() end
+end
+
+function LogView:onThemeChanged()
+    local follow = self.autoScroll and self._following
+    self._maxWDirty = true
+    self:_syncScroll()
+    if follow then self:scrollToEnd() end
 end
 
 ---Appends to the log. `text` may have several lines.
@@ -84,15 +107,19 @@ end
 ---@param level? string  # default "info"
 function LogView:log(text, level)
     level = level or "info"
-    local follow = self.autoScroll and self:_atEnd()
+    local follow = self.autoScroll and (self._following or self:_atEnd())
     local now, added = os.time(), 0
     local font = self:getFont()
+    if not font or self._measuredFont ~= font or self._measuredShowTime ~= self.showTime then
+        self._maxWDirty = true
+    end
     for line in (tostring(text) .. "\n"):gmatch("(.-)\r?\n") do
         local entry = { text = line, level = level, time = now }
         self.entries[#self.entries + 1] = entry
         added = added + 1
-        if font then
+        if font and not self._maxWDirty then
             local w = font:getWidth(self:_displayText(entry))
+            entry._w = w
             if w > self._maxW then self._maxW = w end
         end
     end
@@ -100,6 +127,15 @@ function LogView:log(text, level)
     local excess = #self.entries - self.maxLines
     if excess > 0 then
         local n = #self.entries
+        if not self._maxWDirty then
+            for i = 1, excess do
+                local ew = self.entries[i]._w
+                if not ew or ew >= self._maxW then
+                    self._maxWDirty = true
+                    break
+                end
+            end
+        end
         table.move(self.entries, excess + 1, n, 1)
         for i = n - excess + 1, n do self.entries[i] = nil end
         -- selection is by index (default key): it follows the shift
@@ -129,9 +165,12 @@ function LogView:debug(text) self:log(text, "debug") end
 function LogView:clear()
     self.entries = {}
     self._maxW = 0
+    self._maxWDirty = false
+    self._following = true
     self.sel, self.cursor, self.anchor = {}, nil, nil
     self:refresh()
     self.scroll = 0
+    self.scrollX = 0
 end
 
 ---@param n integer
@@ -141,6 +180,7 @@ function LogView:setMaxLines(n)
         local keep = {}
         for i = #self.entries - self.maxLines + 1, #self.entries do keep[#keep + 1] = self.entries[i] end
         self.entries = keep
+        self._maxWDirty = true
         self.sel, self.cursor, self.anchor = {}, nil, nil
         self:refresh()
     end
@@ -167,8 +207,23 @@ end
 function LogView:rowCount() return #self.entries end
 
 function LogView:getContentFullWidth()
+    if #self.entries == 0 then return nil end
+    local font = self:getFont()
+    if font and (self._maxWDirty or self._measuredFont ~= font or self._measuredShowTime ~= self.showTime) then
+        local maxW = 0
+        for _, entry in ipairs(self.entries) do
+            local w = font:getWidth(self:_displayText(entry))
+            entry._w = w
+            if w > maxW then maxW = w end
+        end
+        self._maxW = maxW
+        self._maxWDirty = false
+        self._measuredFont = font
+        self._measuredShowTime = self.showTime
+    end
     if self._maxW <= 0 then return nil end
-    return self._maxW + 2 * self:getStyle("padding", 6)
+    local pad = math.max(self:getStyle("padding", 6), Style.inset(self))
+    return self._maxW + 2 * pad
 end
 
 ---Copies the selected log lines to the system clipboard.
@@ -209,7 +264,9 @@ function LogView:drawRow(r, i, x, y, w, h, fg)
     local color = fg
     if not self:isSelected(i) then color = self.levelColors[entry.level] or fg end
     local pad = self:getStyle("padding", 6)
-    r:printIn(self:_displayText(entry), x + pad, y, w - 2 * pad, h, "left", color, Style.font(self, r))
+    local font = Style.font(self, r) or r.gfx.getFont()
+    local ty = y + (h - font:getHeight()) / 2
+    r:print(self:_displayText(entry), x + pad, ty, color, font)
 end
 
 return LogView

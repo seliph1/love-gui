@@ -157,4 +157,55 @@ T["log_view: clique direito seleciona a linha e menu de contexto copia/limpa"] =
     if not ok then error(err, 0) end
 end
 
+T["logview: overflow horizontal mantém barras fixas, não quebra linha e recalcula largura"] = function()
+    local ctx, g = H.newCtx()
+    local lv = GUI.LogView.new({ x = 10, y = 20, w = 150, h = 80, maxLines = 3 })
+    -- Logging before attaching to the context still measures once attached
+    lv:info(string.rep("palavra_longa ", 10))
+    lv:info("curta 1")
+    lv:info("curta 2")
+    ctx:add(lv)
+    ctx:update(0)
+
+    A.truthy(lv.hscrollbar.visible, "barra horizontal aparece para linha longa")
+    local hbx, hby = lv.hscrollbar:getGlobalPosition()
+
+    -- Horizontal scroll does not shift the scrollbars' global position or hit-test
+    lv:setScrollX(50)
+    ctx:draw()
+    local hbx2, hby2 = lv.hscrollbar:getGlobalPosition()
+    A.eq(hbx2, hbx, "hscrollbar não se desloca com scrollX")
+    A.eq(hby2, hby)
+    A.eq(lv.hscrollbar.gx, hbx)
+    A.eq(ctx:hitTest(hbx + 20, hby + 3), lv.hscrollbar, "hitTest encontra hscrollbar mesmo com scrollX > 0")
+
+    -- Single-line drawing: uses print, never printf word-wrap
+    A.eq(H.countCalls(g, "printf"), 0, "LogView não deve usar printf (evita quebra de linha sobrepondo linhas)")
+    A.truthy(H.countCalls(g, "print") >= 3)
+
+    -- Evicting the longest line via maxLines recalculates _maxW and hides hscrollbar
+    lv:info("curta 3")
+    ctx:update(0)
+    A.falsy(lv.hscrollbar.visible, "barra horizontal some quando a linha longa é descartada")
+    A.eq(lv.scrollX, 0)
+end
+
+T["console: redimensionar janela preserva autoScroll no fim e altura do input"] = function()
+    local ctx = H.newCtx({ width = 800, height = 600 })
+    local win, c = GUI.Console.window(ctx, { title = "Console", w = 400, h = 260 })
+    for i = 1, 40 do c:print("linha de teste número " .. i) end
+    ctx:update(0)
+
+    local maxScroll = c.log:getContentHeight() - c.log:getViewHeight()
+    A.truthy(maxScroll > 0)
+    A.truthy(math.abs(c.log.scroll - maxScroll) < 1, "autoScroll acompanha no layout inicial")
+
+    -- Shrink window height: autoScroll stays pinned to the bottom and input keeps its height
+    win:setSize(260, 150)
+    ctx:update(0)
+    maxScroll = c.log:getContentHeight() - c.log:getViewHeight()
+    A.truthy(math.abs(c.log.scroll - maxScroll) < 1, "autoScroll continua no fim após encolher a janela")
+    A.eq(c.input.h, 26, "campo de entrada não é esmagado")
+end
+
 return T

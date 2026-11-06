@@ -147,7 +147,8 @@ local function outline(r, el, ox, oy, o)
             return
         end
     end
-    local sx, sy = el.scrollX or 0, el.scrollY or 0
+    local sx = not el._fixedChildren and (el.scrollX or 0) or 0
+    local sy = not el._fixedChildren and (el.scrollY or 0) or 0
     local cx, cy = gx - sx, gy - sy
     local children, index = el.children, el.childIndex
     if index and not el._layoutDirty then

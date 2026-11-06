@@ -50,6 +50,7 @@ local DEFAULT_ACCENT = { 0.25, 0.46, 0.85, 1 }
 ---@field moveRow? fun(self: GUI.RowView, from: integer, to: integer): boolean
 local RowView = Widget:extend()
 RowView.styleName = "list"
+RowView._fixedChildren = true
 
 --- Modifier keys; replaceable in tests.
 ---@param ... string  # LÖVE key names
@@ -74,7 +75,10 @@ function RowView:create(props)
     sb.visible = false
     el.scrollbar = sb
     el:add(sb)
-    sb:on("change", function(ev) el.scroll = ev.value end)
+    sb:on("change", function(ev)
+        el.scroll = ev.value
+        if el._onScrollChanged then el:_onScrollChanged() end
+    end)
     el.scrollX = 0
     local hb = Scrollbar.new({ vertical = false })
     hb.visible = false
@@ -221,6 +225,7 @@ function RowView:setScroll(v)
     self:_syncScroll()
     self.scrollbar:setValue(v, true)
     self.scroll = self.scrollbar.value
+    if self._onScrollChanged then self:_onScrollChanged() end
 end
 
 ---@param v number
@@ -248,7 +253,7 @@ end
 ---@return integer|nil
 function RowView:rowAt(ly)
     local hh = self:headerHeight()
-    if ly < hh then return nil end
+    if ly < hh or ly >= hh + self:getViewHeight() then return nil end
     local i = math.floor((ly - hh + self.scroll) / self:getRowHeight()) + 1
     if i >= 1 and i <= self:rowCount() then return i end
     return nil
@@ -469,19 +474,27 @@ function RowView:handleEvent(ev)
     local t = ev.type
     if t == "wheel" then
         local dx, dy = ev.dx or 0, ev.dy or 0
-        if dx == 0 and shiftDown() then dx, dy = -dy, 0 end
         local sb, hb = self.scrollbar, self.hscrollbar
+        if dx == 0 and dy ~= 0 and hb.visible and (shiftDown() or not sb.visible) then
+            dx, dy = -dy, 0
+        end
         if dy ~= 0 and sb.visible then
             sb:setValue(sb.value - dy * sb.step, true)
             self.scroll = sb.value
+            if self._onScrollChanged then self:_onScrollChanged() end
             ev:stopPropagation()
-        elseif dx ~= 0 and hb.visible then
+        end
+        if dx ~= 0 and hb.visible then
             hb:setValue(hb.value + dx * hb.step, true)
             self.scrollX = hb.value
             ev:stopPropagation()
         end
     elseif ev.target ~= self then
         return -- children's events (the Scrollbar handles its own)
+    elseif (t == "mousedown" and (ev.button == 1 or ev.button == 2))
+        and ((self.scrollbar.visible and ev.lx >= self.scrollbar.x)
+          or (self.hscrollbar.visible and ev.ly >= self.hscrollbar.y)) then
+        return
     elseif t == "mousedown" and ev.button == 1 then
         if ev.ly < self:headerHeight() then
             if self.onHeaderClick then self:onHeaderClick(ev.lx + self.scrollX, ev) end
@@ -550,7 +563,9 @@ function RowView:drawSelf(r, x, y)
     local rh, n = self:getRowHeight(), self:rowCount()
     local viewH = self:getViewHeight()
     local vy = y + hh
-    if r:pushClip(x + bw, vy, cw - 2 * bw, viewH - bw) then
+    local clipTop = y + math.max(hh, bw)
+    local clipBottom = vy + viewH - bw
+    if r:pushClip(x + bw, clipTop, cw - 2 * bw, clipBottom - clipTop) then
         local first = math.floor(self.scroll / rh) + 1
         local last = math.min(n, math.ceil((self.scroll + viewH) / rh))
         local hover = self:_hoverRow()
