@@ -369,7 +369,10 @@ local function splitNode(manager, node, win, side, ratio)
         node.ratio = 1 - r
     end
 
-    local splitter = DockSplitter.new({ manager = manager, node = node })
+    -- The splitter belongs to the same state (workspace) as the docked window: docking in one state must not
+    -- leave bars drawn over the others.
+    local splitter = DockSplitter.new({ manager = manager, node = node,
+        workspace = win.workspace, allWorkspaces = win.allWorkspaces })
     node.splitter = splitter
     Element.add(manager, splitter, 1)
 
