@@ -404,6 +404,214 @@ T["builder: inspector actions duplicate and delete the selection"] = function()
     A.eq(#UIBuilder.findNode(b.getDoc(), "btn_row").children, before + 1)
 end
 
+T["builder: expanded palette categories and new widget schemas"] = function()
+    -- Palette categories and item counts
+    local cats = {}
+    local totalItems = 0
+    for _, c in ipairs(UIBuilder.PALETTE) do
+        cats[c.category] = #c.items
+        totalItems = totalItems + #c.items
+    end
+    A.truthy(cats["Containers & Layout"] and cats["Containers & Layout"] >= 7)
+    A.truthy(cats["Basic Controls"] and cats["Basic Controls"] >= 10)
+    A.truthy(cats["Text & Input"] and cats["Text & Input"] >= 5)
+    A.truthy(cats["Data & Selection"] and cats["Data & Selection"] >= 6)
+    A.truthy(totalItems >= 35)
+
+    -- New schemas
+    local dial = UIBuilder.schemaFor("Dial")
+    local dialKeys = {}
+    for _, p in ipairs(dial) do dialKeys[p.key] = p end
+    A.truthy(dialKeys.value and dialKeys.min and dialKeys.max and dialKeys.step and dialKeys.showValue)
+
+    local stepper = UIBuilder.schemaFor("Stepper")
+    local stepperKeys = {}
+    for _, p in ipairs(stepper) do stepperKeys[p.key] = p end
+    A.truthy(stepperKeys.value and stepperKeys.min and stepperKeys.max and stepperKeys.step)
+
+    local badge = UIBuilder.schemaFor("Badge")
+    local badgeKeys = {}
+    for _, p in ipairs(badge) do badgeKeys[p.key] = p end
+    A.truthy(badgeKeys.text and badgeKeys.variant)
+
+    local code = UIBuilder.schemaFor("CodeEditor")
+    local codeKeys = {}
+    for _, p in ipairs(code) do codeKeys[p.key] = p end
+    A.truthy(codeKeys.text and codeKeys.language and codeKeys.readOnly)
+
+    local combo = UIBuilder.schemaFor("ComboBox")
+    local comboKeys = {}
+    for _, p in ipairs(combo) do comboKeys[p.key] = p end
+    A.truthy(comboKeys.value and comboKeys.options)
+end
+
+T["builder: grid, anchors and absolute layout schemas and presets"] = function()
+    -- Container schema includes layoutType
+    local panelSchema = UIBuilder.schemaFor("Panel")
+    local byKey = {}
+    for _, p in ipairs(panelSchema) do byKey[p.key] = p end
+    A.truthy(byKey.layoutType, "container schema has layoutType")
+    A.truthy(byKey.gridColumns, "container schema has gridColumns")
+    A.truthy(byKey.gridRows, "container schema has gridRows")
+    A.truthy(byKey["layoutProps.col"], "has grid col child prop")
+    A.truthy(byKey["layoutProps.anchors.left"], "has anchor left child prop")
+    A.truthy(byKey.x and byKey.y, "has position x and y")
+
+    -- Track parsing on gridColumns and gridRows
+    local testNode = { type = "Container", id = "test_grid", layout = { type = "grid" } }
+    byKey.gridColumns.set(testNode, "100, 1fr, 2fr")
+    A.eq(#testNode.layout.columns, 3)
+    A.eq(testNode.layout.columns[1], 100)
+    A.eq(testNode.layout.columns[2], "1fr")
+    A.eq(testNode.layout.columns[3], "2fr")
+    A.eq(byKey.gridColumns.get(testNode), "100, 1fr, 2fr")
+
+    byKey.gridRows.set(testNode, "32, auto")
+    A.eq(#testNode.layout.rows, 2)
+    A.eq(testNode.layout.rows[1], 32)
+    A.eq(testNode.layout.rows[2], "auto")
+    A.eq(byKey.gridRows.get(testNode), "32, auto")
+
+    -- Presets build cleanly
+    local presetMap = {}
+    for _, p in ipairs(UIBuilder.PRESETS) do presetMap[p.name] = p.spec end
+    A.truthy(presetMap["Grid Dashboard"])
+    A.truthy(presetMap["Anchored HUD"])
+    A.truthy(presetMap["Absolute Canvas"])
+
+    local elGrid, refsGrid = GUI.build(presetMap["Grid Dashboard"])
+    A.truthy(elGrid and refsGrid.cpu_bar and refsGrid.tasks_list)
+
+    local elAnchors, refsAnchors = GUI.build(presetMap["Anchored HUD"])
+    A.truthy(elAnchors and refsAnchors.player_hud and refsAnchors.bottom_bar)
+
+    local elAbs, refsAbs = GUI.build(presetMap["Absolute Canvas"])
+    A.truthy(elAbs and refsAbs.abs_btn1 and refsAbs.abs_dial)
+    A.eq(refsAbs.abs_btn1.x, 20)
+    A.eq(refsAbs.abs_btn1.y, 50)
+end
+
+T["builder: addNode supports absolute coordinates and grid layout"] = function()
+    local doc = {
+        type = "Container", id = "root_abs", w = 600, h = 400,
+        layout = { type = "absolute" },
+        children = {}
+    }
+
+    local ok, id1 = UIBuilder.addNode(doc, "root_abs", { type = "Button", text = "First" })
+    A.truthy(ok)
+    local n1 = UIBuilder.findNode(doc, id1)
+    A.truthy(n1.x ~= nil and n1.y ~= nil, "absolute container assigns x and y")
+    A.truthy(n1.w ~= nil and n1.h ~= nil, "absolute container assigns w and h")
+
+    local ok2, id2 = UIBuilder.addNode(doc, "root_abs", { type = "Button", text = "Second" })
+    A.truthy(ok2)
+    local n2 = UIBuilder.findNode(doc, id2)
+    A.truthy(n2.x ~= n1.x or n2.y ~= n1.y, "consecutive nodes are offset")
+
+    -- Add grid inside doc
+    local okG, gridId = UIBuilder.addNode(doc, "root_abs", {
+        type = "Container",
+        layout = { type = "grid", columns = { "1fr", "1fr" }, gap = 8 },
+        children = {}
+    })
+    A.truthy(okG)
+    local okCh, chId = UIBuilder.addNode(doc, gridId, { type = "Label", text = "In Grid", layoutProps = { col = 1, row = 1 } })
+    A.truthy(okCh)
+    local gNode = UIBuilder.findNode(doc, gridId)
+    A.eq(#gNode.children, 1)
+    A.eq(gNode.children[1].id, chId)
+
+    local built = GUI.build(doc)
+    A.truthy(built ~= nil)
+end
+
+T["builder: live template switching and palette filtering in application"] = function()
+    local ctx = H.newCtx({ width = 1100, height = 750 })
+    local app = UIBuilder.build(ctx)
+    ctx:update(0)
+    ctx:layout()
+    ctx:draw()
+
+    local b = app.builder
+
+    -- Find template dropdown
+    local templateDD
+    for _, child in ipairs(app.children) do
+        if child.children then
+            for _, c in ipairs(child.children) do
+                if c.options and #c.options >= 5 then
+                    templateDD = c
+                    break
+                end
+            end
+        end
+    end
+    A.truthy(templateDD, "found template dropdown")
+
+    local function selectPreset(name)
+        for i, opt in ipairs(templateDD.options) do
+            if opt == name then
+                templateDD:setSelected(i)
+                break
+            end
+        end
+    end
+
+    -- Switch to Grid Dashboard
+    selectPreset("Grid Dashboard")
+    A.eq(b.getDoc().id, "grid_dashboard")
+    A.eq(b.getSelectedId(), "grid_dashboard")
+    ctx:update(0)
+    ctx:layout()
+    ctx:draw()
+
+    -- Switch to Anchored HUD
+    selectPreset("Anchored HUD")
+    A.eq(b.getDoc().id, "anchors_hud")
+    ctx:update(0)
+    ctx:layout()
+    ctx:draw()
+
+    -- Switch to Absolute Canvas
+    selectPreset("Absolute Canvas")
+    A.eq(b.getDoc().id, "absolute_canvas")
+    ctx:update(0)
+    ctx:layout()
+    ctx:draw()
+
+    -- Select an element in Absolute Canvas
+    b.selectNode("abs_btn1")
+    A.eq(b.getSelectedId(), "abs_btn1")
+    local insp = b.inspector
+    A.truthy(insp._byKey.x, "abs_btn1 has x in inspector")
+    A.truthy(insp._byKey.y, "abs_btn1 has y in inspector")
+
+    -- Find the palette filter input
+    local filterInput
+    for _, child in ipairs(app.children) do
+        if child.children then
+            for _, c in ipairs(child.children) do
+                if c.children then
+                    for _, sub in ipairs(c.children) do
+                        if sub.placeholder == "Filter widgets..." then
+                            filterInput = sub
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+    A.truthy(filterInput, "found palette filter input")
+
+    -- Test filtering
+    filterInput:emit("change", { text = "slider" })
+    ctx:update(0)
+    filterInput:emit("change", { text = "" })
+    ctx:update(0)
+end
+
 T["showcase: reordenar lista de navegação mantém página correta"] = function()
     local ctx = H.newCtx({ width = 1000, height = 700 })
     local app = require("love-gui.examples.showcase").build(ctx)

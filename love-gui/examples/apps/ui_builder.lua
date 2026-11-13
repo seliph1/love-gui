@@ -26,6 +26,39 @@ local function deepCopy(t)
     return copy
 end
 
+local CONTAINER_TYPES = {
+    Container = true,
+    VBox = true,
+    HBox = true,
+    Panel = true,
+    ScrollBox = true,
+    Grid = true,
+    Tabs = true,
+    Accordion = true,
+    ListView = true,
+}
+
+local function isContainerNode(node)
+    if not node then return false end
+    if CONTAINER_TYPES[node.type] then return true end
+    if node.children ~= nil then return true end
+    return false
+end
+
+local function getContainerLayoutType(node)
+    if not node then return "flex" end
+    if type(node.layout) == "table" and node.layout.type then
+        return tostring(node.layout.type):lower()
+    elseif type(node.layout) == "string" then
+        return tostring(node.layout):lower()
+    elseif node.columns or node.rows then
+        return "grid"
+    elseif node.type == "Grid" then
+        return "grid"
+    end
+    return "flex"
+end
+
 function UIBuilder.createEmptyDoc()
     return {
         type = "Container", id = "empty_panel", w = 640, h = 480,
@@ -77,32 +110,109 @@ end
 UIBuilder.DEFAULT_DOC = UIBuilder.createDefaultDoc()
 
 UIBuilder.PALETTE = {
-    { category = "Containers", items = {
-        { label = "VBox (Column)", type = "VBox", spec = { type = "VBox", gap = 8, padding = 8, layoutProps = { grow = 1 }, children = {} } },
-        { label = "HBox (Row)", type = "HBox", spec = { type = "HBox", gap = 8, padding = 8, layoutProps = { height = 36 }, children = {} } },
-        { label = "Panel", type = "Panel", spec = { type = "Panel", gap = 8, padding = 12, layoutProps = { grow = 1 }, children = {} } },
-        { label = "ScrollBox", type = "ScrollBox", spec = { type = "ScrollBox", layoutProps = { grow = 1 }, children = {} } },
+    { category = "Containers & Layout", items = {
+        { label = "VBox (Column)", type = "VBox", tooltip = "Vertical flex layout: stacks elements vertically.",
+          spec = { type = "VBox", gap = 8, padding = 8, layoutProps = { grow = 1 }, children = {} } },
+        { label = "HBox (Row)", type = "HBox", tooltip = "Horizontal flex layout: arranges elements side by side.",
+          spec = { type = "HBox", gap = 8, padding = 8, layoutProps = { height = 36 }, children = {} } },
+        { label = "Grid Layout", type = "Grid", tooltip = "Multi-column grid container with automatic or manual cell placement.",
+          spec = { type = "Container", layout = { type = "grid", columns = { "1fr", "1fr" }, gap = 8, padding = 8 }, layoutProps = { grow = 1 }, children = {} } },
+        { label = "Absolute Canvas", type = "Container", tooltip = "Coordinate-based layout: elements use exact X, Y positions.",
+          spec = { type = "Container", layout = { type = "absolute" }, w = 320, h = 220, style = { bg = "@surfaceElevated" }, children = {} } },
+        { label = "Anchored Box", type = "Container", tooltip = "Edge-anchored layout: elements pin to container boundaries.",
+          spec = { type = "Container", layout = { type = "anchors", padding = 8 }, layoutProps = { grow = 1 }, children = {} } },
+        { label = "Panel", type = "Panel", tooltip = "Opaque container panel with background and border.",
+          spec = { type = "Panel", gap = 8, padding = 12, layoutProps = { grow = 1 }, children = {} } },
+        { label = "ScrollBox", type = "ScrollBox", tooltip = "Scrollable container that shows scrollbars on content overflow.",
+          spec = { type = "ScrollBox", layoutProps = { grow = 1 }, children = {} } },
+        { label = "Tabs", type = "Tabs", tooltip = "Multi-page tabbed interface.",
+          spec = { type = "Tabs", layoutProps = { grow = 1, height = 150 }, tabs = { { title = "Tab 1", children = {} }, { title = "Tab 2", children = {} } } } },
+        { label = "Accordion", type = "Accordion", tooltip = "Collapsible accordion sections container.",
+          spec = { type = "Accordion", layoutProps = { grow = 1, height = 160 }, sections = { { title = "Section 1", open = true, children = {} }, { title = "Section 2", open = false, children = {} } } } },
     }},
     { category = "Basic Controls", items = {
-        { label = "Button", type = "Button", spec = { type = "Button", text = "New Button", w = 110, h = 30 } },
-        { label = "Checkbox", type = "Checkbox", spec = { type = "Checkbox", text = "Checkbox", checked = false, layoutProps = { height = "auto" } } },
-        { label = "Radio", type = "Radio", spec = { type = "Radio", text = "Radio option", group = "group1", layoutProps = { height = "auto" } } },
-        { label = "Toggle Switch", type = "Toggle", spec = { type = "Toggle", text = "Toggle feature", checked = true, layoutProps = { height = "auto" } } },
-        { label = "Slider (Horizontal)", type = "Slider", spec = { type = "Slider", orientation = "horizontal", min = 0, max = 100, value = 50, layoutProps = { height = "auto" } } },
-        { label = "Slider (Vertical)", type = "Slider", spec = { type = "Slider", orientation = "vertical", min = 0, max = 100, value = 50, w = 24, h = 100 } },
-        { label = "SpinBox", type = "SpinBox", spec = { type = "SpinBox", min = 0, max = 100, step = 1, value = 10, layoutProps = { height = 26 } } },
-        { label = "ProgressBar", type = "ProgressBar", spec = { type = "ProgressBar", min = 0, max = 100, value = 60, layoutProps = { height = 16 } } },
-        { label = "Separator", type = "Separator", spec = { type = "Separator", layoutProps = { height = 2 } } },
+        { label = "Button", type = "Button", tooltip = "Standard clickable push button.",
+          spec = { type = "Button", text = "New Button", w = 110, h = 30 } },
+        { label = "ImageButton", type = "ImageButton", tooltip = "Clickable icon or image button.",
+          spec = { type = "ImageButton", text = "Icon Button", icon = "check", w = 120, h = 30 } },
+        { label = "Checkbox", type = "Checkbox", tooltip = "Two-state toggle checkbox with label.",
+          spec = { type = "Checkbox", text = "Checkbox", checked = false, layoutProps = { height = "auto" } } },
+        { label = "Radio", type = "Radio", tooltip = "Radio button belonging to a mutually exclusive group.",
+          spec = { type = "Radio", text = "Radio option", group = "group1", layoutProps = { height = "auto" } } },
+        { label = "Toggle Switch", type = "Toggle", tooltip = "Sliding on/off feature switch.",
+          spec = { type = "Toggle", text = "Toggle feature", checked = true, layoutProps = { height = "auto" } } },
+        { label = "Slider (Horizontal)", type = "Slider", tooltip = "Horizontal continuous numeric range slider.",
+          spec = { type = "Slider", orientation = "horizontal", min = 0, max = 100, value = 50, layoutProps = { height = "auto" } } },
+        { label = "Slider (Vertical)", type = "Slider", tooltip = "Vertical continuous numeric range slider.",
+          spec = { type = "Slider", orientation = "vertical", min = 0, max = 100, value = 50, w = 24, h = 100 } },
+        { label = "Dial (Knob)", type = "Dial", tooltip = "Rotary angle/value knob with center readout.",
+          spec = { type = "Dial", min = 0, max = 100, value = 40, size = 52, showValue = true, layoutProps = { width = 52, height = 52 } } },
+        { label = "Stepper", type = "Stepper", tooltip = "Numeric stepper with minus and plus buttons.",
+          spec = { type = "Stepper", min = 0, max = 100, value = 5, step = 1, layoutProps = { height = 28 } } },
+        { label = "SpinBox", type = "SpinBox", tooltip = "Numeric input box with up/down arrows.",
+          spec = { type = "SpinBox", min = 0, max = 100, step = 1, value = 10, layoutProps = { height = 26 } } },
+        { label = "ProgressBar", type = "ProgressBar", tooltip = "Horizontal fill bar displaying progress.",
+          spec = { type = "ProgressBar", min = 0, max = 100, value = 60, layoutProps = { height = 16 } } },
+        { label = "Badge", type = "Badge", tooltip = "Status, count or category pill badge.",
+          spec = { type = "Badge", text = "Badge", variant = "primary", layoutProps = { height = "auto" } } },
+        { label = "Separator", type = "Separator", tooltip = "Visual divider line (horizontal or vertical).",
+          spec = { type = "Separator", layoutProps = { height = 2 } } },
     }},
     { category = "Text & Input", items = {
-        { label = "Label", type = "Label", spec = { type = "Label", text = "Sample Text", layoutProps = { height = "auto" } } },
-        { label = "TextInput", type = "TextInput", spec = { type = "TextInput", placeholder = "Type here...", layoutProps = { height = 28 } } },
-        { label = "TextArea", type = "TextArea", spec = { type = "TextArea", text = "Line 1\nLine 2", rows = 3, layoutProps = { height = 65 } } },
-        { label = "RichText", type = "RichText", spec = { type = "RichText", text = "Hello [color=#44bbff]World[/color]!", layoutProps = { height = "auto" } } },
+        { label = "Label", type = "Label", tooltip = "Static text label with alignment and wrapping.",
+          spec = { type = "Label", text = "Sample Text", layoutProps = { height = "auto" } } },
+        { label = "TextInput", type = "TextInput", tooltip = "Single-line text entry field.",
+          spec = { type = "TextInput", placeholder = "Type here...", layoutProps = { height = 28 } } },
+        { label = "TextArea", type = "TextArea", tooltip = "Multi-line text editor with scrollbars.",
+          spec = { type = "TextArea", text = "Line 1\nLine 2", rows = 3, layoutProps = { height = 65 } } },
+        { label = "RichText", type = "RichText", tooltip = "Rich text supporting BBCode formatting tags.",
+          spec = { type = "RichText", text = "Hello [color=#44bbff]World[/color]!", layoutProps = { height = "auto" } } },
+        { label = "Markdown", type = "Markdown", tooltip = "Rendered Markdown viewer (headers, lists, links).",
+          spec = { type = "Markdown", text = "# Heading\n* Bullet item\n* Second item", layoutProps = { height = 80 } } },
+        { label = "CodeEditor", type = "CodeEditor", tooltip = "Syntax-highlighted code editor.",
+          spec = { type = "CodeEditor", text = "-- Lua snippet\nlocal x = 42\nprint(x)", language = "lua", layoutProps = { height = 100 } } },
     }},
     { category = "Data & Selection", items = {
-        { label = "Dropdown", type = "Dropdown", spec = { type = "Dropdown", options = { "Option 1", "Option 2", "Option 3" }, selected = 1, layoutProps = { height = 28 } } },
-        { label = "List", type = "List", spec = { type = "List", items = { "Item One", "Item Two", "Item Three" }, layoutProps = { height = 80 } } },
+        { label = "Dropdown", type = "Dropdown", tooltip = "Popup menu single-item selector.",
+          spec = { type = "Dropdown", options = { "Option 1", "Option 2", "Option 3" }, selected = 1, layoutProps = { height = 28 } } },
+        { label = "ComboBox", type = "ComboBox", tooltip = "Editable text box with dropdown autocomplete.",
+          spec = { type = "ComboBox", options = { "Option 1", "Option 2", "Option 3" }, value = "Option 1", layoutProps = { height = 28 } } },
+        { label = "List", type = "List", tooltip = "Vertical selectable list of items.",
+          spec = { type = "List", items = { "Item One", "Item Two", "Item Three" }, layoutProps = { height = 80 } } },
+        { label = "Table", type = "Table", tooltip = "Multi-column data table with sortable columns.",
+          spec = { type = "Table", columns = { { title = "Name", key = "name", width = 120 }, { title = "Role", key = "role", width = 100 } }, rows = { { name = "Alice", role = "Admin" }, { name = "Bob", role = "User" } }, layoutProps = { height = 110 } } },
+        { label = "Tree", type = "Tree", tooltip = "Hierarchical collapsible tree view.",
+          spec = { type = "Tree", nodes = { { text = "Root", children = { { text = "Node A" }, { text = "Node B" } } } }, layoutProps = { height = 100 } } },
+        { label = "Breadcrumb", type = "Breadcrumb", tooltip = "Navigation trail breadcrumb bar.",
+          spec = { type = "Breadcrumb", items = { "Home", "Settings", "Audio" }, layoutProps = { height = 24 } } },
+        { label = "LogView", type = "LogView", tooltip = "Timestamped scrolling console log monitor.",
+          spec = { type = "LogView", layoutProps = { height = 80 } } },
+        { label = "Console", type = "Console", tooltip = "Interactive terminal command line console.",
+          spec = { type = "Console", prompt = "> ", layoutProps = { height = 90 } } },
+    }},
+    { category = "Bars & Menus", items = {
+        { label = "Toolbar", type = "Toolbar", tooltip = "Action button bar with icons and separators.",
+          spec = { type = "Toolbar", items = { { id = "new", text = "New" }, { id = "save", text = "Save" }, { separator = true }, { id = "help", text = "Help" } }, layoutProps = { height = 36 } } },
+        { label = "StatusBar", type = "StatusBar", tooltip = "Bottom application status bar with segments.",
+          spec = { type = "StatusBar", segments = { { id = "s1", text = "Status: OK" }, { id = "s2", text = "Ready", align = "right" } }, layoutProps = { height = 24 } } },
+        { label = "MenuBar", type = "MenuBar", tooltip = "Top-level application dropdown menu bar.",
+          spec = { type = "MenuBar", items = { { title = "File", items = { { text = "Open" }, { text = "Save" } } }, { title = "Edit", items = { { text = "Undo" }, { text = "Redo" } } } }, layoutProps = { height = 28 } } },
+    }},
+    { category = "Media & Visuals", items = {
+        { label = "Image", type = "Image", tooltip = "Static image display element.",
+          spec = { type = "Image", layoutProps = { width = 64, height = 64 } } },
+        { label = "Canvas", type = "Canvas", tooltip = "Custom procedural rendering canvas.",
+          spec = { type = "Canvas", layoutProps = { width = 120, height = 80 } } },
+    }},
+    { category = "Touch & Game Controls", items = {
+        { label = "Joystick", type = "Joystick", tooltip = "On-screen virtual thumbstick for analog control.",
+          spec = { type = "Joystick", radius = 40, layoutProps = { width = 90, height = 90 } } },
+        { label = "DPad", type = "DPad", tooltip = "4-way / 8-way directional pad controller.",
+          spec = { type = "DPad", radius = 40, layoutProps = { width = 90, height = 90 } } },
+        { label = "TouchButton", type = "TouchButton", tooltip = "Large touch-friendly action button.",
+          spec = { type = "TouchButton", text = "A", radius = 24, layoutProps = { width = 50, height = 50 } } },
+        { label = "TouchSlider", type = "TouchSlider", tooltip = "Finger-friendly touch value slider.",
+          spec = { type = "TouchSlider", min = 0, max = 100, value = 50, orientation = "horizontal", layoutProps = { height = 36 } } },
     }},
 }
 
@@ -184,12 +294,131 @@ UIBuilder.PRESETS = {
                 { type = "Toggle", id = "toggle_mute", text = "Mute Master Audio", checked = false, layoutProps = { height = "auto" } }
             }
         }
+    },
+    {
+        name = "Grid Dashboard",
+        spec = {
+            type = "Container", id = "grid_dashboard", w = 480, h = 340,
+            style = { bg = "@surface" },
+            layout = { type = "grid", columns = { "1fr", "1fr" }, gap = 12, padding = 16 },
+            children = {
+                {
+                    type = "Panel", id = "card_cpu", gap = 6, padding = 10,
+                    layoutProps = { col = 1, row = 1 },
+                    children = {
+                        { type = "Label", id = "cpu_title", text = "CPU Usage", style = { fg = "@heading" } },
+                        { type = "ProgressBar", id = "cpu_bar", min = 0, max = 100, value = 42, layoutProps = { height = 14 } },
+                        { type = "Label", id = "cpu_stat", text = "42% (8 Cores active)", layoutProps = { height = "auto" } }
+                    }
+                },
+                {
+                    type = "Panel", id = "card_mem", gap = 6, padding = 10,
+                    layoutProps = { col = 2, row = 1 },
+                    children = {
+                        { type = "Label", id = "mem_title", text = "Memory Usage", style = { fg = "@heading" } },
+                        { type = "ProgressBar", id = "mem_bar", min = 0, max = 100, value = 68, layoutProps = { height = 14 } },
+                        { type = "Label", id = "mem_stat", text = "10.8 GB / 16.0 GB", layoutProps = { height = "auto" } }
+                    }
+                },
+                {
+                    type = "Panel", id = "card_tasks", gap = 8, padding = 10,
+                    layoutProps = { col = 1, row = 2, colSpan = 2, grow = 1 },
+                    children = {
+                        { type = "Label", id = "tasks_title", text = "Active Tasks", style = { fg = "@heading" } },
+                        { type = "List", id = "tasks_list", items = { "Renderer thread: 60 FPS", "Asset loader: Idle", "Audio engine: Streaming" }, layoutProps = { height = 75 } }
+                    }
+                },
+                {
+                    type = "HBox", id = "dash_btns", gap = 8, layoutProps = { col = 1, row = 3, colSpan = 2, height = 30 },
+                    children = {
+                        { type = "Button", id = "btn_refresh", text = "Refresh Stats", layoutProps = { grow = 1 } },
+                        { type = "Button", id = "btn_settings", text = "Settings", w = 90 }
+                    }
+                }
+            }
+        }
+    },
+    {
+        name = "Anchored HUD",
+        spec = {
+            type = "Container", id = "anchors_hud", w = 500, h = 340,
+            style = { bg = { 0.08, 0.1, 0.14, 1 } },
+            layout = { type = "anchors", padding = 12 },
+            children = {
+                {
+                    type = "Panel", id = "player_hud", padding = 8, gap = 4,
+                    w = 160, h = 60,
+                    layoutProps = { anchors = { left = 12, top = 12 } },
+                    children = {
+                        { type = "Label", id = "p_name", text = "Player: Hero", style = { fg = "@heading" } },
+                        { type = "ProgressBar", id = "hp_bar", min = 0, max = 100, value = 85, layoutProps = { height = 12 } }
+                    }
+                },
+                {
+                    type = "Panel", id = "minimap_box", padding = 6,
+                    w = 120, h = 90,
+                    layoutProps = { anchors = { right = 12, top = 12 } },
+                    children = {
+                        { type = "Label", id = "lbl_map", text = "RADAR MAP", align = "center", style = { fg = "@accent" } }
+                    }
+                },
+                {
+                    type = "HBox", id = "bottom_bar", gap = 8, align = "center",
+                    h = 42,
+                    layoutProps = { anchors = { left = 12, right = 12, bottom = 12 } },
+                    children = {
+                        { type = "Button", id = "btn_inv", text = "Inventory [I]", layoutProps = { grow = 1 } },
+                        { type = "Button", id = "btn_skills", text = "Skills [K]", layoutProps = { grow = 1 } },
+                        { type = "Button", id = "btn_menu", text = "Menu [Esc]", w = 90 }
+                    }
+                }
+            }
+        }
+    },
+    {
+        name = "Absolute Canvas",
+        spec = {
+            type = "Container", id = "absolute_canvas", w = 480, h = 320,
+            style = { bg = { 0.1, 0.12, 0.16, 1 } },
+            layout = { type = "absolute" },
+            children = {
+                { type = "Label", id = "abs_title", x = 20, y = 16, w = 220, h = 24, text = "Absolute Canvas Mode", style = { fg = "@heading" } },
+                { type = "Button", id = "abs_btn1", x = 20, y = 50, w = 120, h = 32, text = "Positioned A" },
+                { type = "Button", id = "abs_btn2", x = 150, y = 50, w = 120, h = 32, text = "Positioned B" },
+                { type = "Panel", id = "abs_card", x = 20, y = 100, w = 260, h = 130, padding = 10, gap = 8,
+                  layout = { type = "flex", direction = "column" },
+                  children = {
+                      { type = "Label", id = "card_lbl", text = "Nested Flex Inside Absolute", style = { fg = "@accent" } },
+                      { type = "TextInput", id = "abs_input", placeholder = "Edit in place..." },
+                      { type = "Slider", id = "abs_slider", min = 0, max = 100, value = 70 }
+                  }
+                },
+                { type = "Dial", id = "abs_dial", x = 320, y = 90, w = 80, h = 80, min = 0, max = 100, value = 55, size = 64, showValue = true }
+            }
+        }
     }
 }
 
 ---------------------------------------------------------------------------
 -- Pure Model Manipulation Functions
 ---------------------------------------------------------------------------
+
+local function paletteSpec(typeName)
+    for _, cat in ipairs(UIBuilder.PALETTE) do
+        for _, item in ipairs(cat.items) do
+            if item.type == typeName then return item.spec end
+        end
+    end
+end
+
+local function specValue(spec, key)
+    local cur = spec
+    for part in key:gmatch("[^.]+") do
+        if type(cur) ~= "table" then return nil end
+        cur = cur[part]
+    end
+    return cur
+end
 
 ---Finds a node by id in the specification tree.
 ---@param node table
@@ -204,6 +433,32 @@ function UIBuilder.findNode(node, id, parent, index)
         for i, ch in ipairs(node.children) do
             local found, p, idx = UIBuilder.findNode(ch, id, node, i)
             if found then return found, p, idx end
+        end
+    end
+    if node.tabs then
+        for i, tab in ipairs(node.tabs) do
+            if type(tab) == "table" then
+                if tab.id == id then return tab, node, i end
+                if tab.children then
+                    for ci, ch in ipairs(tab.children) do
+                        local found, p, idx = UIBuilder.findNode(ch, id, tab, ci)
+                        if found then return found, p, idx end
+                    end
+                end
+            end
+        end
+    end
+    if node.sections then
+        for i, sec in ipairs(node.sections) do
+            if type(sec) == "table" then
+                if sec.id == id then return sec, node, i end
+                if sec.children then
+                    for ci, ch in ipairs(sec.children) do
+                        local found, p, idx = UIBuilder.findNode(ch, id, sec, ci)
+                        if found then return found, p, idx end
+                    end
+                end
+            end
         end
     end
     return nil
@@ -222,8 +477,7 @@ function UIBuilder.addNode(root, parentId, nodeSpec, index)
     end
     local dest = nil
     if target then
-        local isCont = target.type == "Container" or target.type == "VBox" or target.type == "HBox" or target.type == "Panel" or target.type == "ScrollBox"
-        if isCont or target.children then
+        if isContainerNode(target) then
             dest = target
         else
             dest = parent or root
@@ -236,6 +490,22 @@ function UIBuilder.addNode(root, parentId, nodeSpec, index)
     local clone = deepCopy(nodeSpec)
     if not clone.id or clone.id == "" then
         clone.id = generateId(clone.type)
+    end
+
+    local destLayoutType = getContainerLayoutType(dest)
+    if destLayoutType == "absolute" then
+        if clone.x == nil then
+            clone.x = 20 + ((#dest.children % 10) * 16)
+        end
+        if clone.y == nil then
+            clone.y = 20 + ((#dest.children % 10) * 16)
+        end
+        if clone.w == nil then
+            clone.w = (paletteSpec and paletteSpec(clone.type) and paletteSpec(clone.type).w) or 110
+        end
+        if clone.h == nil then
+            clone.h = (paletteSpec and paletteSpec(clone.type) and paletteSpec(clone.type).h) or 30
+        end
     end
 
     if index and index <= #dest.children + 1 then
@@ -278,6 +548,10 @@ function UIBuilder.duplicateNode(root, id)
     local node, parent, idx = UIBuilder.findNode(root, id)
     if not node or not parent or not idx then return nil end
     local clone = cloneWithNewIds(node)
+    if clone.x ~= nil and clone.y ~= nil then
+        clone.x = clone.x + 20
+        clone.y = clone.y + 20
+    end
     table.insert(parent.children, idx + 1, clone)
     return clone
 end
@@ -310,8 +584,28 @@ function UIBuilder.toLua(val, indent)
     elseif type(val) == "number" or type(val) == "boolean" then
         return tostring(val)
     elseif type(val) == "table" then
-        local isArray = #val > 0
+        if next(val) == nil then return "{}" end
+        local isArray = true
+        local count = 0
+        for k in pairs(val) do
+            count = count + 1
+            if type(k) ~= "number" or k < 1 or math.floor(k) ~= k then
+                isArray = false
+                break
+            end
+        end
+        if isArray and #val ~= count then isArray = false end
+
         if isArray then
+            local allSimple = true
+            for _, v in ipairs(val) do
+                if type(v) == "table" then allSimple = false break end
+            end
+            if allSimple and #val <= 4 then
+                local parts = {}
+                for _, v in ipairs(val) do parts[#parts + 1] = UIBuilder.toLua(v, 0) end
+                return "{ " .. table.concat(parts, ", ") .. " }"
+            end
             local parts = {}
             for _, v in ipairs(val) do
                 parts[#parts + 1] = nextPad .. UIBuilder.toLua(v, indent + 1)
@@ -322,7 +616,7 @@ function UIBuilder.toLua(val, indent)
             local keys = {}
             for k in pairs(val) do keys[#keys + 1] = k end
             table.sort(keys, function(a, b)
-                local order = { type = 1, id = 2, text = 3, w = 4, h = 5, layout = 6, layoutProps = 7, children = 99 }
+                local order = { type = 1, id = 2, text = 3, x = 4, y = 5, w = 6, h = 7, layout = 8, layoutProps = 9, children = 99 }
                 local oa, ob = order[a] or 50, order[b] or 50
                 if oa ~= ob then return oa < ob end
                 return tostring(a) < tostring(b)
@@ -361,23 +655,6 @@ end
 
 local ALIGNMENTS = { "start", "center", "end", "stretch" }
 local JUSTIFICATIONS = { "start", "center", "end", "between", "around" }
-
-local function paletteSpec(typeName)
-    for _, cat in ipairs(UIBuilder.PALETTE) do
-        for _, item in ipairs(cat.items) do
-            if item.type == typeName then return item.spec end
-        end
-    end
-end
-
-local function specValue(spec, key)
-    local cur = spec
-    for part in key:gmatch("[^.]+") do
-        if type(cur) ~= "table" then return nil end
-        cur = cur[part]
-    end
-    return cur
-end
 
 -- Gap, padding, alignment... live in the node itself (VBox/HBox/Panel shorthands) and, once it exists, in its
 -- `layout` table. Reads prefer the table; writes go to both so the DSL sees the value in either form.
@@ -436,12 +713,12 @@ function UIBuilder.schemaFor(typeName, env)
     end })
 
     local t = typeName
-    local isContainer = t == "Container" or t == "VBox" or t == "HBox" or t == "Panel" or t == "ScrollBox"
+    local isContainer = isContainerNode({ type = t })
 
     -- Widget-specific properties, under a category named after the type
-    local hasText = t == "Label" or t == "Button" or t == "Checkbox" or t == "Radio" or t == "Toggle"
-    if t == "RichText" or t == "TextArea" then
-        add(t, "text", { type = "text", rows = 3 })
+    local hasText = t == "Label" or t == "Button" or t == "Checkbox" or t == "Radio" or t == "Toggle" or t == "Badge" or t == "TouchButton"
+    if t == "RichText" or t == "TextArea" or t == "Markdown" or t == "CodeEditor" then
+        add(t, "text", { type = "text", rows = (t == "RichText" or t == "TextArea") and 3 or 5 })
     elseif hasText then
         add(t, "text", { type = "string" })
     end
@@ -453,15 +730,29 @@ function UIBuilder.schemaFor(typeName, env)
         add(t, "checked", { type = "bool", text = "Initially on", default = false, optional = true })
     end
     if t == "Radio" then add(t, "group", { type = "string" }) end
-    if t == "Slider" or t == "SpinBox" or t == "ProgressBar" then
+    if t == "Button" or t == "ImageButton" then
+        add(t, "icon", { type = "string", optional = true, tooltip = "Icon name from GUI.Icons (e.g. 'check', 'gear')." })
+    end
+    if t == "ImageButton" then
+        add(t, "image", { type = "string", optional = true, placeholder = "assets/image.png" })
+    end
+    if t == "Slider" or t == "SpinBox" or t == "ProgressBar" or t == "TouchSlider" or t == "Stepper" or t == "Dial" then
         add(t, "min", { type = "int", min = -100000, max = 100000, default = 0 })
         add(t, "max", { type = "int", min = -100000, max = 100000, default = 100 })
         add(t, "value", { type = "int", min = -100000, max = 100000, default = 0 })
     end
-    if t == "Slider" or t == "SpinBox" then
+    if t == "Slider" or t == "SpinBox" or t == "Stepper" or t == "Dial" then
         add(t, "step", { type = "number", min = 0, step = 0.1, optional = true, default = 1 })
     end
-    if t == "Slider" then
+    if t == "Dial" then
+        add(t, "startAngle", { type = "int", min = 0, max = 360, default = 135, optional = true })
+        add(t, "sweep", { type = "int", min = 10, max = 360, default = 270, optional = true })
+        add(t, "showValue", { type = "bool", text = "Show value in center", default = true, optional = true })
+    end
+    if t == "Badge" then
+        add(t, "variant", { type = "enum", options = { "default", "primary", "success", "warning", "danger", "info" }, default = "primary", optional = true })
+    end
+    if t == "Slider" or t == "TouchSlider" then
         add(t, "orientation", { type = "enum", options = { "horizontal", "vertical" }, default = "horizontal",
             onChange = function(v, node)
                 if v == "vertical" and (not node.h or node.h < 50) then
@@ -480,16 +771,53 @@ function UIBuilder.schemaFor(typeName, env)
         add(t, "maxLength", { type = "int", min = 0, max = 10000, nilValue = 0, optional = true, tooltip = "0 = no limit." })
     end
     if t == "TextArea" then add(t, "rows", { type = "int", min = 1, max = 50, default = 4, optional = true }) end
+    if t == "CodeEditor" then
+        add(t, "language", { type = "string", default = "lua", optional = true })
+        add(t, "readOnly", { type = "bool", default = false, optional = true })
+    end
     if t == "Dropdown" then
         add(t, "options", { type = "stringlist", default = {} })
         add(t, "selected", { type = "int", min = 0, max = 1000, nilValue = 0, optional = true, tooltip = "Index of the initial option (0 = none)." })
     end
+    if t == "ComboBox" then
+        add(t, "value", { type = "string", optional = true })
+        add(t, "options", { type = "stringlist", default = {} })
+    end
     if t == "List" then add(t, "items", { type = "stringlist", default = {} }) end
+    if t == "Breadcrumb" then
+        add(t, "items", { type = "stringlist", default = {} })
+        add(t, "separator", { type = "string", default = "/", optional = true })
+    end
+    if t == "LogView" then
+        add(t, "autoscroll", { type = "bool", default = true, optional = true })
+        add(t, "maxLines", { type = "int", min = 10, max = 5000, default = 500, optional = true })
+    end
+    if t == "Console" then
+        add(t, "prompt", { type = "string", default = "> " })
+    end
+    if t == "Image" then
+        add(t, "image", { type = "string", optional = true, placeholder = "assets/image.png" })
+        add(t, "scaleMode", { type = "enum", options = { "fit", "fill", "stretch", "center" }, default = "fit", optional = true })
+    end
+    if t == "Joystick" then
+        add(t, "radius", { type = "int", min = 15, max = 150, default = 40 })
+        add(t, "deadzone", { type = "range", min = 0, max = 0.5, step = 0.05, default = 0.1, optional = true })
+    end
+    if t == "DPad" then
+        add(t, "radius", { type = "int", min = 15, max = 150, default = 40 })
+        add(t, "diagonal", { type = "bool", text = "Diagonal 8-way", default = false, optional = true })
+    end
+    if t == "TouchButton" then
+        add(t, "shape", { type = "enum", options = { "circle", "rect" }, default = "circle", optional = true })
+        add(t, "radius", { type = "int", min = 10, max = 100, default = 24, optional = true })
+    end
+    if t == "Tabs" then
+        add(t, "selected", { type = "int", min = 1, max = 50, default = 1, optional = true })
+    end
     if t == "Separator" then add(t, "vertical", { type = "bool", optional = true, default = false }) end
 
     if isContainer then
         local dirDefault = t == "HBox" and "row" or "column"
-        -- a `layout` table replaces the shorthand's own flex setup, so it has to carry the direction itself
         schema[#schema + 1] = {
             key = "direction", category = "Container Layout", type = "enum", options = { "column", "row" }, default = dirDefault,
             get = function(node) return (type(node.layout) == "table" and node.layout.direction) or dirDefault end,
@@ -498,25 +826,238 @@ function UIBuilder.schemaFor(typeName, env)
                 node.layout = type(node.layout) == "table" and node.layout or { type = "flex" }
                 node.layout.direction = v
             end,
+            visible = function(node) return getContainerLayoutType(node) == "flex" end,
         }
+        schema[#schema + 1] = {
+            key = "layoutType", category = "Container Layout", label = "Layout Engine", type = "enum",
+            options = { "flex", "grid", "anchors", "absolute" },
+            default = (t == "Grid" and "grid") or "flex",
+            get = function(node) return getContainerLayoutType(node) end,
+            set = function(node, v)
+                node.layout = type(node.layout) == "table" and node.layout or {}
+                node.layout.type = v
+                if v == "grid" then
+                    node.layout.columns = node.layout.columns or { "1fr", "1fr" }
+                    node.layout.gap = node.layout.gap or 8
+                elseif v == "flex" then
+                    node.layout.direction = node.layout.direction or dirDefault
+                end
+            end,
+        }
+        schema[#schema + 1] = {
+            key = "gridColumns", category = "Container Layout", label = "Columns", type = "string",
+            default = "1fr, 1fr",
+            tooltip = "e.g. '1fr, 1fr' or '100, 1fr, 2fr' or 'auto, 1fr'.",
+            get = function(node)
+                local cols = (type(node.layout) == "table" and node.layout.columns) or node.columns
+                if type(cols) == "table" then
+                    local parts = {}
+                    for _, c in ipairs(cols) do parts[#parts + 1] = tostring(c) end
+                    return table.concat(parts, ", ")
+                elseif cols ~= nil then
+                    return tostring(cols)
+                end
+                return "1fr, 1fr"
+            end,
+            set = function(node, v)
+                node.layout = type(node.layout) == "table" and node.layout or { type = "grid" }
+                node.columns = nil
+                local list = {}
+                for token in tostring(v):gmatch("[^,%s]+") do
+                    local num = tonumber(token)
+                    list[#list + 1] = num or token
+                end
+                if #list == 0 then list = { "1fr", "1fr" } end
+                node.layout.columns = list
+            end,
+            visible = function(node) return getContainerLayoutType(node) == "grid" end,
+        }
+        schema[#schema + 1] = {
+            key = "gridRows", category = "Container Layout", label = "Rows", type = "string",
+            default = "",
+            tooltip = "Optional row tracks, e.g. 'auto, auto' or '36, 1fr'.",
+            get = function(node)
+                local rows = (type(node.layout) == "table" and node.layout.rows) or node.rows
+                if type(rows) == "table" then
+                    local parts = {}
+                    for _, r in ipairs(rows) do parts[#parts + 1] = tostring(r) end
+                    return table.concat(parts, ", ")
+                elseif rows ~= nil then
+                    return tostring(rows)
+                end
+                return ""
+            end,
+            set = function(node, v)
+                node.layout = type(node.layout) == "table" and node.layout or { type = "grid" }
+                node.rows = nil
+                local str = tostring(v or ""):gsub("^%s+", ""):gsub("%s+$", "")
+                if str == "" then
+                    node.layout.rows = nil
+                    return
+                end
+                local list = {}
+                for token in str:gmatch("[^,%s]+") do
+                    local num = tonumber(token)
+                    list[#list + 1] = num or token
+                end
+                node.layout.rows = list
+            end,
+            visible = function(node) return getContainerLayoutType(node) == "grid" end,
+        }
+        schema[#schema + 1] = layoutField("colGap", {
+            category = "Container Layout", label = "Col Gap", type = "int", min = 0, max = 200, optional = true,
+            visible = function(node) return getContainerLayoutType(node) == "grid" end,
+        })
+        schema[#schema + 1] = layoutField("rowGap", {
+            category = "Container Layout", label = "Row Gap", type = "int", min = 0, max = 200, optional = true,
+            visible = function(node) return getContainerLayoutType(node) == "grid" end,
+        })
+
         local function layoutAdd(key, def)
             def.category = "Container Layout"
             if def.default == nil and spec then def.default = specValue(spec, key) end
             schema[#schema + 1] = layoutField(key, def)
         end
-        layoutAdd("gap", { type = "int", min = 0, max = 200, optional = true })
-        layoutAdd("padding", { type = "int", min = 0, max = 200, optional = true })
-        layoutAdd("align", { type = "enum", options = ALIGNMENTS, optional = true, placeholder = "(default)" })
-        layoutAdd("justify", { type = "enum", options = JUSTIFICATIONS, optional = true, placeholder = "(default)" })
-        layoutAdd("wrap", { type = "bool", text = "Wrap rows/columns", optional = true, default = false })
+        layoutAdd("gap", {
+            type = "int", min = 0, max = 200, optional = true,
+            visible = function(node)
+                local lt = getContainerLayoutType(node)
+                return lt == "flex" or lt == "grid"
+            end,
+        })
+        layoutAdd("padding", {
+            type = "int", min = 0, max = 200, optional = true,
+            visible = function(node)
+                local lt = getContainerLayoutType(node)
+                return lt ~= "absolute"
+            end,
+        })
+        layoutAdd("align", {
+            type = "enum", options = ALIGNMENTS, optional = true, placeholder = "(default)",
+            visible = function(node) return getContainerLayoutType(node) == "flex" end,
+        })
+        layoutAdd("justify", {
+            type = "enum", options = JUSTIFICATIONS, optional = true, placeholder = "(default)",
+            visible = function(node) return getContainerLayoutType(node) == "flex" end,
+        })
+        layoutAdd("wrap", {
+            type = "bool", text = "Wrap rows/columns", optional = true, default = false,
+            visible = function(node) return getContainerLayoutType(node) == "flex" end,
+        })
         add("Container Layout", "overflow", { type = "enum", options = { "visible", "hidden", "auto", "scroll" },
             optional = true, default = t == "ScrollBox" and "auto" or "visible" })
     end
 
     add("Layout", "w", { type = "int", label = "Width", min = 0, max = 4000, nilValue = 0, optional = true, tooltip = "0 = automatic." })
     add("Layout", "h", { type = "int", label = "Height", min = 0, max = 4000, nilValue = 0, optional = true, tooltip = "0 = automatic." })
-    add("Layout", "layoutProps.grow", { type = "int", label = "Flex grow", min = 0, max = 10, nilValue = 0, optional = true })
-    add("Layout", "layoutProps.alignSelf", { type = "enum", label = "Align self", options = ALIGNMENTS, optional = true, placeholder = "(default)" })
+
+    -- Absolute positioning
+    add("Layout", "x", { type = "int", label = "Position X", min = -5000, max = 5000, optional = true, default = 0,
+        tooltip = "X position in pixels (for absolute containers).",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "absolute" or node.x ~= nil
+        end,
+    })
+    add("Layout", "y", { type = "int", label = "Position Y", min = -5000, max = 5000, optional = true, default = 0,
+        tooltip = "Y position in pixels (for absolute containers).",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "absolute" or node.y ~= nil
+        end,
+    })
+
+    -- Flex child properties
+    add("Layout", "layoutProps.grow", { type = "int", label = "Flex grow", min = 0, max = 10, nilValue = 0, optional = true,
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "flex" or (node.layoutProps and node.layoutProps.grow ~= nil)
+        end,
+    })
+    add("Layout", "layoutProps.shrink", { type = "int", label = "Flex shrink", min = 0, max = 10, nilValue = 1, optional = true,
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "flex" or (node.layoutProps and node.layoutProps.shrink ~= nil)
+        end,
+    })
+    add("Layout", "layoutProps.alignSelf", { type = "enum", label = "Align self", options = ALIGNMENTS, optional = true, placeholder = "(default)",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "flex" or (node.layoutProps and node.layoutProps.alignSelf ~= nil)
+        end,
+    })
+
+    -- Grid child properties
+    add("Layout", "layoutProps.col", { type = "int", label = "Grid col", min = 1, max = 50, optional = true,
+        tooltip = "1-based column position in grid.",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "grid" or (node.layoutProps and node.layoutProps.col ~= nil)
+        end,
+    })
+    add("Layout", "layoutProps.row", { type = "int", label = "Grid row", min = 1, max = 100, optional = true,
+        tooltip = "1-based row position in grid.",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "grid" or (node.layoutProps and node.layoutProps.row ~= nil)
+        end,
+    })
+    add("Layout", "layoutProps.colSpan", { type = "int", label = "Grid col span", min = 1, max = 20, default = 1, optional = true,
+        tooltip = "Number of columns to span.",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "grid" or (node.layoutProps and node.layoutProps.colSpan ~= nil)
+        end,
+    })
+    add("Layout", "layoutProps.rowSpan", { type = "int", label = "Grid row span", min = 1, max = 20, default = 1, optional = true,
+        tooltip = "Number of rows to span.",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "grid" or (node.layoutProps and node.layoutProps.rowSpan ~= nil)
+        end,
+    })
+    add("Layout", "layoutProps.halign", { type = "enum", label = "Grid H-Align", options = ALIGNMENTS, optional = true, placeholder = "(stretch)",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "grid" or (node.layoutProps and node.layoutProps.halign ~= nil)
+        end,
+    })
+    add("Layout", "layoutProps.valign", { type = "enum", label = "Grid V-Align", options = ALIGNMENTS, optional = true, placeholder = "(stretch)",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "grid" or (node.layoutProps and node.layoutProps.valign ~= nil)
+        end,
+    })
+
+    -- Anchors child properties
+    add("Layout", "layoutProps.anchors.left", { type = "int", label = "Anchor left", min = -2000, max = 2000, optional = true,
+        tooltip = "Distance from left edge (pixels).",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "anchors" or (node.layoutProps and node.layoutProps.anchors and node.layoutProps.anchors.left ~= nil)
+        end,
+    })
+    add("Layout", "layoutProps.anchors.top", { type = "int", label = "Anchor top", min = -2000, max = 2000, optional = true,
+        tooltip = "Distance from top edge (pixels).",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "anchors" or (node.layoutProps and node.layoutProps.anchors and node.layoutProps.anchors.top ~= nil)
+        end,
+    })
+    add("Layout", "layoutProps.anchors.right", { type = "int", label = "Anchor right", min = -2000, max = 2000, optional = true,
+        tooltip = "Distance from right edge (pixels).",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "anchors" or (node.layoutProps and node.layoutProps.anchors and node.layoutProps.anchors.right ~= nil)
+        end,
+    })
+    add("Layout", "layoutProps.anchors.bottom", { type = "int", label = "Anchor bottom", min = -2000, max = 2000, optional = true,
+        tooltip = "Distance from bottom edge (pixels).",
+        visible = function(node)
+            local p = env.getParent and env.getParent(node.id)
+            return not env.getParent or not p or getContainerLayoutType(p) == "anchors" or (node.layoutProps and node.layoutProps.anchors and node.layoutProps.anchors.bottom ~= nil)
+        end,
+    })
 
     add("Appearance", "style.bg", { type = "color", label = "Background", optional = true })
     add("Appearance", "style.fg", { type = "color", label = "Text color", optional = true })
@@ -682,20 +1223,29 @@ function UIBuilder.build(gui, opts)
     app:add(body)
 
     -- LEFT: PALETTE
-    local palettePanel = GUI.Container.new({ layoutProps = { width = 190 } })
+    local palettePanel = GUI.Container.new({ layoutProps = { width = 210 } })
     palettePanel:setLayout("flex", { direction = "column", gap = 8, padding = 10 })
     palettePanel:add(GUI.Label.new({ text = "WIDGET PALETTE", layoutProps = { height = "auto" }, style = { fg = "@heading" } }))
+    local searchInput = palettePanel:add(GUI.TextInput.new({ placeholder = "Filter widgets...", layoutProps = { height = 26 } }))
     palettePanel:add(GUI.Separator.new())
 
     local paletteScroll = palettePanel:add(GUI.Container.new({ transparent = true, overflow = "auto", layoutProps = { grow = 1 } }))
-    paletteScroll:setLayout("flex", { direction = "column", gap = 12 })
+    paletteScroll:setLayout("flex", { direction = "column", gap = 10 })
 
+    local catSections = {}
     for _, cat in ipairs(UIBuilder.PALETTE) do
         local catCol = paletteScroll:add(GUI.Container.new({ transparent = true, layoutProps = { height = "auto" } }))
         catCol:setLayout("flex", { direction = "column", gap = 4 })
-        catCol:add(GUI.Label.new({ text = cat.category, layoutProps = { height = "auto" }, style = { fg = "@accent" } }))
+        local catHeader = catCol:add(GUI.Label.new({ text = cat.category:upper(), layoutProps = { height = "auto" }, style = { fg = "@accent" } }))
+        local itemEntries = {}
         for _, item in ipairs(cat.items) do
-            local btn = catCol:add(GUI.Button.new({ text = "+ " .. item.label, align = "left", layoutProps = { height = 24 } }))
+            local btn = catCol:add(GUI.Button.new({
+                text = "+ " .. item.label,
+                align = "left",
+                layoutProps = { height = 24 },
+                tooltip = item.tooltip or item.label,
+            }))
+            btn:setDraggable(true, { data = item.spec, type = "palette_widget", label = item.label })
             btn:on("action", function()
                 pushUndo()
                 local _, newId = UIBuilder.addNode(doc, selectedId, item.spec)
@@ -705,8 +1255,36 @@ function UIBuilder.build(gui, opts)
                 rebuildInspector()
                 say("Added " .. item.label)
             end)
+            itemEntries[#itemEntries + 1] = { btn = btn, label = item.label:lower(), type = (item.type or ""):lower() }
+        end
+        catSections[#catSections + 1] = { col = catCol, header = catHeader, baseName = cat.category, items = itemEntries }
+    end
+
+    local function applyPaletteFilter(filterText)
+        local query = (filterText or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+        for _, section in ipairs(catSections) do
+            local visibleCount = 0
+            for _, entry in ipairs(section.items) do
+                local matches = query == "" or entry.label:find(query, 1, true) or entry.type:find(query, 1, true)
+                entry.btn.visible = matches
+                if matches then visibleCount = visibleCount + 1 end
+            end
+            if visibleCount > 0 then
+                section.col.visible = true
+                if query == "" then
+                    section.header:setText(section.baseName:upper())
+                else
+                    section.header:setText(string.format("%s (%d)", section.baseName:upper(), visibleCount))
+                end
+            else
+                section.col.visible = false
+            end
         end
     end
+
+    searchInput:on("change", function(ev)
+        applyPaletteFilter(ev.text)
+    end)
     body:add(palettePanel)
 
     -- CENTER: CANVAS / WORKSPACE
@@ -721,13 +1299,31 @@ function UIBuilder.build(gui, opts)
         layoutProps = { grow = 1 }
     })
     canvasWorkspace:setLayout("flex", { direction = "column", align = "center", justify = "center", padding = 30 })
+    canvasWorkspace:setDropTarget("palette_widget")
+    canvasWorkspace:on("drop", function(ev)
+        if ev.data then
+            pushUndo()
+            local hit = hitTestNode(previewRoot, ev.x, ev.y)
+            local curr = hit
+            while curr and not curr.id and curr ~= previewRoot do
+                curr = curr.parent
+            end
+            local targetId = (curr and curr.id) or selectedId or doc.id
+            local _, newId = UIBuilder.addNode(doc, targetId, ev.data)
+            selectedId = newId
+            rebuildPreview()
+            rebuildTree()
+            rebuildInspector()
+            say("Dropped " .. (ev.label or "widget") .. " into #" .. tostring(targetId))
+        end
+    end)
 
     -- Container holding the live preview
     local previewHolder = GUI.Container.new({ transparent = true, layoutProps = { width = "auto", height = "auto" } })
     previewHolder:setLayout("flex", { direction = "column", gap = 0 })
     canvasWorkspace:add(previewHolder)
 
-    -- Overlay that draws selection bounding box and intercepts clicks in Edit Mode
+    -- Overlay that draws selection bounding box and intercepts clicks/drags in Edit Mode
     local SelectionOverlay = GUI.Element:extend()
     function SelectionOverlay:create(props)
         local el = GUI.Element.create(self, props)
@@ -764,8 +1360,13 @@ function UIBuilder.build(gui, opts)
         end
 
         -- Floating dimension pill tag above element
-        local node = UIBuilder.findNode(doc, selectedId)
-        local tag = string.format("%s#%s (%d×%d)", node and node.type or "Element", selectedId, gw, gh)
+        local node, parentNode = UIBuilder.findNode(doc, selectedId)
+        local tag
+        if node and node.x and node.y and parentNode and getContainerLayoutType(parentNode) == "absolute" then
+            tag = string.format("%s#%s (%d×%d at %d,%d)", node.type or "Element", selectedId, gw, gh, node.x, node.y)
+        else
+            tag = string.format("%s#%s (%d×%d)", node and node.type or "Element", selectedId, gw, gh)
+        end
         local font = r:getFont(11)
         local tw = font:getWidth(tag) + 12
         local th = 20
@@ -788,16 +1389,72 @@ function UIBuilder.build(gui, opts)
     function SelectionOverlay:handleEvent(ev)
         if mode ~= "edit" then return end
         if ev.type == "mousedown" and ev.button == 1 then
+            if selectedId and refs and refs[selectedId] and not refs[selectedId]:isDestroyed() then
+                local target = refs[selectedId]
+                local gx, gy = target:getGlobalPosition()
+                local gw, gh = target.w, target.h
+                local hx, hy = gx + gw, gy + gh
+                if math.abs(ev.x - hx) <= 8 and math.abs(ev.y - hy) <= 8 then
+                    self._dragging = "resize"
+                    self._dragStartX = ev.x
+                    self._dragStartY = ev.y
+                    self._nodeStartW = target.w
+                    self._nodeStartH = target.h
+                    self._dragNode = UIBuilder.findNode(doc, selectedId)
+                    pushUndo()
+                    ev:stopPropagation()
+                    return
+                end
+            end
+
             local hit = hitTestNode(previewRoot, ev.x, ev.y)
             local curr = hit
             while curr and not curr.id and curr ~= previewRoot do
                 curr = curr.parent
             end
-            if curr and curr.id then
-                selectNode(curr.id)
-            else
-                selectNode(doc.id)
+            local clickedId = (curr and curr.id) or doc.id
+            if clickedId ~= selectedId then
+                selectNode(clickedId)
             end
+
+            local node, parentNode = UIBuilder.findNode(doc, selectedId)
+            if node and parentNode and getContainerLayoutType(parentNode) == "absolute" and selectedId ~= doc.id then
+                self._dragging = "move"
+                self._dragStartX = ev.x
+                self._dragStartY = ev.y
+                self._nodeStartX = node.x or 0
+                self._nodeStartY = node.y or 0
+                self._dragNode = node
+                pushUndo()
+                ev:stopPropagation()
+                return
+            end
+            ev:stopPropagation()
+        elseif ev.type == "mousemove" and self._dragging and self._dragNode then
+            if self._dragging == "resize" then
+                local dx = ev.x - self._dragStartX
+                local dy = ev.y - self._dragStartY
+                self._dragNode.w = math.max(20, math.floor(self._nodeStartW + dx))
+                self._dragNode.h = math.max(16, math.floor(self._nodeStartH + dy))
+                rebuildPreview()
+                inspector:refresh()
+                ev:stopPropagation()
+            elseif self._dragging == "move" then
+                local dx = ev.x - self._dragStartX
+                local dy = ev.y - self._dragStartY
+                self._dragNode.x = math.max(0, math.floor(self._nodeStartX + dx))
+                self._dragNode.y = math.max(0, math.floor(self._nodeStartY + dy))
+                rebuildPreview()
+                inspector:refresh()
+                ev:stopPropagation()
+            end
+        elseif ev.type == "mouseup" and ev.button == 1 and self._dragging then
+            self._dragging = nil
+            self._dragNode = nil
+            rebuildPreview()
+            rebuildTree()
+            rebuildInspector()
+            say("Updated geometry")
             ev:stopPropagation()
         end
     end
@@ -865,6 +1522,20 @@ function UIBuilder.build(gui, opts)
         if node.children then
             for _, ch in ipairs(node.children) do count = count + countElements(ch) end
         end
+        if node.tabs then
+            for _, tab in ipairs(node.tabs) do
+                if type(tab) == "table" and tab.children then
+                    for _, ch in ipairs(tab.children) do count = count + countElements(ch) end
+                end
+            end
+        end
+        if node.sections then
+            for _, sec in ipairs(node.sections) do
+                if type(sec) == "table" and sec.children then
+                    for _, ch in ipairs(sec.children) do count = count + countElements(ch) end
+                end
+            end
+        end
         return count
     end
 
@@ -884,6 +1555,36 @@ function UIBuilder.build(gui, opts)
             treeNode.children = {}
             for _, ch in ipairs(node.children) do
                 treeNode.children[#treeNode.children + 1] = buildTreeNodes(ch)
+            end
+        end
+        if node.tabs and #node.tabs > 0 then
+            treeNode.children = treeNode.children or {}
+            for i, tab in ipairs(node.tabs) do
+                if type(tab) == "table" then
+                    local tabTitle = tab.title or ("Tab " .. i)
+                    local tabNode = { text = "Tab: " .. tabTitle, nodeId = tab.id or (node.id .. "_tab_" .. i), expanded = true, children = {} }
+                    if tab.children then
+                        for _, tch in ipairs(tab.children) do
+                            tabNode.children[#tabNode.children + 1] = buildTreeNodes(tch)
+                        end
+                    end
+                    treeNode.children[#treeNode.children + 1] = tabNode
+                end
+            end
+        end
+        if node.sections and #node.sections > 0 then
+            treeNode.children = treeNode.children or {}
+            for i, sec in ipairs(node.sections) do
+                if type(sec) == "table" then
+                    local secTitle = sec.title or ("Section " .. i)
+                    local secNode = { text = "Sec: " .. secTitle, nodeId = sec.id or (node.id .. "_sec_" .. i), expanded = true, children = {} }
+                    if sec.children then
+                        for _, sch in ipairs(sec.children) do
+                            secNode.children[#secNode.children + 1] = buildTreeNodes(sch)
+                        end
+                    end
+                    treeNode.children[#treeNode.children + 1] = secNode
+                end
             end
         end
         return treeNode
@@ -924,9 +1625,14 @@ function UIBuilder.build(gui, opts)
     selectNode = function(id)
         selectedId = id
         rebuildInspector()
-        local node = UIBuilder.findNode(doc, id)
+        local node, pNode = UIBuilder.findNode(doc, id)
         if node then
-            say(string.format("Selected: %s#%s", node.type or "Element", node.id or ""))
+            local pLayout = pNode and getContainerLayoutType(pNode)
+            local info = string.format("Selected: %s#%s", node.type or "Element", node.id or "")
+            if pLayout then
+                info = info .. string.format(" [Parent: %s (%s)]", pNode.type or "Container", pLayout)
+            end
+            say(info)
         end
     end
 
@@ -944,6 +1650,10 @@ function UIBuilder.build(gui, opts)
     local schemaEnv = {
         getDoc = function() return doc end,
         getElement = function(id) return refs[id] end,
+        getParent = function(id)
+            local _, p = UIBuilder.findNode(doc, id)
+            return p
+        end,
         actions = {
             { text = "Duplicate", tooltip = "Copy the element next to itself.", action = function()
                 editSelected("Duplicated " .. selectedId, function()
@@ -980,7 +1690,7 @@ function UIBuilder.build(gui, opts)
                 selectedId = ev.value
                 inspector:setHeader(node.type or "Element", "#" .. tostring(node.id))
                 rebuildTree()
-            elseif ev.key == "text" and refs[node.id] and refs[node.id].setText and node.type ~= "RichText" then
+            elseif ev.key == "text" and refs[node.id] and refs[node.id].setText and node.type ~= "RichText" and node.type ~= "Markdown" and node.type ~= "CodeEditor" then
                 refs[node.id]:setText(node.text or "", false) -- keeps the preview (and the typing) smooth
                 rebuildTree()
                 return
@@ -1000,6 +1710,7 @@ function UIBuilder.build(gui, opts)
         end
         inspector:setHeader(node.type or "Element", "#" .. tostring(node.id))
         inspector:setTarget(node, schemaOf(node.type))
+        inspector:refresh()
     end
 
     -- -------------------------------------------------------------------------
