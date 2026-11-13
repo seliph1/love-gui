@@ -795,7 +795,7 @@ function TextInput:drawSelf(r, x, y)
         if activeSelection and self:isEnabled() then
             local sel = self:getStyle("selection") or self:getStyle("fg")
             selColor[1], selColor[2], selColor[3] = sel[1], sel[2], sel[3]
-            for _, sx, sy, sw, sh in field:eachSelection() do
+            for _, sx, sy, sw, sh in field:eachSelectionOptimized() do
                 r:rect(cx + sx, cy + sy, sw, sh, selColor)
             end
         end

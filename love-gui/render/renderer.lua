@@ -499,6 +499,7 @@ end
 ---@param ... any
 ---@return self
 function Renderer:setFontFallbacks(...)
+    self._themeFonts = nil
     self.text:setFallbacks(...)
     return self
 end
@@ -518,37 +519,79 @@ local function snap(v) return math.floor(v + 0.5) end
 -- dropping the whole cache once it passes `TEXT_CACHE_MAX` entries; the visible text is laid out again next frame.
 local TEXT_CACHE_MAX = 2000
 
-local function cachedText(self, font, str, wrap, align)
+local function cachedText(self, font, str, wrap, align, owner)
     local gfx = self.gfx
     local new = gfx.newTextBatch or gfx.newText
     if not new or not font then return nil end
+    if owner then
+        local batch = owner._textBatch
+        if not batch or owner._textBatchFont ~= font then
+            batch = new(font)
+            owner._textBatch = batch
+            owner._textBatchFont = font
+            owner._textBatchFh = font:getHeight()
+            owner._textBatchStr = nil
+            owner._textBatchWrap = nil
+            owner._textBatchAlign = nil
+        end
+        if not wrap then
+            if owner._textBatchStr ~= str or owner._textBatchWrap ~= nil then
+                batch:set(str)
+                owner._textBatchStr = str
+                owner._textBatchWrap = nil
+                owner._textBatchW = (batch.getWidth and batch:getWidth()) or font:getWidth(str)
+            end
+            return batch, owner._textBatchW, owner._textBatchFh
+        else
+            if owner._textBatchStr ~= str or owner._textBatchWrap ~= wrap or owner._textBatchAlign ~= align then
+                batch:setf(str, wrap, align)
+                owner._textBatchStr = str
+                owner._textBatchWrap = wrap
+                owner._textBatchAlign = align
+            end
+            return batch, nil, owner._textBatchFh
+        end
+    end
     local cache = self.textBatches
     if not cache or self.textBatchCount > TEXT_CACHE_MAX then
         cache = setmetatable({}, { __mode = "k" })
         self.textBatches, self.textBatchCount = cache, 0
     end
     local byStr = cache[font]
-    if not byStr then byStr = {}; cache[font] = byStr end
+    if not byStr then
+        byStr = { _fh = font:getHeight() }
+        cache[font] = byStr
+    end
     local byWrap = byStr[str]
     if not byWrap then byWrap = {}; byStr[str] = byWrap end
-    local key = wrap or false
-    local byAlign = byWrap[key]
-    if not byAlign then byAlign = {}; byWrap[key] = byAlign end
+    if not wrap then
+        local batch = byWrap._batch
+        if not batch then
+            batch = new(font)
+            batch:set(str)
+            byWrap._batch = batch
+            byWrap._w = (batch.getWidth and batch:getWidth()) or font:getWidth(str)
+            self.textBatchCount = self.textBatchCount + 1
+        end
+        return batch, byWrap._w, byStr._fh
+    end
+    local byAlign = byWrap[wrap]
+    if not byAlign then byAlign = {}; byWrap[wrap] = byAlign end
     local batch = byAlign[align]
     if not batch then
         batch = new(font)
-        if wrap then batch:setf(str, wrap, align) else batch:set(str) end
+        batch:setf(str, wrap, align)
         byAlign[align] = batch
         self.textBatchCount = self.textBatchCount + 1
     end
-    return batch
+    return batch, nil, byStr._fh
 end
 
-function Renderer:print(str, x, y, color, font)
+function Renderer:print(str, x, y, color, font, owner)
     local gfx = self.gfx
     if font then gfx.setFont(font) end
     setColor(gfx, color, self.alpha)
-    local batch = type(str) == "string" and cachedText(self, font or gfx.getFont(), str, nil, "left")
+    local batch = type(str) == "string" and cachedText(self, font or gfx.getFont(), str, nil, "left", owner)
     if batch then gfx.draw(batch, snap(x), snap(y)) else gfx.print(str, snap(x), snap(y)) end
 end
 
@@ -560,12 +603,13 @@ end
 ---@param align? GUI.Align
 ---@param color? GUI.Color
 ---@param font? love.Font
-function Renderer:printBox(str, x, y, w, align, color, font)
+---@param owner? table
+function Renderer:printBox(str, x, y, w, align, color, font, owner)
     local gfx = self.gfx
     if font then gfx.setFont(font) end
     setColor(gfx, color, self.alpha)
     align = align or "left"
-    local batch = type(str) == "string" and cachedText(self, font or gfx.getFont(), str, w, align)
+    local batch = type(str) == "string" and cachedText(self, font or gfx.getFont(), str, w, align, owner)
     if batch then gfx.draw(batch, snap(x), snap(y)) else gfx.printf(str, snap(x), snap(y), w, align) end
 end
 
@@ -594,9 +638,57 @@ end
 ---@param align? GUI.Align
 ---@param color? GUI.Color
 ---@param font? love.Font
-function Renderer:printIn(str, x, y, w, h, align, color, font)
+---@param owner? table
+function Renderer:printIn(str, x, y, w, h, align, color, font, owner)
     local gfx = self.gfx
     font = font or gfx.getFont()
+    if type(str) == "string" then
+        if owner then
+            local tw = owner._textBatchW
+            local fh = owner._textBatchFh
+            if owner._textBatchFont ~= font or owner._textBatchStr ~= str or not tw or not fh then
+                tw = font:getWidth(str)
+                fh = font:getHeight()
+                owner._textBatchW = tw
+                owner._textBatchFh = fh
+            end
+            local ty = y + (h - fh) * 0.5
+            if tw <= w then
+                local batch = cachedText(self, font, str, nil, "left", owner)
+                if batch then
+                    local tx = x
+                    if align == "center" then
+                        tx = x + (w - tw) * 0.5
+                    elseif align == "right" then
+                        tx = x + w - tw
+                    end
+                    if font then gfx.setFont(font) end
+                    setColor(gfx, color, self.alpha)
+                    gfx.draw(batch, snap(tx), snap(ty))
+                    return
+                end
+            else
+                return self:printBox(str, x, ty, w, align, color, font, owner)
+            end
+        end
+        local batch, tw, fh = cachedText(self, font, str, nil, "left", owner)
+        if batch then
+            local ty = y + (h - fh) * 0.5
+            if tw <= w then
+                local tx = x
+                if align == "center" then
+                    tx = x + (w - tw) * 0.5
+                elseif align == "right" then
+                    tx = x + w - tw
+                end
+                if font then gfx.setFont(font) end
+                setColor(gfx, color, self.alpha)
+                gfx.draw(batch, snap(tx), snap(ty))
+                return
+            end
+            return self:printBox(str, x, ty, w, align, color, font, owner)
+        end
+    end
     local ty = y + (h - font:getHeight()) / 2
     -- Centered/right-aligned and fitting in the box: computes the integer x here (printf would leave
     -- the fractional remainder to LÖVE).
@@ -604,10 +696,10 @@ function Renderer:printIn(str, x, y, w, h, align, color, font)
         local tw = font:getWidth(str)
         if tw <= w then
             local tx = align == "center" and x + (w - tw) / 2 or x + w - tw
-            return self:print(str, tx, ty, color, font)
+            return self:print(str, tx, ty, color, font, owner)
         end
     end
-    self:printBox(str, x, ty, w, align, color, font)
+    self:printBox(str, x, ty, w, align, color, font, owner)
 end
 
 --- Image stretched to (w, h); without w/h it uses the original size.
@@ -702,9 +794,9 @@ end
 ---@param size? number
 ---@param gap? number
 ---@param iconColor? GUI.Color
-function Renderer:iconText(ref, str, x, y, w, h, align, color, font, size, gap, iconColor)
+function Renderer:iconText(ref, str, x, y, w, h, align, color, font, size, gap, iconColor, owner)
     local native = Icons.size(ref)
-    if native == 0 then return self:printIn(str, x, y, w, h, align, color, font) end
+    if native == 0 then return self:printIn(str, x, y, w, h, align, color, font, owner) end
     ---@cast ref string # `native ~= 0` only happens with a resolved icon
     local is = size or native
     if not size and is > h + 4 then is = math.max(h - 2, 1) end -- a large icon in a small row: scale it to fit
@@ -718,7 +810,7 @@ function Renderer:iconText(ref, str, x, y, w, h, align, color, font, size, gap, 
     end
     self:icon(ref, bx, y + (h - is) / 2, is, iconColor)
     if tw > 0 then
-        self:printIn(str, bx + is + gap, y, math.max(0, x + w - (bx + is + gap)), h, "left", color, font)
+        self:printIn(str, bx + is + gap, y, math.max(0, x + w - (bx + is + gap)), h, "left", color, font, owner)
     end
 end
 

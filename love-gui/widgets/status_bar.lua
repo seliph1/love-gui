@@ -46,6 +46,7 @@ local Icons = require(base .. ".render.icons")
 ---@field icon string|nil
 ---@field align GUI.Align|nil
 ---@field divider boolean|nil          # draws the separator line on its left edge
+---@field _dynamicText? boolean
 local Segment = Widget:extend()
 Segment.styleName = "statussegment"
 
@@ -57,6 +58,7 @@ end
 
 ---@param text any
 function Segment:setText(text)
+    self._dynamicText = true
     self:_set("text", tostring(text))
 end
 
@@ -83,7 +85,7 @@ function Segment:drawSelf(r, x, y)
     local fg = self:getStyle("fg")
     if r:pushClip(x, y, self.w, self.h) then
         r:iconText(self.icon, self.text, x + pad, y, math.max(0, self.w - 2 * pad), self.h, self.align or "left", fg,
-            Style.font(self, r))
+            Style.font(self, r), nil, nil, nil, self._dynamicText and self or nil)
     end
     r:popClip()
 end

@@ -35,10 +35,33 @@ DockSplitter.isDockSplitter = true
 function DockSplitter:create(props)
     local el = Widget.create(self, props)
     el.focusable = false
+    -- Ensure workspace is non-nil so Element:draw, update and hit-testing always evaluate isInCurrentWorkspace
+    el.workspace = el.workspace or "dock_splitter"
     return el
 end
 
+local function nodeHasWsWindow(n)
+    if not n then return false end
+    if n.kind == "tabs" then
+        for _, w in ipairs(n.windows) do
+            if not w._destroyed and w:isInCurrentWorkspace() then return true end
+        end
+        return false
+    elseif n.kind == "split" then
+        return nodeHasWsWindow(n.first) or nodeHasWsWindow(n.second)
+    end
+    return false
+end
+
+--- A dock splitter is only active in workspaces where both split sides have visible windows.
+function DockSplitter:isInCurrentWorkspace()
+    local node = self.node
+    if not node or node.kind ~= "split" then return false end
+    return nodeHasWsWindow(node.first) and nodeHasWsWindow(node.second)
+end
+
 function DockSplitter:handleEvent(ev)
+    if not self:isInCurrentWorkspace() then return end
     local t = ev.type
     local node = self.node
     if not node or node.kind ~= "split" then return end
@@ -323,19 +346,33 @@ local function layoutNode(node, x, y, w, h)
             for i, win in ipairs(node.windows) do
                 if not win._destroyed then
                     local isAct = (i == node.active)
+                    local changed = (win.visible ~= isAct or win.x ~= x or win.y ~= y or win.w ~= w or win.h ~= h)
                     win.visible = isAct
                     win:_setBounds(x, y, w, h)
-                    win:_refresh()
-                    win:invalidateLayout()
+                    if changed or win._layoutDirty then
+                        win:_refresh()
+                        win._layoutDirty = true
+                        win:layout()
+                    end
                 end
             end
         end
     end
 end
 
+local function getDockArea(manager)
+    local opt = manager.dockOptions or {}
+    local x = opt.x or opt.left or 0
+    local y = opt.y or opt.top or 0
+    local w = opt.w or (manager.w - x - (opt.right or 0))
+    local h = opt.h or (manager.h - y - (opt.bottom or 0))
+    return x, y, math.max(0, w), math.max(0, h)
+end
+
 function Dock.layout(manager)
     if not manager.dockRoot then return end
-    layoutNode(manager.dockRoot, 0, 0, manager.w, manager.h)
+    local x, y, w, h = getDockArea(manager)
+    layoutNode(manager.dockRoot, x, y, w, h)
 end
 
 -- Splits `node` so a new leaf containing `win` sits on `side` ("left"|"right"|"top"|"bottom").
@@ -369,10 +406,9 @@ local function splitNode(manager, node, win, side, ratio)
         node.ratio = 1 - r
     end
 
-    -- The splitter belongs to the same state (workspace) as the docked window: docking in one state must not
-    -- leave bars drawn over the others.
+    -- The splitter dynamically checks active windows on both sides via isInCurrentWorkspace.
     local splitter = DockSplitter.new({ manager = manager, node = node,
-        workspace = win.workspace, allWorkspaces = win.allWorkspaces })
+        workspace = win.workspace or "dock_splitter" })
     node.splitter = splitter
     Element.add(manager, splitter, 1)
 
@@ -614,22 +650,22 @@ end
 function Dock.detectDropZone(manager, dragWin, gx, gy)
     if not manager.docking or dragWin.dockable == false or dragWin:isModal() then return nil end
     local lx, ly = manager:toLocal(gx, gy)
-    local mw, mh = manager.w, manager.h
-    if lx < 0 or ly < 0 or lx >= mw or ly >= mh then return nil end
+    local dx, dy, dw, dh = getDockArea(manager)
+    if lx < dx or ly < dy or lx >= dx + dw or ly >= dy + dh then return nil end
 
     -- 1. Screen outer edges: dock to root ("left", "right", "top", "bottom").
-    if lx < EDGE_MARGIN then
-        local pw = math.floor(mw * 0.28)
-        return { side = "left", target = nil, rect = { x = 0, y = 0, w = pw, h = mh } }
-    elseif lx >= mw - EDGE_MARGIN then
-        local pw = math.floor(mw * 0.28)
-        return { side = "right", target = nil, rect = { x = mw - pw, y = 0, w = pw, h = mh } }
-    elseif ly < EDGE_MARGIN then
-        local ph = math.floor(mh * 0.28)
-        return { side = "top", target = nil, rect = { x = 0, y = 0, w = mw, h = ph } }
-    elseif ly >= mh - EDGE_MARGIN then
-        local ph = math.floor(mh * 0.28)
-        return { side = "bottom", target = nil, rect = { x = 0, y = mh - ph, w = mw, h = ph } }
+    if lx < dx + EDGE_MARGIN then
+        local pw = math.floor(dw * 0.28)
+        return { side = "left", target = nil, rect = { x = dx, y = dy, w = pw, h = dh } }
+    elseif lx >= dx + dw - EDGE_MARGIN then
+        local pw = math.floor(dw * 0.28)
+        return { side = "right", target = nil, rect = { x = dx + dw - pw, y = dy, w = pw, h = dh } }
+    elseif ly < dy + EDGE_MARGIN then
+        local ph = math.floor(dh * 0.28)
+        return { side = "top", target = nil, rect = { x = dx, y = dy, w = dw, h = ph } }
+    elseif ly >= dy + dh - EDGE_MARGIN then
+        local ph = math.floor(dh * 0.28)
+        return { side = "bottom", target = nil, rect = { x = dx, y = dy + dh - ph, w = dw, h = ph } }
     end
 
     -- 2. Target window under cursor (tab grouping or panel split).
@@ -710,11 +746,11 @@ function Dock.drawOverlay(manager, r, ox, oy)
     -- 2. Outer edge guide pills.
     local s = COMPASS_SIZE
     local hs = math.floor(s * 0.5)
-    local mw, mh = manager.w, manager.h
-    drawGuideBox(r, ox + 4, oy + math.floor(mh * 0.5) - hs, s, zone and not zone.target and zone.side == "left", accent, bg, border)
-    drawGuideBox(r, ox + mw - s - 4, oy + math.floor(mh * 0.5) - hs, s, zone and not zone.target and zone.side == "right", accent, bg, border)
-    drawGuideBox(r, ox + math.floor(mw * 0.5) - hs, oy + 4, s, zone and not zone.target and zone.side == "top", accent, bg, border)
-    drawGuideBox(r, ox + math.floor(mw * 0.5) - hs, oy + mh - s - 4, s, zone and not zone.target and zone.side == "bottom", accent, bg, border)
+    local dx, dy, dw, dh = getDockArea(manager)
+    drawGuideBox(r, ox + dx + 4, oy + dy + math.floor(dh * 0.5) - hs, s, zone and not zone.target and zone.side == "left", accent, bg, border)
+    drawGuideBox(r, ox + dx + dw - s - 4, oy + dy + math.floor(dh * 0.5) - hs, s, zone and not zone.target and zone.side == "right", accent, bg, border)
+    drawGuideBox(r, ox + dx + math.floor(dw * 0.5) - hs, oy + dy + 4, s, zone and not zone.target and zone.side == "top", accent, bg, border)
+    drawGuideBox(r, ox + dx + math.floor(dw * 0.5) - hs, oy + dy + dh - s - 4, s, zone and not zone.target and zone.side == "bottom", accent, bg, border)
 
     -- 3. Compass over the hovered target window (if any).
     local mx, my = ctx and ctx.input.mx, ctx and ctx.input.my

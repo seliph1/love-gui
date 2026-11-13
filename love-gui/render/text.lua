@@ -7,6 +7,7 @@ local getLibrary = require(((...):gsub("render%.text$", "core.library")))
 ---@class GUI.TextCache
 ---@field cache table<any, love.Font>
 ---@field byPath table<string, table<number, love.Font>>
+---@field byPathNoFb? table<string, table<number, love.Font>>
 ---@field gfx table
 ---@field fallbacks (string|love.Font)[]|nil
 local Text = {}
@@ -74,9 +75,7 @@ end
 ---@return love.Font
 function Text:getFont(size, path, fallbacks)
     local fbList
-    if fallbacks ~= nil then
-        fbList = Text.normalizeFallbacks(fallbacks)
-    else
+    if fallbacks == nil then
         fbList = self.fallbacks
         if fbList == nil then
             local G = getLibrary()
@@ -84,9 +83,10 @@ function Text:getFont(size, path, fallbacks)
                 fbList = G.getFontFallbacks()
             end
         end
-    end
-
-    if not fbList or #fbList == 0 then
+        if fbList ~= self._lastDefaultFallbacks then
+            self._lastDefaultFallbacks = fbList
+            self.byPath = {}
+        end
         local byPath = self.byPath
         if not byPath then
             byPath = {}
@@ -106,8 +106,43 @@ function Text:getFont(size, path, fallbacks)
         else
             font = self.gfx.newFont(size)
         end
+        if fbList and #fbList > 0 and font and font.setFallbacks then
+            local fbFonts = {}
+            for i = 1, #fbList do
+                local item = fbList[i]
+                local fbFont = (type(item) == "string") and self:getFont(size, item, false) or item
+                if fbFont then fbFonts[#fbFonts + 1] = fbFont end
+            end
+            if #fbFonts > 0 then
+                pcall(font.setFallbacks, font, unpack(fbFonts))
+            end
+        end
         bySize[size] = font
-        self.cache[path and (path .. "@" .. size) or size] = font
+        return font
+    end
+
+    fbList = Text.normalizeFallbacks(fallbacks)
+    if not fbList or #fbList == 0 then
+        local byPathNoFb = self.byPathNoFb
+        if not byPathNoFb then
+            byPathNoFb = {}
+            self.byPathNoFb = byPathNoFb
+        end
+        local pKey = path or ""
+        local bySize = byPathNoFb[pKey]
+        if not bySize then
+            bySize = {}
+            byPathNoFb[pKey] = bySize
+        end
+        local font = bySize[size]
+        if font then return font end
+
+        if path then
+            font = self.gfx.newFont(path, size)
+        else
+            font = self.gfx.newFont(size)
+        end
+        bySize[size] = font
         return font
     end
 
@@ -178,7 +213,22 @@ function Text:clear()
         if font.release then font:release() end
         self.cache[key] = nil
     end
+    if self.byPath then
+        for _, bySize in pairs(self.byPath) do
+            for _, font in pairs(bySize) do
+                if font.release then font:release() end
+            end
+        end
+    end
+    if self.byPathNoFb then
+        for _, bySize in pairs(self.byPathNoFb) do
+            for _, font in pairs(bySize) do
+                if font.release then font:release() end
+            end
+        end
+    end
     self.byPath = {}
+    self.byPathNoFb = {}
 end
 
 return Text

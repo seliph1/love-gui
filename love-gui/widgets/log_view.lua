@@ -25,6 +25,7 @@ local Style = require(base .. ".render.style")
 ---@field level string
 ---@field time number                    # os.time() of the record
 ---@field _w? number
+---@field _stampedText? string
 
 ---Text log with levels (`info`, `warn`, `error`, `success`, `debug`, or any name).
 ---@class GUI.LogView : GUI.RowView
@@ -69,7 +70,13 @@ local function stamp(entry)
 end
 
 function LogView:_displayText(entry)
-    return self.showTime and (stamp(entry) .. entry.text) or entry.text
+    if not self.showTime then return entry.text end
+    local s = entry._stampedText
+    if not s then
+        s = stamp(entry) .. entry.text
+        entry._stampedText = s
+    end
+    return s
 end
 
 -- Is it scrolled to the end (or is there nothing to scroll)?

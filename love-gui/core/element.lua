@@ -928,6 +928,7 @@ end
 
 ---@param dt number
 function Element:update(dt)
+    if not self.visible and not self._timer then return end
     if self.workspace ~= nil and not self:isInCurrentWorkspace() then return end
     if self.updateSelf then self:updateSelf(dt) end
     local children = self.children
@@ -936,7 +937,7 @@ function Element:update(dt)
         local list, n = index:query(self.scrollX or 0, self.scrollY or 0, self.w, self.h)
         for k = 1, n do
             local child = children[list[k]]
-            if child then
+            if child and (child.visible or child._timer) then
                 -- Leaf shortcut: no children and no workspace tag, so nothing else to do.
                 if child.workspace == nil and #child.children == 0 then
                     if child.updateSelf then child:updateSelf(dt) end
@@ -952,10 +953,12 @@ function Element:update(dt)
     local i = 1
     while i <= #children do
         local child = children[i]
-        if child.workspace == nil and #child.children == 0 then
-            if child.updateSelf then child:updateSelf(dt) end
-        else
-            child:update(dt)
+        if child.visible or child._timer then
+            if child.workspace == nil and #child.children == 0 then
+                if child.updateSelf then child:updateSelf(dt) end
+            else
+                child:update(dt)
+            end
         end
         if children[i] == child then i = i + 1 end
     end

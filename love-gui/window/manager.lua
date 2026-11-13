@@ -173,9 +173,9 @@ function Manager:createWindow(props)
     if props and props.workspace == nil then
         winProps = {}
         for k, v in pairs(props) do winProps[k] = v end
-        winProps.workspace = self:getWorkspace()
+        winProps.workspace = self:getGlobalWorkspace()
     elseif not props then
-        winProps = { workspace = self:getWorkspace() }
+        winProps = { workspace = self:getGlobalWorkspace() }
     end
     local win = Window.new(winProps)
     self:add(win)

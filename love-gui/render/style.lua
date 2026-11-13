@@ -216,25 +216,25 @@ function Style.drawBackground(el, r, x, y, w, h)
     local ctx = el.ctx or el:getContext()
     local theme = ctx and ctx.theme
     local states, nstates = scratchStates(el, ctx)
+    local enabled = nstates == 0 or states[1] ~= "disabled"
     if not hasOwnBgWith(el, states, nstates) then
         local fn = resolveWith(el, theme, states, nstates, "paint")
         if type(fn) == "function" then
             local st = paintState
-            local enabled = el:isEnabled()
             st.disabled = not enabled
             st.pressed = enabled and not not el.pressed
             st.checked = not not el.checked
             st.focused = enabled and not not (ctx and ctx.focus.focused == el)
             st.hover = enabled and not not (ctx and ctx.input.hovered == el)
             fn(el, r, x, y, w, h, st)
-            return
+            return enabled, states, nstates, theme
         end
         local skinName = resolveWith(el, theme, states, nstates, "skin")
         if theme and skinName then
             local patch = theme:getSkin(skinName, states)
             if patch then
                 r:ninePatch(patch, x, y, w, h)
-                return
+                return enabled, states, nstates, theme
             end
         end
     end
@@ -243,7 +243,10 @@ function Style.drawBackground(el, r, x, y, w, h)
     if bg then r:rect(x, y, w, h, bg, radius) end
     local bw = resolveWith(el, theme, states, nstates, "borderWidth", 0)
     if bw > 0 then r:border(x, y, w, h, resolveWith(el, theme, states, nstates, "borderColor"), bw, radius) end
+    return enabled, states, nstates, theme
 end
+
+Style.resolveWith = resolveWith
 
 --- Thickness of the element's frame: the largest margin of the skin (if any) or `borderWidth` (a theme
 --- with a painter declares here the width of the frame it draws).
@@ -286,11 +289,47 @@ end
 --- Font of the element (style `fontSize`/`fontPath`/`fontFallbacks`) from the renderer's cache.
 ---@param el GUI.Element
 ---@param r GUI.Renderer
+---@param states? string[]
+---@param nstates? integer
+---@param theme? GUI.Theme
 ---@return love.Font
-function Style.font(el, r)
-    local ctx = el.ctx or el:getContext()
-    local theme = ctx and ctx.theme
-    local states, nstates = scratchStates(el, ctx)
+function Style.font(el, r, states, nstates, theme)
+    if not states then
+        local ctx = el.ctx or el:getContext()
+        theme = ctx and ctx.theme
+        states, nstates = scratchStates(el, ctx)
+    end
+    local own = el.style
+    if not own and (nstates == 0 or nstates == 1) and theme and r then
+        local tf = r._themeFonts
+        if not tf then
+            tf = setmetatable({}, { __mode = "k" })
+            r._themeFonts = tf
+        end
+        local byTheme = tf[theme]
+        if not byTheme then
+            byTheme = {}
+            tf[theme] = byTheme
+        end
+        local stKey = nstates == 0 and "" or states[1]
+        local byState = byTheme[stKey]
+        if not byState then
+            byState = {}
+            byTheme[stKey] = byState
+        end
+        local sKey = el.styleName or "default"
+        local cached = byState[sKey]
+        if cached then return cached end
+        local size = resolveWith(el, theme, states, nstates, "fontSize", 14)
+        local path = resolveWith(el, theme, states, nstates, "fontPath")
+        local fallbacks = resolveWith(el, theme, states, nstates, "fontFallbacks")
+        if fallbacks == nil then
+            fallbacks = resolveWith(el, theme, states, nstates, "fallbackFonts")
+        end
+        local font = r:getFont(size, path, fallbacks)
+        byState[sKey] = font
+        return font
+    end
     local size = resolveWith(el, theme, states, nstates, "fontSize", 14)
     local path = resolveWith(el, theme, states, nstates, "fontPath")
     local fallbacks = resolveWith(el, theme, states, nstates, "fontFallbacks")

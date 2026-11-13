@@ -32,6 +32,7 @@ local Icons = require(base .. ".render.icons")
 ---@field markup boolean|nil
 ---@field icon string|nil
 ---@field iconSize number|nil
+---@field _dynamicText? boolean
 local Label = Widget:extend()
 Label.styleName = "label"
 Label.positional = { "text" }
@@ -50,6 +51,7 @@ function Label:setText(text, relayout)
     if self.text == text then return end
     local oldText = self.text
     self.text = text
+    self._dynamicText = true
 
     if relayout == false then return end
     if relayout == true then
@@ -144,11 +146,12 @@ function Label:drawSelf(r, x, y)
         local h = self.wrap and 0 or (self.h - font:getHeight()) / 2
         return r:printBox(self._colored, x, y + h, self.w, self.align, WHITE, font)
     end
+    local owner = self._dynamicText and self or nil
     if self.wrap then
-        r:printBox(self.text, x, y, self.w, self.align, fg, font)
+        r:printBox(self.text, x, y, self.w, self.align, fg, font, owner)
     else
         r:iconText(self:_iconSize() > 0 and self.icon or nil, self.text, x, y, self.w, self.h, self.align,
-            fg, font, self.iconSize, self:getStyle("iconGap", 4))
+            fg, font, self.iconSize, self:getStyle("iconGap", 4), nil, owner)
     end
 end
 

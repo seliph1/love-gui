@@ -33,6 +33,7 @@
 ---@field _images table
 ---@field _chains table<string, GUI.StyleTable[]>
 ---@field _baseCache table<string, table<string, any>>
+---@field _stateCache table<string, table<string, any>>
 ---@field STATES string[]
 local Theme = {}
 Theme.__index = Theme
@@ -205,6 +206,7 @@ function Theme.new(def)
         _images = {}, -- cache: path -> image (skins from a shared atlas share the texture)
         _chains = {}, -- cache: style name -> list of styles (specific -> general)
         _baseCache = {}, -- cache: style name -> { prop -> resolved value or NONE }
+        _stateCache = {}, -- cache: style name -> { singleState -> { prop -> resolved value or NONE } }
     }, Theme)
 end
 
@@ -308,6 +310,45 @@ function Theme:get(name, prop, states)
         return nil
     end
     local nstates = #states
+    if nstates == 1 then
+        local key = name or "default"
+        local st = states[1]
+        local byStyle = self._stateCache[key]
+        if not byStyle then
+            byStyle = {}
+            self._stateCache[key] = byStyle
+        end
+        local byProp = byStyle[st]
+        if not byProp then
+            byProp = {}
+            byStyle[st] = byProp
+        else
+            local cached = byProp[prop]
+            if cached ~= nil then
+                if cached == NONE then return nil end
+                return cached
+            end
+        end
+        local chain = self:chain(key)
+        for k = 1, #chain do
+            local style = chain[k]
+            local variant = style[st]
+            local v = variant and variant[prop]
+            if v ~= nil then
+                local res = self:resolveValue(v)
+                byProp[prop] = res
+                return res
+            end
+            v = style[prop]
+            if v ~= nil then
+                local res = self:resolveValue(v)
+                byProp[prop] = res
+                return res
+            end
+        end
+        byProp[prop] = NONE
+        return nil
+    end
     local chain = self:chain(name)
     for k = 1, #chain do
         local style = chain[k]

@@ -480,6 +480,20 @@ function Context:createWindow(props)
     return self:getWindowManager():createWindow(props)
 end
 
+--- Shows a temporary notification toast in the corner of the screen.
+--- Accepts either `ctx:toast(text, opts)` or `ctx:toast({ text = "...", ... })`.
+---@param text string|table
+---@param opts? GUI.ToastOptions
+---@return GUI.Toast
+function Context:toast(text, opts)
+    local Toast = getLibrary().Toast
+    if type(text) == "table" then
+        opts = text
+        text = opts.text or ""
+    end
+    return Toast.show(self, text, opts)
+end
+
 --- Builds a GUI subtree from a declarative Lua table (or JSON string) and attaches it to this context.
 ---@param spec GUI.NodeSpec|GUI.NodeSpec[]|string
 ---@param opts? GUI.BuildOptions

@@ -19,4 +19,8 @@ return {
     },
 
     metrics = { radius = 3 },
+
+    styles = {
+        tooltip = { bg = { 1.0, 0.92, 0.84 }, borderColor = { 0.95, 0.83, 0.71, 1.0 } },
+    }
 }

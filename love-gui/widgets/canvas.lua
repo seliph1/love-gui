@@ -258,7 +258,9 @@ function Canvas:handleEvent(ev)
                 return
             end
         end
-        self:emit("canvasmove", { lx = lx, ly = ly, wx = wx, wy = wy, dx = ev.dx, dy = ev.dy, istouch = ev.istouch })
+        if self._listeners and self._listeners.canvasmove then
+            self:emit("canvasmove", { lx = lx, ly = ly, wx = wx, wy = wy, dx = ev.dx, dy = ev.dy, istouch = ev.istouch })
+        end
 
     elseif t == "wheel" then
         if self.zoomable then

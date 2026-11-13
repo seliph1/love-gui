@@ -15,6 +15,9 @@ local base = prefix:gsub("%.core$", "")
 ---@field my number|nil
 ---@field pressed table<integer, GUI.Element>  # button -> element it was pressed on
 ---@field _clicks table<integer, table>        # button -> last press (position, multi-click offset)
+---@field _moveEv GUI.Event
+---@field _enterEv GUI.Event
+---@field _leaveEv GUI.Event
 local Input = {}
 Input.__index = Input
 
@@ -28,6 +31,9 @@ function Input.new(ctx)
         pressed = {},    -- button -> element it was pressed on
         _clicks = {},    -- button -> { x, y, offset, presses } of the last press (multi-click tracking)
         mx = nil, my = nil,
+        _moveEv = Events.new("mousemove", nil, { bubbles = true }),
+        _enterEv = Events.new("mouseenter", nil, { bubbles = false }),
+        _leaveEv = Events.new("mouseleave", nil, { bubbles = false, always = true }),
     }, Input)
 end
 
@@ -114,10 +120,18 @@ function Input:setHover(el)
     self.hovered = el
     local x, y = self.mx, self.my
     if old and not old._destroyed then
-        Events.emit("mouseleave", old, { x = x, y = y, bubbles = false, always = true })
+        local ev = self._leaveEv
+        ev.target, ev.currentTarget = old, nil
+        ev.x, ev.y, ev.lx, ev.ly = x, y, nil, nil
+        ev.stopped, ev.defaultPrevented = nil, nil
+        Events.dispatch(ev)
     end
     if el then
-        Events.emit("mouseenter", el, { x = x, y = y, bubbles = false })
+        local ev = self._enterEv
+        ev.target, ev.currentTarget = el, nil
+        ev.x, ev.y, ev.lx, ev.ly = x, y, nil, nil
+        ev.stopped, ev.defaultPrevented = nil, nil
+        Events.dispatch(ev)
     end
 end
 
@@ -253,7 +267,12 @@ function Input:mousemoved(x, y, dx, dy, istouch)
     end
 
     local target = self.captured or h or self.ctx.root
-    Events.emit("mousemove", target, { x = x, y = y, dx = dx, dy = dy, istouch = istouch })
+    local ev = self._moveEv
+    ev.target, ev.currentTarget = target, nil
+    ev.x, ev.y, ev.lx, ev.ly = x, y, nil, nil
+    ev.dx, ev.dy, ev.istouch = dx, dy, istouch
+    ev.stopped, ev.defaultPrevented = nil, nil
+    Events.dispatch(ev)
     if self.ctx.dnd and self.ctx.dnd:mousemoved(x, y, dx, dy) then
         return true
     end

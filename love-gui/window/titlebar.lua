@@ -40,7 +40,8 @@ function Titlebar:_tabSpans()
 
     local avail = math.max(0, self:_rightLimit() - 4)
     local n = #node.windows
-    local raw = {}
+    local raw = self._rawTabW
+    if not raw then raw = {}; self._rawTabW = raw end
     local total = 0
     for i, w in ipairs(node.windows) do
         local tw = self:measureText(w.title or "") + 20 + (w.closable and 14 or 0)
@@ -50,22 +51,24 @@ function Titlebar:_tabSpans()
     end
 
     local scale = (total > avail and total > 0) and (avail / total) or 1
-    local spans = {}
+    local spans = self._tabSpansBuf
+    if not spans then spans = {}; self._tabSpansBuf = spans end
     local x = 2
     for i, w in ipairs(node.windows) do
         local sw = math.max(28, math.floor(raw[i] * scale))
         if i == n and total > avail then
             sw = math.max(28, avail - x + 2)
         end
-        spans[i] = {
-            index = i,
-            win = w,
-            x = x,
-            w = sw,
-            closeX = w.closable and (x + sw - 15) or nil,
-        }
+        local s = spans[i]
+        if not s then s = {}; spans[i] = s end
+        s.index = i
+        s.win = w
+        s.x = x
+        s.w = sw
+        s.closeX = w.closable and (x + sw - 15) or nil
         x = x + sw
     end
+    for i = n + 1, #spans do spans[i] = nil end
     return spans
 end
 

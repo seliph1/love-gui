@@ -38,6 +38,14 @@ function Button:create(props)
     local el = Widget.create(self, props)
     el.text = el.text or ""
     el.focusable = true
+    if props then
+        if type(props.action) == "function" then
+            el:on("action", props.action)
+        end
+        if type(props.onClick) == "function" then
+            el:on("click", props.onClick)
+        end
+    end
     return el
 end
 
@@ -140,23 +148,26 @@ function Button:handleEvent(ev)
 end
 
 function Button:drawSelf(r, x, y)
-    Style.drawBackground(self, r, x, y)
-    self:drawGlow(r, x, y)
-    local pad = self:getStyle("padding", 6)
-    local enabled = self:isEnabled()
+    local enabled, states, nstates, theme = Style.drawBackground(self, r, x, y)
+    if self.glow and self.glow > 0 then
+        self:drawGlow(r, x, y)
+    end
+    local resolveWith = Style.resolveWith
+    local pad = resolveWith(self, theme, states, nstates, "padding", 6)
     -- `pressedOffset` (px): the text moves down with the button; `disabledShadow`: embossed disabled text
-    local off = self.pressed and enabled and self:getStyle("pressedOffset", 0) or 0
-    local shadow = not enabled and self:getStyle("disabledShadow") or nil
-    local is = self:_iconSize()
+    local off = self.pressed and enabled and resolveWith(self, theme, states, nstates, "pressedOffset", 0) or 0
+    local shadow = not enabled and resolveWith(self, theme, states, nstates, "disabledShadow") or nil
+    local fg = resolveWith(self, theme, states, nstates, "fg")
+    local font = Style.font(self, r, states, nstates, theme)
+    local is = self.icon and self:_iconSize() or 0
     if is == 0 then
         r:printInShadow(self.text, x + pad + off, y + off, self.w - 2 * pad, self.h, self.align or "center",
-            self:getStyle("fg"), Style.font(self, r), shadow)
+            fg, font, shadow)
         return
     end
     -- icon + text form a block aligned by `align` inside the content area
-    local font = Style.font(self, r)
     local tw = self.text ~= "" and font:getWidth(self.text) or 0
-    local gap = tw > 0 and self:getStyle("iconGap", 4) or 0
+    local gap = tw > 0 and resolveWith(self, theme, states, nstates, "iconGap", 4) or 0
     local block = is + gap + tw
     local inner = self.w - 2 * pad
     local align = self.align or "center"
@@ -168,7 +179,7 @@ function Button:drawSelf(r, x, y)
     local tx = right and bx or bx + is + gap
     r:icon(self.icon, ix, y + off + (self.h - is) / 2, is, not enabled and DISABLED_ICON or nil)
     if tw > 0 then
-        r:printInShadow(self.text, tx, y + off, tw, self.h, "left", self:getStyle("fg"), font, shadow)
+        r:printInShadow(self.text, tx, y + off, tw, self.h, "left", fg, font, shadow)
     end
 end
 
