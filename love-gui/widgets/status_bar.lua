@@ -59,7 +59,13 @@ end
 ---@param text any
 function Segment:setText(text)
     self._dynamicText = true
-    self:_set("text", tostring(text))
+    local s = tostring(text)
+    if self.text == s then return end
+    self.text = s
+    local lp = self.layoutProps
+    if not lp or lp.width == "auto" then
+        self:invalidateLayout()
+    end
 end
 
 function Segment:measureSelf()

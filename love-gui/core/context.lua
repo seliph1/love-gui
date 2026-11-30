@@ -661,6 +661,10 @@ function Context:draw()
         Debug.draw(self, r, self.debugOptions)
     end
     r:finish()
+    local G = getLibrary()
+    if G and G.PerfMonitor and G.PerfMonitor.captureGpuStats then
+        G.PerfMonitor.captureGpuStats()
+    end
 end
 
 --- Turns the debug overlay on/off (see render/debug.lua). `v`: true, false or an options table.

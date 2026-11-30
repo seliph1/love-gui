@@ -137,6 +137,9 @@ local layout = {
 ---@field Animation GUI.Animation
 ---@field Icons GUI.Icons
 ---@field Debug table
+---@field CpuProfiler table
+---@field PerfMonitor table
+---@field ConsoleWindow table
 ---@field registerTheme fun(name: string, def: GUI.ThemeDefinition|GUI.Theme)
 ---@field fontFallbacks? (string|love.Font)[]|nil
 ---@field setFontFallbacks fun(...)
@@ -236,6 +239,9 @@ local GUI = {
     Animation = Animation, -- Animation.easings
     Icons = Icons,
     Debug = Debug, -- gui:setDebug(true); Debug.dump(gui)
+    CpuProfiler = require(base .. ".core.cpu_profiler"),
+    PerfMonitor = require(base .. ".widgets.perf_monitor"),
+    ConsoleWindow = require(base .. ".widgets.console_window"),
 }
 
 -- Global default font fallbacks
