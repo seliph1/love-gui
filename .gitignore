@@ -1,4 +1,4 @@
 # Third-party art without a redistribution license: stays on the local disk, outside the repository.
 # (see love-gui/CREDITS.md)
-love-gui/themes/cs2d/
 *.lnk
+archive
